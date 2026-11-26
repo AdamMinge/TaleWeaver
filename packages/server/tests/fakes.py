@@ -45,10 +45,37 @@ class MemoryData:
         )
 
 
+FLAT = ("users", "versions", "games", "states")
+NESTED = ("content", "party", "inventory")
+
+
+def merge(store: MemoryData, base: MemoryData, work: MemoryData) -> None:
+    """Apply only what this unit of work changed (key by key), like rows in Postgres."""
+    for name in FLAT:
+        target, before, after = getattr(store, name), getattr(base, name), getattr(work, name)
+        for key in before.keys() - after.keys():
+            target.pop(key, None)
+        for key, value in after.items():
+            if key not in before or before[key] != value:
+                target[key] = value
+    for name in NESTED:
+        target, before, after = getattr(store, name), getattr(base, name), getattr(work, name)
+        for game_id in before.keys() | after.keys():
+            old, new = before.get(game_id, {}), after.get(game_id, {})
+            rows = target.setdefault(game_id, {})
+            for key in old.keys() - new.keys():
+                rows.pop(key, None)
+            for key, value in new.items():
+                if key not in old or old[key] != value:
+                    rows[key] = value
+            if not rows:
+                target.pop(game_id)
+
+
 @dataclass
 class MemoryStore:
     data: MemoryData = field(default_factory=MemoryData)
-    locks: dict[UUID, asyncio.Lock] = field(default_factory=dict)
+    locks: dict[str, asyncio.Lock] = field(default_factory=dict)
 
 
 class MemoryUsers:
@@ -87,9 +114,6 @@ class MemoryPacks:
     async def latest_published(self, pack_id: str) -> PackVersion | None:
         published = [v for v in self._of(pack_id) if v.published]
         return published[-1] if published else None
-
-    async def by_checksum(self, pack_id: str, checksum: str) -> PackVersion | None:
-        return next((v for v in self._of(pack_id) if v.checksum == checksum), None)
 
     async def next_revision(self, pack_id: str) -> int:
         versions = self._of(pack_id)
@@ -206,33 +230,53 @@ class MemoryInventory:
 
 
 class InMemoryUnitOfWork:
+    """Postgres-like: reads see committed data as of the start (or of the last lock taken
+    before any write); commit merges only this unit's changes; locks are re-entrant and
+    released at commit or exit."""
+
     def __init__(self, store: MemoryStore) -> None:
         self._store = store
-        self._held: list[asyncio.Lock] = []
+        self._held: dict[str, asyncio.Lock] = {}
 
     async def __aenter__(self) -> Self:
-        self._data = self._store.data.clone()
+        self._begin()
+        return self
+
+    def _begin(self) -> None:
+        self._base = self._store.data.clone()
+        self._data = self._base.clone()
         self.users = MemoryUsers(self._data)
         self.packs = MemoryPacks(self._data)
         self.games = MemoryGames(self._data)
         self.content = MemoryContent(self._data)
         self.party = MemoryParty(self._data)
         self.inventory = MemoryInventory(self._data)
-        return self
+
+    async def _lock(self, key: str) -> None:
+        if key in self._held:
+            return
+        lock = self._store.locks.setdefault(key, asyncio.Lock())
+        await lock.acquire()
+        self._held[key] = lock
+        if self._data != self._base:
+            raise RuntimeError("take locks before writing in a unit of work")
+        self._begin()  # see what the previous holder committed
 
     async def lock_game(self, game_id: UUID) -> None:
-        lock = self._store.locks.setdefault(game_id, asyncio.Lock())
-        await lock.acquire()
-        self._held.append(lock)
+        await self._lock(f"game:{game_id}")
+
+    async def lock_pack(self, pack_id: str) -> None:
+        await self._lock(f"pack:{pack_id}")
+
+    def _release(self) -> None:
+        for lock in self._held.values():
+            lock.release()
+        self._held.clear()
 
     async def commit(self) -> None:
-        self._store.data = self._data
-        self._data = self._store.data.clone()  # later changes in this block stage afresh
-        self._rebind()
-
-    def _rebind(self) -> None:
-        for repo in (self.users, self.packs, self.games, self.content, self.party, self.inventory):
-            repo.d = self._data
+        merge(self._store.data, self._base, self._data)
+        self._release()
+        self._begin()
 
     async def __aexit__(
         self,
@@ -240,9 +284,7 @@ class InMemoryUnitOfWork:
         exc: BaseException | None,
         tb: TracebackType | None,
     ) -> None:
-        for lock in self._held:
-            lock.release()
-        self._held.clear()
+        self._release()
 
 
 def memory_uow_factory(store: MemoryStore | None = None) -> UnitOfWorkFactory:

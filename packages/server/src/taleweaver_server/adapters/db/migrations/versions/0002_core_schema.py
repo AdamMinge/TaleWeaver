@@ -55,7 +55,6 @@ def upgrade() -> None:
         sa.Column("published", sa.Boolean, nullable=False),
         sa.Column("created_at", TS, nullable=False),
         sa.UniqueConstraint("pack_id", "revision", name="uq_pack_versions_revision"),
-        sa.UniqueConstraint("pack_id", "checksum", name="uq_pack_versions_checksum"),
     )
     op.create_table(
         "games",

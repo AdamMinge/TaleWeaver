@@ -145,13 +145,6 @@ class SqlPacks:
             .limit(1)
         )
 
-    async def by_checksum(self, pack_id: str, checksum: str) -> PackVersion | None:
-        return await self._one(
-            self._select().where(
-                pack_versions.c.pack_id == pack_id, pack_versions.c.checksum == checksum
-            )
-        )
-
     async def next_revision(self, pack_id: str) -> int:
         query = select(func.coalesce(func.max(pack_versions.c.revision), 0)).where(
             pack_versions.c.pack_id == pack_id

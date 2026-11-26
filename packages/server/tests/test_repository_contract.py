@@ -1,5 +1,7 @@
 """One behaviour, two implementations: every test runs on the in-memory fakes and Postgres."""
 
+import asyncio
+
 import pytest
 from builders import at, game, state, user, version
 from taleweaver_engine.character import CharacterSheet
@@ -62,8 +64,6 @@ async def test_pack_versions_revisions_checksums_and_latest_published(
     async with uow_factory() as uow:
         assert await uow.packs.next_revision("p") == 4
         assert await uow.packs.latest_published("p") == v2
-        assert await uow.packs.by_checksum("p", "a") == v1
-        assert await uow.packs.by_checksum("p", "zzz") is None
         assert await uow.packs.get_version(v3.id) == v3
         assert await uow.packs.latest_published("nope") is None
 
@@ -218,3 +218,78 @@ async def test_inventory_change_removes_at_zero_and_refuses_negative(
         assert await uow.inventory.counts(g.id) == {"rope": 1}
         with pytest.raises(DomainError, match="not enough rope"):
             await uow.inventory.change(g.id, "rope", -2)
+
+
+async def test_overlapping_units_of_work_keep_each_others_writes(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    a, b = user("ana"), user("bo")
+    async with uow_factory() as first, uow_factory() as second:
+        await first.users.add(a)
+        await second.users.add(b)
+        await first.commit()
+        await second.commit()
+    async with uow_factory() as uow:
+        assert await uow.users.get(a.id) == a
+        assert await uow.users.get(b.id) == b
+
+
+async def test_game_lock_serializes_read_modify_write(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory)
+
+    async def add_one() -> None:
+        async with uow_factory() as uow:
+            await uow.lock_game(g.id)
+            await uow.inventory.change(g.id, "x", 1)
+            await asyncio.sleep(0.05)
+            await uow.commit()
+
+    await asyncio.gather(add_one(), add_one())
+    async with uow_factory() as uow:
+        assert await uow.inventory.counts(g.id) == {"x": 2}
+
+
+async def test_locks_are_reentrant_and_released_at_commit(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as first:
+        await first.lock_game(g.id)
+        await first.lock_game(g.id)  # again: no deadlock
+        await first.commit()
+        async with uow_factory() as second:
+            await asyncio.wait_for(second.lock_game(g.id), 2)
+
+
+async def test_second_lock_waits_for_the_first_commit(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory)
+    locked, release, acquired = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+    async def first() -> None:
+        async with uow_factory() as uow:
+            await uow.lock_game(g.id)
+            locked.set()
+            await release.wait()
+            await uow.commit()
+
+    async def second() -> None:
+        await locked.wait()
+        async with uow_factory() as uow:
+            await uow.lock_game(g.id)
+            acquired.set()
+
+    tasks = [asyncio.create_task(first()), asyncio.create_task(second())]
+    await locked.wait()
+    await asyncio.sleep(0.2)
+    assert not acquired.is_set()
+    release.set()
+    await asyncio.wait_for(acquired.wait(), 5)
+    await asyncio.gather(*tasks)
+
+
+async def test_different_games_and_packs_do_not_block(uow_factory: UnitOfWorkFactory) -> None:
+    _, a = await setup_game(uow_factory, 1)
+    _, b = await setup_game(uow_factory, 2)
+    async with uow_factory() as first, uow_factory() as second:
+        await first.lock_game(a.id)
+        await first.lock_pack("p")
+        await asyncio.wait_for(second.lock_game(b.id), 2)
+        await asyncio.wait_for(second.lock_pack("q"), 2)

@@ -168,3 +168,21 @@ async def test_create_and_load_a_warhammer_game_in_postgres(
     assert w.inventory == {"potion": 2}
     with capsys.disabled():
         print(f"\n  create {created - started:.2f}s, load {loaded - created:.2f}s")
+
+
+async def test_a_chain_broken_by_a_parent_update_is_refused() -> None:
+    factory = memory_uow_factory()
+    owner = await world(factory)
+    publish = PublishPackVersion(factory, lambda: T0)
+    knight = (
+        "- {kind: archetype, id: knight, attributes: {might: 3}, equipment: {main_hand: sword}}"
+    )
+    await publish.execute(pack_files("child", extends="base", entries=knight, setting=""))
+    no_sword = BASE_ENTRIES.replace(
+        "- {kind: item, id: sword, slot: main_hand, value: 10, attack: {source: slash, power: 4}}\n",
+        "",
+    )
+    no_sword = no_sword.replace("  equipment: {main_hand: sword}\n", "")
+    await publish.execute(pack_files(entries=no_sword))
+    with pytest.raises(DomainError, match="pack child no longer resolves with its parents"):
+        await creator(factory).execute(new_game(owner.id, pack_id="child", archetype_id="knight"))

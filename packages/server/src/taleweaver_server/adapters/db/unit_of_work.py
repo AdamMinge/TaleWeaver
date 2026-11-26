@@ -11,7 +11,7 @@ from taleweaver_server.domain.ports import UnitOfWorkFactory
 
 from .repositories import SqlContent, SqlGames, SqlInventory, SqlPacks, SqlParty, SqlUsers
 
-_LOCK_GAME = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+_LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 
 
 class SqlUnitOfWork:
@@ -31,7 +31,10 @@ class SqlUnitOfWork:
 
     async def lock_game(self, game_id: UUID) -> None:
         """Wait until no other transaction holds this game; held until commit or rollback."""
-        await self._conn.execute(_LOCK_GAME, {"key": str(game_id)})
+        await self._conn.execute(_LOCK, {"key": f"game:{game_id}"})
+
+    async def lock_pack(self, pack_id: str) -> None:
+        await self._conn.execute(_LOCK, {"key": f"pack:{pack_id}"})
 
     async def commit(self) -> None:
         await self._tx.commit()

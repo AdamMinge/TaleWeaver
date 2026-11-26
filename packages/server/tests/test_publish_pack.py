@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 from builders import T0
 from fakes import memory_uow_factory
@@ -62,3 +64,28 @@ async def test_broken_manifest_is_a_pack_error() -> None:
     broken = type(files)(manifest="id: x\n", entries=files.entries, setting="")
     with pytest.raises(PackError):
         await publisher(memory_uow_factory()).execute(broken)
+
+
+async def test_republishing_an_earlier_text_makes_it_latest_again() -> None:
+    factory = memory_uow_factory()
+    await publisher(factory).execute(pack_files(setting="# v1"))
+    await publisher(factory).execute(pack_files(setting="# v2"))
+    reverted = await publisher(factory).execute(pack_files(setting="# v1"))
+    assert (reverted.created, reverted.version.revision) == (True, 3)
+    async with factory() as uow:
+        latest = await uow.packs.latest_published("base")
+    assert latest is not None and latest.files.setting == "# v1"
+
+
+@pytest.mark.parametrize("same_text", [True, False])
+async def test_concurrent_publishes_are_serialized(
+    uow_factory: UnitOfWorkFactory, same_text: bool
+) -> None:
+    other = pack_files() if same_text else pack_files(setting="# other")
+    results = await asyncio.gather(
+        publisher(uow_factory).execute(pack_files()), publisher(uow_factory).execute(other)
+    )
+    if same_text:
+        assert sorted(r.created for r in results) == [False, True]
+    else:
+        assert sorted(r.version.revision for r in results) == [1, 2]

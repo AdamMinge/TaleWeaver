@@ -13,7 +13,7 @@ from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 @dataclass(frozen=True)
 class PublishResult:
     version: PackVersion
-    created: bool  # False: these exact files were already published
+    created: bool  # False: these exact files are already the latest published version
 
 
 async def published_chain(uow: UnitOfWork, extends: Iterable[str]) -> dict[str, PackVersion]:
@@ -42,9 +42,10 @@ class PublishPackVersion:
         manifest = parse_manifest(files.manifest)
         checksum = pack_fingerprint(files)
         async with self._uow_factory() as uow:
-            existing = await uow.packs.by_checksum(manifest.id, checksum)
-            if existing is not None:
-                return PublishResult(existing, created=False)
+            await uow.lock_pack(manifest.id)  # one publish per pack at a time
+            latest = await uow.packs.latest_published(manifest.id)
+            if latest is not None and latest.checksum == checksum:
+                return PublishResult(latest, created=False)
             ancestors = await published_chain(uow, manifest.extends)
             load_pack(  # validates; raises PackError listing every problem
                 manifest.id,

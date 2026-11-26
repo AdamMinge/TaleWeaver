@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from taleweaver_engine.character import CharacterSheet, from_archetype, starting_inventory
 from taleweaver_engine.content import Archetype
 from taleweaver_engine.dice import Dice
-from taleweaver_engine.packs import load_pack, parse_manifest
+from taleweaver_engine.packs import PackError, load_pack, parse_manifest
 from taleweaver_engine.registry import Registry
 
 from taleweaver_server.domain.errors import DomainError, NotFoundError
@@ -65,9 +65,14 @@ class CreateGame:
                 **await published_chain(uow, parse_manifest(top.files.manifest).extends),
                 top.pack_id: top,
             }
-            resolved = load_pack(  # validated when published
-                new.pack_id, {i: v.files.to_pack_files() for i, v in chain.items()}, validate=False
-            )
+            try:  # validated again: a parent may have changed since the pack was published
+                resolved = load_pack(
+                    new.pack_id, {i: v.files.to_pack_files() for i, v in chain.items()}
+                )
+            except PackError as e:
+                raise DomainError(
+                    f"pack {new.pack_id} no longer resolves with its parents: {e.errors[0]}"
+                ) from e
             now = self._clock()
             game = Game(
                 id=uuid4(),

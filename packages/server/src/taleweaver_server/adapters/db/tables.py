@@ -59,7 +59,6 @@ pack_versions = Table(
     Column("published", Boolean, nullable=False),
     Column("created_at", TIMESTAMP, nullable=False),
     UniqueConstraint("pack_id", "revision", name="uq_pack_versions_revision"),
-    UniqueConstraint("pack_id", "checksum", name="uq_pack_versions_checksum"),
 )
 
 games = Table(
