@@ -1,11 +1,10 @@
 """The health check: server version, protocol version and database reachability."""
 
 from fastapi import APIRouter, Request, Response, status
-from sqlalchemy.ext.asyncio import AsyncEngine
 from taleweaver_protocol import PROTOCOL_VERSION, HealthResponse
 
 from taleweaver_server import __version__
-from taleweaver_server.adapters.db.engine import database_ok
+from taleweaver_server.adapters.db.engine import AsyncEngine, database_ok
 
 router = APIRouter()
 

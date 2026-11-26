@@ -5,6 +5,8 @@ import asyncio
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+__all__ = ["AsyncEngine", "create_db_engine", "database_ok"]  # entrypoints type with AsyncEngine
+
 CONNECT_TIMEOUT_SECONDS = 3
 
 

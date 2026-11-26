@@ -1,9 +1,9 @@
 """The FastAPI app factory: the only place routers are mounted and collaborators attached."""
 
 from fastapi import FastAPI
-from sqlalchemy.ext.asyncio import AsyncEngine
 
 from taleweaver_server import __version__
+from taleweaver_server.adapters.db.engine import AsyncEngine
 from taleweaver_server.config import Settings
 
 from . import health
