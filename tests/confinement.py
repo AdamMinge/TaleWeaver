@@ -18,6 +18,7 @@ RULES: dict[str, list[str]] = {
     "fastapi": ["taleweaver_server.entrypoints"],
     "uvicorn": ["taleweaver_server.entrypoints"],
     "textual": ["taleweaver_client"],
+    "yaml": ["taleweaver_engine.packs"],
 }
 
 
