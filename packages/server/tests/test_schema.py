@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
+from db_helpers import clean_engine
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from taleweaver_server.adapters.db.engine import create_db_engine
@@ -57,9 +58,8 @@ async def test_metadata_matches_migrations(pg_url: str) -> None:
         " (gen_random_uuid(), 'mira', 'player', now())",
     ],
 )
-async def test_checks_reject_bad_rows(pg_url: str, statement: str) -> None:
-    await asyncio.to_thread(migrate, pg_url)
-    engine = create_db_engine(pg_url)
+async def test_checks_reject_bad_rows(migrated_url: str, statement: str) -> None:
+    engine = await clean_engine(migrated_url)
     async with engine.connect() as conn:
         with pytest.raises(IntegrityError):
             await conn.execute(text(statement))
@@ -85,9 +85,8 @@ STATE = (
 
 
 @pytest.mark.parametrize(("hour", "coins"), [(24, 0), (8, -1)])
-async def test_game_state_checks(pg_url: str, hour: int, coins: int) -> None:
-    await asyncio.to_thread(migrate, pg_url)
-    engine = create_db_engine(pg_url)
+async def test_game_state_checks(migrated_url: str, hour: int, coins: int) -> None:
+    engine = await clean_engine(migrated_url)
     async with engine.connect() as conn:
         for statement in filter(str.strip, SEED_GAME.split(";")):
             await conn.execute(text(statement))

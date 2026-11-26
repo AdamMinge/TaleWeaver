@@ -1,0 +1,250 @@
+"""In-memory implementations of the storage ports, kept honest by the contract tests."""
+
+import asyncio
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from datetime import datetime
+from types import TracebackType
+from typing import Self
+from uuid import UUID
+
+from taleweaver_engine.character import CharacterSheet
+from taleweaver_engine.content import ContentEntry
+from taleweaver_engine.registry import Registry
+from taleweaver_server.domain.errors import DomainError, NotFoundError
+from taleweaver_server.domain.models import (
+    Game,
+    GameState,
+    PackSummary,
+    PackVersion,
+    User,
+)
+from taleweaver_server.domain.ports import UnitOfWorkFactory
+
+
+@dataclass
+class MemoryData:
+    users: dict[UUID, User] = field(default_factory=dict)
+    versions: dict[UUID, PackVersion] = field(default_factory=dict)
+    games: dict[UUID, Game] = field(default_factory=dict)
+    states: dict[UUID, GameState] = field(default_factory=dict)
+    content: dict[UUID, dict[tuple[str, str], ContentEntry]] = field(default_factory=dict)
+    party: dict[UUID, dict[str, tuple[int, bool, CharacterSheet]]] = field(default_factory=dict)
+    inventory: dict[UUID, dict[str, int]] = field(default_factory=dict)
+
+    def clone(self) -> "MemoryData":
+        """A copy whose containers are new (the values are immutable models)."""
+        return MemoryData(
+            users=dict(self.users),
+            versions=dict(self.versions),
+            games=dict(self.games),
+            states=dict(self.states),
+            content={k: dict(v) for k, v in self.content.items()},
+            party={k: dict(v) for k, v in self.party.items()},
+            inventory={k: dict(v) for k, v in self.inventory.items()},
+        )
+
+
+@dataclass
+class MemoryStore:
+    data: MemoryData = field(default_factory=MemoryData)
+    locks: dict[UUID, asyncio.Lock] = field(default_factory=dict)
+
+
+class MemoryUsers:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def add(self, user: User) -> None:
+        if await self.by_username(user.username) is not None:
+            raise DomainError("username already taken")
+        self.d.users[user.id] = user
+
+    async def get(self, id: UUID) -> User | None:
+        return self.d.users.get(id)
+
+    async def by_username(self, username: str) -> User | None:
+        return next(
+            (u for u in self.d.users.values() if u.username.lower() == username.lower()), None
+        )
+
+
+class MemoryPacks:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    def _of(self, pack_id: str) -> list[PackVersion]:
+        return sorted(
+            (v for v in self.d.versions.values() if v.pack_id == pack_id), key=lambda v: v.revision
+        )
+
+    async def add_version(self, version: PackVersion) -> None:
+        self.d.versions[version.id] = version
+
+    async def get_version(self, id: UUID) -> PackVersion | None:
+        return self.d.versions.get(id)
+
+    async def latest_published(self, pack_id: str) -> PackVersion | None:
+        published = [v for v in self._of(pack_id) if v.published]
+        return published[-1] if published else None
+
+    async def by_checksum(self, pack_id: str, checksum: str) -> PackVersion | None:
+        return next((v for v in self._of(pack_id) if v.checksum == checksum), None)
+
+    async def next_revision(self, pack_id: str) -> int:
+        versions = self._of(pack_id)
+        return versions[-1].revision + 1 if versions else 1
+
+    async def list_packs(self) -> list[PackSummary]:
+        ids = sorted({v.pack_id for v in self.d.versions.values()})
+        out = []
+        for pack_id in ids:
+            latest = self._of(pack_id)[-1]
+            out.append(
+                PackSummary(
+                    pack_id=pack_id,
+                    name=latest.name,
+                    description=latest.description,
+                    builtin=latest.builtin,
+                    latest_revision=latest.revision,
+                )
+            )
+        return out
+
+
+class MemoryGames:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def add(self, game: Game, state: GameState) -> None:
+        self.d.games[game.id] = game
+        self.d.states[game.id] = state
+
+    async def get(self, id: UUID) -> Game | None:
+        return self.d.games.get(id)
+
+    async def list_for_owner(self, owner_id: UUID) -> list[Game]:
+        mine = [g for g in self.d.games.values() if g.owner_id == owner_id]
+        return sorted(mine, key=lambda g: g.last_played_at, reverse=True)
+
+    async def get_state(self, id: UUID) -> GameState:
+        if id not in self.d.states:
+            raise NotFoundError("game", id)
+        return self.d.states[id]
+
+    async def save_state(self, state: GameState) -> None:
+        await self.get_state(state.game_id)
+        self.d.states[state.game_id] = state
+
+    async def touch(self, id: UUID, at: datetime) -> None:
+        self.d.games[id] = self.d.games[id].model_copy(update={"last_played_at": at})
+
+
+class MemoryContent:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def add_snapshot(self, game_id: UUID, entries: Iterable[ContentEntry]) -> None:
+        bucket = self.d.content.setdefault(game_id, {})
+        for entry in entries:
+            bucket[(entry.kind, entry.id)] = entry
+
+    async def add_generated(self, game_id: UUID, entry: ContentEntry) -> None:
+        self.d.content.setdefault(game_id, {})[(entry.kind, entry.id)] = entry
+
+    async def registry(self, game_id: UUID) -> Registry:
+        registry = Registry()
+        for entry in self.d.content.get(game_id, {}).values():
+            registry.add(entry)
+        return registry
+
+
+class MemoryParty:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def add(
+        self, game_id: UUID, sheet: CharacterSheet, *, position: int, is_hero: bool
+    ) -> None:
+        self.d.party.setdefault(game_id, {})[sheet.id] = (position, is_hero, sheet)
+
+    async def members(self, game_id: UUID) -> list[CharacterSheet]:
+        rows = sorted(self.d.party.get(game_id, {}).values(), key=lambda r: r[0])
+        return [sheet for _, _, sheet in rows]
+
+    async def hero(self, game_id: UUID) -> CharacterSheet:
+        for _, is_hero, sheet in self.d.party.get(game_id, {}).values():
+            if is_hero:
+                return sheet
+        raise NotFoundError("hero of game", game_id)
+
+    async def save(self, game_id: UUID, sheet: CharacterSheet) -> None:
+        members = self.d.party.get(game_id, {})
+        if sheet.id not in members:
+            raise NotFoundError("party member", sheet.id)
+        position, is_hero, _ = members[sheet.id]
+        members[sheet.id] = (position, is_hero, sheet)
+
+
+class MemoryInventory:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def counts(self, game_id: UUID) -> dict[str, int]:
+        return dict(sorted(self.d.inventory.get(game_id, {}).items()))
+
+    async def change(self, game_id: UUID, item_id: str, delta: int) -> int:
+        bag = self.d.inventory.setdefault(game_id, {})
+        new = bag.get(item_id, 0) + delta
+        if new < 0:
+            raise DomainError(f"not enough {item_id}")
+        if new == 0:
+            bag.pop(item_id, None)
+        else:
+            bag[item_id] = new
+        return new
+
+
+class InMemoryUnitOfWork:
+    def __init__(self, store: MemoryStore) -> None:
+        self._store = store
+        self._held: list[asyncio.Lock] = []
+
+    async def __aenter__(self) -> Self:
+        self._data = self._store.data.clone()
+        self.users = MemoryUsers(self._data)
+        self.packs = MemoryPacks(self._data)
+        self.games = MemoryGames(self._data)
+        self.content = MemoryContent(self._data)
+        self.party = MemoryParty(self._data)
+        self.inventory = MemoryInventory(self._data)
+        return self
+
+    async def lock_game(self, game_id: UUID) -> None:
+        lock = self._store.locks.setdefault(game_id, asyncio.Lock())
+        await lock.acquire()
+        self._held.append(lock)
+
+    async def commit(self) -> None:
+        self._store.data = self._data
+        self._data = self._store.data.clone()  # later changes in this block stage afresh
+        self._rebind()
+
+    def _rebind(self) -> None:
+        for repo in (self.users, self.packs, self.games, self.content, self.party, self.inventory):
+            repo.d = self._data
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        for lock in self._held:
+            lock.release()
+        self._held.clear()
+
+
+def memory_uow_factory(store: MemoryStore | None = None) -> UnitOfWorkFactory:
+    shared = store or MemoryStore()
+    return lambda: InMemoryUnitOfWork(shared)
