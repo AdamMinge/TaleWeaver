@@ -1,0 +1,38 @@
+from decimal import Decimal
+
+from fakes import PlainHasher, memory_uow_factory
+from taleweaver_server.adapters.llm.anthropic import AnthropicLLM
+from taleweaver_server.config import load_settings
+from taleweaver_server.entrypoints.wiring import build_llm, build_services
+
+BASE = {
+    "database_url": "postgresql+asyncpg://u:p@h/db",
+    "token_secret": "t" * 40,
+    "_env_file": None,
+}
+
+
+def test_build_llm_without_key_is_none() -> None:
+    assert build_llm(load_settings(**BASE)) is None
+    assert (
+        build_llm(load_settings(**BASE, llm_provider="none", anthropic_api_key="sk-test")) is None
+    )
+
+
+def test_build_llm_with_key_builds_anthropic() -> None:
+    llm = build_llm(load_settings(**BASE, anthropic_api_key="sk-test-not-real"))
+    assert isinstance(llm, AnthropicLLM)
+    assert "sk-test-not-real" not in repr(llm)
+
+
+def test_services_expose_models_and_check_spend() -> None:
+    settings = load_settings(
+        **BASE,
+        main_model="claude-opus-5-5",
+        cheap_model="claude-haiku-5-5",
+        default_daily_limit_usd=Decimal("3.00"),
+    )
+    services = build_services(settings, memory_uow_factory(), PlainHasher())
+    assert services.models == ("claude-opus-5-5", "claude-haiku-5-5")
+    assert services.llm is None
+    assert services.check_spend is not None

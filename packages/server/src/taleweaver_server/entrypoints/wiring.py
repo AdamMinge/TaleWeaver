@@ -1,8 +1,12 @@
 """The composition root: every use case built once, with its collaborators."""
 
+import logging
 import secrets
 from dataclasses import dataclass
 
+import anthropic
+
+from taleweaver_server.adapters.llm.anthropic import AnthropicLLM
 from taleweaver_server.application.accounts import (
     Authenticate,
     BootstrapAdmin,
@@ -18,11 +22,13 @@ from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGam
 from taleweaver_server.application.metering import CheckSpend, CostReport
 from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.config import Settings
+from taleweaver_server.domain.llm import LLMClient
 from taleweaver_server.domain.ports import Clock, PasswordHasher, SeedSource, UnitOfWorkFactory
 
 from .bootstrap import utc_now
 
 SEED_BITS = 32
+log = logging.getLogger(__name__)
 
 
 def random_seed() -> int:
@@ -46,16 +52,28 @@ class Services:
     check_spend: CheckSpend
     cost_report: CostReport
     play_commands: PlayCommands
+    llm: LLMClient | None  # None: no model configured, the GM is off
+    models: tuple[str, str]  # (main, cheap)
     clock: Clock
 
 
-def build_services(
+def build_llm(settings: Settings) -> LLMClient | None:
+    """The configured model client, or None when there is none (the GM stays off)."""
+    key = settings.anthropic_api_key
+    if settings.llm_provider != "anthropic" or key is None or not key.get_secret_value():
+        log.info("GM disabled: no model configured")
+        return None
+    return AnthropicLLM(anthropic.AsyncAnthropic(api_key=key.get_secret_value()))
+
+
+def build_services(  # noqa: PLR0913 - the composition root takes the whole configuration
     settings: Settings,
     uow_factory: UnitOfWorkFactory,
     hasher: PasswordHasher,
     *,
     clock: Clock = utc_now,
     seed_source: SeedSource = random_seed,
+    llm: LLMClient | None = None,
 ) -> Services:
     codec = TokenCodec(settings.token_secret.get_secret_value().encode())
     load_world = LoadGameWorld(uow_factory)
@@ -77,5 +95,7 @@ def build_services(
         check_spend=CheckSpend(uow_factory, clock, limits),
         cost_report=cost_report,
         play_commands=PlayCommands(load_world, cost_report, uow_factory, clock),
+        llm=llm,
+        models=(settings.main_model, settings.cheap_model),
         clock=clock,
     )

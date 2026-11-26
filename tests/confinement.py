@@ -10,7 +10,10 @@ from pathlib import Path
 
 RULES: dict[str, list[str]] = {
     "random": ["taleweaver_engine.dice"],
-    "anthropic": ["taleweaver_server.adapters.llm.anthropic"],
+    "anthropic": [
+        "taleweaver_server.adapters.llm.anthropic",
+        "taleweaver_server.entrypoints.wiring",  # the composition root builds the SDK client
+    ],
     "openai": ["taleweaver_server.adapters.llm.openai"],
     "sqlalchemy": ["taleweaver_server.adapters.db"],
     "alembic": ["taleweaver_server.adapters.db"],

@@ -14,7 +14,7 @@ from taleweaver_server.config import Settings, SettingsError, load_settings
 
 from .api.app import create_app
 from .bootstrap import install_builtin_packs, utc_now
-from .wiring import build_services
+from .wiring import build_llm, build_services
 
 EXIT_BAD_SETTINGS = 2
 
@@ -28,7 +28,9 @@ def main() -> None:
     migrate(settings.database_url)
     asyncio.run(_startup(settings))
     engine = create_db_engine(settings.database_url)
-    services = build_services(settings, sql_uow_factory(engine), Argon2Hasher())
+    services = build_services(
+        settings, sql_uow_factory(engine), Argon2Hasher(), llm=build_llm(settings)
+    )
     app = create_app(settings, engine, services)
     uvicorn.run(app, host=settings.host, port=settings.port)
 
