@@ -1,6 +1,6 @@
 import pytest
 from llm_fakes import ScriptedLLM
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from taleweaver_server.application.schema import strict_json_schema
 from taleweaver_server.domain.llm import (
     ChatMessage,
@@ -56,6 +56,85 @@ def test_strict_schema_rejects_defaults() -> None:
 
     with pytest.raises(TypeError, match="x"):
         strict_json_schema(WithDefault)
+
+
+# What structured outputs accept (the SDK's own transform_schema keeps exactly these).
+ALLOWED_KEYS = {
+    "type",
+    "properties",
+    "required",
+    "additionalProperties",
+    "items",
+    "anyOf",
+    "allOf",
+    "enum",
+    "const",
+    "$ref",
+    "$defs",
+    "description",
+    "title",
+    "format",
+    "minItems",
+}
+
+
+class Bounded(BaseModel):
+    hp: int = Field(ge=0, le=99)
+    name: str = Field(max_length=40)
+    tags: list[str] = Field(min_length=1, max_length=5)
+    seen: list[Inner] = Field(min_length=2)
+
+
+def schema_nodes(schema: dict) -> list[dict]:  # type: ignore[type-arg]
+    """Every schema node (not the name-keyed `properties` / `$defs` maps themselves)."""
+    nodes = [schema]
+    for sub in schema.get("properties", {}).values():
+        nodes += schema_nodes(sub)
+    for sub in schema.get("$defs", {}).values():
+        nodes += schema_nodes(sub)
+    for key in ("anyOf", "allOf"):
+        for sub in schema.get(key, []):
+            nodes += schema_nodes(sub)
+    if "items" in schema:
+        nodes += schema_nodes(schema["items"])
+    return nodes
+
+
+def test_strict_schema_moves_unsupported_constraints_into_descriptions() -> None:
+    schema = strict_json_schema(Bounded)
+    for node in schema_nodes(schema):
+        assert set(node) <= ALLOWED_KEYS, node
+        assert node.get("minItems", 0) in (0, 1), node
+    props = schema["properties"]
+    assert "minimum: 0" in props["hp"]["description"]
+    assert "maximum: 99" in props["hp"]["description"]
+    assert "maxLength: 40" in props["name"]["description"]
+    assert props["tags"]["minItems"] == 1 and "maxItems: 5" in props["tags"]["description"]
+    assert "minItems: 2" in props["seen"]["description"]
+    assert Bounded.model_json_schema()["properties"]["hp"]["minimum"] == 0  # not mutated
+
+
+def test_strict_schema_rejects_shapes_the_api_cannot_express() -> None:
+    class Pair(BaseModel):
+        roll: tuple[int, str]
+
+    class Counts(BaseModel):
+        by_item: dict[str, int]
+
+    with pytest.raises(TypeError, match="roll"):
+        strict_json_schema(Pair)
+    with pytest.raises(TypeError, match="by_item"):
+        strict_json_schema(Counts)
+
+
+def test_strict_schema_walks_structure_not_key_names() -> None:
+    class Odd(BaseModel):
+        properties: list[str]
+        type: str
+
+    schema = strict_json_schema(Odd)
+    assert schema["required"] == ["properties", "type"]
+    assert schema["properties"]["properties"]["type"] == "array"
 
 
 def test_usage_adds() -> None:

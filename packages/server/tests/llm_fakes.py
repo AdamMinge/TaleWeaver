@@ -5,10 +5,12 @@ from typing import Any
 
 from pydantic import BaseModel
 from taleweaver_server.domain.llm import (
+    Billed,
     LLMError,
     LLMUsage,
     LookupTool,
     ModelCall,
+    ModelUsage,
     Prompt,
     Streamed,
     Structured,
@@ -27,9 +29,16 @@ class ScriptedLLM:
 
     provider = "scripted"
 
-    def __init__(self, replies: Sequence[Any], *, model: str = "scripted-model") -> None:
+    def __init__(
+        self,
+        replies: Sequence[Any],
+        *,
+        model: str = "scripted-model",
+        billed: Billed | None = None,
+    ) -> None:
         self.replies = list(replies)
         self.model = model
+        self.billed = billed if billed is not None else (ModelUsage(model, USAGE),)
         self.calls: list[tuple[ModelCall, Prompt]] = []
         self.tool_outputs: list[str] = []
 
@@ -64,7 +73,7 @@ class ScriptedLLM:
             if isinstance(final, str)
             else schema.model_validate(final.model_dump())
         )
-        return Structured(value, USAGE, self.model)
+        return Structured(value, self.billed, self.model)
 
     async def stream_text(
         self, call: ModelCall, prompt: Prompt, on_text: Callable[[str], Awaitable[None]]
@@ -74,4 +83,4 @@ class ScriptedLLM:
         third = max(1, len(text) // 3)
         for chunk in (text[:third], text[third : 2 * third], text[2 * third :]):
             await on_text(chunk)
-        return Streamed(text, USAGE, self.model)
+        return Streamed(text, self.billed, self.model)

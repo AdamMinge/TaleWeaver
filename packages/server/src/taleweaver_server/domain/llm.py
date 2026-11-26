@@ -60,17 +60,48 @@ ZERO_USAGE = LLMUsage(0, 0)
 
 
 @dataclass(frozen=True)
+class ModelUsage:
+    """Tokens one model was paid for: each model in a call is priced at its own rate."""
+
+    model: str
+    usage: LLMUsage
+
+
+type Billed = tuple[ModelUsage, ...]
+
+
+def merge_billed(entries: Sequence[ModelUsage]) -> Billed:
+    """One entry per model, in first-seen order."""
+    totals: dict[str, LLMUsage] = {}
+    for entry in entries:
+        totals[entry.model] = totals.get(entry.model, ZERO_USAGE) + entry.usage
+    return tuple(ModelUsage(model, usage) for model, usage in totals.items())
+
+
+def _total(billed: Billed) -> LLMUsage:
+    return sum((entry.usage for entry in billed), ZERO_USAGE)
+
+
+@dataclass(frozen=True)
 class Structured[T]:
     value: T
-    usage: LLMUsage
+    billed: Billed  # every attempt and round of the call, by model
     model: str  # the model that answered (a server-side fallback may differ from the request)
+
+    @property
+    def usage(self) -> LLMUsage:
+        return _total(self.billed)
 
 
 @dataclass(frozen=True)
 class Streamed:
     text: str
-    usage: LLMUsage
+    billed: Billed
     model: str
+
+    @property
+    def usage(self) -> LLMUsage:
+        return _total(self.billed)
 
 
 @dataclass(frozen=True)
@@ -92,6 +123,7 @@ class LLMError(Exception):
     def __init__(self, detail: str = "", *, player_message: str = GENERIC_TROUBLE) -> None:
         super().__init__(detail or player_message)
         self.player_message = player_message
+        self.billed: Billed = ()  # what the failed call was still charged for (adapters set it)
 
 
 class LLMRefusalError(LLMError):

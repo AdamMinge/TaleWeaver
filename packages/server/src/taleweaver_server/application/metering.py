@@ -11,7 +11,9 @@ from pydantic import BaseModel
 
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.llm import (
+    Billed,
     LLMClient,
+    LLMError,
     LLMUsage,
     LookupTool,
     ModelCall,
@@ -42,7 +44,13 @@ PRICES: dict[str, Price] = {
     "claude-opus-5-5": Price(Decimal("4"), Decimal("20"), Decimal("0.20"), Decimal("5.00")),
     "claude-sonnet-5-5": Price(Decimal("2"), Decimal("10"), Decimal("0.10"), Decimal("2.50")),
     "claude-haiku-5-5": Price(Decimal("0.10"), Decimal("0.50"), Decimal("0.01"), Decimal("0.125")),
+    # server-side fallback targets: a fallback-served reply bills at the fallback's rates
+    "claude-opus-5": Price(Decimal("5"), Decimal("25"), Decimal("0.50"), Decimal("6.25")),
+    "claude-opus-4-8": Price(Decimal("5"), Decimal("25"), Decimal("0.50"), Decimal("6.25")),
+    "claude-sonnet-5": Price(Decimal("2"), Decimal("10"), Decimal("0.20"), Decimal("2.50")),
 }
+# A model with no price is charged at the dearest known rate: limits fail safe, not free.
+DEAREST = max(PRICES.values(), key=lambda p: (p.output, p.input))
 _warned: set[str] = set()
 
 
@@ -51,8 +59,8 @@ def cost_of(usage: LLMUsage, model: str) -> Decimal:
     if price is None:
         if model not in _warned:
             _warned.add(model)
-            log.warning("no price for model %s: its calls are recorded at $0", model)
-        return Decimal(0).quantize(CENT_MICROS)
+            log.warning("no price for model %s: charging the dearest known rate", model)
+        price = DEAREST
     total = (
         usage.input_tokens * price.input
         + usage.output_tokens * price.output
@@ -124,8 +132,9 @@ class CheckSpend:
 
 
 class MeteredLLM:
-    """An LLMClient that records every successful call's usage and cost, in its own unit of
-    work: money spent stays recorded even when the turn that spent it rolls back."""
+    """An LLMClient that records what every call was billed, by model, in its own unit of
+    work: money spent stays recorded even when the call fails or the turn that spent it
+    rolls back."""
 
     def __init__(
         self,
@@ -140,20 +149,24 @@ class MeteredLLM:
         self._inner, self._uow_factory, self._clock = inner, uow_factory, clock
         self._user_id, self._game_id = user_id, game_id
 
-    async def _record(self, call: ModelCall, usage: LLMUsage, model: str) -> None:
-        record = UsageRecord(
-            id=uuid4(),
-            user_id=self._user_id,
-            game_id=self._game_id,
-            role=call.role,
-            provider=self.provider,
-            model=model,
-            usage=usage,
-            cost_usd=cost_of(usage, model),
-            created_at=self._clock(),
-        )
+    async def _record(self, call: ModelCall, billed: Billed) -> None:
+        if not billed:
+            return
+        now = self._clock()
         async with self._uow_factory() as uow:
-            await uow.usage.add(record)
+            for entry in billed:
+                record = UsageRecord(
+                    id=uuid4(),
+                    user_id=self._user_id,
+                    game_id=self._game_id,
+                    role=call.role,
+                    provider=self.provider,
+                    model=entry.model,
+                    usage=entry.usage,
+                    cost_usd=cost_of(entry.usage, entry.model),
+                    created_at=now,
+                )
+                await uow.usage.add(record)
             await uow.commit()
 
     async def structured[T: BaseModel](
@@ -163,13 +176,21 @@ class MeteredLLM:
         schema: type[T],
         tools: Sequence[LookupTool] = (),
     ) -> Structured[T]:
-        result = await self._inner.structured(call, prompt, schema, tools)
-        await self._record(call, result.usage, result.model)
+        try:
+            result = await self._inner.structured(call, prompt, schema, tools)
+        except LLMError as e:
+            await self._record(call, e.billed)
+            raise
+        await self._record(call, result.billed)
         return result
 
     async def stream_text(
         self, call: ModelCall, prompt: Prompt, on_text: Callable[[str], Awaitable[None]]
     ) -> Streamed:
-        result = await self._inner.stream_text(call, prompt, on_text)
-        await self._record(call, result.usage, result.model)
+        try:
+            result = await self._inner.stream_text(call, prompt, on_text)
+        except LLMError as e:
+            await self._record(call, e.billed)
+            raise
+        await self._record(call, result.billed)
         return result

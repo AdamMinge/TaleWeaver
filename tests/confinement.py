@@ -23,6 +23,7 @@ RULES: dict[str, list[str]] = {
     "textual": ["taleweaver_client"],
     "yaml": ["taleweaver_engine.packs"],
     "httpx": ["taleweaver_client.api", "taleweaver_client.server_check"],
+    "httpx2": ["taleweaver_server.adapters.llm.anthropic"],  # the SDK's transport errors
     "websockets": ["taleweaver_client.connection"],
 }
 

@@ -8,6 +8,7 @@ from fakes import MemoryStore, memory_uow_factory
 from llm_fakes import ScriptedLLM
 from pydantic import BaseModel
 from taleweaver_server.application.metering import (
+    PRICES,
     CheckSpend,
     CostReport,
     MeteredLLM,
@@ -15,7 +16,16 @@ from taleweaver_server.application.metering import (
     cost_of,
 )
 from taleweaver_server.application.views import cost_panel
-from taleweaver_server.domain.llm import ChatMessage, LLMUsage, ModelCall, Prompt, SystemBlock
+from taleweaver_server.domain.llm import (
+    ChatMessage,
+    LLMCutOffError,
+    LLMUnavailableError,
+    LLMUsage,
+    ModelCall,
+    ModelUsage,
+    Prompt,
+    SystemBlock,
+)
 from taleweaver_server.domain.models import UsageRecord
 
 NOW = datetime(2026, 11, 26, 15, tzinfo=UTC)
@@ -35,8 +45,14 @@ def test_cost_of_known_models_and_cache_tokens() -> None:
     )  # 0.0001+0.00025+0.0001+0.00025
 
 
-def test_unknown_model_costs_nothing() -> None:
-    assert cost_of(LLMUsage(1000, 1000), "mystery-model") == Decimal("0.000000")
+@pytest.mark.parametrize("model", ["claude-opus-5", "claude-opus-4-8"])
+def test_fallback_models_have_prices(model: str) -> None:
+    assert cost_of(LLMUsage(1_000_000, 1_000_000), model) == Decimal("30.000000")  # $5 + $25
+
+
+def test_unknown_model_is_priced_at_the_dearest_known_rate() -> None:
+    dearest = max(cost_of(LLMUsage(1000, 1000), m) for m in PRICES)
+    assert cost_of(LLMUsage(1000, 1000), "mystery-model") == dearest > 0
 
 
 def record(user_id, cost: str, at: datetime, game_id=None) -> UsageRecord:  # type: ignore[no-untyped-def]
@@ -80,17 +96,50 @@ async def test_metered_llm_records_usage_even_if_the_turn_rolls_back() -> None:
     assert row.cost_usd == Decimal("0.008000")
 
 
-async def test_failed_calls_record_nothing() -> None:
-    from taleweaver_server.domain.llm import LLMUnavailableError
-
+async def test_failed_calls_record_what_they_billed() -> None:
     store = MemoryStore()
     factory = memory_uow_factory(store)
+    cut = LLMCutOffError()
+    cut.billed = (ModelUsage("claude-opus-5-5", LLMUsage(0, 1_000_000)),)
     llm = MeteredLLM(
-        ScriptedLLM([LLMUnavailableError()]), factory, FakeClock(NOW), user_id=uuid4(), game_id=None
+        ScriptedLLM([cut, LLMUnavailableError()]),
+        factory,
+        FakeClock(NOW),
+        user_id=uuid4(),
+        game_id=None,
     )
-    with pytest.raises(LLMUnavailableError):
+    with pytest.raises(LLMCutOffError):
         await llm.structured(CALL, PROMPT, Answer)
-    assert store.data.usage == {}
+    with pytest.raises(LLMUnavailableError):  # nothing billed: nothing recorded
+        await llm.stream_text(CALL, PROMPT, _ignore)
+    (row,) = store.data.usage.values()
+    assert (row.model, row.cost_usd) == ("claude-opus-5-5", Decimal("20.000000"))
+
+
+async def _ignore(text: str) -> None:
+    return None
+
+
+async def test_each_model_in_a_call_is_priced_at_its_own_rate() -> None:
+    store = MemoryStore()
+    factory = memory_uow_factory(store)
+    billed = (
+        ModelUsage("claude-opus-5-5", LLMUsage(1_000_000, 0)),
+        ModelUsage("claude-opus-5", LLMUsage(1_000_000, 0)),
+    )
+    llm = MeteredLLM(
+        ScriptedLLM(["Rain."], billed=billed),
+        factory,
+        FakeClock(NOW),
+        user_id=uuid4(),
+        game_id=None,
+    )
+    await llm.stream_text(CALL, PROMPT, _ignore)
+    rows = sorted((r.model, r.cost_usd) for r in store.data.usage.values())
+    assert rows == [
+        ("claude-opus-5", Decimal("5.000000")),
+        ("claude-opus-5-5", Decimal("4.000000")),
+    ]
 
 
 async def test_check_spend_daily_then_monthly_with_user_override_and_reset_messages() -> None:
