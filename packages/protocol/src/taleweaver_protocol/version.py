@@ -1,0 +1,17 @@
+"""The wire protocol's version and the rule for which versions can talk to each other."""
+
+from typing import Final
+
+PROTOCOL_VERSION: Final[str] = "1.0"
+
+
+def _major(version: str) -> int:
+    parts = version.split(".")
+    if len(parts) != 2 or not all(p.isdecimal() for p in parts):
+        raise ValueError(f"protocol version must be MAJOR.MINOR, got {version!r}")
+    return int(parts[0])
+
+
+def is_compatible(client: str, server: str) -> bool:
+    """Client and server can talk when their major versions are equal."""
+    return _major(client) == _major(server)
