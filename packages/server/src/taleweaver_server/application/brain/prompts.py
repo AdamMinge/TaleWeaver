@@ -12,8 +12,10 @@ How plans work:
 - `operations` run in order. Use only the operations the schema offers.
 - A `check` or `opposed_check` has a `label`. Later operations can depend on it with
   `when: {check: <label>, outcomes: [...]}`; they apply only on those outcomes
-  (critical, success, partial, fail). Give each check its own label. An operation with
-  `when: null` always applies.
+  (critical, success, partial, fail). Give each check its own label. An operation that
+  always applies has `when: {check: "", outcomes: []}`.
+- Fields that don't apply are empty: `""` for text and ids, `"none"` for an attitude,
+  `"unchanged"` for a status.
 - Coin, fees, XP and reward items are sized, not counted: pick a tier (trivial, small,
   fair, large, hoard) and the engine sets the amount for the party's level.
 - Items, abilities, skills and creatures are named by their content id. Never invent one:

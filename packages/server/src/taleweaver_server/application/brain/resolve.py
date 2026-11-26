@@ -22,6 +22,7 @@ from taleweaver_engine.character import (
 from taleweaver_engine.checks import Outcome, resolve_check, resolve_opposed
 from taleweaver_engine.content import Ability, Archetype, Creature, Item, Skill
 from taleweaver_engine.dice import Dice
+from taleweaver_engine.economy.haggle import Attitude
 from taleweaver_engine.economy.rewards import coin_amount, reward_item, xp_amount
 from taleweaver_engine.progression import add_xp
 from taleweaver_engine.stats import Attribute
@@ -99,6 +100,7 @@ def resolve(
     """Apply `plan` to `state` (mutated); `outcomes` holds earlier rounds' checks."""
     known = dict(outcomes)
     labels: set[str] = set()
+    unrolled: set[str] = set()  # checks skipped or dropped: what hangs on them is skipped
     results: list[OpResult] = []
     lines: list[NewBlock] = []
     errors: list[str] = []
@@ -106,20 +108,33 @@ def resolve(
         snapshot = state.dice.snapshot()
         try:
             gate = op.when
-            if gate is not None and gate.check not in known:
+            label = getattr(op, "label", None)
+            if gate.check in unrolled:
+                if label is not None and label not in known:
+                    unrolled.add(label)
+                summary = f"skipped: '{gate.check}' was never rolled"
+                results.append(
+                    OpResult(round=round, index=index, op=op.op, status="skipped", summary=summary)
+                )
+                continue
+            if gate.check and gate.check not in known:
                 raise OpRejectedError(f"gate on unknown check '{gate.check}'")
-            if gate is not None and known[gate.check] not in gate.outcomes:
+            if gate.check and known[gate.check] not in gate.outcomes:
+                if label is not None and label not in known:
+                    unrolled.add(label)
                 summary = f"skipped: '{gate.check}' came out {known[gate.check]}"
                 results.append(
                     OpResult(round=round, index=index, op=op.op, status="skipped", summary=summary)
                 )
                 continue
-            label = getattr(op, "label", None)
             if label is not None and label in labels:
                 raise OpRejectedError(f"duplicate check label '{label}'")
             applied = _RESOLVERS[type(op)](op, state)
         except OpRejectedError as e:
             state.dice = Dice.restore(snapshot)  # a dropped operation rolls nothing
+            label = getattr(op, "label", None)
+            if label is not None and label not in known:
+                unrolled.add(label)
             errors.append(f"op {index} ({op.op}): {e}")
             results.append(
                 OpResult(
@@ -174,8 +189,8 @@ def _entity(state: TurnState, id: str) -> Entity:
     return entity
 
 
-def _place(state: TurnState, id: str | None) -> Entity | None:
-    if id is None:
+def _place(state: TurnState, id: str) -> Entity | None:
+    if not id:
         return None
     place = state.entities.get(id)
     if place is None or place.kind != EntityKind.PLACE:
@@ -197,11 +212,11 @@ def _count(count: int) -> int:
 
 
 def _bonus(
-    state: TurnState, sheet: CharacterSheet, attribute: Attribute, skill_id: str | None
+    state: TurnState, sheet: CharacterSheet, attribute: Attribute, skill_id: str
 ) -> tuple[int, int, str]:
-    """(attribute with gear, skill rank, what was tested) for a roll."""
+    """(attribute with gear, skill rank, what was tested) for a roll ("" skill: none)."""
     skill = None
-    if skill_id is not None:
+    if skill_id:
         skill = state.registry.find(Skill, skill_id)
         if skill is None:
             raise OpRejectedError(f"unknown skill '{skill_id}'")
@@ -261,6 +276,8 @@ def _opposed(op: OpposedCheck, state: TurnState) -> Applied:
         raise OpRejectedError(f"'{op.against}' has no sheet to roll with")
     mine = _bonus(state, sheet, op.attribute, op.skill)
     theirs = _bonus(state, them.sheet, op.their_attribute, op.their_skill)
+    if them.secret:  # the party faces them now: their name is on the roll line
+        them = _touch(state, them, secret=False)
     r = resolve_opposed(state.dice, mine[:2], theirs[:2], label=op.label)
     winner = sheet.name if r.attacker_wins else them.name
     line = f"{sheet.name} {r.attacker_total} vs {them.name} {r.defender_total}: {winner} wins"
@@ -358,7 +375,7 @@ def _create_entity(op: CreateEntity, state: TurnState) -> Applied:
         raise OpRejectedError(f"id '{op.id}' is taken")
     _place(state, op.place)
     person = op.kind == EntityKind.PERSON
-    if not person and (op.attitude is not None or op.template is not None):
+    if not person and (op.attitude != "none" or op.template):
         raise OpRejectedError("only people have an attitude or a template")
     sheet = _template_sheet(op.template, op.id, op.name, state) if op.template else None
     entity = Entity(
@@ -368,8 +385,8 @@ def _create_entity(op: CreateEntity, state: TurnState) -> Applied:
         name=op.name,
         summary=op.summary,
         secret=op.secret,
-        attitude=op.attitude,
-        place_id=op.place,
+        attitude=None if op.attitude == "none" else Attitude(op.attitude),
+        place_id=op.place or None,
         sheet=sheet,
         created_turn=state.number,
         updated_turn=state.number,
@@ -392,14 +409,16 @@ def _update_entity(op: UpdateEntity, state: TurnState) -> Applied:
     entity = _entity(state, op.id)
     _place(state, op.place)
     update: dict[str, object] = {}
-    if op.summary is not None:
+    if op.summary:
         update["summary"] = op.summary
-    if op.status is not None:
-        update["status"] = op.status
-    if op.place is not None:
+    if op.status != "unchanged":
+        update["status"] = EntityStatus(op.status)
+    if op.place:
         update["place_id"] = op.place
     changed = _touch(state, entity, **update)
-    closed = _CLOSED.get((changed.kind, changed.status)) if op.status != entity.status else None
+    closed = (
+        _CLOSED.get((changed.kind, changed.status)) if changed.status != entity.status else None
+    )
     lines = (_change(closed.format(changed.name)),) if closed and not changed.secret else ()
     return Applied(f"{changed.name} updated", lines)
 

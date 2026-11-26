@@ -109,7 +109,7 @@ async def test_lookups_find_and_describe() -> None:
     found = await find.run(FindContent(kind="item", words="pot"))
     assert found.startswith("potion — Potion (item")
     assert "sword" not in found
-    assert await find.run(FindContent(kind=None, words="zzz")) == "nothing matches"
+    assert await find.run(FindContent(kind="any", words="zzz")) == "nothing matches"
     assert "neutral" in await describe.run(LookUpEntity(id="haske"))
     assert "secret" in await describe.run(LookUpEntity(id="lost-wagons"))
     assert await describe.run(LookUpEntity(id="zed")) == "no entity 'zed'"

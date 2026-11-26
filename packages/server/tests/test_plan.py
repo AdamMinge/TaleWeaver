@@ -54,10 +54,10 @@ def test_plan_round_trips_with_gates() -> None:
                 label="talk",
                 who="hero",
                 attribute="presence",
-                skill=None,
+                skill="",
                 dc="moderate",
                 reason="the ferryman is wary",
-                when=None,
+                when=Gate(check="", outcomes=[]),
             ),
             GiveItem(
                 op="give_item",
@@ -70,3 +70,20 @@ def test_plan_round_trips_with_gates() -> None:
         follow_up=False,
     )
     assert TurnPlan.model_validate_json(plan.model_dump_json()) == plan
+
+
+def test_a_decide_request_fits_the_structured_output_limits() -> None:
+    from brain_builders import turn_state
+    from schema_helpers import (
+        MAX_OPTIONAL_PARAMS,
+        MAX_UNION_PARAMS,
+        optional_params,
+        union_params,
+    )
+    from taleweaver_server.application.brain.lookups import lookup_tools
+
+    schemas = [strict_json_schema(TurnPlan)] + [
+        strict_json_schema(tool.input_model) for tool in lookup_tools(turn_state())
+    ]
+    assert sum(union_params(s) for s in schemas) <= MAX_UNION_PARAMS
+    assert sum(optional_params(s) for s in schemas) <= MAX_OPTIONAL_PARAMS

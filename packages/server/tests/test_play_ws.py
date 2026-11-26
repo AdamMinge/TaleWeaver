@@ -442,7 +442,10 @@ def test_retry_without_a_model_says_the_gm_is_off(table: Table) -> None:
     assert isinstance(reply, ErrorMessage) and reply.code == "gm_off"
 
 
-async def test_backlog_waits_for_a_running_turn() -> None:
+async def test_backlog_reads_committed_blocks_without_waiting_for_a_turn() -> None:
+    """A reconnect attaches before it reads the backlog, so a running turn's blocks reach
+    it either way (committed before the read: in the backlog; after: through the sink).
+    It must not hold a pooled connection waiting for the turn's lock."""
     from builders import at
     from fakes import memory_uow_factory
     from taleweaver_server.domain.models import NewBlock
@@ -450,15 +453,29 @@ async def test_backlog_waits_for_a_running_turn() -> None:
     table = await _setup()
     commands = table.m.services.play_commands
     async with memory_uow_factory(table.m.store)() as uow:
-        await uow.lock_game(table.game_id)
+        await uow.lock_game(table.game_id)  # a turn in progress
         await uow.story.append(
             table.game_id, 1, [NewBlock(kind="narration", text="Mid-turn")], at(1)
         )
-        waiting = asyncio.create_task(commands.backlog(table.game_id, 0))
-        await asyncio.sleep(0.05)
-        assert not waiting.done()
-        await uow.commit()
-    assert [b.text for b in await waiting] == ["Mid-turn"]
+        backlog = await asyncio.wait_for(commands.backlog(table.game_id, 0), timeout=1)
+        assert backlog == []  # only what is committed
+
+
+def test_a_turn_streaming_during_the_handshake_never_precedes_welcome(table: Table) -> None:
+    sessions = table.m.app.state.sessions
+    attach = sessions.attach
+
+    async def attach_mid_turn(game_id, ws):  # type: ignore[no-untyped-def]
+        await attach(game_id, ws)
+        await sessions.send(game_id, NarrationChunk(text="Rain "))  # the running turn
+
+    sessions.attach = attach_mid_turn
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        assert isinstance(hello(ws), Welcome)
+        assert isinstance(receive(ws), NarrationChunk)
 
 
 class FakeSocket:
@@ -496,3 +513,20 @@ async def test_sessions_send_reaches_the_current_socket() -> None:
     broken = FakeSocket(broken=True)
     await sessions.attach(game_id, broken)  # type: ignore[arg-type]
     await sessions.send(game_id, TurnDone())  # a dead socket doesn't raise
+
+
+async def test_taking_over_a_socket_that_already_dropped_does_not_fail() -> None:
+    from uuid import uuid4
+
+    from taleweaver_server.entrypoints.api.sessions import PlaySessions
+
+    class Dropped(FakeSocket):
+        async def send_text(self, text: str) -> None:
+            raise WebSocketDisconnect(1006)  # what a dead client's socket raises on send
+
+    sessions, game_id = PlaySessions(), uuid4()
+    await sessions.attach(game_id, Dropped())  # type: ignore[arg-type]
+    fresh = FakeSocket()
+    await sessions.attach(game_id, fresh)  # type: ignore[arg-type]
+    await sessions.send(game_id, TurnDone())
+    assert [parse_server_message(t).type for t in fresh.sent] == ["turn_done"]

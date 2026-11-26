@@ -193,13 +193,14 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
     hello = await _handshake(ws)
     if hello is None:
         return
+    welcome = Welcome(game=game_summary(world.game, world.party[0]), currency=world.game.currency)
+    try:  # first: once attached, a running turn may stream to this socket
+        await _send(ws, welcome)
+    except (WebSocketDisconnect, RuntimeError):  # gone already
+        return
     await sessions.attach(game_id, ws)
     try:
-        welcome = Welcome(
-            game=game_summary(world.game, world.party[0]), currency=world.game.currency
-        )
-        await _send(ws, welcome)
-        for block in await commands.backlog(game_id, hello.after_seq):
+        for block in await commands.backlog(game_id, hello.after_seq):  # after attaching
             await _send(ws, block)
         table = _Table(ws, world, commands, services.game_master, sessions)
         if table.gm is not None:  # a new game opens on its first connection

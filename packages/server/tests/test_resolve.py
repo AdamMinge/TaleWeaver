@@ -15,7 +15,7 @@ def plan(*ops: dict[str, Any]) -> TurnPlan:
     return TurnPlan.model_validate(
         {
             "interpretation": "test",
-            "operations": [{"when": None} | op for op in ops],
+            "operations": [{"when": {"check": "", "outcomes": []}} | op for op in ops],
             "narration_notes": "",
             "follow_up": False,
         }
@@ -27,7 +27,7 @@ TALK = {
     "label": "talk",
     "who": "hero",
     "attribute": "presence",
-    "skill": None,
+    "skill": "",
     "dc": "moderate",
     "reason": "wary ferryman",
 }
@@ -109,9 +109,9 @@ def test_entities_create_update_move_and_secret_lines() -> None:
                 "name": "The Marsh Road",
                 "summary": "a drowned track",
                 "secret": False,
-                "attitude": None,
-                "place": None,
-                "template": None,
+                "attitude": "none",
+                "place": "",
+                "template": "",
             },
             {"op": "move_party", "place": "marsh-road"},
             {
@@ -121,9 +121,9 @@ def test_entities_create_update_move_and_secret_lines() -> None:
                 "name": "The Lost Wagons",
                 "summary": "find the caravan",
                 "secret": True,
-                "attitude": None,
-                "place": None,
-                "template": None,
+                "attitude": "none",
+                "place": "",
+                "template": "",
             },
             {
                 "op": "create_entity",
@@ -132,9 +132,9 @@ def test_entities_create_update_move_and_secret_lines() -> None:
                 "name": "Another Haske",
                 "summary": "",
                 "secret": False,
-                "attitude": None,
-                "place": None,
-                "template": None,
+                "attitude": "none",
+                "place": "",
+                "template": "",
             },
         ),
         s,
@@ -212,3 +212,43 @@ def test_changes_reports_only_differences() -> None:
     assert changes.inventory == {"potion": 1} and changes.entities == []
     assert changes.state.location_id == "wendt" and changes.state.turn == 1
     assert changes.sheets == [] and changes.joined == [] and changes.left == []
+
+
+def test_an_opposed_check_reveals_a_secret_opponent() -> None:
+    s = turn_state()
+    s.entities["haske"] = s.entities["haske"].model_copy(update={"secret": True})
+    r = resolve(
+        plan(
+            {
+                "op": "opposed_check",
+                "label": "grab",
+                "who": "hero",
+                "attribute": "might",
+                "skill": "",
+                "against": "haske",
+                "their_attribute": "agility",
+                "their_skill": "",
+                "reason": "a struggle",
+            }
+        ),
+        s,
+        1,
+    )
+    assert "Old Haske" in r.lines[0].text  # named on the roll line, so no longer a secret
+    assert not s.entities["haske"].secret
+
+
+def test_a_gate_on_a_skipped_check_is_skipped_not_dropped() -> None:
+    seeded = seeded_talk()
+    other = [o for o in Outcome if o != seeded]
+    haggle = TALK | {"label": "haggle", "when": {"check": "talk", "outcomes": other}}
+    give = {
+        "op": "give_item",
+        "item": "potion",
+        "count": 1,
+        "when": {"check": "haggle", "outcomes": list(Outcome)},
+    }
+    r = resolve(plan(TALK, haggle, give), turn_state(), 1)
+    assert [x.status for x in r.results] == ["applied", "skipped", "skipped"]
+    assert r.errors == ()  # nothing to repair: the plan was fine
+    assert "haggle" in r.results[2].summary

@@ -1,8 +1,12 @@
 """What the GM decides each turn (a `TurnPlan` of typed operations) and what came of it.
 
-Reply models are strict (§8.4): every field is required, optional ones are nullable, and
-no field carries numeric limits. Resolve checks ranges, so a bad number is a repairable
-error, not a failed call. The model never names amounts: it picks a `RewardTier`.
+Reply models are strict (§8.4): every field is required and no field carries numeric
+limits. Resolve checks ranges, so a bad number is a repairable error, not a failed call.
+The model never names amounts: it picks a `RewardTier`.
+
+No field is nullable either: structured outputs allow at most 16 union-typed parameters
+per request (a nullable field is a union), so "nothing" is spelled `""`, `"none"` or
+`"unchanged"`, and every operation carries a gate whose empty `check` means "always".
 """
 
 from datetime import datetime
@@ -15,7 +19,7 @@ from taleweaver_engine.economy.haggle import Attitude
 from taleweaver_engine.economy.rewards import RewardTier
 from taleweaver_engine.stats import Attribute
 
-from .world import EntityKind, EntityStatus
+from .world import EntityKind
 
 
 class _Strict(BaseModel):
@@ -33,14 +37,21 @@ DC_TIERS: dict[str, DCTier] = {
 
 
 class Gate(_Strict):
-    """Apply an operation only when an earlier check in the plan ended one of these ways."""
+    """Apply an operation only when an earlier check ended one of these ways; an empty
+    `check` means always."""
 
-    check: str  # the label of an earlier Check or OpposedCheck
+    check: str  # the label of an earlier Check or OpposedCheck, or ""
     outcomes: list[Outcome]
 
 
+ALWAYS = Gate(check="", outcomes=[])
+
+AttitudeChoice = Literal["none", "devoted", "friendly", "neutral", "unfriendly", "hostile"]
+StatusChoice = Literal["unchanged", "active", "resolved", "failed", "gone"]
+
+
 class _Op(_Strict):
-    when: Gate | None
+    when: Gate
 
 
 class Check(_Op):
@@ -48,7 +59,7 @@ class Check(_Op):
     label: str
     who: str  # a party member id
     attribute: Attribute
-    skill: str | None
+    skill: str  # a skill id, or "" for the attribute alone
     dc: DC
     reason: str
 
@@ -58,10 +69,10 @@ class OpposedCheck(_Op):
     label: str
     who: str
     attribute: Attribute
-    skill: str | None
+    skill: str  # or ""
     against: str  # an entity id (a person with a sheet)
     their_attribute: Attribute
-    their_skill: str | None
+    their_skill: str  # or ""
     reason: str
 
 
@@ -109,17 +120,17 @@ class CreateEntity(_Op):
     name: str
     summary: str
     secret: bool
-    attitude: Attitude | None  # people only
-    place: str | None  # where it is: a place entity id
-    template: str | None  # people only: an archetype or creature id gives them a sheet
+    attitude: AttitudeChoice  # people only ("none" otherwise)
+    place: str  # where it is: a place entity id, or ""
+    template: str  # people only: an archetype or creature id gives them a sheet; or ""
 
 
 class UpdateEntity(_Op):
     op: Literal["update_entity"]
     id: str
-    summary: str | None
-    status: EntityStatus | None
-    place: str | None
+    summary: str  # "" keeps it
+    status: StatusChoice
+    place: str  # "" keeps it
 
 
 class ChangeAttitude(_Op):

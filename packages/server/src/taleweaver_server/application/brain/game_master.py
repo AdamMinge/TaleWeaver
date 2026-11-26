@@ -122,10 +122,14 @@ class GameMaster:
     async def opening(self, game_id: UUID, owner_id: UUID, sink: TurnSink) -> bool:
         """Open a game that has no turn yet; False when it already began."""
         sink, llm = self._safe(sink), self._llm_for(owner_id, game_id)
+        async with self._uow_factory() as uow:  # most games began long ago: don't wait for
+            await owned_game(uow, game_id, owner_id)  # the lock (and a pooled connection)
+            if await uow.turns.last(game_id) is not None:  # to find that out
+                return False
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
             game = await owned_game(uow, game_id, owner_id)
-            if await uow.turns.last(game_id) is not None:
+            if await uow.turns.last(game_id) is not None:  # opened meanwhile
                 return False
             await self._check_spend.execute(owner_id)
             played = await self._play(uow, game, llm, sink, None)

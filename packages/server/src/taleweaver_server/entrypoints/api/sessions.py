@@ -26,8 +26,8 @@ class PlaySessions:
             try:
                 await previous.send_text(Notice(text=REPLACED_TEXT).model_dump_json())
                 await previous.close(code=CLOSE_REPLACED)
-            except RuntimeError:  # it was already closing
-                pass
+            except Exception:  # closing, closed, or its client already gone
+                log.debug("the previous connection to game %s was already gone", game_id)
 
     def detach(self, game_id: UUID, ws: WebSocket) -> None:
         if self._live.get(game_id) is ws:

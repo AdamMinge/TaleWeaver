@@ -67,7 +67,7 @@ def plan(*ops: dict[str, Any], follow_up: bool = False) -> TurnPlan:
     return TurnPlan.model_validate(
         {
             "interpretation": "the player acts",
-            "operations": [{"when": None} | op for op in ops],
+            "operations": [{"when": {"check": "", "outcomes": []}} | op for op in ops],
             "narration_notes": "keep it short",
             "follow_up": follow_up,
         }
@@ -81,9 +81,9 @@ WENDT = {
     "name": "Wendt",
     "summary": "a river town",
     "secret": False,
-    "attitude": None,
-    "place": None,
-    "template": None,
+    "attitude": "none",
+    "place": "",
+    "template": "",
 }
 OPENING = [plan(WENDT, {"op": "move_party", "place": "wendt"}), "You arrive in Wendt."]
 TALK = {
@@ -91,7 +91,7 @@ TALK = {
     "label": "talk",
     "who": "hero",
     "attribute": "presence",
-    "skill": None,
+    "skill": "",
     "dc": "moderate",
     "reason": "a wary ferryman",
 }

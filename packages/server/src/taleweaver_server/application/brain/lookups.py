@@ -24,7 +24,7 @@ _KINDS: dict[str, type[Item | Ability | Creature | Archetype | Skill | Status]] 
 class FindContent(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    kind: Literal["item", "ability", "creature", "archetype", "skill", "status"] | None
+    kind: Literal["any", "item", "ability", "creature", "archetype", "skill", "status"]
     words: str
 
 
@@ -38,7 +38,7 @@ def lookup_tools(state: TurnState) -> tuple[LookupTool, ...]:
     async def find(arg: BaseModel) -> str:
         assert isinstance(arg, FindContent)
         words = arg.words.lower().split()
-        kinds = [arg.kind] if arg.kind else list(_KINDS)
+        kinds = list(_KINDS) if arg.kind == "any" else [arg.kind]
         lines: list[str] = []
         for kind in kinds:
             for entry in state.registry.all_of(_KINDS[kind]):
@@ -75,7 +75,8 @@ def lookup_tools(state: TurnState) -> tuple[LookupTool, ...]:
         LookupTool(
             name="find_content",
             description="Find items, abilities, creatures, archetypes, skills or statuses by "
-            "words in their id or name. Returns ids to use in operations.",
+            'words in their id or name (kind "any" searches them all). Returns ids to use '
+            "in operations.",
             input_model=FindContent,
             run=find,
         ),

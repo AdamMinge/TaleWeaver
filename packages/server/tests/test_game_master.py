@@ -256,3 +256,13 @@ async def test_sink_failures_do_not_fail_the_turn() -> None:
     t.script(plan(), "Quiet.")
     await t.gm.take_turn(t.game_id, t.owner_id, "I wait", BrokenSink())
     assert (await t.last_turn()).number == 1
+
+
+async def test_opening_a_game_that_began_does_not_wait_for_a_turn() -> None:
+    import asyncio
+
+    t = await table()
+    async with memory_uow_factory(t.store)() as uow:
+        await uow.lock_game(t.game_id)  # a turn in progress
+        began = await asyncio.wait_for(t.gm.opening(t.game_id, t.owner_id, Sink()), timeout=1)
+    assert began is False
