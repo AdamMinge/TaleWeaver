@@ -3,12 +3,18 @@
 from dataclasses import dataclass
 
 import httpx
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from taleweaver_protocol import PROTOCOL_VERSION, HealthResponse, is_compatible
 
 HEALTH_PATH = "/api/v1/health"
 TIMEOUT_SECONDS = 5.0
 _ANSWERING = (httpx.codes.OK, httpx.codes.SERVICE_UNAVAILABLE)  # 503 = up, database down
+
+
+class _AnyHealth(BaseModel):
+    """The one field every past and future health reply keeps: read it before anything else."""
+
+    protocol_version: str
 
 
 @dataclass(frozen=True)
@@ -31,17 +37,17 @@ def check_server(url: str, *, transport: httpx.BaseTransport | None = None) -> S
             response = client.get(base + HEALTH_PATH)
         if response.status_code not in _ANSWERING:
             raise ValueError(f"HTTP {response.status_code}")
+        server_protocol = _AnyHealth.model_validate_json(response.content).protocol_version
+        if not is_compatible(PROTOCOL_VERSION, server_protocol):
+            return ServerCheck(
+                False,
+                f"Server speaks protocol {server_protocol}, this client speaks "
+                f'{PROTOCOL_VERSION}. Run "taleweaver update".',
+            )
         health = HealthResponse.model_validate_json(response.content)
-        compatible = is_compatible(PROTOCOL_VERSION, health.protocol_version)
-    except (httpx.HTTPError, ValidationError, ValueError) as e:
+    except (httpx.HTTPError, httpx.InvalidURL, ValidationError, ValueError) as e:
         reason = "not a TaleWeaver health response" if isinstance(e, ValidationError) else e
         return ServerCheck(False, f"Cannot reach a TaleWeaver server at {base}: {reason}")
-    if not compatible:
-        return ServerCheck(
-            False,
-            f"Server speaks protocol {health.protocol_version}, this client speaks "
-            f'{PROTOCOL_VERSION}. Run "taleweaver update".',
-        )
     return ServerCheck(
         True,
         f"Connected to TaleWeaver {health.server_version} "

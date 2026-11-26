@@ -59,3 +59,19 @@ def test_connection_refused() -> None:
     c = check_server("tw.example", transport=httpx.MockTransport(refuse))
     assert not c.ok
     assert "refused" in c.message
+
+
+@pytest.mark.parametrize("raw", ["host:abc", "https://[::1"])
+def test_malformed_url_is_reported_not_raised(raw: str) -> None:
+    c = check_server(raw, transport=serving(200, HEALTH))
+    assert not c.ok
+    assert c.message.startswith("Cannot reach a TaleWeaver server at ")
+
+
+def test_newer_major_with_a_reshaped_body_still_says_update() -> None:
+    body = {"protocol_version": "2.0", "status": "maintenance", "uptime": 5}
+    c = check_server("tw.example", transport=serving(200, body))
+    assert not c.ok
+    assert c.message == (
+        'Server speaks protocol 2.0, this client speaks 1.0. Run "taleweaver update".'
+    )
