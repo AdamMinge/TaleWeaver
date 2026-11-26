@@ -119,3 +119,26 @@ class GameState(_Model):
     coins: int = Field(ge=0)
     pending_fight: dict[str, Any] | None = None
     haggles: dict[str, dict[str, int]] = {}
+
+
+class AuthToken(_Model):
+    """A login token, stored only as its HMAC."""
+
+    id: UUID
+    user_id: UUID
+    token_hash: str
+    created_at: datetime
+    last_used_at: datetime
+
+
+class Invite(_Model):
+    """A single-use invite code (stored only as its HMAC) that creates an account."""
+
+    id: UUID
+    code_hash: str
+    role: UserRole
+    created_by: UUID
+    created_at: datetime
+    expires_at: datetime
+    used_by: UUID | None = None
+    used_at: datetime | None = None

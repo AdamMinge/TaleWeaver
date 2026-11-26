@@ -22,6 +22,8 @@ CORE_TABLES = {
     "game_state",
     "party_members",
     "inventory",
+    "auth_tokens",
+    "invites",
 }
 
 

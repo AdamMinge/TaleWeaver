@@ -137,3 +137,33 @@ inventory = Table(
     PrimaryKeyConstraint("game_id", "item_id", name="pk_inventory"),
     CheckConstraint("count > 0", name="ck_inventory_count"),
 )
+
+auth_tokens = Table(
+    "auth_tokens",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column(
+        "user_id",
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column("token_hash", Text, nullable=False, unique=True),
+    Column("created_at", TIMESTAMP, nullable=False),
+    Column("last_used_at", TIMESTAMP, nullable=False),
+)
+
+invites = Table(
+    "invites",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("code_hash", Text, nullable=False, unique=True),
+    Column("role", Text, nullable=False),
+    Column("created_by", UUID(as_uuid=True), ForeignKey("users.id"), nullable=False),
+    Column("created_at", TIMESTAMP, nullable=False),
+    Column("expires_at", TIMESTAMP, nullable=False),
+    Column("used_by", UUID(as_uuid=True), ForeignKey("users.id"), nullable=True),
+    Column("used_at", TIMESTAMP, nullable=True),
+    CheckConstraint("role in ('player', 'admin')", name="ck_invites_role"),
+)

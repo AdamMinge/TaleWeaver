@@ -13,8 +13,10 @@ from taleweaver_engine.content import ContentEntry
 from taleweaver_engine.registry import Registry
 from taleweaver_server.domain.errors import DomainError, NotFoundError
 from taleweaver_server.domain.models import (
+    AuthToken,
     Game,
     GameState,
+    Invite,
     PackSummary,
     PackVersion,
     User,
@@ -31,6 +33,8 @@ class MemoryData:
     content: dict[UUID, dict[tuple[str, str], ContentEntry]] = field(default_factory=dict)
     party: dict[UUID, dict[str, tuple[int, bool, CharacterSheet]]] = field(default_factory=dict)
     inventory: dict[UUID, dict[str, int]] = field(default_factory=dict)
+    tokens: dict[UUID, AuthToken] = field(default_factory=dict)
+    invites: dict[UUID, Invite] = field(default_factory=dict)
 
     def clone(self) -> "MemoryData":
         """A copy whose containers are new (the values are immutable models)."""
@@ -42,10 +46,12 @@ class MemoryData:
             content={k: dict(v) for k, v in self.content.items()},
             party={k: dict(v) for k, v in self.party.items()},
             inventory={k: dict(v) for k, v in self.inventory.items()},
+            tokens=dict(self.tokens),
+            invites=dict(self.invites),
         )
 
 
-FLAT = ("users", "versions", "games", "states")
+FLAT = ("users", "versions", "games", "states", "tokens", "invites")
 NESTED = ("content", "party", "inventory")
 
 
@@ -229,6 +235,45 @@ class MemoryInventory:
         return new
 
 
+class MemoryTokens:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def add(self, token: AuthToken) -> None:
+        self.d.tokens[token.id] = token
+
+    async def by_hash(self, token_hash: str) -> AuthToken | None:
+        return next((t for t in self.d.tokens.values() if t.token_hash == token_hash), None)
+
+    async def touch(self, id: UUID, at: datetime) -> None:
+        if id in self.d.tokens:
+            self.d.tokens[id] = self.d.tokens[id].model_copy(update={"last_used_at": at})
+
+    async def delete(self, id: UUID) -> None:
+        self.d.tokens.pop(id, None)
+
+    async def delete_for_user(self, user_id: UUID) -> None:
+        for id in [i for i, t in self.d.tokens.items() if t.user_id == user_id]:
+            del self.d.tokens[id]
+
+
+class MemoryInvites:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def add(self, invite: Invite) -> None:
+        self.d.invites[invite.id] = invite
+
+    async def by_hash(self, code_hash: str) -> Invite | None:
+        return next((i for i in self.d.invites.values() if i.code_hash == code_hash), None)
+
+    async def mark_used(self, id: UUID, user_id: UUID, at: datetime) -> None:
+        invite = self.d.invites.get(id)
+        if invite is None or invite.used_by is not None:
+            raise DomainError("invite already used")
+        self.d.invites[id] = invite.model_copy(update={"used_by": user_id, "used_at": at})
+
+
 class InMemoryUnitOfWork:
     """Postgres-like: reads see committed data as of the start (or of the last lock taken
     before any write); commit merges only this unit's changes; locks are re-entrant and
@@ -251,6 +296,8 @@ class InMemoryUnitOfWork:
         self.content = MemoryContent(self._data)
         self.party = MemoryParty(self._data)
         self.inventory = MemoryInventory(self._data)
+        self.tokens = MemoryTokens(self._data)
+        self.invites = MemoryInvites(self._data)
 
     async def _lock(self, key: str) -> None:
         if key in self._held:

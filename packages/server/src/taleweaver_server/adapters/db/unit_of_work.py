@@ -9,7 +9,16 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncTransactio
 
 from taleweaver_server.domain.ports import UnitOfWorkFactory
 
-from .repositories import SqlContent, SqlGames, SqlInventory, SqlPacks, SqlParty, SqlUsers
+from .repositories import (
+    SqlContent,
+    SqlGames,
+    SqlInventory,
+    SqlInvites,
+    SqlPacks,
+    SqlParty,
+    SqlTokens,
+    SqlUsers,
+)
 
 _LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 
@@ -27,6 +36,8 @@ class SqlUnitOfWork:
         self.content = SqlContent(self._conn)
         self.party = SqlParty(self._conn)
         self.inventory = SqlInventory(self._conn)
+        self.tokens = SqlTokens(self._conn)
+        self.invites = SqlInvites(self._conn)
         return self
 
     async def lock_game(self, game_id: UUID) -> None:

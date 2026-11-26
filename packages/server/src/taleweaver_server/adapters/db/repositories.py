@@ -16,11 +16,13 @@ from taleweaver_engine.registry import Registry
 
 from taleweaver_server.domain.errors import DomainError, NotFoundError
 from taleweaver_server.domain.models import (
+    AuthToken,
     ChainLink,
     Game,
     GameClock,
     GameOptions,
     GameState,
+    Invite,
     PackFilesModel,
     PackSummary,
     PackVersion,
@@ -28,10 +30,12 @@ from taleweaver_server.domain.models import (
 )
 
 from .tables import (
+    auth_tokens,
     game_content,
     game_state,
     games,
     inventory,
+    invites,
     pack_versions,
     packs,
     party_members,
@@ -388,3 +392,49 @@ class SqlInventory:
         else:
             await self.conn.execute(update(inventory).where(key).values(count=new))
         return new
+
+
+class SqlTokens:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+
+    async def add(self, token: AuthToken) -> None:
+        await self.conn.execute(insert(auth_tokens).values(**token.model_dump()))
+
+    async def by_hash(self, token_hash: str) -> AuthToken | None:
+        query = select(auth_tokens).where(auth_tokens.c.token_hash == token_hash)
+        row = (await self.conn.execute(query)).one_or_none()
+        return AuthToken.model_validate(row._asdict()) if row else None
+
+    async def touch(self, id: UUID, at: datetime) -> None:
+        await self.conn.execute(
+            update(auth_tokens).where(auth_tokens.c.id == id).values(last_used_at=at)
+        )
+
+    async def delete(self, id: UUID) -> None:
+        await self.conn.execute(delete(auth_tokens).where(auth_tokens.c.id == id))
+
+    async def delete_for_user(self, user_id: UUID) -> None:
+        await self.conn.execute(delete(auth_tokens).where(auth_tokens.c.user_id == user_id))
+
+
+class SqlInvites:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+
+    async def add(self, invite: Invite) -> None:
+        await self.conn.execute(insert(invites).values(**invite.model_dump(mode="python")))
+
+    async def by_hash(self, code_hash: str) -> Invite | None:
+        query = select(invites).where(invites.c.code_hash == code_hash)
+        row = (await self.conn.execute(query)).one_or_none()
+        return Invite.model_validate(row._asdict()) if row else None
+
+    async def mark_used(self, id: UUID, user_id: UUID, at: datetime) -> None:
+        result = await self.conn.execute(
+            update(invites)
+            .where(invites.c.id == id, invites.c.used_by.is_(None))
+            .values(used_by=user_id, used_at=at)
+        )
+        if result.rowcount == 0:
+            raise DomainError("invite already used")

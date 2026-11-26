@@ -1,6 +1,7 @@
 """One behaviour, two implementations: every test runs on the in-memory fakes and Postgres."""
 
 import asyncio
+from uuid import uuid4
 
 import pytest
 from builders import at, game, state, user, version
@@ -8,7 +9,14 @@ from taleweaver_engine.character import CharacterSheet
 from taleweaver_engine.content import Item, Skill, Status
 from taleweaver_engine.stats import Attributes
 from taleweaver_server.domain.errors import DomainError, NotFoundError
-from taleweaver_server.domain.models import GameClock, GameOptions, RollFrequency
+from taleweaver_server.domain.models import (
+    AuthToken,
+    GameClock,
+    GameOptions,
+    Invite,
+    RollFrequency,
+    UserRole,
+)
 from taleweaver_server.domain.ports import UnitOfWorkFactory
 
 
@@ -293,3 +301,75 @@ async def test_different_games_and_packs_do_not_block(uow_factory: UnitOfWorkFac
         await first.lock_pack("p")
         await asyncio.wait_for(second.lock_game(b.id), 2)
         await asyncio.wait_for(second.lock_pack("q"), 2)
+
+
+async def test_tokens_round_trip_touch_and_delete(uow_factory: UnitOfWorkFactory) -> None:
+    owner = user()
+    token = AuthToken(
+        id=uuid4(), user_id=owner.id, token_hash="h1", created_at=at(0), last_used_at=at(0)
+    )
+    async with uow_factory() as uow:
+        await uow.users.add(owner)
+        await uow.tokens.add(token)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.tokens.by_hash("h1") == token
+        assert await uow.tokens.by_hash("nope") is None
+        await uow.tokens.touch(token.id, at(5))
+        await uow.commit()
+    async with uow_factory() as uow:
+        touched = await uow.tokens.by_hash("h1")
+        assert touched is not None and touched.last_used_at == at(5)
+        await uow.tokens.delete(token.id)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.tokens.by_hash("h1") is None
+
+
+async def test_deleting_a_users_tokens(uow_factory: UnitOfWorkFactory) -> None:
+    a, b = user("ana"), user("bo")
+    async with uow_factory() as uow:
+        await uow.users.add(a)
+        await uow.users.add(b)
+        for owner, h in ((a, "a1"), (a, "a2"), (b, "b1")):
+            await uow.tokens.add(
+                AuthToken(
+                    id=uuid4(), user_id=owner.id, token_hash=h, created_at=at(0), last_used_at=at(0)
+                )
+            )
+        await uow.commit()
+    async with uow_factory() as uow:
+        await uow.tokens.delete_for_user(a.id)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert [await uow.tokens.by_hash(h) is None for h in ("a1", "a2", "b1")] == [
+            True,
+            True,
+            False,
+        ]
+
+
+async def test_invites_round_trip_and_single_use(uow_factory: UnitOfWorkFactory) -> None:
+    admin, newcomer = user("root", role=UserRole.ADMIN), user("newbie")
+    invite = Invite(
+        id=uuid4(),
+        code_hash="c1",
+        role=UserRole.PLAYER,
+        created_by=admin.id,
+        created_at=at(0),
+        expires_at=at(60),
+    )
+    async with uow_factory() as uow:
+        await uow.users.add(admin)
+        await uow.users.add(newcomer)
+        await uow.invites.add(invite)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.invites.by_hash("c1") == invite
+        await uow.invites.mark_used(invite.id, newcomer.id, at(3))
+        await uow.commit()
+    async with uow_factory() as uow:
+        used = await uow.invites.by_hash("c1")
+        assert used is not None and (used.used_by, used.used_at) == (newcomer.id, at(3))
+        with pytest.raises(DomainError, match="invite already used"):
+            await uow.invites.mark_used(invite.id, admin.id, at(4))
