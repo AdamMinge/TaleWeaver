@@ -38,7 +38,7 @@ addopts = "--import-mode=importlib"
 testpaths = ["tests", "packages"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-pythonpath = ["tests", "tools", "packages/engine/tests", "packages/engine/tests/combat", "packages/server/tests"]
+pythonpath = ["tests", "tools", "packages/engine/tests", "packages/engine/tests/combat", "packages/server/tests", "packages/client/tests"]
 filterwarnings = [
     "ignore:Using `httpx` with `starlette.testclient` is deprecated",
 ]
