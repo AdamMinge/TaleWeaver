@@ -15,5 +15,18 @@ services:
       timeout: 3s
       retries: 30
 
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/server.Dockerfile
+    env_file: ../.env
+    environment:
+      TALEWEAVER_DATABASE_URL: postgresql+asyncpg://taleweaver:taleweaver@db:5432/taleweaver
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+
 volumes:
   pgdata:
