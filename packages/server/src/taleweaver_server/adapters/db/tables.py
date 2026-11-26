@@ -1,0 +1,140 @@
+"""The database schema as SQLAlchemy Core tables (kept equal to the migrations by a test)."""
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    MetaData,
+    PrimaryKeyConstraint,
+    Table,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+metadata = MetaData()
+
+TIMESTAMP = DateTime(timezone=True)
+
+users = Table(
+    "users",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("username", Text, nullable=False),
+    Column("role", Text, nullable=False),
+    Column("password_hash", Text, nullable=True),
+    Column("disabled", Boolean, nullable=False, server_default=text("false")),
+    Column("created_at", TIMESTAMP, nullable=False),
+    CheckConstraint("role in ('player', 'admin')", name="ck_users_role"),
+)
+Index("uq_users_username_lower", func.lower(users.c.username), unique=True)
+
+packs = Table(
+    "packs",
+    metadata,
+    Column("id", Text, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("description", Text, nullable=False),
+    Column("builtin", Boolean, nullable=False),
+    Column("created_at", TIMESTAMP, nullable=False),
+)
+
+pack_versions = Table(
+    "pack_versions",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("pack_id", Text, ForeignKey("packs.id"), nullable=False),
+    Column("revision", Integer, nullable=False),
+    Column("manifest_version", Integer, nullable=False),
+    Column("checksum", Text, nullable=False),
+    Column("files", JSONB, nullable=False),
+    Column("published", Boolean, nullable=False),
+    Column("created_at", TIMESTAMP, nullable=False),
+    UniqueConstraint("pack_id", "revision", name="uq_pack_versions_revision"),
+    UniqueConstraint("pack_id", "checksum", name="uq_pack_versions_checksum"),
+)
+
+games = Table(
+    "games",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("owner_id", UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True),
+    Column("title", Text, nullable=False),
+    Column("premise", Text, nullable=False),
+    Column("pack_version_id", UUID(as_uuid=True), ForeignKey("pack_versions.id"), nullable=False),
+    Column("chain", JSONB, nullable=False),
+    Column("setting", Text, nullable=False),
+    Column("currency", Text, nullable=False),
+    Column("rewards", JSONB, nullable=False),
+    Column("options", JSONB, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("created_at", TIMESTAMP, nullable=False),
+    Column("last_played_at", TIMESTAMP, nullable=False),
+    CheckConstraint("status in ('active', 'ended', 'archived')", name="ck_games_status"),
+)
+
+game_content = Table(
+    "game_content",
+    metadata,
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("seq", BigInteger, Identity(), nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("entry_id", Text, nullable=False),
+    Column("data", JSONB, nullable=False),
+    Column("generated", Boolean, nullable=False, server_default=text("false")),
+    PrimaryKeyConstraint("game_id", "kind", "entry_id", name="pk_game_content"),
+)
+
+game_state = Table(
+    "game_state",
+    metadata,
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Column("dice", JSONB, nullable=False),
+    Column("day", Integer, nullable=False),
+    Column("hour", Integer, nullable=False),
+    Column("location_id", Text, nullable=True),
+    Column("turn", Integer, nullable=False),
+    Column("coins", Integer, nullable=False),
+    Column("pending_fight", JSONB, nullable=True),
+    Column("haggles", JSONB, nullable=False, server_default=text("'{}'::jsonb")),
+    CheckConstraint("hour between 0 and 23", name="ck_game_state_hour"),
+    CheckConstraint("day >= 1", name="ck_game_state_day"),
+    CheckConstraint("coins >= 0", name="ck_game_state_coins"),
+)
+
+party_members = Table(
+    "party_members",
+    metadata,
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("character_id", Text, nullable=False),
+    Column("position", Integer, nullable=False),
+    Column("is_hero", Boolean, nullable=False),
+    Column("sheet", JSONB, nullable=False),
+    PrimaryKeyConstraint("game_id", "character_id", name="pk_party_members"),
+)
+
+inventory = Table(
+    "inventory",
+    metadata,
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("item_id", Text, nullable=False),
+    Column("count", Integer, nullable=False),
+    PrimaryKeyConstraint("game_id", "item_id", name="pk_inventory"),
+    CheckConstraint("count > 0", name="ck_inventory_count"),
+)

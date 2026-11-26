@@ -5,8 +5,9 @@ import asyncio
 from alembic import context
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
+from taleweaver_server.adapters.db.tables import metadata
 
-target_metadata = None  # tables arrive with the schema in Plan 3
+target_metadata = metadata
 
 
 def _run(connection: Connection) -> None:
