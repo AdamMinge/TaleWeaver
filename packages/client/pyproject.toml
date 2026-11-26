@@ -3,7 +3,7 @@ name = "taleweaver"
 version = "0.1.0"
 description = "TaleWeaver terminal client."
 requires-python = ">=3.12"
-dependencies = ["taleweaver-protocol", "httpx>=0.28"]
+dependencies = ["taleweaver-protocol", "httpx>=0.28", "pydantic>=2.10"]
 
 [project.scripts]
 taleweaver = "taleweaver_client.cli:main"

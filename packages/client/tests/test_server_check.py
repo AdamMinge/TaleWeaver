@@ -1,0 +1,61 @@
+from typing import Any
+
+import httpx
+import pytest
+from taleweaver_client.server_check import check_server, normalize_server_url
+
+
+@pytest.mark.parametrize(
+    ("raw", "url"),
+    [
+        ("example.com", "https://example.com"),
+        ("example.com/", "https://example.com"),
+        ("  http://localhost:8000/ ", "http://localhost:8000"),
+        ("https://tw.example.com/base//", "https://tw.example.com/base"),
+    ],
+)
+def test_normalize_server_url(raw: str, url: str) -> None:
+    assert normalize_server_url(raw) == url
+
+
+def serving(status: int, body: dict[str, Any]) -> httpx.MockTransport:
+    return httpx.MockTransport(lambda req: httpx.Response(status, json=body))
+
+
+HEALTH = {"status": "ok", "server_version": "0.1.0", "protocol_version": "1.0", "database": "ok"}
+
+
+def test_compatible_server() -> None:
+    c = check_server("tw.example", transport=serving(200, HEALTH))
+    assert c.ok
+    assert c.message == "Connected to TaleWeaver 0.1.0 (protocol 1.0, database ok)."
+
+
+def test_degraded_server_is_still_reported() -> None:
+    body = HEALTH | {"status": "degraded", "database": "unavailable"}
+    c = check_server("tw.example", transport=serving(503, body))
+    assert c.ok
+    assert "database unavailable" in c.message
+
+
+def test_newer_major_protocol_tells_player_to_update() -> None:
+    c = check_server("tw.example", transport=serving(200, HEALTH | {"protocol_version": "2.0"}))
+    assert not c.ok
+    assert c.message == (
+        'Server speaks protocol 2.0, this client speaks 1.0. Run "taleweaver update".'
+    )
+
+
+def test_not_a_taleweaver_server() -> None:
+    c = check_server("tw.example", transport=serving(200, {"hello": "world"}))
+    assert not c.ok
+    assert c.message.startswith("Cannot reach a TaleWeaver server at https://tw.example:")
+
+
+def test_connection_refused() -> None:
+    def refuse(req: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused")
+
+    c = check_server("tw.example", transport=httpx.MockTransport(refuse))
+    assert not c.ok
+    assert "refused" in c.message

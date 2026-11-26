@@ -1452,12 +1452,14 @@ version = "0.1.0"
 source = { editable = "packages/client" }
 dependencies = [
     { name = "httpx" },
+    { name = "pydantic" },
     { name = "taleweaver-protocol" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.28" },
+    { name = "pydantic", specifier = ">=2.10" },
     { name = "taleweaver-protocol", editable = "packages/protocol" },
 ]
 
