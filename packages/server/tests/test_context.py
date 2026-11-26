@@ -1,0 +1,115 @@
+from brain_builders import turn_state
+from builders import at
+from taleweaver_server.application.brain.context import Budgets, ContextBuilder
+from taleweaver_server.application.brain.lookups import FindContent, LookUpEntity, lookup_tools
+from taleweaver_server.application.brain.prompts import (
+    decide_instructions,
+    narrate_instructions,
+    opening_instructions,
+)
+from taleweaver_server.domain.models import GameOptions, RollFrequency
+from taleweaver_server.domain.plan import TurnRecord
+from taleweaver_server.domain.world import Entity, EntityKind
+
+
+def test_system_blocks_are_stable_and_cache_the_setting() -> None:
+    s = turn_state()
+    builder = ContextBuilder()
+    first = builder.system(s.game, decide_instructions(s.game.options))
+    assert first == builder.system(s.game, decide_instructions(s.game.options))
+    assert [b.cache for b in first] == [False, False, True]
+    assert s.game.premise in first[-1].text and s.game.setting in first[-1].text
+
+
+def with_secret_quest():  # type: ignore[no-untyped-def]
+    s = turn_state()
+    s.entities["lost-wagons"] = Entity(
+        game_id=s.game.id,
+        id="lost-wagons",
+        kind=EntityKind.QUEST,
+        name="The Lost Wagons",
+        summary="the caravan was robbed by the ferryman",
+        secret=True,
+        created_turn=0,
+        updated_turn=0,
+    )
+    return s
+
+
+def section(text: str, name: str) -> str:
+    return text.split(f"## {name}\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_world_sections_and_secret_marks() -> None:
+    text = ContextBuilder().world(with_secret_quest(), [])
+    for needle in ("## Time", "Day 1, 08:00", "## Party", "Mira", "## Bag", "potion", "## Place"):
+        assert needle in text, needle
+    assert "wendt" in section(text, "Place")
+    assert "Old Haske" in section(text, "People here")
+    quests = section(text, "Threads and quests")
+    assert any(line.startswith("[secret] ") for line in quests.splitlines()), quests
+
+
+def turn(n: int) -> TurnRecord:
+    return TurnRecord(
+        game_id=turn_state().game.id,
+        number=n,
+        kind="action",
+        player_input=f"act {n}",
+        plans=(),
+        results=(),
+        narration="x" * 150,
+        created_at=at(n),
+    )
+
+
+def test_recent_turns_drop_oldest_over_budget() -> None:
+    recent = section(
+        ContextBuilder(Budgets(recent=50)).world(turn_state(), [turn(1), turn(2), turn(3)]),
+        "Recent turns",
+    )
+    assert "act 3" in recent and "act 2" not in recent and "act 1" not in recent
+    everything = section(ContextBuilder().world(turn_state(), [turn(1), turn(2)]), "Recent turns")
+    assert everything.index("act 1") < everything.index("act 2")
+
+
+def test_long_sections_are_cut_at_their_budget() -> None:
+    s = turn_state()
+    for i in range(40):
+        s.entities[f"q{i}"] = Entity(
+            game_id=s.game.id,
+            id=f"q{i}",
+            kind=EntityKind.QUEST,
+            name=f"Quest {i}",
+            summary="y" * 60,
+            created_turn=0,
+            updated_turn=0,
+        )
+    quests = section(ContextBuilder(Budgets(threads=100)).world(s, []), "Threads and quests")
+    assert len(quests) <= 400 + 1 and quests.rstrip().endswith("…")
+
+
+def test_roll_frequency_and_suggestions_switches() -> None:
+    sentences = {
+        RollFrequency.FEW: "Roll only when failure would really matter.",
+        RollFrequency.NORMAL: "Roll when the outcome is uncertain.",
+        RollFrequency.MANY: "Roll for most actions with any risk.",
+    }
+    for rolls, sentence in sentences.items():
+        assert sentence in decide_instructions(GameOptions(rolls=rolls))
+    assert "[[suggestions]]" not in narrate_instructions(GameOptions(suggestions=False))
+    assert "[[suggestions]]" in narrate_instructions(GameOptions(suggestions=True))
+    assert "Polish" in narrate_instructions(GameOptions(narration_language="Polish"))
+    assert "move_party" in opening_instructions(GameOptions())
+
+
+async def test_lookups_find_and_describe() -> None:
+    find, describe = lookup_tools(with_secret_quest())
+    assert (find.name, describe.name) == ("find_content", "look_up_entity")
+    found = await find.run(FindContent(kind="item", words="pot"))
+    assert found.startswith("potion — Potion (item")
+    assert "sword" not in found
+    assert await find.run(FindContent(kind=None, words="zzz")) == "nothing matches"
+    assert "neutral" in await describe.run(LookUpEntity(id="haske"))
+    assert "secret" in await describe.run(LookUpEntity(id="lost-wagons"))
+    assert await describe.run(LookUpEntity(id="zed")) == "no entity 'zed'"
