@@ -3,19 +3,33 @@
 import asyncio
 import contextlib
 import itertools
-from collections.abc import Iterable, Iterator
+from collections.abc import Awaitable, Callable, Iterable, Iterator
 from typing import Any, ClassVar
 from uuid import UUID
 
 from rich.text import Text
-from taleweaver_protocol import ErrorMessage, Notice, Panel, ServerMessage, StoryBlock, TurnDone
+from taleweaver_protocol import (
+    CLOSE_UNAUTHORIZED,
+    ErrorMessage,
+    Notice,
+    Panel,
+    ServerMessage,
+    StoryBlock,
+    TurnDone,
+)
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
 from textual.containers import Horizontal
 from textual.events import Key, Resize
 from textual.widgets import Input, RichLog, Static
 
-from ..connection import CloseReason, ConnectionLostError, OpenRefusedError, PlayConnection
+from ..connection import (
+    CloseReason,
+    ConnectionLostError,
+    OpenRefusedError,
+    PlayConnection,
+    reason_for,
+)
 from ..input import Local, Send, parse_input
 from .base import BaseScreen
 from .story import render_block
@@ -59,16 +73,24 @@ class PlayScreen(BaseScreen):
     """
 
     def __init__(
-        self, game_id: UUID, title: str, *, backoff: Iterable[float] = DEFAULT_BACKOFF
+        self,
+        game_id: UUID,
+        title: str,
+        *,
+        backoff: Iterable[float] = DEFAULT_BACKOFF,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         super().__init__()
         self.game_id = game_id
         self.game_title = title
         self._backoff = list(backoff)
+        self._sleep = sleep
+        self._leaving = False
         self._conn: PlayConnection | None = None
         self._suggestions: list[str] = []
         self._hero = ""
         self._ended = False
+        self._end_reason = reason_for(None)
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="main"):
@@ -80,7 +102,7 @@ class PlayScreen(BaseScreen):
     def on_mount(self) -> None:
         self._set_status("Connecting…")
         self.query_one("#input", Input).focus()
-        self.run_worker(self._play(), exclusive=True, group="play")
+        self.start(self._play(), group="play")
 
     # --- the connection loop --------------------------------------------------------
 
@@ -88,25 +110,30 @@ class PlayScreen(BaseScreen):
         delays = _schedule(self._backoff)
         reconnecting = False
         while True:
-            reason = await self._session(reconnecting)
+            reason, connected = await self._session(reconnecting)
+            if self._leaving:
+                return
             if not reason.retry:
                 self._end(reason)
                 return
+            if connected:  # a fresh drop: start the backoff from its first step again
+                delays = _schedule(self._backoff)
             reconnecting = True
             self._write(Text(reason.message, style="yellow"))
             self._set_status("Reconnecting…")
-            await asyncio.sleep(next(delays))
+            await self._sleep(next(delays))
 
-    async def _session(self, reconnecting: bool) -> CloseReason:
+    async def _session(self, reconnecting: bool) -> tuple[CloseReason, bool]:
+        """One connection, start to end: its close reason, and whether it ever opened."""
         creds = self.tw.credentials()
         if creds is None or creds.token is None:
-            return CloseReason(4003, "You were logged out. Please log in again.", retry=False)
+            return reason_for(CLOSE_UNAUTHORIZED), False
         try:
             conn, welcome = await self.tw.services.connection_factory(
                 creds.server_url, creds.token, self.game_id
             )
         except OpenRefusedError as e:
-            return e.reason
+            return e.reason, False
         self._conn = conn
         self._hero = welcome.game.hero_name
         self._set_status()
@@ -116,13 +143,14 @@ class PlayScreen(BaseScreen):
             async for message in conn.messages():
                 self._show(message)
         except ConnectionLostError as e:
-            return e.reason
+            return e.reason, True
         finally:
             self._conn = None
-        return CloseReason(None, "Connection lost.", retry=True)
+        return reason_for(None), True
 
     def _end(self, reason: CloseReason) -> None:
         self._ended = True
+        self._end_reason = reason
         self.query_one("#input", Input).disabled = True  # keys now reach the screen
         self._write(Text(reason.message, style="bold red"))
         self._write(Text("Press any key to return to your games.", style="dim"))
@@ -166,15 +194,21 @@ class PlayScreen(BaseScreen):
 
     # --- what the player does -------------------------------------------------------
 
+    def show_error(self, message: str) -> None:
+        self._write(Text(message, style="red"))
+
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        parsed = parse_input(event.value, self._suggestions)
-        event.input.value = ""
+        text, event.input.value = event.value, ""
+        self.start(self._handle(text), group="send")
+
+    async def _handle(self, text: str) -> None:
+        parsed = parse_input(text, self._suggestions)  # ValidationError: too long → a message
         if parsed is None:
             return
         if isinstance(parsed, Local):
-            self.run_worker(self._leave(), group="leave")
+            await self._leave()
             return
-        self.run_worker(self._send(parsed), group="send")
+        await self._send(parsed)
 
     async def _send(self, parsed: Send) -> None:
         if self._conn is None:
@@ -184,13 +218,23 @@ class PlayScreen(BaseScreen):
             await self._conn.send(parsed.message)
 
     async def _leave(self) -> None:
+        if self._leaving:
+            return
+        self._leaving = True  # also stops the connection loop from reconnecting
         if self._conn is not None:
             await self._conn.close()
         self.app.call_later(self.app.pop_screen)
 
     def on_key(self, event: Key) -> None:
-        if self._ended:
-            event.stop()
+        if not self._ended:
+            return
+        event.stop()
+        if self._leaving:
+            return
+        self._leaving = True
+        if self._end_reason.code == CLOSE_UNAUTHORIZED:
+            self.tw.logged_out()
+        else:
             self.app.call_later(self.app.pop_screen)
 
     def action_toggle_panel(self) -> None:

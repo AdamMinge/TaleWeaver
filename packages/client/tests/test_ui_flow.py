@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from client_fakes import PASSWORD, FakeServer, a_game, fake_services
+from taleweaver_client.api import ApiError
 from taleweaver_client.config import Credentials
 from taleweaver_client.server_check import ServerCheck
 from taleweaver_client.ui.app import TaleWeaverApp
@@ -180,3 +181,49 @@ async def test_unreachable_server_shows_why(tmp_path: Path) -> None:
         await settle(pilot)
         assert isinstance(app.screen, ConnectScreen)
         assert "Cannot reach" in text_of(app, "#error")
+
+
+async def test_a_server_down_at_start_keeps_the_login(tmp_path: Path) -> None:
+    server = FakeServer(games=[a_game()])
+    token = server.issue("mira").token
+    server.me_failures.append(ApiError(None, "unreachable", "Cannot reach https://tw.example."))
+    services = fake_services(
+        tmp_path, server, Credentials(server_url=SERVER, username="mira", token=token)
+    )
+    app = TaleWeaverApp(services)
+    async with app.run_test(size=(100, 40)) as pilot:
+        await settle(pilot)
+        assert isinstance(app.screen, ConnectScreen)
+        assert "Cannot reach" in text_of(app, "#error")
+        await pilot.click("#connect")
+        await settle(pilot)
+        assert isinstance(app.screen, GamesScreen)
+    saved = services.store.load()
+    assert saved is not None and saved.token == token
+
+
+async def test_a_401_on_the_games_screen_goes_to_login(tmp_path: Path) -> None:
+    server = FakeServer()
+    app = await logged_in_app(tmp_path, server)
+    async with app.run_test(size=(100, 40)) as pilot:
+        await settle(pilot)
+        server.tokens.clear()  # revoked on the server
+        await pilot.press("n")
+        await settle(pilot)
+        assert isinstance(app.screen, LoginScreen)
+        assert "Please log in again." in text_of(app, "#error")
+    saved = app.services.store.load()
+    assert saved is not None and saved.token is None
+
+
+async def test_an_overlong_password_is_a_message_not_a_crash(tmp_path: Path) -> None:
+    app = TaleWeaverApp(fake_services(tmp_path, FakeServer(), Credentials(server_url=SERVER)))
+    async with app.run_test(size=(100, 40)) as pilot:
+        await settle(pilot)
+        type_into(app, "#username", "mira")
+        type_into(app, "#password", "SECRET" * 50)
+        await pilot.click("#login")
+        await settle(pilot)
+        assert isinstance(app.screen, LoginScreen)
+        message = text_of(app, "#error")
+        assert message and "SECRET" not in message

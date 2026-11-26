@@ -10,9 +10,10 @@ import json
 import os
 import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import platformdirs
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 APP_NAME = "taleweaver"
 FILE_NAME = "credentials.json"
@@ -24,7 +25,15 @@ class Credentials(BaseModel):
 
     server_url: str
     username: str | None = None
-    token: str | None = None
+    token: str | None = Field(default=None, repr=False)  # never in reprs or tracebacks
+
+    @field_validator("server_url")
+    @classmethod
+    def _http_url(cls, v: str) -> str:
+        parts = urlsplit(v)  # raises ValueError on e.g. "https://[::1"
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            raise ValueError("server_url must be an http(s) address")
+        return v
 
 
 class CredentialStore:
@@ -58,4 +67,6 @@ class CredentialStore:
 
 
 def default_store() -> CredentialStore:
-    return CredentialStore(platformdirs.user_config_path(APP_NAME) / FILE_NAME)
+    # %APPDATA%\\taleweaver on Windows (roaming, no "author" folder), ~/.config/taleweaver on Linux.
+    folder = platformdirs.user_config_path(APP_NAME, appauthor=False, roaming=True)
+    return CredentialStore(folder / FILE_NAME)

@@ -6,8 +6,10 @@ from taleweaver_client.config import Credentials
 from taleweaver_client.connection import ConnectionLostError, reason_for
 from taleweaver_client.ui.app import TaleWeaverApp
 from taleweaver_client.ui.games import GamesScreen
+from taleweaver_client.ui.login import LoginScreen
 from taleweaver_client.ui.play import PlayScreen
 from taleweaver_protocol import Action, Panel, StoryBlock, TurnDone
+from textual.events import Key
 from textual.pilot import Pilot
 from textual.widgets import Input, RichLog, Static
 
@@ -144,3 +146,56 @@ async def test_story_rewraps_when_the_panel_opens(tmp_path: Path) -> None:
         log = app.screen.query_one("#story", RichLog)
         widest = max(line.cell_length for line in log.lines)
         assert widest <= log.scrollable_content_region.width
+
+
+async def test_an_overlong_paste_is_a_message_not_a_crash(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await submit(app, pilot, "x" * 2001)
+        assert isinstance(app.screen, PlayScreen)
+        assert "too long" in story(app)
+    assert conn.sent == []
+
+
+async def test_backoff_starts_over_after_each_successful_reconnect(tmp_path: Path) -> None:
+    lost = ConnectionLostError(reason_for(None))
+    attempts: list[object] = [
+        FakeConnection([lost]),
+        FakeConnection([lost]),
+        FakeConnection([lost]),
+        FakeConnection([]),
+    ]
+    app, (game, _) = await play(tmp_path, attempts)
+    waited: list[float] = []
+
+    async def no_wait(seconds: float) -> None:
+        waited.append(seconds)
+
+    async with app.run_test(size=(100, 30)) as pilot:
+        await settle(pilot)
+        await app.push_screen(PlayScreen(game.id, "Drowned Road", backoff=[5, 6, 7], sleep=no_wait))
+        await settle(pilot)
+        await settle(pilot)
+    assert waited == [5, 5, 5]
+
+
+async def test_two_keys_after_the_end_return_to_games_once(tmp_path: Path) -> None:
+    app, (game, _) = await play(tmp_path, [FakeConnection([ConnectionLostError(reason_for(4004))])])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        app.screen.post_message(Key("a", "a"))
+        app.screen.post_message(Key("b", "b"))
+        await settle(pilot)
+        assert isinstance(app.screen, GamesScreen)
+
+
+async def test_logged_out_mid_game_goes_to_login(tmp_path: Path) -> None:
+    app, (game, _) = await play(tmp_path, [FakeConnection([ConnectionLostError(reason_for(4003))])])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await pilot.press("space")
+        await settle(pilot)
+        assert isinstance(app.screen, LoginScreen)
+        assert "Please log in again." in str(app.screen.query_one("#error", Static).render())

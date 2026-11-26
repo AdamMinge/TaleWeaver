@@ -17,8 +17,8 @@ class LoginScreen(BaseScreen):
         yield Static("TaleWeaver", classes="title")
         with TabbedContent(id="tabs"):
             with TabPane("Log in", id="login-tab"):
-                yield Input(placeholder="username", id="username")
-                yield Input(placeholder="password", password=True, id="password")
+                yield Input(placeholder="username", id="username", max_length=64)
+                yield Input(placeholder="password", password=True, id="password", max_length=200)
                 yield Button("Log in", id="login", variant="primary")
             with TabPane("I have an invite", id="invite-tab"):
                 yield Input(placeholder="invite code", id="code")
@@ -49,11 +49,11 @@ class LoginScreen(BaseScreen):
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id in ("login", "redeem"):
-            self.run_worker(self._submit(event.button.id), exclusive=True)
+            self.start(self._submit(event.button.id))
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         action = "redeem" if event.input.id in ("code", "new-username", "new-password") else "login"
-        self.run_worker(self._submit(action), exclusive=True)
+        self.start(self._submit(action))
 
     def _value(self, selector: str) -> str:
         return self.query_one(selector, Input).value

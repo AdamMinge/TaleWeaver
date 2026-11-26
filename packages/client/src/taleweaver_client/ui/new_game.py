@@ -9,7 +9,6 @@ from textual.containers import Vertical
 from textual.widgets import Button, Footer, Input, OptionList, Static, TextArea
 from textual.widgets.option_list import Option
 
-from ..api import ApiError
 from .base import BaseScreen
 
 TOP_ATTRIBUTES = 2
@@ -41,9 +40,9 @@ class NewGameScreen(BaseScreen):
             yield OptionList(id="archetypes")
         with Vertical(id="step-3"):
             yield Static("Your hero's name", classes="label")
-            yield Input(id="hero")
+            yield Input(id="hero", max_length=60)
             yield Static("A title for this tale", classes="label")
-            yield Input(id="title")
+            yield Input(id="title", max_length=60)
             yield Static("How does it begin? (optional)", classes="label")
             yield TextArea(id="premise")
             yield Button("Start", id="start", variant="primary")
@@ -52,7 +51,7 @@ class NewGameScreen(BaseScreen):
 
     def on_mount(self) -> None:
         self._show(1)
-        self.run_worker(self._load_packs(), exclusive=True)
+        self.start(self._load_packs())
 
     def _show(self, step: int) -> None:
         self._step = step
@@ -62,11 +61,7 @@ class NewGameScreen(BaseScreen):
         self.query_one(focus).focus()
 
     async def _load_packs(self) -> None:
-        try:
-            self._pack_choices = await self.tw.api().packs()
-        except ApiError as e:
-            self.show_error(str(e))
-            return
+        self._pack_choices = await self.tw.api().packs()
         packs = self.query_one("#packs", OptionList)
         packs.add_options(
             [Option(f"{p.name} — {p.description}".rstrip(" —")) for p in self._pack_choices]
@@ -77,17 +72,13 @@ class NewGameScreen(BaseScreen):
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if event.option_list.id == "packs":
             self._chosen_pack = self._pack_choices[event.option_index]
-            self.run_worker(self._load_classes(self._chosen_pack.pack_id), exclusive=True)
+            self.start(self._load_classes(self._chosen_pack.pack_id))
         elif event.option_list.id == "archetypes":
             self._chosen = self._archetype_choices[event.option_index]
             self._show(3)
 
     async def _load_classes(self, pack_id: str) -> None:
-        try:
-            self._archetype_choices = await self.tw.api().archetypes(pack_id)
-        except ApiError as e:
-            self.show_error(str(e))
-            return
+        self._archetype_choices = await self.tw.api().archetypes(pack_id)
         classes = self.query_one("#archetypes", OptionList)
         classes.clear_options()
         classes.add_options([Option(describe_class(a)) for a in self._archetype_choices])
@@ -103,9 +94,9 @@ class NewGameScreen(BaseScreen):
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "start":
-            self.run_worker(self._start(), exclusive=True)
+            self.start(self._begin())
 
-    async def _start(self) -> None:
+    async def _begin(self) -> None:
         from .play import PlayScreen  # noqa: PLC0415 - screens refer to each other
 
         if self._chosen_pack is None or self._chosen is None:
@@ -118,9 +109,5 @@ class NewGameScreen(BaseScreen):
             title=title,
             premise=self.query_one("#premise", TextArea).text.strip(),
         )
-        try:
-            game_id = await self.tw.api().create_game(request)
-        except ApiError as e:
-            self.show_error(str(e))
-            return
+        game_id = await self.tw.api().create_game(request)
         self.app.call_later(self.app.switch_screen, PlayScreen(game_id, title))

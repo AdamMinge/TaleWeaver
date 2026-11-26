@@ -15,6 +15,7 @@ from taleweaver_protocol import (
     ArchetypeInfo,
     GameSummary,
     InviteResponse,
+    LoginRequest,
     NewGameRequest,
     PackInfo,
     TokenResponse,
@@ -36,6 +37,7 @@ class FakeServer:
     games: list[GameSummary] = field(default_factory=list)
     created: list[NewGameRequest] = field(default_factory=list)
     calls: list[str] = field(default_factory=list)
+    me_failures: list[ApiError] = field(default_factory=list)  # raised by the next me() calls
 
     def issue(self, username: str) -> TokenResponse:
         token = f"tok-{username}-{len(self.tokens)}"
@@ -55,6 +57,7 @@ class FakeApi:
         return self.server.tokens[self.token]
 
     async def login(self, username: str, password: str) -> TokenResponse:
+        LoginRequest(username=username, password=password)  # the real client validates too
         if self.server.passwords.get(username) != password:
             raise ApiError(401, "unauthorized", "wrong username or password")
         return self.server.issue(username)
@@ -71,6 +74,8 @@ class FakeApi:
         self.server.tokens.pop(self.token or "", None)
 
     async def me(self) -> UserInfo:
+        if self.server.me_failures:
+            raise self.server.me_failures.pop(0)
         return UserInfo(id=uuid4(), username=self._who(), role="player")
 
     async def create_invite(self, role: str = "player") -> InviteResponse:

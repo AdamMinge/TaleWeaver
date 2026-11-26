@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 import pytest
+from taleweaver_client import config
 from taleweaver_client.config import Credentials, CredentialStore
 
 
@@ -50,3 +51,29 @@ def test_save_is_atomic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.undo()
     assert s.load() == Credentials(server_url="https://old.example")
     assert [p.name for p in s.path.parent.iterdir()] == ["credentials.json"]
+
+
+@pytest.mark.parametrize("url", ["https://[::1", "not a url", "ftp://tw.example", ""])
+def test_a_bad_server_url_is_not_logged_in(tmp_path: Path, url: str) -> None:
+    s = store(tmp_path)
+    s.path.parent.mkdir(parents=True)
+    s.path.write_text(f'{{"server_url": "{url}", "token": "t"}}')
+    assert s.load() is None
+
+
+def test_the_token_never_shows_in_repr() -> None:
+    creds = Credentials(server_url="https://tw.example", username="mira", token="secret-token")
+    assert "secret-token" not in repr(creds)
+    assert "secret-token" not in str(creds)
+
+
+def test_default_store_uses_the_roaming_app_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, object] = {}
+
+    def fake_path(name: str, **kwargs: object) -> Path:
+        seen.update(kwargs, name=name)
+        return Path("/somewhere") / name
+
+    monkeypatch.setattr(config.platformdirs, "user_config_path", fake_path)
+    assert config.default_store().path == Path("/somewhere/taleweaver/credentials.json")
+    assert seen == {"name": "taleweaver", "appauthor": False, "roaming": True}

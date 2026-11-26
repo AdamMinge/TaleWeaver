@@ -43,17 +43,13 @@ class GamesScreen(BaseScreen):
         yield Footer()
 
     def on_mount(self) -> None:
-        self.run_worker(self._load(), exclusive=True)
+        self.start(self._load())
 
     def on_screen_resume(self) -> None:
-        self.run_worker(self._load(), exclusive=True)
+        self.start(self._load())
 
     async def _load(self) -> None:
-        try:
-            self._games = await self.tw.api().games()
-        except ApiError as e:
-            self.show_error(str(e))
-            return
+        self._games = await self.tw.api().games()
         options = self.query_one("#games", OptionList)
         options.clear_options()
         options.add_options([Option(describe(g), id=str(g.id)) for g in self._games])
@@ -83,7 +79,11 @@ class GamesScreen(BaseScreen):
             self._pending_archive = None
             self._ask("")
             return
-        self.app.push_screen(NewGameScreen())
+        self.start(self._new_game(NewGameScreen))
+
+    async def _new_game(self, screen: type[BaseScreen]) -> None:
+        await self.tw.api().me()  # a revoked login goes to the login screen, not the wizard
+        self.app.push_screen(screen())
 
     def action_archive(self) -> None:
         game = self._selected()
@@ -95,17 +95,14 @@ class GamesScreen(BaseScreen):
         game, self._pending_archive = self._pending_archive, None
         self._ask("")
         if game is not None:
-            self.run_worker(self._archive(game), exclusive=True)
+            self.start(self._archive(game))
 
     async def _archive(self, game: GameSummary) -> None:
-        try:
-            await self.tw.api().archive_game(game.id)
-        except ApiError as e:
-            self.show_error(str(e))
+        await self.tw.api().archive_game(game.id)
         await self._load()
 
     def action_logout(self) -> None:
-        self.run_worker(self._logout(), exclusive=True)
+        self.start(self._logout())
 
     async def _logout(self) -> None:
         from .login import LoginScreen  # noqa: PLC0415

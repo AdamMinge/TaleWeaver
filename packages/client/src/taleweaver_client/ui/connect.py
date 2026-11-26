@@ -30,10 +30,10 @@ class ConnectScreen(BaseScreen):
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "connect":
-            self.run_worker(self._connect(), exclusive=True)
+            self.start(self._connect())
 
     def on_input_submitted(self, _: Input.Submitted) -> None:
-        self.run_worker(self._connect(), exclusive=True)
+        self.start(self._connect())
 
     async def _connect(self) -> None:
         from .login import LoginScreen  # noqa: PLC0415 - screens refer to each other
@@ -44,6 +44,9 @@ class ConnectScreen(BaseScreen):
             self.show_error(result.message)
             return
         previous = self.tw.credentials()
+        if previous is not None and previous.server_url == url and previous.token:
+            self.app.call_later(self.tw.resume)  # same server, still logged in: try again
+            return
         username = previous.username if previous and previous.server_url == url else None
         self.tw.services.store.save(Credentials(server_url=url, username=username))
         self.app.call_later(self.app.switch_screen, LoginScreen())
