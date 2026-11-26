@@ -1,17 +1,17 @@
 """Ports: what the application needs from storage and the outside world (Protocols)."""
 
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from decimal import Decimal
 from types import TracebackType
-from typing import Protocol, Self
+from typing import Any, Protocol, Self
 from uuid import UUID
 
 from taleweaver_engine.character import CharacterSheet
 from taleweaver_engine.content import ContentEntry
 from taleweaver_engine.registry import Registry
 
-from .memory import Fact, MemoryDoc
+from .memory import Fact, Job, JobKind, MemoryDoc
 from .models import (
     AuthToken,
     Game,
@@ -187,6 +187,37 @@ class MemoryRepository(Protocol):
         ...
 
 
+class JobRepository(Protocol):
+    async def enqueue(  # noqa: PLR0913 - a job's whole identity and schedule
+        self,
+        kind: JobKind,
+        game_id: UUID | None,
+        key: str,
+        payload: Mapping[str, Any],
+        run_after: datetime,
+        *,
+        reschedule: bool = False,
+    ) -> None:
+        """Add a job unless one with the same (kind, game, key) is unfinished; with
+        `reschedule`, a queued one moves to `run_after`."""
+        ...
+
+    async def claim(self, now: datetime, stale_before: datetime) -> Job | None:
+        """The oldest due job (or a running one not touched since `stale_before`), marked
+        running with one more attempt."""
+        ...
+
+    async def get(self, id: UUID) -> Job | None: ...
+    async def finish(self, id: UUID, now: datetime) -> None: ...
+    async def retry(
+        self, id: UUID, run_after: datetime, error: str, now: datetime, *, refund: bool = False
+    ) -> None:
+        """Queue it again; with `refund`, the attempt that was just claimed doesn't count."""
+        ...
+
+    async def give_up(self, id: UUID, error: str, now: datetime) -> None: ...
+
+
 class UnitOfWork(Protocol):
     """A transaction. Leaving the block without `commit()` rolls back what wasn't committed;
     `commit()` starts a new transaction and releases every lock taken so far.
@@ -221,6 +252,8 @@ class UnitOfWork(Protocol):
     def turns(self) -> TurnRepository: ...
     @property
     def memory(self) -> MemoryRepository: ...
+    @property
+    def jobs(self) -> JobRepository: ...
 
     async def lock_game(self, game_id: UUID) -> None: ...
     async def lock_pack(self, pack_id: str) -> None: ...

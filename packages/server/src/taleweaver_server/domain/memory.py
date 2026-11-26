@@ -2,7 +2,7 @@
 
 import re
 from datetime import datetime
-from typing import Final, Literal
+from typing import Any, Final, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -64,3 +64,23 @@ def fuse_ranks(rankings: list[list[UUID]], limit: int) -> list[UUID]:
         for rank, id in enumerate(ranking, 1):
             scores[id] = scores.get(id, 0.0) + 1.0 / (RRF_K + rank)
     return sorted(scores, key=lambda id: -scores[id])[:limit]
+
+
+JobKind = Literal["memory_pass", "embed", "recap"]
+JobStatus = Literal["queued", "running", "done", "failed"]
+
+
+class Job(_Model):
+    """Background work, keyed per game: one unfinished job per (kind, game, key)."""
+
+    id: UUID
+    kind: JobKind
+    game_id: UUID | None  # None: not about one game (embedding)
+    key: str
+    payload: dict[str, Any]
+    status: JobStatus
+    attempts: int
+    run_after: datetime
+    last_error: str | None
+    created_at: datetime
+    updated_at: datetime

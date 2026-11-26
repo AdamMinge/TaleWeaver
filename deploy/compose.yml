@@ -28,5 +28,21 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
 
+  worker:  # memory passes, embeddings and recaps, from the same image
+    build:
+      context: ..
+      dockerfile: deploy/server.Dockerfile
+    command: ["taleweaver-worker"]
+    env_file: ../.env
+    environment:
+      TALEWEAVER_DATABASE_URL: postgresql+asyncpg://taleweaver:taleweaver@db:5432/taleweaver
+      TALEWEAVER_EMBED_CACHE_DIR: /models
+    volumes:
+      - models:/models  # the embedding model, downloaded once
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
+  models:

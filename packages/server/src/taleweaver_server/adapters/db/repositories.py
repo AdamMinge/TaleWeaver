@@ -1,12 +1,12 @@
 """SQL implementations of the storage ports, over one connection (the unit of work's)."""
 
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import Row, delete, func, insert, not_, select, update
+from sqlalchemy import Row, delete, func, insert, not_, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -19,6 +19,8 @@ from taleweaver_server.domain.errors import DomainError, NotFoundError
 from taleweaver_server.domain.memory import (
     SEARCH_DEPTH,
     Fact,
+    Job,
+    JobKind,
     MemoryDoc,
     fuse_ranks,
     search_words,
@@ -52,6 +54,7 @@ from .tables import (
     games,
     inventory,
     invites,
+    jobs,
     memory_docs,
     pack_versions,
     packs,
@@ -742,3 +745,102 @@ class SqlMemory:
         rows = await self.conn.execute(select(*_DOC_COLUMNS).where(memory_docs.c.id.in_(ids)))
         found = {r.id: MemoryDoc.model_validate(r._asdict()) for r in rows}
         return [found[id] for id in ids if id in found]
+
+
+MAX_ERROR = 200
+_PENDING = ("queued", "running")
+
+
+class SqlJobs:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+
+    async def enqueue(  # noqa: PLR0913 - a job's whole identity and schedule
+        self,
+        kind: JobKind,
+        game_id: UUID | None,
+        key: str,
+        payload: Mapping[str, Any],
+        run_after: datetime,
+        *,
+        reschedule: bool = False,
+    ) -> None:
+        now = func.now()
+        values = {
+            "id": uuid4(),
+            "kind": kind,
+            "game_id": game_id,
+            "key": key,
+            "payload": dict(payload),
+            "status": "queued",
+            "attempts": 0,
+            "run_after": run_after,
+            "last_error": None,
+            "created_at": now,
+            "updated_at": now,
+        }
+        insert_job = pg_insert(jobs).values(values)
+        # the expression must match ux_jobs_pending's (the stubs only allow plain columns)
+        target: list[Any] = [jobs.c.kind, text("coalesce(game_id::text, '')"), jobs.c.key]
+        pending = jobs.c.status.in_(_PENDING)
+        statement = (
+            insert_job.on_conflict_do_update(
+                index_elements=target,
+                index_where=pending,
+                set_={"run_after": insert_job.excluded.run_after, "updated_at": now},
+                where=jobs.c.status == "queued",
+            )
+            if reschedule
+            else insert_job.on_conflict_do_nothing(index_elements=target, index_where=pending)
+        )
+        await self.conn.execute(statement)
+
+    async def claim(self, now: datetime, stale_before: datetime) -> Job | None:
+        due = (
+            select(jobs.c.id)
+            .where(
+                or_(
+                    (jobs.c.status == "queued") & (jobs.c.run_after <= now),
+                    (jobs.c.status == "running") & (jobs.c.updated_at < stale_before),
+                )
+            )
+            .order_by(jobs.c.run_after, jobs.c.created_at)
+            .limit(1)
+            .with_for_update(skip_locked=True)
+        )
+        row = (await self.conn.execute(due)).first()
+        if row is None:
+            return None
+        claimed = (
+            update(jobs)
+            .where(jobs.c.id == row[0])
+            .values(status="running", attempts=jobs.c.attempts + 1, updated_at=now)
+            .returning(*jobs.c)
+        )
+        return Job.model_validate((await self.conn.execute(claimed)).one()._asdict())
+
+    async def get(self, id: UUID) -> Job | None:
+        row = (await self.conn.execute(select(jobs).where(jobs.c.id == id))).first()
+        return Job.model_validate(row._asdict()) if row else None
+
+    async def _set(self, id: UUID, **values: Any) -> None:
+        await self.conn.execute(update(jobs).where(jobs.c.id == id).values(**values))
+
+    async def finish(self, id: UUID, now: datetime) -> None:
+        await self._set(id, status="done", updated_at=now)
+
+    async def retry(
+        self, id: UUID, run_after: datetime, error: str, now: datetime, *, refund: bool = False
+    ) -> None:
+        attempts = jobs.c.attempts - 1 if refund else jobs.c.attempts
+        await self._set(
+            id,
+            status="queued",
+            run_after=run_after,
+            last_error=error[:MAX_ERROR],
+            updated_at=now,
+            attempts=attempts,
+        )
+
+    async def give_up(self, id: UUID, error: str, now: datetime) -> None:
+        await self._set(id, status="failed", last_error=error[:MAX_ERROR], updated_at=now)

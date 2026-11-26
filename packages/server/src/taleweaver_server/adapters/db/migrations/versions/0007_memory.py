@@ -1,5 +1,5 @@
 """Memory: facts, the searchable memory docs (full-text and vectors), the game's memory
-cursor and recap.
+cursor and recap, and the job queue the worker runs.
 
 Revision ID: 0007
 Revises: 0006
@@ -11,7 +11,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 from pgvector.sqlalchemy import VECTOR
-from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 
 revision: str = "0007"
 down_revision: str | None = "0006"
@@ -73,6 +73,36 @@ def upgrade() -> None:
         postgresql_using="hnsw",
         postgresql_ops={"embedding": "vector_cosine_ops"},
     )
+    op.create_table(
+        "jobs",
+        sa.Column("id", UUID(as_uuid=True), primary_key=True),
+        sa.Column("kind", sa.Text, nullable=False),
+        sa.Column(
+            "game_id",
+            UUID(as_uuid=True),
+            sa.ForeignKey("games.id", ondelete="CASCADE"),
+            nullable=True,
+        ),
+        sa.Column("key", sa.Text, nullable=False),
+        sa.Column("payload", JSONB, nullable=False),
+        sa.Column("status", sa.Text, nullable=False),
+        sa.Column("attempts", sa.Integer, nullable=False),
+        sa.Column("run_after", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("last_error", sa.Text, nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.CheckConstraint(
+            "status in ('queued', 'running', 'done', 'failed')", name="ck_jobs_status"
+        ),
+    )
+    op.create_index("ix_jobs_due", "jobs", ["status", "run_after"])
+    op.create_index(
+        "ux_jobs_pending",
+        "jobs",
+        ["kind", sa.text("coalesce(game_id::text, '')"), "key"],
+        unique=True,
+        postgresql_where=sa.text("status in ('queued', 'running')"),
+    )
 
 
 def downgrade() -> None:
@@ -81,6 +111,7 @@ def downgrade() -> None:
     for table in ("facts", "memory_docs"):
         if conn.execute(sa.text(f"SELECT EXISTS (SELECT 1 FROM {table})")).scalar():
             raise RuntimeError(f"{table} holds data: export or delete it before downgrading")
+    op.drop_table("jobs")  # work in flight is re-created by the next turns
     op.drop_table("memory_docs")
     op.drop_table("facts")
     for name, _, _ in reversed(_STATE):

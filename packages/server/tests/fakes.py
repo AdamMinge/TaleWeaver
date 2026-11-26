@@ -1,12 +1,12 @@
 """In-memory implementations of the storage ports, kept honest by the contract tests."""
 
 import asyncio
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
 from types import TracebackType
-from typing import Self
+from typing import Any, Self
 from uuid import UUID, uuid4
 
 from taleweaver_engine.character import CharacterSheet
@@ -16,6 +16,8 @@ from taleweaver_server.domain.errors import DomainError, NotFoundError
 from taleweaver_server.domain.memory import (
     SEARCH_DEPTH,
     Fact,
+    Job,
+    JobKind,
     MemoryDoc,
     fuse_ranks,
     search_words,
@@ -56,6 +58,7 @@ class MemoryData:
     facts: dict[UUID, dict[UUID, Fact]] = field(default_factory=dict)
     docs: dict[UUID, dict[UUID, MemoryDoc]] = field(default_factory=dict)
     embeddings: dict[UUID, tuple[float, ...]] = field(default_factory=dict)
+    jobs: dict[UUID, Job] = field(default_factory=dict)
 
     def clone(self) -> "MemoryData":
         """A copy whose containers are new (the values are immutable models)."""
@@ -76,10 +79,11 @@ class MemoryData:
             facts={k: dict(v) for k, v in self.facts.items()},
             docs={k: dict(v) for k, v in self.docs.items()},
             embeddings=dict(self.embeddings),
+            jobs=dict(self.jobs),
         )
 
 
-FLAT = ("users", "versions", "games", "states", "tokens", "invites", "usage", "embeddings")
+FLAT = ("users", "versions", "games", "states", "tokens", "invites", "usage", "embeddings", "jobs")
 NESTED = ("content", "party", "inventory", "story", "entities", "turns", "facts", "docs")
 
 
@@ -507,6 +511,94 @@ class MemoryMemory:
         return [by_id[i] for i in fuse_ranks(rankings, limit)]
 
 
+class MemoryJobs:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    def _pending(self, kind: str, game_id: UUID | None, key: str) -> Job | None:
+        return next(
+            (
+                j
+                for j in self.d.jobs.values()
+                if (j.kind, j.game_id, j.key) == (kind, game_id, key)
+                and j.status in ("queued", "running")
+            ),
+            None,
+        )
+
+    async def enqueue(
+        self,
+        kind: JobKind,
+        game_id: UUID | None,
+        key: str,
+        payload: Mapping[str, Any],
+        run_after: datetime,
+        *,
+        reschedule: bool = False,
+    ) -> None:
+        pending = self._pending(kind, game_id, key)
+        if pending is not None:
+            if reschedule and pending.status == "queued":
+                self.d.jobs[pending.id] = pending.model_copy(update={"run_after": run_after})
+            return
+        now = datetime.now(UTC)
+        job = Job(
+            id=uuid4(),
+            kind=kind,
+            game_id=game_id,
+            key=key,
+            payload=dict(payload),
+            status="queued",
+            attempts=0,
+            run_after=run_after,
+            last_error=None,
+            created_at=now,
+            updated_at=now,
+        )
+        self.d.jobs[job.id] = job
+
+    async def claim(self, now: datetime, stale_before: datetime) -> Job | None:
+        due = [
+            j
+            for j in self.d.jobs.values()
+            if (j.status == "queued" and j.run_after <= now)
+            or (j.status == "running" and j.updated_at < stale_before)
+        ]
+        if not due:
+            return None
+        job = min(due, key=lambda j: (j.run_after, j.created_at))
+        claimed = job.model_copy(
+            update={"status": "running", "attempts": job.attempts + 1, "updated_at": now}
+        )
+        self.d.jobs[job.id] = claimed
+        return claimed
+
+    async def get(self, id: UUID) -> Job | None:
+        return self.d.jobs.get(id)
+
+    def _set(self, id: UUID, **values: Any) -> None:
+        self.d.jobs[id] = self.d.jobs[id].model_copy(update=values)
+
+    async def finish(self, id: UUID, now: datetime) -> None:
+        self._set(id, status="done", updated_at=now)
+
+    async def retry(
+        self, id: UUID, run_after: datetime, error: str, now: datetime, *, refund: bool = False
+    ) -> None:
+        attempts = self.d.jobs[id].attempts - (1 if refund else 0)
+        self._set(
+            id,
+            status="queued",
+            run_after=run_after,
+            last_error=error[:200],
+            updated_at=now,
+            attempts=attempts,
+        )
+
+    async def give_up(self, id: UUID, error: str, now: datetime) -> None:
+        self._set(id, status="failed", last_error=error[:200], updated_at=now)
+
+
 class InMemoryUnitOfWork:
     """Postgres-like: reads see committed data as of the start (or of the last lock taken
     before any write); commit merges only this unit's changes; locks are re-entrant and
@@ -536,6 +628,7 @@ class InMemoryUnitOfWork:
         self.entities = MemoryEntities(self._data)
         self.turns = MemoryTurns(self._data)
         self.memory = MemoryMemory(self._data)
+        self.jobs = MemoryJobs(self._data)
 
     async def _lock(self, key: str) -> None:
         if key in self._held:

@@ -20,6 +20,7 @@ dependencies = [
 
 [project.scripts]
 taleweaver-server = "taleweaver_server.entrypoints.serve:main"
+taleweaver-worker = "taleweaver_server.entrypoints.worker:main"
 
 [build-system]
 requires = ["uv_build>=0.8,<0.14"]

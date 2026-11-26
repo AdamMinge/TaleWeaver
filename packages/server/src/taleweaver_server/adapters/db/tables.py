@@ -295,3 +295,31 @@ Index(
     postgresql_using="hnsw",
     postgresql_ops={"embedding": "vector_cosine_ops"},
 )
+
+jobs = Table(
+    "jobs",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("kind", Text, nullable=False),
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), nullable=True
+    ),
+    Column("key", Text, nullable=False),
+    Column("payload", JSONB, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("attempts", Integer, nullable=False),
+    Column("run_after", TIMESTAMP, nullable=False),
+    Column("last_error", Text, nullable=True),
+    Column("created_at", TIMESTAMP, nullable=False),
+    Column("updated_at", TIMESTAMP, nullable=False),
+    CheckConstraint("status in ('queued', 'running', 'done', 'failed')", name="ck_jobs_status"),
+)
+Index("ix_jobs_due", jobs.c.status, jobs.c.run_after)
+Index(
+    "ux_jobs_pending",
+    jobs.c.kind,
+    text("coalesce(game_id::text, '')"),
+    jobs.c.key,
+    unique=True,
+    postgresql_where=jobs.c.status.in_(["queued", "running"]),
+)

@@ -21,10 +21,12 @@ from taleweaver_server.application.accounts import (
 from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.catalog import ListArchetypes, ListPacks
 from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGames, LoadGameWorld
+from taleweaver_server.application.jobs import Handler, RunNextJob
 from taleweaver_server.application.metering import CheckSpend, CostReport, MeteredLLM
 from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.config import Settings
 from taleweaver_server.domain.llm import LLMClient
+from taleweaver_server.domain.memory import JobKind
 from taleweaver_server.domain.ports import Clock, PasswordHasher, SeedSource, UnitOfWorkFactory
 
 from .bootstrap import utc_now
@@ -113,3 +115,9 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         models=models,
         clock=clock,
     )
+
+
+def build_worker(services: Services, uow_factory: UnitOfWorkFactory) -> RunNextJob:
+    """The worker's job runner, with a handler for every kind it can do."""
+    handlers: dict[JobKind, Handler] = {}
+    return RunNextJob(uow_factory, handlers, services.clock)

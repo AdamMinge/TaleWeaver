@@ -1,4 +1,5 @@
 import asyncio
+import sys
 from typing import Any
 
 import pytest
@@ -30,6 +31,7 @@ CORE_TABLES = {
     "turns",
     "facts",
     "memory_docs",
+    "jobs",
 }
 
 
@@ -143,4 +145,25 @@ async def test_world_downgrade_refuses_while_holding_data(pg_url: str) -> None:
     await engine.dispose()
     async with admin.connect() as conn:
         await conn.execute(text("drop database downgrade_check with (force)"))
+    await admin.dispose()
+
+
+async def test_two_concurrent_migrations_both_succeed(pg_url: str) -> None:
+    admin = create_db_engine(pg_url).execution_options(isolation_level="AUTOCOMMIT")
+    async with admin.connect() as conn:
+        await conn.execute(text("drop database if exists migrate_race with (force)"))
+        await conn.execute(text("create database migrate_race"))
+    url = pg_url.rsplit("/", 1)[0] + "/migrate_race"
+    # Separate processes, like the API and the worker (Alembic's context is process-global).
+    script = "import sys; from taleweaver_server.adapters.db.migrate import migrate; migrate(sys.argv[1])"
+    runs = [
+        await asyncio.create_subprocess_exec(
+            sys.executable, "-c", script, url, stderr=asyncio.subprocess.PIPE
+        )
+        for _ in range(2)
+    ]
+    results = await asyncio.wait_for(asyncio.gather(*(r.communicate() for r in runs)), 120)
+    assert [r.returncode for r in runs] == [0, 0], [err.decode()[-500:] for _, err in results]
+    async with admin.connect() as conn:
+        await conn.execute(text("drop database migrate_race with (force)"))
     await admin.dispose()

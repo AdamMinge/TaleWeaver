@@ -720,3 +720,84 @@ async def test_state_round_trips_memory_fields(uow_factory: UnitOfWorkFactory) -
         after = await uow.games.get_state(g.id)
     assert (after.memory_next, after.memory_failures, after.recap) == (6, 2, "Previously…")
     assert (after.recap_turn, after.recap_shown_turn) == (5, 4)
+
+
+# --- jobs -----------------------------------------------------------------------------
+
+
+async def test_jobs_enqueue_dedupes_claims_and_reschedules(uow_factory: UnitOfWorkFactory) -> None:
+    from datetime import timedelta
+
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        await uow.jobs.enqueue("memory_pass", g.id, "pass", {}, at(10))
+        await uow.jobs.enqueue("memory_pass", g.id, "pass", {}, at(5))  # already pending
+        await uow.jobs.enqueue("recap", g.id, "recap", {}, at(20))
+        await uow.jobs.enqueue("recap", g.id, "recap", {}, at(30), reschedule=True)
+        await uow.commit()
+    stale = timedelta(minutes=10)
+    async with uow_factory() as uow:
+        assert await uow.jobs.claim(at(9), at(9) - stale) is None  # nothing due yet
+        job = await uow.jobs.claim(at(10), at(10) - stale)
+        await uow.commit()
+    assert job is not None and (job.kind, job.status, job.attempts) == ("memory_pass", "running", 1)
+    async with uow_factory() as uow:
+        assert await uow.jobs.claim(at(11), at(11) - stale) is None  # running, fresh; recap at 30
+        again = await uow.jobs.claim(at(25), at(25) - stale)  # running for 15 minutes: stale
+        await uow.commit()
+    assert again is not None and again.id == job.id and again.attempts == 2
+    async with uow_factory() as uow:
+        await uow.jobs.finish(job.id, at(26))
+        await uow.jobs.enqueue("memory_pass", g.id, "pass", {}, at(27))  # a new one now
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.jobs.claim(at(29), at(29) - stale) is not None  # the new pass (27)
+        assert await uow.jobs.claim(at(29), at(29) - stale) is None  # recap moved to 30
+        recap = await uow.jobs.claim(at(30), at(30) - stale)
+        await uow.commit()
+    assert recap is not None and recap.kind == "recap"
+
+
+async def test_jobs_retry_refund_and_give_up(uow_factory: UnitOfWorkFactory) -> None:
+    from datetime import timedelta
+
+    _, g = await setup_game(uow_factory)
+    stale = timedelta(minutes=10)
+    async with uow_factory() as uow:
+        await uow.jobs.enqueue("embed", None, "embed", {"n": 1}, at(0))
+        await uow.commit()
+    async with uow_factory() as uow:
+        job = await uow.jobs.claim(at(0), at(0) - stale)
+        assert job is not None and job.game_id is None and job.payload == {"n": 1}
+        await uow.jobs.retry(job.id, at(5), "Postpone", at(0), refund=True)
+        await uow.commit()
+    async with uow_factory() as uow:
+        job = await uow.jobs.claim(at(5), at(5) - stale)
+        assert job is not None and job.attempts == 1  # the postponed claim was refunded
+        await uow.jobs.give_up(job.id, "x" * 500, at(6))
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.jobs.claim(at(60), at(60) - stale) is None
+        failed = await uow.jobs.get(job.id)
+    assert failed is not None and failed.status == "failed" and len(failed.last_error or "") == 200
+    assert g is not None
+
+
+async def test_claim_skips_locked_rows(uow_factory: UnitOfWorkFactory) -> None:
+    from datetime import timedelta
+
+    from fakes import InMemoryUnitOfWork
+
+    async with uow_factory() as probe:
+        if isinstance(probe, InMemoryUnitOfWork):
+            pytest.skip("row locks are Postgres's: FOR UPDATE SKIP LOCKED")
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        await uow.jobs.enqueue("memory_pass", g.id, "pass", {}, at(0))
+        await uow.jobs.enqueue("recap", g.id, "recap", {}, at(1))
+        await uow.commit()
+    stale = timedelta(minutes=10)
+    async with uow_factory() as first, uow_factory() as second:
+        mine = await first.jobs.claim(at(5), at(5) - stale)  # not committed: row still locked
+        theirs = await second.jobs.claim(at(5), at(5) - stale)
+        assert mine is not None and theirs is not None and mine.id != theirs.id
