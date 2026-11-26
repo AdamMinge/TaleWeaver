@@ -1,10 +1,12 @@
 """The database schema as SQLAlchemy Core tables (kept equal to the migrations by a test)."""
 
+from pgvector.sqlalchemy import VECTOR
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
     Column,
+    Computed,
     DateTime,
     ForeignKey,
     Identity,
@@ -19,7 +21,9 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
+
+from taleweaver_server.domain.memory import EMBED_DIM
 
 metadata = MetaData()
 
@@ -111,6 +115,11 @@ game_state = Table(
     Column("coins", Integer, nullable=False),
     Column("pending_fight", JSONB, nullable=True),
     Column("haggles", JSONB, nullable=False, server_default=text("'{}'::jsonb")),
+    Column("memory_next", Integer, nullable=False, server_default=text("1")),
+    Column("memory_failures", Integer, nullable=False, server_default=text("0")),
+    Column("recap", Text, nullable=False, server_default=text("''")),
+    Column("recap_turn", Integer, nullable=False, server_default=text("-1")),
+    Column("recap_shown_turn", Integer, nullable=False, server_default=text("-1")),
     CheckConstraint("hour between 0 and 23", name="ck_game_state_hour"),
     CheckConstraint("day >= 1", name="ck_game_state_day"),
     CheckConstraint("coins >= 0", name="ck_game_state_coins"),
@@ -244,4 +253,45 @@ turns = Table(
     Column("narration", Text, nullable=False),
     Column("created_at", TIMESTAMP, nullable=False),
     PrimaryKeyConstraint("game_id", "number", name="pk_turns"),
+)
+
+facts = Table(
+    "facts",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("subject_id", Text, nullable=True),
+    Column("text", Text, nullable=False),
+    Column("secret", Boolean, nullable=False),
+    Column("created_turn", Integer, nullable=False),
+    Column("superseded_by", UUID(as_uuid=True), nullable=True),
+)
+Index("ix_facts_game", facts.c.game_id)
+
+memory_docs = Table(
+    "memory_docs",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("kind", Text, nullable=False),
+    Column("fact_id", UUID(as_uuid=True), nullable=True),
+    Column("text", Text, nullable=False),
+    Column("secret", Boolean, nullable=False),
+    Column("turn_from", Integer, nullable=False),
+    Column("turn_to", Integer, nullable=False),
+    Column("created_at", TIMESTAMP, nullable=False),
+    Column("tsv", TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True)),
+    Column("embedding", VECTOR(EMBED_DIM), nullable=True),
+)
+Index("ix_memory_docs_game", memory_docs.c.game_id, memory_docs.c.kind)
+Index("ix_memory_docs_tsv", memory_docs.c.tsv, postgresql_using="gin")
+Index(
+    "ix_memory_docs_embedding",
+    memory_docs.c.embedding,
+    postgresql_using="hnsw",
+    postgresql_ops={"embedding": "vector_cosine_ops"},
 )

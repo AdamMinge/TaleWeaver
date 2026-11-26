@@ -585,3 +585,138 @@ async def test_party_remove_companion_not_hero(uow_factory: UnitOfWorkFactory) -
         await uow.commit()
     async with uow_factory() as uow:
         assert [s.id for s in await uow.party.members(g.id)] == ["hero"]
+
+
+# --- memory ---------------------------------------------------------------------------
+
+
+def fact(game_id, text: str, subject: str | None = None, **update: object):  # type: ignore[no-untyped-def]
+    from taleweaver_server.domain.memory import Fact
+
+    return Fact(
+        id=uuid4(), game_id=game_id, subject_id=subject, text=text, secret=False, created_turn=1
+    ).model_copy(update=update)
+
+
+def summary(game_id, text: str, turn: int, **update: object):  # type: ignore[no-untyped-def]
+    from taleweaver_server.domain.memory import MemoryDoc
+
+    return MemoryDoc(
+        id=uuid4(),
+        game_id=game_id,
+        kind="summary",
+        fact_id=None,
+        text=text,
+        secret=False,
+        turn_from=turn,
+        turn_to=turn,
+        created_at=at(turn),
+    ).model_copy(update=update)
+
+
+async def test_facts_add_list_by_subject_and_supersede(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory, 1)
+    _, other = await setup_game(uow_factory, 2)
+    owes = fact(g.id, "Haske owes the guild money", "haske")
+    async with uow_factory() as uow:
+        await uow.memory.add_fact(owes)
+        await uow.memory.add_fact(fact(g.id, "Wendt floods every spring", "wendt"))
+        await uow.commit()
+    paid = fact(g.id, "Haske paid the guild", "haske", created_turn=4)
+    async with uow_factory() as uow:
+        assert [f.text for f in await uow.memory.facts(g.id, subjects={"haske"})] == [owes.text]
+        assert await uow.memory.supersede(g.id, owes.id, paid) is True
+        assert await uow.memory.supersede(g.id, owes.id, None) is False  # already superseded
+        assert await uow.memory.supersede(other.id, paid.id, None) is False  # not that game
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert [f.text for f in await uow.memory.facts(g.id, subjects={"haske"})] == [paid.text]
+        assert len(await uow.memory.facts(g.id)) == 2
+        hits = await uow.memory.search(g.id, "haske guild", None, limit=5, secrets=True)
+        assert [h.text for h in hits] == [paid.text]  # the superseded fact left the index
+
+
+async def test_summaries_newest_last(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        for turn in (1, 2, 3):
+            await uow.memory.add_summary(summary(g.id, f"scene {turn}", turn))
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert [d.text for d in await uow.memory.summaries(g.id, 2)] == ["scene 2", "scene 3"]
+
+
+async def test_search_full_text_secrets_and_games(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory, 1)
+    _, other = await setup_game(uow_factory, 2)
+    async with uow_factory() as uow:
+        await uow.memory.add_fact(fact(g.id, "Haske owes the guild money", "haske"))
+        await uow.memory.add_fact(fact(g.id, "The marsh road floods at night"))
+        await uow.memory.add_fact(fact(g.id, "Haske sank the wagons", "haske", secret=True))
+        await uow.memory.add_fact(fact(other.id, "Haske is a stranger here"))
+        await uow.commit()
+    async with uow_factory() as uow:
+        shown = await uow.memory.search(g.id, "who is haske?", None, limit=5, secrets=False)
+        assert [h.text for h in shown] == ["Haske owes the guild money"]
+        everything = await uow.memory.search(g.id, "who is haske?", None, limit=5, secrets=True)
+        assert {h.text for h in everything} == {
+            "Haske owes the guild money",
+            "Haske sank the wagons",
+        }
+        assert await uow.memory.search(g.id, "?? a", None, limit=5, secrets=True) == []
+
+
+async def test_search_fuses_vectors_when_present(uow_factory: UnitOfWorkFactory) -> None:
+    from fakes import FakeEmbedder
+
+    _, g = await setup_game(uow_factory)
+    docs = [summary(g.id, "rain on the river", 1), summary(g.id, "a debt to the guild", 2)]
+    async with uow_factory() as uow:
+        for d in docs:
+            await uow.memory.add_summary(d)
+            await uow.memory.set_embedding(d.id, FakeEmbedder.vector(d.text))
+        await uow.commit()
+    async with uow_factory() as uow:
+        query = FakeEmbedder.vector("a debt to the guild")
+        hits = await uow.memory.search(g.id, "zzzz", query, limit=5, secrets=False)
+        assert hits[0].text == "a debt to the guild"
+
+
+async def test_unembedded_and_set_embedding(uow_factory: UnitOfWorkFactory) -> None:
+    from fakes import FakeEmbedder
+
+    _, g = await setup_game(uow_factory)
+    a, b = summary(g.id, "one", 1), summary(g.id, "two", 2)
+    async with uow_factory() as uow:
+        await uow.memory.add_summary(a)
+        await uow.memory.add_summary(b)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert {d.id for d in await uow.memory.unembedded(10)} == {a.id, b.id}
+        await uow.memory.set_embedding(a.id, FakeEmbedder.vector("one"))
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert [d.id for d in await uow.memory.unembedded(10)] == [b.id]
+
+
+async def test_state_round_trips_memory_fields(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        before = await uow.games.get_state(g.id)
+        assert (before.memory_next, before.recap_turn) == (1, -1)
+        await uow.games.save_state(
+            before.model_copy(
+                update={
+                    "memory_next": 6,
+                    "memory_failures": 2,
+                    "recap": "Previously…",
+                    "recap_turn": 5,
+                    "recap_shown_turn": 4,
+                }
+            )
+        )
+        await uow.commit()
+    async with uow_factory() as uow:
+        after = await uow.games.get_state(g.id)
+    assert (after.memory_next, after.memory_failures, after.recap) == (6, 2, "Previously…")
+    assert (after.recap_turn, after.recap_shown_turn) == (5, 4)

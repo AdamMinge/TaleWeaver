@@ -3,16 +3,23 @@
 import asyncio
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from types import TracebackType
 from typing import Self
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from taleweaver_engine.character import CharacterSheet
 from taleweaver_engine.content import ContentEntry
 from taleweaver_engine.registry import Registry
 from taleweaver_server.domain.errors import DomainError, NotFoundError
+from taleweaver_server.domain.memory import (
+    SEARCH_DEPTH,
+    Fact,
+    MemoryDoc,
+    fuse_ranks,
+    search_words,
+)
 from taleweaver_server.domain.models import (
     AuthToken,
     Game,
@@ -46,6 +53,9 @@ class MemoryData:
     story: dict[UUID, dict[int, StoredBlock]] = field(default_factory=dict)
     entities: dict[UUID, dict[str, Entity]] = field(default_factory=dict)
     turns: dict[UUID, dict[int, TurnRecord]] = field(default_factory=dict)
+    facts: dict[UUID, dict[UUID, Fact]] = field(default_factory=dict)
+    docs: dict[UUID, dict[UUID, MemoryDoc]] = field(default_factory=dict)
+    embeddings: dict[UUID, tuple[float, ...]] = field(default_factory=dict)
 
     def clone(self) -> "MemoryData":
         """A copy whose containers are new (the values are immutable models)."""
@@ -63,11 +73,14 @@ class MemoryData:
             story={k: dict(v) for k, v in self.story.items()},
             entities={k: dict(v) for k, v in self.entities.items()},
             turns={k: dict(v) for k, v in self.turns.items()},
+            facts={k: dict(v) for k, v in self.facts.items()},
+            docs={k: dict(v) for k, v in self.docs.items()},
+            embeddings=dict(self.embeddings),
         )
 
 
-FLAT = ("users", "versions", "games", "states", "tokens", "invites", "usage")
-NESTED = ("content", "party", "inventory", "story", "entities", "turns")
+FLAT = ("users", "versions", "games", "states", "tokens", "invites", "usage", "embeddings")
+NESTED = ("content", "party", "inventory", "story", "entities", "turns", "facts", "docs")
 
 
 def merge(store: MemoryData, base: MemoryData, work: MemoryData) -> None:
@@ -405,6 +418,95 @@ class MemoryTurns:
         bucket[number] = bucket[number].model_copy(update={"narration": narration})
 
 
+class MemoryMemory:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def add_fact(self, fact: Fact) -> None:
+        self.d.facts.setdefault(fact.game_id, {})[fact.id] = fact
+        doc = MemoryDoc(
+            id=uuid4(),
+            game_id=fact.game_id,
+            kind="fact",
+            fact_id=fact.id,
+            text=fact.text,
+            secret=fact.secret,
+            turn_from=fact.created_turn,
+            turn_to=fact.created_turn,
+            created_at=datetime.now(UTC),
+        )
+        self.d.docs.setdefault(fact.game_id, {})[doc.id] = doc
+
+    async def supersede(self, game_id: UUID, fact_id: UUID, by: Fact | None) -> bool:
+        current = self.d.facts.get(game_id, {}).get(fact_id)
+        if current is None or current.superseded_by is not None:
+            return False
+        if by is not None:
+            await self.add_fact(by)
+        retired_by = by.id if by is not None else fact_id
+        self.d.facts[game_id][fact_id] = current.model_copy(update={"superseded_by": retired_by})
+        docs = self.d.docs.get(game_id, {})
+        for doc_id in [i for i, d in docs.items() if d.fact_id == fact_id]:
+            del docs[doc_id]
+            self.d.embeddings.pop(doc_id, None)
+        return True
+
+    async def facts(self, game_id: UUID, *, subjects: Collection[str] | None = None) -> list[Fact]:
+        found = [
+            f
+            for f in self.d.facts.get(game_id, {}).values()
+            if f.superseded_by is None and (subjects is None or f.subject_id in subjects)
+        ]
+        return sorted(found, key=lambda f: (f.created_turn, str(f.id)))
+
+    async def add_summary(self, doc: MemoryDoc) -> None:
+        self.d.docs.setdefault(doc.game_id, {})[doc.id] = doc
+
+    async def summaries(self, game_id: UUID, limit: int) -> list[MemoryDoc]:
+        found = [d for d in self.d.docs.get(game_id, {}).values() if d.kind == "summary"]
+        found.sort(key=lambda d: (d.turn_to, d.created_at))
+        return found[-limit:] if limit > 0 else []
+
+    async def unembedded(self, limit: int) -> list[MemoryDoc]:
+        found = [
+            d
+            for docs in self.d.docs.values()
+            for d in docs.values()
+            if d.id not in self.d.embeddings
+        ]
+        return sorted(found, key=lambda d: (d.created_at, str(d.id)))[:limit]
+
+    async def set_embedding(self, doc_id: UUID, vector: Sequence[float]) -> None:
+        self.d.embeddings[doc_id] = tuple(vector)
+
+    async def search(
+        self,
+        game_id: UUID,
+        text: str,
+        vector: Sequence[float] | None,
+        *,
+        limit: int,
+        secrets: bool,
+    ) -> list[MemoryDoc]:
+        docs = [d for d in self.d.docs.get(game_id, {}).values() if secrets or not d.secret]
+        rankings: list[list[UUID]] = []
+        words = set(search_words(text))
+        if words:
+            scored = [(len(words & set(search_words(d.text))), d) for d in docs]
+            hits = sorted((x for x in scored if x[0] > 0), key=lambda x: (-x[0], str(x[1].id)))
+            rankings.append([d.id for _, d in hits[:SEARCH_DEPTH]])
+        if vector is not None:
+            near = [
+                (sum(a * b for a, b in zip(vector, self.d.embeddings[d.id], strict=True)), d)
+                for d in docs
+                if d.id in self.d.embeddings
+            ]
+            near.sort(key=lambda x: -x[0])
+            rankings.append([d.id for _, d in near[:SEARCH_DEPTH]])
+        by_id = {d.id: d for d in docs}
+        return [by_id[i] for i in fuse_ranks(rankings, limit)]
+
+
 class InMemoryUnitOfWork:
     """Postgres-like: reads see committed data as of the start (or of the last lock taken
     before any write); commit merges only this unit's changes; locks are re-entrant and
@@ -433,6 +535,7 @@ class InMemoryUnitOfWork:
         self.story = MemoryStory(self._data)
         self.entities = MemoryEntities(self._data)
         self.turns = MemoryTurns(self._data)
+        self.memory = MemoryMemory(self._data)
 
     async def _lock(self, key: str) -> None:
         if key in self._held:
@@ -485,3 +588,31 @@ class PlainHasher:
     async def verify(self, stored: str, password: str) -> bool:
         await asyncio.sleep(0)
         return stored == f"plain:{password}"
+
+
+class FakeEmbedder:
+    """Deterministic unit vectors from the words: equal texts are equal, texts sharing words
+    are closer. Never downloads anything."""
+
+    def __init__(self) -> None:
+        self.calls: list[list[str]] = []
+
+    @staticmethod
+    def vector(text: str) -> list[float]:
+        import math
+        import re
+        import zlib
+
+        from taleweaver_server.domain.memory import EMBED_DIM
+
+        v = [0.0] * EMBED_DIM
+        for word in re.findall(r"[a-z0-9]+", text.lower()):
+            v[zlib.crc32(word.encode()) % EMBED_DIM] += 1.0
+        norm = math.sqrt(sum(x * x for x in v)) or 1.0
+        if not any(v):
+            v[0], norm = 1.0, 1.0
+        return [x / norm for x in v]
+
+    async def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        self.calls.append(list(texts))
+        return [self.vector(t) for t in texts]

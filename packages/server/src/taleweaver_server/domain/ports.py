@@ -11,6 +11,7 @@ from taleweaver_engine.character import CharacterSheet
 from taleweaver_engine.content import ContentEntry
 from taleweaver_engine.registry import Registry
 
+from .memory import Fact, MemoryDoc
 from .models import (
     AuthToken,
     Game,
@@ -152,6 +153,40 @@ class TurnRepository(Protocol):
     async def set_narration(self, game_id: UUID, number: int, narration: str) -> None: ...
 
 
+class MemoryRepository(Protocol):
+    async def add_fact(self, fact: Fact) -> None:
+        """Store a fact and index it for search."""
+        ...
+
+    async def supersede(self, game_id: UUID, fact_id: UUID, by: Fact | None) -> bool:
+        """Retire a current fact of this game (replaced by `by`, if given); False when it
+        isn't one."""
+        ...
+
+    async def facts(self, game_id: UUID, *, subjects: Collection[str] | None = None) -> list[Fact]:
+        """Current facts, oldest first."""
+        ...
+
+    async def add_summary(self, doc: MemoryDoc) -> None: ...
+    async def summaries(self, game_id: UUID, limit: int) -> list[MemoryDoc]:
+        """The newest `limit` scene summaries, oldest first."""
+        ...
+
+    async def unembedded(self, limit: int) -> list[MemoryDoc]: ...
+    async def set_embedding(self, doc_id: UUID, vector: Sequence[float]) -> None: ...
+    async def search(
+        self,
+        game_id: UUID,
+        text: str,
+        vector: Sequence[float] | None,
+        *,
+        limit: int,
+        secrets: bool,
+    ) -> list[MemoryDoc]:
+        """Full-text and (when given) vector ranks, fused; secrets only when asked."""
+        ...
+
+
 class UnitOfWork(Protocol):
     """A transaction. Leaving the block without `commit()` rolls back what wasn't committed;
     `commit()` starts a new transaction and releases every lock taken so far.
@@ -184,6 +219,8 @@ class UnitOfWork(Protocol):
     def entities(self) -> EntityRepository: ...
     @property
     def turns(self) -> TurnRepository: ...
+    @property
+    def memory(self) -> MemoryRepository: ...
 
     async def lock_game(self, game_id: UUID) -> None: ...
     async def lock_pack(self, pack_id: str) -> None: ...

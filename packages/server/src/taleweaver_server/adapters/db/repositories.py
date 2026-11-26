@@ -4,9 +4,9 @@ from collections.abc import Collection, Iterable, Sequence
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from sqlalchemy import Row, delete, func, insert, select, update
+from sqlalchemy import Row, delete, func, insert, not_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -16,6 +16,13 @@ from taleweaver_engine.economy.rewards import RewardTables
 from taleweaver_engine.registry import Registry
 
 from taleweaver_server.domain.errors import DomainError, NotFoundError
+from taleweaver_server.domain.memory import (
+    SEARCH_DEPTH,
+    Fact,
+    MemoryDoc,
+    fuse_ranks,
+    search_words,
+)
 from taleweaver_server.domain.models import (
     AuthToken,
     ChainLink,
@@ -39,11 +46,13 @@ from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 from .tables import (
     auth_tokens,
     entities,
+    facts,
     game_content,
     game_state,
     games,
     inventory,
     invites,
+    memory_docs,
     pack_versions,
     packs,
     party_members,
@@ -241,6 +250,11 @@ def _state_values(state: GameState) -> dict[str, Any]:
         "coins": state.coins,
         "pending_fight": state.pending_fight,
         "haggles": state.haggles,
+        "memory_next": state.memory_next,
+        "memory_failures": state.memory_failures,
+        "recap": state.recap,
+        "recap_turn": state.recap_turn,
+        "recap_shown_turn": state.recap_shown_turn,
     }
 
 
@@ -279,6 +293,11 @@ class SqlGames:
             coins=d["coins"],
             pending_fight=d["pending_fight"],
             haggles=d["haggles"],
+            memory_next=d["memory_next"],
+            memory_failures=d["memory_failures"],
+            recap=d["recap"],
+            recap_turn=d["recap_turn"],
+            recap_shown_turn=d["recap_shown_turn"],
         )
 
     async def save_state(self, state: GameState) -> None:
@@ -610,3 +629,116 @@ class SqlTurns:
         )
         if result.rowcount == 0:
             raise NotFoundError("turn", number)
+
+
+_DOC_COLUMNS = [c for c in memory_docs.c if c.name not in ("tsv", "embedding")]
+
+
+def _fact_doc(fact: Fact) -> dict[str, Any]:
+    return {
+        "id": uuid4(),
+        "game_id": fact.game_id,
+        "kind": "fact",
+        "fact_id": fact.id,
+        "text": fact.text,
+        "secret": fact.secret,
+        "turn_from": fact.created_turn,
+        "turn_to": fact.created_turn,
+        "created_at": func.now(),
+    }
+
+
+class SqlMemory:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+
+    async def add_fact(self, fact: Fact) -> None:
+        await self.conn.execute(insert(facts).values(fact.model_dump()))
+        await self.conn.execute(insert(memory_docs).values(_fact_doc(fact)))
+
+    async def supersede(self, game_id: UUID, fact_id: UUID, by: Fact | None) -> bool:
+        current = select(facts.c.id).where(
+            facts.c.id == fact_id, facts.c.game_id == game_id, facts.c.superseded_by.is_(None)
+        )
+        if (await self.conn.execute(current)).first() is None:
+            return False
+        if by is not None:
+            await self.add_fact(by)
+        retired_by = by.id if by is not None else fact_id  # its own id: retired, not replaced
+        await self.conn.execute(
+            update(facts).where(facts.c.id == fact_id).values(superseded_by=retired_by)
+        )
+        await self.conn.execute(delete(memory_docs).where(memory_docs.c.fact_id == fact_id))
+        return True
+
+    async def facts(self, game_id: UUID, *, subjects: Collection[str] | None = None) -> list[Fact]:
+        query = select(facts).where(facts.c.game_id == game_id, facts.c.superseded_by.is_(None))
+        if subjects is not None:
+            query = query.where(facts.c.subject_id.in_(list(subjects)))
+        query = query.order_by(facts.c.created_turn, facts.c.id)
+        return [Fact.model_validate(r._asdict()) for r in await self.conn.execute(query)]
+
+    async def add_summary(self, doc: MemoryDoc) -> None:
+        await self.conn.execute(insert(memory_docs).values(doc.model_dump()))
+
+    async def summaries(self, game_id: UUID, limit: int) -> list[MemoryDoc]:
+        query = (
+            select(*_DOC_COLUMNS)
+            .where(memory_docs.c.game_id == game_id, memory_docs.c.kind == "summary")
+            .order_by(memory_docs.c.turn_to.desc(), memory_docs.c.created_at.desc())
+            .limit(limit)
+        )
+        rows = (await self.conn.execute(query)).all()
+        return [MemoryDoc.model_validate(r._asdict()) for r in reversed(rows)]
+
+    async def unembedded(self, limit: int) -> list[MemoryDoc]:
+        query = (
+            select(*_DOC_COLUMNS)
+            .where(memory_docs.c.embedding.is_(None))
+            .order_by(memory_docs.c.created_at, memory_docs.c.id)
+            .limit(limit)
+        )
+        return [MemoryDoc.model_validate(r._asdict()) for r in await self.conn.execute(query)]
+
+    async def set_embedding(self, doc_id: UUID, vector: Sequence[float]) -> None:
+        await self.conn.execute(
+            update(memory_docs).where(memory_docs.c.id == doc_id).values(embedding=list(vector))
+        )
+
+    async def search(
+        self,
+        game_id: UUID,
+        text: str,
+        vector: Sequence[float] | None,
+        *,
+        limit: int,
+        secrets: bool,
+    ) -> list[MemoryDoc]:
+        scope = [memory_docs.c.game_id == game_id]
+        if not secrets:
+            scope.append(not_(memory_docs.c.secret))
+        rankings: list[list[UUID]] = []
+        words = search_words(text)
+        if words:
+            query = func.to_tsquery("simple", " | ".join(words))
+            by_text = (
+                select(memory_docs.c.id)
+                .where(*scope, memory_docs.c.tsv.op("@@")(query))
+                .order_by(func.ts_rank(memory_docs.c.tsv, query).desc(), memory_docs.c.id)
+                .limit(SEARCH_DEPTH)
+            )
+            rankings.append([r[0] for r in await self.conn.execute(by_text)])
+        if vector is not None:
+            by_meaning = (
+                select(memory_docs.c.id)
+                .where(*scope, memory_docs.c.embedding.is_not(None))
+                .order_by(memory_docs.c.embedding.cosine_distance(list(vector)))
+                .limit(SEARCH_DEPTH)
+            )
+            rankings.append([r[0] for r in await self.conn.execute(by_meaning)])
+        ids = fuse_ranks(rankings, limit)
+        if not ids:
+            return []
+        rows = await self.conn.execute(select(*_DOC_COLUMNS).where(memory_docs.c.id.in_(ids)))
+        found = {r.id: MemoryDoc.model_validate(r._asdict()) for r in rows}
+        return [found[id] for id in ids if id in found]

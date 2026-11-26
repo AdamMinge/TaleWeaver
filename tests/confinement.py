@@ -24,6 +24,7 @@ RULES: dict[str, list[str]] = {
     "yaml": ["taleweaver_engine.packs"],
     "httpx": ["taleweaver_client.api", "taleweaver_client.server_check"],
     "httpx2": ["taleweaver_server.adapters.llm.anthropic"],  # the SDK's transport errors
+    "pgvector": ["taleweaver_server.adapters.db"],
     "websockets": ["taleweaver_client.connection"],
 }
 

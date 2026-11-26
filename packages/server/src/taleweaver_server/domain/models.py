@@ -125,6 +125,11 @@ class GameState(_Model):
     coins: int = Field(ge=0)
     pending_fight: dict[str, Any] | None = None
     haggles: dict[str, dict[str, int]] = {}
+    memory_next: int = 1  # the first turn no memory pass has read yet
+    memory_failures: int = 0  # memory passes failed in a row
+    recap: str = ""  # "Previously: …", prepared while the game was idle
+    recap_turn: int = -1  # the turn the recap was written after
+    recap_shown_turn: int = -1
 
 
 class AuthToken(_Model):

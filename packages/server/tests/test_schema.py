@@ -28,6 +28,8 @@ CORE_TABLES = {
     "story_blocks",
     "entities",
     "turns",
+    "facts",
+    "memory_docs",
 }
 
 
