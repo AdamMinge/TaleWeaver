@@ -1,5 +1,6 @@
 """Stand-ins for the client's outside world: the REST API, the server check, the store."""
 
+import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -7,6 +8,7 @@ from uuid import UUID, uuid4
 
 from taleweaver_client.api import ApiError
 from taleweaver_client.config import Credentials, CredentialStore
+from taleweaver_client.connection import CloseReason, OpenRefusedError
 from taleweaver_client.server_check import ServerCheck
 from taleweaver_client.services import ClientServices
 from taleweaver_protocol import (
@@ -17,6 +19,7 @@ from taleweaver_protocol import (
     PackInfo,
     TokenResponse,
     UserInfo,
+    Welcome,
 )
 
 PASSWORD = "correct horse"
@@ -140,7 +143,7 @@ def fake_services(
         store.save(credentials)
 
     async def no_connection(base: str, token: str, game_id: UUID):  # type: ignore[no-untyped-def]
-        raise AssertionError("the play connection isn't used in this test")
+        raise OpenRefusedError(CloseReason(None, "No play connection in this test.", retry=False))
 
     return ClientServices(
         store=store,
@@ -148,3 +151,46 @@ def fake_services(
         connection_factory=no_connection,
         check_server=lambda url: ServerCheck(True, "Connected to TaleWeaver 0.1.0."),
     )
+
+
+class FakeConnection:
+    """A play connection playing a script: messages, then (optionally) a lost connection."""
+
+    def __init__(self, script: list[object]) -> None:
+        self.queue: asyncio.Queue[object] = asyncio.Queue()
+        for item in script:
+            self.queue.put_nowait(item)
+        self.sent: list[object] = []
+        self.closed = False
+
+    async def messages(self):  # type: ignore[no-untyped-def]
+        while True:
+            item = await self.queue.get()
+            if isinstance(item, BaseException):
+                raise item
+            yield item
+
+    async def send(self, message: object) -> None:
+        self.sent.append(message)
+
+    async def close(self) -> None:
+        self.closed = True
+
+
+def welcome_for(game: GameSummary) -> Welcome:
+    return Welcome(game=game, currency="gold")
+
+
+def scripted_factory(game: GameSummary, attempts: list[object]):  # type: ignore[no-untyped-def]
+    """Each open takes the next attempt: a FakeConnection, or an exception to raise."""
+    opened: list[object] = []
+
+    async def factory(base: str, token: str, game_id: UUID):  # type: ignore[no-untyped-def]
+        attempt = attempts.pop(0)
+        opened.append(attempt)
+        if isinstance(attempt, BaseException):
+            raise attempt
+        return attempt, welcome_for(game)
+
+    factory.opened = opened  # type: ignore[attr-defined]
+    return factory

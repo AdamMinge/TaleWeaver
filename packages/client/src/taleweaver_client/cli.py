@@ -29,5 +29,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         result = check_server(args.url)
         print(result.message)
         return 0 if result.ok else 1
-    parser.print_help()
+    run_app()
     return 0
+
+
+def run_app() -> None:
+    from .services import default_services  # noqa: PLC0415 - only the app needs Textual
+    from .ui.app import TaleWeaverApp  # noqa: PLC0415
+
+    TaleWeaverApp(default_services()).run()

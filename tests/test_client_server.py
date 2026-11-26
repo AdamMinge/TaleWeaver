@@ -1,8 +1,9 @@
 """The real client against the real server (in-memory storage), in one process."""
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from uuid import UUID
 
 import httpx
@@ -11,10 +12,20 @@ import uvicorn
 from api_helpers import PASSWORD, MemoryApp, memory_app
 from fastapi import FastAPI
 from taleweaver_client.api import ApiClient
+from taleweaver_client.config import CredentialStore
 from taleweaver_client.connection import ConnectionLostError, OpenRefusedError, PlayConnection
+from taleweaver_client.server_check import check_server
+from taleweaver_client.services import ClientServices
+from taleweaver_client.ui.app import TaleWeaverApp
+from taleweaver_client.ui.connect import ConnectScreen
+from taleweaver_client.ui.games import GamesScreen
+from taleweaver_client.ui.login import LoginScreen
+from taleweaver_client.ui.new_game import NewGameScreen
+from taleweaver_client.ui.play import PlayScreen
 from taleweaver_protocol import Command, NewGameRequest, Panel
 from taleweaver_server.application.games import NewGame
 from taleweaver_server.domain.models import UserRole
+from textual.widgets import Input, OptionList, RichLog, Static
 
 
 async def test_api_client_against_the_real_server() -> None:
@@ -112,3 +123,78 @@ async def test_unreachable_server_is_refused_and_retryable() -> None:
     with pytest.raises(OpenRefusedError) as e:
         await PlayConnection.open("http://127.0.0.1:1", "t", UUID(int=1))
     assert e.value.reason.retry
+
+
+async def test_pilot_plays_against_the_real_server(tmp_path: Path) -> None:
+    m = memory_app()
+    await m.add_user()
+    await m.publish_base_pack()
+    async with serving(m.app) as base:
+        services = ClientServices(
+            store=CredentialStore(tmp_path / "credentials.json"),
+            api_factory=ApiClient,
+            connection_factory=PlayConnection.open,
+            check_server=check_server,
+        )
+        app = TaleWeaverApp(services)
+        async with app.run_test(size=(110, 40)) as pilot:
+
+            async def until(condition: Callable[[], bool], what: str) -> None:
+                for _ in range(200):
+                    await pilot.pause(0.02)
+                    if condition():
+                        return
+                raise AssertionError(f"timed out waiting for {what}")
+
+            def field(selector: str, value: str) -> None:
+                app.screen.query_one(selector, Input).value = value
+
+            await until(lambda: isinstance(app.screen, ConnectScreen), "connect screen")
+            field("#server", base)
+            await pilot.click("#connect")
+            await until(lambda: isinstance(app.screen, LoginScreen), "login screen")
+            field("#username", "mira")
+            field("#password", PASSWORD)
+            await pilot.click("#login")
+            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
+            await pilot.press("n")
+            await until(
+                lambda: (
+                    isinstance(app.screen, NewGameScreen)
+                    and app.screen.query_one("#packs", OptionList).option_count == 1
+                ),
+                "packs",
+            )
+            await pilot.press("enter")
+            await until(
+                lambda: app.screen.query_one("#archetypes", OptionList).option_count == 2, "classes"
+            )
+            app.screen.query_one("#archetypes", OptionList).focus()
+            await pilot.press("enter")
+            await until(lambda: app.screen.query_one("#hero", Input).has_focus, "names step")
+            field("#hero", "Mira")
+            field("#title", "Drowned Road")
+            await pilot.click("#start")
+            await until(
+                lambda: (
+                    isinstance(app.screen, PlayScreen)
+                    and "Mira" in str(app.screen.query_one("#status", Static).render())
+                ),
+                "play screen",
+            )
+
+            def story() -> str:
+                return "\n".join(
+                    line.text for line in app.screen.query_one("#story", RichLog).lines
+                )
+
+            field("#input", "/party")
+            app.screen.query_one("#input", Input).focus()
+            await pilot.press("enter")
+            await until(
+                lambda: "HP" in str(app.screen.query_one("#panel", Static).render()), "party panel"
+            )
+            field("#input", "look around")
+            await pilot.press("enter")
+            await until(lambda: "game master isn't here yet" in story(), "placeholder reply")
+            assert "▸ look around" in story()

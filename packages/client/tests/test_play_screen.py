@@ -1,0 +1,146 @@
+from dataclasses import replace
+from pathlib import Path
+
+from client_fakes import FakeConnection, FakeServer, a_game, fake_services, scripted_factory
+from taleweaver_client.config import Credentials
+from taleweaver_client.connection import ConnectionLostError, reason_for
+from taleweaver_client.ui.app import TaleWeaverApp
+from taleweaver_client.ui.games import GamesScreen
+from taleweaver_client.ui.play import PlayScreen
+from taleweaver_protocol import Action, Panel, StoryBlock, TurnDone
+from textual.pilot import Pilot
+from textual.widgets import Input, RichLog, Static
+
+SERVER = "https://tw.example"
+
+
+async def settle(pilot: Pilot[None]) -> None:
+    for _ in range(3):
+        await pilot.pause()
+
+
+def story(app: TaleWeaverApp) -> str:
+    return "\n".join(line.text for line in app.screen.query_one("#story", RichLog).lines)
+
+
+async def play(tmp_path: Path, attempts: list[object]) -> tuple[TaleWeaverApp, object]:
+    server = FakeServer()
+    game = a_game()
+    server.games.append(game)
+    token = server.issue("mira").token
+    factory = scripted_factory(game, attempts)
+    services = replace(
+        fake_services(
+            tmp_path, server, Credentials(server_url=SERVER, username="mira", token=token)
+        ),
+        connection_factory=factory,
+    )
+    return TaleWeaverApp(services), (game, factory)
+
+
+async def open_play(app: TaleWeaverApp, pilot: Pilot[None], game_id: object) -> None:
+    await settle(pilot)
+    await app.push_screen(PlayScreen(game_id, "Drowned Road", backoff=[0, 0, 0]))  # type: ignore[arg-type]
+    await settle(pilot)
+
+
+async def submit(app: TaleWeaverApp, pilot: Pilot[None], text: str) -> None:
+    app.screen.query_one("#input", Input).value = text
+    app.screen.query_one("#input", Input).focus()
+    await pilot.press("enter")
+    await settle(pilot)
+
+
+async def test_welcome_story_turn_done_and_numbered_suggestion(tmp_path: Path) -> None:
+    conn = FakeConnection(
+        [
+            StoryBlock(seq=1, kind="narration", text="Rain on the river."),
+            TurnDone(suggestions=["Take the marsh road", "Ask about Haske"]),
+        ]
+    )
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        shown = story(app)
+        assert "Rain on the river." in shown
+        assert "1) Take the marsh road" in shown and "2) Ask about Haske" in shown
+        assert "Mira" in str(app.screen.query_one("#status", Static).render())
+        await submit(app, pilot, "1")
+    assert conn.sent == [Action(text="Take the marsh road")]
+
+
+async def test_panel_shows_and_tab_toggles(tmp_path: Path) -> None:
+    conn = FakeConnection([Panel(panel="party", title="Party", rows=[("Mira L1", "HP 44/44")])])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        panel = app.screen.query_one("#panel", Static)
+        assert panel.display and "HP 44/44" in str(panel.render())
+        await pilot.press("tab")
+        await settle(pilot)
+        assert not panel.display
+        await pilot.press("tab")
+        await settle(pilot)
+        assert panel.display
+
+
+async def test_lost_connection_reconnects(tmp_path: Path) -> None:
+    first = FakeConnection(
+        [StoryBlock(seq=1, kind="narration", text="Before."), ConnectionLostError(reason_for(None))]
+    )
+    second = FakeConnection([StoryBlock(seq=2, kind="narration", text="Back again.")])
+    app, (game, factory) = await play(tmp_path, [first, second])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await settle(pilot)
+        shown = story(app)
+        assert "Connection lost." in shown and "Reconnected." in shown and "Back again." in shown
+    assert len(factory.opened) == 2
+
+
+async def test_replaced_connection_does_not_retry(tmp_path: Path) -> None:
+    first = FakeConnection([ConnectionLostError(reason_for(4001))])
+    app, (game, factory) = await play(tmp_path, [first])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        assert "opened somewhere else" in story(app)
+        assert len(factory.opened) == 1
+        await pilot.press("space")
+        await settle(pilot)
+        assert isinstance(app.screen, GamesScreen)
+
+
+async def test_quit_returns_to_games(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await submit(app, pilot, "/q")
+        assert isinstance(app.screen, GamesScreen)
+    assert conn.closed
+
+
+async def test_empty_input_sends_nothing(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await submit(app, pilot, "   ")
+        await submit(app, pilot, "/party")
+    assert len(conn.sent) == 1
+
+
+async def test_story_rewraps_when_the_panel_opens(tmp_path: Path) -> None:
+    long = "word " * 40
+    conn = FakeConnection(
+        [
+            StoryBlock(seq=1, kind="narration", text=long.strip()),
+            Panel(panel="party", title="Party", rows=[("Mira L1", "HP 44/44")]),
+        ]
+    )
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        log = app.screen.query_one("#story", RichLog)
+        widest = max(line.cell_length for line in log.lines)
+        assert widest <= log.scrollable_content_region.width
