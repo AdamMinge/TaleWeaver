@@ -82,6 +82,7 @@ def _strict(schema: dict[str, Any], path: str) -> dict[str, Any]:
         _array(node, out, path)
     elif type_ == "string" and node.get("format") in STRING_FORMATS:
         out["format"] = node.pop("format")
+    node.pop("discriminator", None)  # pydantic's tagged-union hint: the anyOf says it all
     if node:  # unsupported keywords: tell the model in words
         hint = "{" + ", ".join(f"{key}: {value}" for key, value in node.items()) + "}"
         out["description"] = f"{out['description']}\n\n{hint}" if "description" in out else hint

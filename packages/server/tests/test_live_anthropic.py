@@ -41,3 +41,16 @@ async def test_live_structured_and_stream() -> None:
 
     streamed = await llm.stream_text(CALL, prompt, on_text)
     assert streamed.text == "".join(chunks) and streamed.usage.output_tokens > 0
+
+
+async def test_live_turn_plan_schema_is_accepted() -> None:
+    from taleweaver_server.domain.plan import TurnPlan
+
+    llm = AnthropicLLM(anthropic.AsyncAnthropic(api_key=os.environ["TALEWEAVER_ANTHROPIC_API_KEY"]))
+    call = ModelCall(role="smoke", model="claude-haiku-5-5", effort="low", max_tokens=2000)
+    prompt = Prompt(
+        system=(SystemBlock("You plan game turns.", cache=True),),
+        messages=(ChatMessage("user", "Plan nothing: the player waits."),),
+    )
+    result = await llm.structured(call, prompt, TurnPlan)
+    assert isinstance(result.value, TurnPlan)
