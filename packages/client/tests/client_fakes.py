@@ -1,0 +1,150 @@
+"""Stand-ins for the client's outside world: the REST API, the server check, the store."""
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import UUID, uuid4
+
+from taleweaver_client.api import ApiError
+from taleweaver_client.config import Credentials, CredentialStore
+from taleweaver_client.server_check import ServerCheck
+from taleweaver_client.services import ClientServices
+from taleweaver_protocol import (
+    ArchetypeInfo,
+    GameSummary,
+    InviteResponse,
+    NewGameRequest,
+    PackInfo,
+    TokenResponse,
+    UserInfo,
+)
+
+PASSWORD = "correct horse"
+WHEN = datetime(2026, 11, 26, 12, tzinfo=UTC)
+
+
+@dataclass
+class FakeServer:
+    """What the fake API knows: accounts, games, and which tokens are valid."""
+
+    passwords: dict[str, str] = field(default_factory=lambda: {"mira": PASSWORD})
+    invites: set[str] = field(default_factory=lambda: {"INVITE"})
+    tokens: dict[str, str] = field(default_factory=dict)  # token -> username
+    games: list[GameSummary] = field(default_factory=list)
+    created: list[NewGameRequest] = field(default_factory=list)
+    calls: list[str] = field(default_factory=list)
+
+    def issue(self, username: str) -> TokenResponse:
+        token = f"tok-{username}-{len(self.tokens)}"
+        self.tokens[token] = username
+        return TokenResponse(
+            token=token, user=UserInfo(id=uuid4(), username=username, role="player")
+        )
+
+
+class FakeApi:
+    def __init__(self, server: FakeServer, base_url: str, token: str | None) -> None:
+        self.server, self.base_url, self.token = server, base_url, token
+
+    def _who(self) -> str:
+        if self.token not in self.server.tokens:
+            raise ApiError(401, "unauthorized", "not logged in")
+        return self.server.tokens[self.token]
+
+    async def login(self, username: str, password: str) -> TokenResponse:
+        if self.server.passwords.get(username) != password:
+            raise ApiError(401, "unauthorized", "wrong username or password")
+        return self.server.issue(username)
+
+    async def redeem_invite(self, code: str, username: str, password: str) -> TokenResponse:
+        if code not in self.server.invites:
+            raise ApiError(401, "unauthorized", "invalid or expired invite")
+        self.server.invites.discard(code)
+        self.server.passwords[username] = password
+        return self.server.issue(username)
+
+    async def logout(self) -> None:
+        self.server.calls.append("logout")
+        self.server.tokens.pop(self.token or "", None)
+
+    async def me(self) -> UserInfo:
+        return UserInfo(id=uuid4(), username=self._who(), role="player")
+
+    async def create_invite(self, role: str = "player") -> InviteResponse:
+        return InviteResponse(code="NEW", expires_at=WHEN)
+
+    async def packs(self) -> list[PackInfo]:
+        self._who()
+        return [
+            PackInfo(pack_id="base", name="Base World", description="", builtin=True, revision=1)
+        ]
+
+    async def archetypes(self, pack_id: str) -> list[ArchetypeInfo]:
+        self._who()
+        return [
+            ArchetypeInfo(
+                id="soldier",
+                name="Soldier",
+                attributes={"might": 4, "agility": 3},
+                skills={},
+                abilities=[],
+            ),
+            ArchetypeInfo(
+                id="scout", name="Scout", attributes={"agility": 4}, skills={}, abilities=[]
+            ),
+        ]
+
+    async def games(self) -> list[GameSummary]:
+        self._who()
+        return list(self.server.games)
+
+    async def create_game(self, request: NewGameRequest) -> UUID:
+        self._who()
+        if not request.hero_name.strip():
+            raise ApiError(422, "invalid_request", "the request is invalid")
+        self.server.created.append(request)
+        game = GameSummary(
+            id=uuid4(),
+            title=request.title,
+            pack_id=request.pack_id,
+            hero_name=request.hero_name,
+            hero_level=1,
+            last_played_at=WHEN,
+            status="active",
+        )
+        self.server.games.append(game)
+        return game.id
+
+    async def archive_game(self, game_id: UUID) -> None:
+        self._who()
+        self.server.games = [g for g in self.server.games if g.id != game_id]
+
+
+def a_game(title: str = "Drowned Road") -> GameSummary:
+    return GameSummary(
+        id=uuid4(),
+        title=title,
+        pack_id="base",
+        hero_name="Mira",
+        hero_level=2,
+        last_played_at=WHEN,
+        status="active",
+    )
+
+
+def fake_services(
+    tmp_path: Path, server: FakeServer, credentials: Credentials | None = None
+) -> ClientServices:
+    store = CredentialStore(tmp_path / "credentials.json")
+    if credentials is not None:
+        store.save(credentials)
+
+    async def no_connection(base: str, token: str, game_id: UUID):  # type: ignore[no-untyped-def]
+        raise AssertionError("the play connection isn't used in this test")
+
+    return ClientServices(
+        store=store,
+        api_factory=lambda base, token: FakeApi(server, base, token),  # type: ignore[arg-type,return-value]
+        connection_factory=no_connection,
+        check_server=lambda url: ServerCheck(True, "Connected to TaleWeaver 0.1.0."),
+    )
