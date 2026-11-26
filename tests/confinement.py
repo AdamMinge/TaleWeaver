@@ -19,6 +19,8 @@ RULES: dict[str, list[str]] = {
     "uvicorn": ["taleweaver_server.entrypoints"],
     "textual": ["taleweaver_client"],
     "yaml": ["taleweaver_engine.packs"],
+    "httpx": ["taleweaver_client.api", "taleweaver_client.server_check"],
+    "websockets": ["taleweaver_client.connection"],
 }
 
 
