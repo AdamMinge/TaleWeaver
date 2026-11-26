@@ -1,0 +1,56 @@
+# Statuses. Durations count the bearer's own turns.
+
+# Required by the engine: Defend applies guard; hitting a weakness applies broken.
+- {kind: status, id: guard, name: Guard, negative: false, duration: 1, modifiers: {defense: 4, resistance: 4}}
+- {kind: status, id: broken, name: Broken, duration: 1, modifiers: {damage_taken_pct: 25}}
+
+# Damage over time
+- kind: status
+  id: bleed
+  name: Bleed
+  stacking: intensity
+  max_stacks: 5
+  duration: 3
+  tick: turn_start
+  effects:
+    - damage: { source: slash, power_per_stack: 3, ignore_defense: true }
+- kind: status
+  id: poison
+  name: Poison
+  stacking: stack_duration
+  duration: 3
+  tick: turn_start
+  effects:
+    - damage: { source: poison, power: 3, ignore_defense: true }
+- kind: status
+  id: burn
+  name: Burn
+  duration: 2
+  tick: turn_start
+  effects:
+    - damage: { source: fire, power: 5 }
+
+# Timeline
+- {kind: status, id: slow, name: Slow, duration: 2, modifiers: {speed: -6}}
+- {kind: status, id: haste, name: Haste, negative: false, duration: 3, modifiers: {speed: 6}}
+- {kind: status, id: stun, name: Stun, duration: 1, skip_turn: true}
+
+# Recovery
+- kind: status
+  id: regen
+  name: Regen
+  negative: false
+  duration: 3
+  tick: turn_start
+  effects:
+    - heal: { power: 4 }
+
+# Debuffs
+- {kind: status, id: weaken, name: Weaken, duration: 3, modifiers: {might: -2}}
+- {kind: status, id: frail, name: Frail, duration: 3, modifiers: {defense: -3}}
+- {kind: status, id: hex, name: Hex, duration: 3, modifiers: {resistance: -3}}
+
+# Buffs
+- {kind: status, id: protect, name: Protect, negative: false, duration: 3, modifiers: {defense: 3}}
+- {kind: status, id: barrier, name: Barrier, negative: false, duration: 3, modifiers: {resistance: 3}}
+- {kind: status, id: focus, name: Focus, negative: false, duration: 3, modifiers: {spirit: 2}}

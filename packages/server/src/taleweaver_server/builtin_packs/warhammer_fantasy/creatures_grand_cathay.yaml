@@ -1,0 +1,630 @@
+# Grand Cathay encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: cathayan_peasant_longspearman
+  kind: creature
+  name: Cathayan Peasant Longspearman
+  level: 2
+  description: A village levy keeps a very long spear pointed outward while waiting
+    for the regular troops to arrive.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - brace
+  attack:
+    source: pierce
+    power: 19
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: cathayan_peasant_archer
+  kind: creature
+  name: Cathayan Peasant Archer
+  level: 2
+  description: A lightly equipped village defender shoots from behind a hedge of leveled
+    spears.
+  attributes:
+    might: 1
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - aimed_shot
+  attack:
+    source: pierce
+    power: 21
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: jade_warrior
+  kind: creature
+  name: Jade Warrior
+  level: 4
+  description: A professional soldier holds a carefully drilled position behind overlapping
+    shields and a steady blade.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_jade_guard
+  - shield_bash
+  attack:
+    source: slash
+    power: 32
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: jade_warrior_crossbowman
+  kind: creature
+  name: Jade Warrior Crossbowman
+  level: 4
+  description: A crossbow specialist fires in a controlled rhythm and remains close
+    to the shelter of the shield line.
+  attributes:
+    might: 1
+    agility: 5
+    wits: 3
+    spirit: 2
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - monster_volley
+  - aimed_shot
+  - monster_jade_guard
+  attack:
+    source: pierce
+    power: 24
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: celestial_dragon_guard
+  kind: creature
+  name: Celestial Dragon Guard
+  level: 8
+  description: An elite guardian holds a long halberd beneath ornate armour and resists
+    pressure with exacting discipline.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 4
+    spirit: 3
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_jade_guard
+  - monster_spearwall
+  - monster_elven_discipline
+  - monster_command
+  attack:
+    source: pierce
+    power: 48
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: celestial_dragon_crossbowman
+  kind: creature
+  name: Celestial Dragon Crossbowman
+  level: 8
+  description: An armoured marksman delivers measured bolts while retaining the composure
+    to fight at close range.
+  attributes:
+    might: 3
+    agility: 6
+    wits: 5
+    spirit: 3
+    presence: 3
+  affinities:
+    slash: weak
+  abilities:
+  - monster_heavy_bolt
+  - monster_volley
+  - monster_elven_discipline
+  - monster_jade_guard
+  attack:
+    source: pierce
+    power: 36
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: jade_lancer
+  kind: creature
+  name: Jade Lancer
+  level: 6
+  description: A regular cavalryman forms a controlled line before charging the enemy
+    at a measured pace.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_jade_guard
+  - monster_command
+  attack:
+    source: pierce
+    power: 30
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: great_longma_rider
+  kind: creature
+  name: Great Longma Rider
+  level: 10
+  description: A heavily armoured rider guides a winged mount above the battle and
+    dives on a vulnerable command post.
+  attributes:
+    might: 7
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_lance_charge
+  - monster_wing_buffet
+  - monster_jade_guard
+  - monster_command
+  attack:
+    source: slash
+    power: 49
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: crane_gunner
+  kind: creature
+  name: Crane Gunner
+  level: 6
+  description: A paired crew braces a very long firearm behind a portable shield and
+    sights an important target.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 5
+    spirit: 3
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_long_shot
+  - monster_blackpowder
+  - aimed_shot
+  attack:
+    source: pierce
+    power: 27
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: iron_hail_gunner
+  kind: creature
+  name: Iron Hail Gunner
+  level: 5
+  description: A close-range gunner waits behind the line until an approaching enemy
+    fills the wide muzzle's killing arc.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 5
+    spirit: 2
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_blackpowder
+  - monster_long_shot
+  attack:
+    source: pierce
+    power: 22
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: gate_master
+  kind: creature
+  name: Gate Master
+  level: 9
+  description: A veteran city defender closes gaps in the formation and fires a crossbow
+    between carefully judged sword strokes.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 5
+    spirit: 5
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_jade_guard
+  - monster_command
+  - monster_volley
+  - monster_duelist
+  attack:
+    source: slash
+    power: 41
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: lord_magistrate
+  kind: creature
+  name: Lord Magistrate
+  level: 10
+  description: An experienced official coordinates soldiers through precise orders
+    and a practiced understanding of defensive terrain.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 6
+    spirit: 5
+    presence: 7
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_jade_guard
+  - monster_yin_yang
+  - monster_volley
+  attack:
+    source: slash
+    power: 41
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: astromancer
+  kind: creature
+  name: Astromancer
+  level: 9
+  description: A sky-reader traces a pattern above the field and directs lightning
+    along the approaching enemy line.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 6
+    spirit: 8
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_storm_call
+  - chain_lightning
+  - ward
+  - monster_yin_yang
+  attack:
+    source: shadow
+    power: 27
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 18
+  - 63
+- id: alchemist
+  kind: creature
+  name: Alchemist
+  level: 8
+  description: A battlefield alchemist turns prepared powders and careful calculations
+    into sudden heat and weakened armour.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_alchemical_fire
+  - ward
+  - monster_yin_yang
+  - sunder
+  attack:
+    source: shadow
+    power: 29
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: dragon_blooded_shugengan
+  kind: creature
+  name: Dragon-Blooded Shugengan
+  level: 12
+  description: A powerful sorcerer of draconic ancestry balances a calm formation
+    with overwhelming magical intervention.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 8
+    spirit: 9
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_celestial_breath
+  - monster_storm_call
+  - monster_yin_yang
+  - monster_ancient_will
+  attack:
+    source: shadow
+    power: 11
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 24
+  - 84
+- id: terracotta_sentinel
+  kind: creature
+  name: Terracotta Sentinel
+  level: 14
+  description: An immense clay guardian steps from stillness and brings a monumental
+    polearm down with unhurried force.
+  attributes:
+    might: 10
+    agility: 6
+    wits: 7
+    spirit: 8
+    presence: 6
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_trample
+  - monster_maul
+  - monster_slayer_oath
+  - monster_jade_guard
+  - monster_terror
+  attack:
+    source: blunt
+    power: 48
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 28
+  - 98
+- id: jade_lion
+  kind: creature
+  name: Jade Lion
+  level: 10
+  description: A carved guardian lion bounds from its plinth while glowing energy
+    runs beneath its polished surface.
+  attributes:
+    might: 8
+    agility: 4
+    wits: 5
+    spirit: 6
+    presence: 4
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_maul
+  - monster_jade_guard
+  - monster_alchemical_fire
+  - monster_regrowth
+  attack:
+    source: blunt
+    power: 34
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 20
+  - 70
+- id: jet_lion
+  kind: creature
+  name: Jet Lion
+  level: 10
+  description: A dark stone lion prowls beside the formation, blurring its outline
+    beneath drifting sorcerous shadows.
+  attributes:
+    might: 8
+    agility: 4
+    wits: 5
+    spirit: 6
+    presence: 4
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_maul
+  - monster_yin_yang
+  - shadow_bolt
+  - monster_mist_walk
+  attack:
+    source: blunt
+    power: 35
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 20
+  - 70
+- id: celestial_lion
+  kind: creature
+  name: Celestial Lion
+  level: 11
+  description: A majestic winged lion descends from high air and strikes with a sweeping,
+    light-wreathed pounce.
+  attributes:
+    might: 7
+    agility: 8
+    wits: 4
+    spirit: 6
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_maul
+  - monster_wing_buffet
+  - monster_command
+  - monster_solar_beam
+  attack:
+    source: slash
+    power: 48
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: onyx_crowmen
+  kind: creature
+  name: Onyx Crowmen
+  level: 6
+  description: A dark, bird-shaped guardian drops from the cloud cover and cuts down
+    intruders with sharp, deliberate movements.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 2
+    spirit: 4
+    presence: 3
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_ambush
+  - monster_wing_buffet
+  - monster_alluring_cut
+  attack:
+    source: slash
+    power: 13
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: great_moon_bird
+  kind: creature
+  name: Great Moon Bird
+  level: 12
+  description: A vast highland bird glides through pale magical flame and sweeps a
+    hostile formation with burning wings.
+  attributes:
+    might: 8
+    agility: 8
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_phoenix_fire
+  - monster_wing_buffet
+  - monster_storm_call
+  - monster_regrowth
+  attack:
+    source: slash
+    power: 31
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0

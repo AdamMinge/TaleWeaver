@@ -1,0 +1,6 @@
+schema_version: 1
+id: warhammer_fantasy
+name: Warhammer Fantasy
+version: 1
+description: A broad Old World catalog of careers, monsters, magic and equipment.
+currency: gold crowns

@@ -1,0 +1,6 @@
+schema_version: 1
+id: witcher
+name: The Witcher
+version: 1
+description: Monsters, Signs, alchemy and professions from across the Continent.
+currency: crowns

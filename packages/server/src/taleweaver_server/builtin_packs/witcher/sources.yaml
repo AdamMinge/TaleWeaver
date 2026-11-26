@@ -1,0 +1,11 @@
+# Damage sources. `category` decides whether Defense (physical) or Resistance (magical) applies.
+- {kind: source, id: slash, name: Slash, category: physical}
+- {kind: source, id: pierce, name: Pierce, category: physical}
+- {kind: source, id: blunt, name: Blunt, category: physical}
+- {kind: source, id: poison, name: Poison, category: physical}
+- {kind: source, id: fire, name: Fire, category: magical}
+- {kind: source, id: ice, name: Ice, category: magical}
+- {kind: source, id: lightning, name: Lightning, category: magical}
+- {kind: source, id: holy, name: Holy, category: magical}
+- {kind: source, id: shadow, name: Shadow, category: magical}
+- {kind: source, id: silver, name: Silver, category: magical}

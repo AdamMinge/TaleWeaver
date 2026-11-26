@@ -1,0 +1,361 @@
+# Witcher Signs and original advanced forms; no summoned or controlled actors are implied.
+- id: aard
+  kind: ability
+  name: Aard
+  description: A telekinetic shove interrupts a closing foe.
+  level: 1
+  cost: {mp: 3}
+  target: one_enemy
+  effects:
+  - damage: {source: blunt, power: 6, scales_with: spirit}
+  - timeline_shift: {amount: 35}
+- id: aard_sweep
+  kind: ability
+  name: Aard Sweep
+  description: Sweep a low fan of force across the approaching line.
+  level: 3
+  cost: {mp: 7, cooldown: 1}
+  target: all_enemies
+  effects:
+  - damage: {source: blunt, power: 10, scales_with: spirit}
+  - timeline_shift: {amount: 30}
+- id: aard_shockwave
+  kind: ability
+  name: Aard Shockwave
+  description: A concentrated shock drives the target off balance.
+  level: 4
+  cost: {mp: 7}
+  target: one_enemy
+  effects:
+  - damage: {source: blunt, power: 20, scales_with: spirit}
+  - apply_status: {status: aard_staggered}
+- id: aard_far_reach
+  kind: ability
+  name: Aard Far Reach
+  description: A long blast breaks the momentum of a clustered advance.
+  level: 5
+  cost: {mp: 10, cooldown: 2}
+  target: all_enemies
+  effects:
+  - damage: {source: blunt, power: 14, scales_with: spirit}
+  - timeline_shift: {amount: 80}
+  - apply_status: {status: stun, chance: 35}
+- id: aard_fracture
+  kind: ability
+  name: Aard Fracture
+  description: Strike rigid armour with a carefully placed pressure front.
+  level: 6
+  cost: {mp: 8, cooldown: 2}
+  target: one_enemy
+  effects:
+  - damage: {source: blunt, power: 30, scales_with: spirit}
+  - apply_status: {status: frail, duration: 2}
+- id: aard_piercing_cold
+  kind: ability
+  name: Aard Piercing Cold
+  description: A bitter pressure wave chills and violently arrests its target.
+  level: 8
+  cost: {mp: 10}
+  target: one_enemy
+  effects:
+  - damage: {source: ice, power: 34, scales_with: spirit}
+  - apply_status: {status: stun, chance: 35}
+  - timeline_shift: {amount: 50}
+- id: aard_mastery
+  kind: ability
+  name: Aard Mastery
+  description: Release a broad concussion while preserving room to manoeuvre.
+  level: 10
+  cost: {mp: 15, cooldown: 3}
+  target: all_enemies
+  effects:
+  - damage: {source: blunt, power: 36, scales_with: spirit}
+  - apply_status: {status: aard_staggered, chance: 50}
+  - timeline_shift: {amount: 40}
+- id: igni
+  kind: ability
+  name: Igni
+  description: Snap a brief cone of witcher fire at a nearby threat.
+  level: 1
+  cost: {mp: 4}
+  target: one_enemy
+  effects:
+  - damage: {source: fire, power: 12, scales_with: spirit}
+  - apply_status: {status: burn, chance: 20}
+- id: igni_firestream
+  kind: ability
+  name: Igni Firestream
+  description: Hold a narrow stream of fire on one exposed target.
+  level: 3
+  cost: {mp: 7, cooldown: 1}
+  target: one_enemy
+  effects:
+  - damage: {source: fire, power: 20, scales_with: spirit}
+  - apply_status: {status: igni_scorched, chance: 60}
+- id: igni_melt_armor
+  kind: ability
+  name: Igni Melt Armor
+  description: Heat straps and seams until the enemy guard loosens.
+  level: 4
+  cost: {mp: 7}
+  target: one_enemy
+  effects:
+  - damage: {source: fire, power: 20, scales_with: spirit}
+  - apply_status: {status: frail, duration: 2}
+- id: igni_fire_ring
+  kind: ability
+  name: Igni Fire Ring
+  description: Turn through a ring of advancing enemies with a fan of flame.
+  level: 5
+  cost: {mp: 10}
+  target: all_enemies
+  effects:
+  - damage: {source: fire, power: 19, scales_with: spirit}
+  - apply_status: {status: burn, chance: 30}
+- id: igni_scorching_wake
+  kind: ability
+  name: Igni Scorching Wake
+  description: Lay a searing wake across the enemy front.
+  level: 6
+  cost: {mp: 10, cooldown: 2}
+  target: all_enemies
+  effects:
+  - damage: {source: fire, power: 22, scales_with: spirit}
+  - apply_status: {status: igni_scorched, chance: 75}
+- id: igni_pyromaniac
+  kind: ability
+  name: Igni Pyromaniac
+  description: Maintain intense heat until the target is thoroughly scorched.
+  level: 8
+  cost: {mp: 10, cooldown: 2}
+  target: one_enemy
+  effects:
+  - damage: {source: fire, power: 40, scales_with: spirit}
+  - apply_status: {status: igni_scorched, duration: 3}
+- id: igni_inferno
+  kind: ability
+  name: Igni Inferno
+  description: Feed a final measured surge into a widening sheet of flame.
+  level: 10
+  cost: {mp: 15, cooldown: 3, delay: 120}
+  target: all_enemies
+  effects:
+  - damage: {source: fire, power: 38, scales_with: spirit}
+  - apply_status: {status: burn, chance: 60}
+- id: yrden
+  kind: ability
+  name: Yrden
+  description: Trace a snaring glyph that slows a foe crossing its reach.
+  level: 1
+  cost: {mp: 3}
+  target: one_enemy
+  effects:
+  - apply_status: {status: yrden_bound}
+- id: yrden_magic_trap
+  kind: ability
+  name: Yrden Magic Trap
+  description: A charged glyph snaps at a creature lingering within it.
+  level: 3
+  cost: {mp: 7}
+  target: one_enemy
+  effects:
+  - damage: {source: lightning, power: 12, scales_with: spirit}
+  - apply_status: {status: yrden_bound, chance: 70}
+- id: yrden_warding_circle
+  kind: ability
+  name: Yrden Warding Circle
+  description: Link a circle of glyphs to hamper enemies inside the boundary.
+  level: 4
+  cost: {mp: 9}
+  target: all_enemies
+  effects:
+  - damage: {source: shadow, power: 6, scales_with: spirit}
+  - apply_status: {status: yrden_bound, duration: 3}
+- id: yrden_spectral_anchor
+  kind: ability
+  name: Yrden Spectral Anchor
+  description: Pin a spectral outline to a glyph before striking its exposed form.
+  level: 5
+  cost: {mp: 6}
+  target: one_enemy
+  effects:
+  - damage: {source: silver, power: 20, scales_with: spirit}
+  - apply_status: {status: moon_dust_exposed, chance: 70}
+- id: yrden_entangling_glyph
+  kind: ability
+  name: Yrden Entangling Glyph
+  description: Interlocking lines bite at the feet of an enemy formation.
+  level: 6
+  cost: {mp: 9, cooldown: 2}
+  target: all_enemies
+  effects:
+  - damage: {source: shadow, power: 14, scales_with: spirit}
+  - apply_status: {status: rooted_feet}
+  - timeline_shift: {amount: 30}
+- id: yrden_greater_trap
+  kind: ability
+  name: Yrden Greater Trap
+  description: A layered trap shocks the enemy line and weakens its wards.
+  level: 8
+  cost: {mp: 12, cooldown: 2}
+  target: all_enemies
+  effects:
+  - damage: {source: lightning, power: 20, scales_with: spirit}
+  - apply_status: {status: yrden_bound}
+  - apply_status: {status: hex, duration: 1}
+- id: yrden_runic_prison
+  kind: ability
+  name: Yrden Runic Prison
+  description: Close a dense lattice of signs around one dangerous quarry.
+  level: 10
+  cost: {mp: 12, cooldown: 2}
+  target: one_enemy
+  effects:
+  - damage: {source: shadow, power: 38, scales_with: spirit}
+  - apply_status: {status: yrden_bound}
+  - apply_status: {status: stun, chance: 60}
+- id: quen
+  kind: ability
+  name: Quen
+  description: Raise a short-lived protective shell before the next exchange.
+  level: 1
+  cost: {mp: 4}
+  target: self
+  effects:
+  - shield: {amount: 14, duration: 2, scales_with: spirit}
+- id: quen_active_shield
+  kind: ability
+  name: Quen Active Shield
+  description: Hold a close shield while catching breath behind its cover.
+  level: 3
+  cost: {mp: 6}
+  target: self
+  effects:
+  - shield: {amount: 22, duration: 2, scales_with: spirit}
+  - heal: {power: 6}
+- id: quen_exploding_shield
+  kind: ability
+  name: Quen Exploding Shield
+  description: Burst an outer shield toward a foe while retaining an inner layer.
+  level: 4
+  cost: {mp: 8}
+  target: one_enemy
+  effects:
+  - damage: {source: blunt, power: 12, scales_with: spirit}
+  - timeline_shift: {amount: 40}
+  - shield: {amount: 18, duration: 2, scales_with: spirit, 'on': self}
+- id: quen_restorative_barrier
+  kind: ability
+  name: Quen Restorative Barrier
+  description: Set a firm barrier while steadying the wounded person behind it.
+  level: 5
+  cost: {mp: 10}
+  target: one_ally
+  effects:
+  - shield: {amount: 30, duration: 2, scales_with: spirit}
+  - heal: {power: 16}
+- id: quen_dome
+  kind: ability
+  name: Quen Dome
+  description: Spread a shallow dome over allies caught in a dangerous exchange.
+  level: 6
+  cost: {mp: 8}
+  target: all_allies
+  effects:
+  - shield: {amount: 24, duration: 2, scales_with: spirit}
+  - apply_status: {status: hexward, duration: 1}
+- id: quen_counterforce
+  kind: ability
+  name: Quen Counterforce
+  description: Project a reserve of shield force outward and reform the guard.
+  level: 8
+  cost: {mp: 12, cooldown: 2}
+  target: one_enemy
+  effects:
+  - damage: {source: blunt, power: 32, scales_with: spirit}
+  - shield: {amount: 22, duration: 2, scales_with: spirit, 'on': self}
+  - timeline_shift: {amount: 40}
+- id: quen_unbroken
+  kind: ability
+  name: Quen Unbroken
+  description: Anchor a durable shelter long enough for the whole company to recover.
+  level: 10
+  cost: {mp: 15, cooldown: 2}
+  target: all_allies
+  effects:
+  - shield: {amount: 32, duration: 2, scales_with: spirit}
+  - heal: {power: 20}
+- id: axii
+  kind: ability
+  name: Axii
+  description: A brief suggestion disrupts attention and delays a hostile response.
+  level: 1
+  cost: {mp: 3}
+  target: one_enemy
+  effects:
+  - apply_status: {status: axii_dazed}
+  - timeline_shift: {amount: 45}
+- id: axii_puppet
+  kind: ability
+  name: Axii Puppet
+  description: A false impression leaves a foe distracted and dangerously overcommitted.
+  level: 3
+  cost: {mp: 5}
+  target: one_enemy
+  effects:
+  - apply_status: {status: blind_rage, chance: 60}
+  - timeline_shift: {amount: 70}
+- id: axii_delusion
+  kind: ability
+  name: Axii Delusion
+  description: Layer a troubling illusion over the target immediate perceptions.
+  level: 4
+  cost: {mp: 5}
+  target: one_enemy
+  effects:
+  - apply_status: {status: axii_dazed, duration: 3}
+  - apply_status: {status: fear_struck}
+- id: axii_stilling_word
+  kind: ability
+  name: Axii Stilling Word
+  description: Command a moment of stillness that leaves the enemy will faltering.
+  level: 5
+  cost: {mp: 8}
+  target: one_enemy
+  effects:
+  - apply_status: {status: stun}
+  - timeline_shift: {amount: 100}
+  - modify_stat: {stat: spirit, amount: -2, duration: 3}
+- id: axii_dominance
+  kind: ability
+  name: Axii Dominance
+  description: A coordinated pattern of suggestions unsettles an approaching group.
+  level: 6
+  cost: {mp: 9}
+  target: all_enemies
+  effects:
+  - apply_status: {status: axii_dazed, duration: 2}
+  - apply_status: {status: fear_struck}
+  - timeline_shift: {amount: 40}
+- id: axii_mass_confusion
+  kind: ability
+  name: Axii Mass Confusion
+  description: Conflicting impressions tear at a hostile group concentration.
+  level: 8
+  cost: {mp: 10}
+  target: all_enemies
+  effects:
+  - damage: {source: shadow, power: 12, scales_with: spirit}
+  - apply_status: {status: stun, chance: 55}
+  - apply_status: {status: blind_rage, chance: 60}
+- id: axii_sovereign_will
+  kind: ability
+  name: Axii Sovereign Will
+  description: A sustained command overwhelms a formation without turning it into allies.
+  level: 10
+  cost: {mp: 12}
+  target: all_enemies
+  effects:
+  - apply_status: {status: stun, chance: 60}
+  - modify_stat: {stat: spirit, amount: -3, duration: 3}
+  - timeline_shift: {amount: 90}

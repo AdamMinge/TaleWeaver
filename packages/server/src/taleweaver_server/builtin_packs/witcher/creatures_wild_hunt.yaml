@@ -1,0 +1,188 @@
+# Wild Hunt: original InfinityRoll encounter interpretations.
+# The Hunt are Aen Elle elves; their warriors are not generic undead and have no poison immunity.
+- id: wild_hunt_rider
+  kind: creature
+  name: Wild Hunt Rider
+  level: 10
+  description: An armoured Aen Elle rider closes behind a long weapon while unnatural frost
+    gathers around the advance.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 6
+    spirit: 6
+    presence: 6
+  affinities:
+    fire: weak
+    ice: resist
+  abilities:
+  - monster_cavalry_charge
+  - monster_warrior_feint
+  - monster_frost_charge
+  - monster_formation
+  attack:
+    source: slash
+    power: 28
+    scales_with: might
+  ai:
+    style: default
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: wild_hunt_warrior
+  kind: creature
+  name: Wild Hunt Warrior
+  level: 9
+  description: A heavily equipped otherworldly elf holds a narrow approach and punishes anyone
+    trying to force past the shield.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 6
+    spirit: 6
+    presence: 6
+  affinities:
+    fire: weak
+    ice: resist
+  abilities:
+  - monster_warrior_feint
+  - monster_frost_charge
+  - monster_formation
+  - shield_bash
+  attack:
+    source: slash
+    power: 27
+    scales_with: might
+  ai:
+    style: default
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: wild_hunt_navigator
+  kind: creature
+  name: Wild Hunt Navigator
+  level: 13
+  description: An Aen Elle mage measures a route between worlds and covers the opening with
+    a precise storm of ice.
+  attributes:
+    might: 5
+    agility: 7
+    wits: 8
+    spirit: 10
+    presence: 7
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_frost_storm
+  - monster_portal_step
+  - monster_battle_magic
+  - monster_magic_shell
+  attack:
+    source: shadow
+    power: 34
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 13
+  - 65
+- id: imlerith
+  kind: creature
+  name: Imlerith
+  level: 17
+  description: An enormous armoured commander grinds down the front line with shield pressure
+    before committing to a devastating heavy weapon strike.
+  attributes:
+    might: 10
+    agility: 9
+    wits: 9
+    spirit: 9
+    presence: 9
+  affinities:
+    fire: weak
+    ice: resist
+  abilities:
+  - monster_heavy_maul
+  - monster_formation
+  - monster_frost_charge
+  - monster_portal_step
+  - monster_giant_sweep
+  attack:
+    source: slash
+    power: 55
+    scales_with: might
+  ai:
+    style: default
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: caranthir
+  kind: creature
+  name: Caranthir
+  level: 18
+  description: A powerful navigator shifts position across the field and forces pursuers through
+    repeated freezing discharges.
+  attributes:
+    might: 7
+    agility: 9
+    wits: 10
+    spirit: 10
+    presence: 9
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_frost_storm
+  - monster_portal_step
+  - monster_battle_magic
+  - monster_magic_shell
+  - monster_storm_will
+  attack:
+    source: shadow
+    power: 53
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 18
+  - 90
+- id: eredin
+  kind: creature
+  name: Eredin
+  level: 19
+  description: The Wild Hunt's king combines disciplined swordwork with abrupt magical movement
+    and the authority of a veteran commander.
+  attributes:
+    might: 10
+    agility: 10
+    wits: 10
+    spirit: 10
+    presence: 10
+  affinities:
+    fire: weak
+    ice: resist
+  abilities:
+  - monster_warrior_feint
+  - monster_cavalry_charge
+  - monster_portal_step
+  - monster_battle_magic
+  - monster_formation
+  - monster_heavy_maul
+  attack:
+    source: slash
+    power: 62
+    scales_with: might
+  ai:
+    style: default
+  loot: []
+  coins:
+  - 0
+  - 0

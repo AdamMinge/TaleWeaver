@@ -1,0 +1,535 @@
+# Specters: original InfinityRoll encounter interpretations.
+- id: wraith
+  kind: creature
+  name: Wraith
+  level: 4
+  description: An armed shade follows an unfinished pattern through ruined passages and cuts
+    at anyone who interrupts it.
+  attributes:
+    might: 1
+    agility: 4
+    wits: 2
+    spirit: 5
+    presence: 3
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_spectral_cut
+  - hinder
+  attack:
+    source: shadow
+    power: 11
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: wraith_essence
+    chance: 45
+  - item: specter_dust
+    chance: 25
+  coins:
+  - 0
+  - 0
+- id: noonwraith
+  kind: creature
+  name: Noonwraith
+  level: 6
+  description: A sunlit apparition moves above a deserted field, splitting into misleading
+    figures when approached.
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 6
+    presence: 4
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_phantom_dance
+  - monster_wraith_scream
+  - monster_spectral_cut
+  attack:
+    source: shadow
+    power: 7
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: wraith_essence
+    chance: 45
+  - item: specter_dust
+    chance: 25
+  coins:
+  - 0
+  - 0
+- id: nightwraith
+  kind: creature
+  name: Nightwraith
+  level: 7
+  description: A dark-field haunting draws strength from hesitation and closes around travellers
+    who stray from the road.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 4
+    spirit: 6
+    presence: 5
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_phantom_dance
+  - monster_haunting
+  - monster_spectral_cut
+  attack:
+    source: shadow
+    power: 9
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: wraith_essence
+    chance: 45
+  - item: specter_dust
+    chance: 25
+  coins:
+  - 0
+  - 0
+- id: plague_maiden
+  kind: creature
+  name: Plague Maiden
+  level: 10
+  description: A pestilent apparition walks among abandoned homes while disease-bearing insects
+    gather inside its shifting silhouette.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_plague_cloud
+  - monster_haunting
+  - drain_life
+  attack:
+    source: shadow
+    power: 24
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: hym
+  kind: creature
+  name: Hym
+  level: 12
+  description: A patient shadow clings to private guilt and strikes when the afflicted victim
+    can no longer trust what it sees.
+  attributes:
+    might: 5
+    agility: 7
+    wits: 6
+    spirit: 8
+    presence: 7
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_guilt_grasp
+  - monster_haunting
+  - monster_illusion_trap
+  - drain_life
+  attack:
+    source: shadow
+    power: 21
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: banshee
+  kind: creature
+  name: Banshee
+  level: 9
+  description: A mourning shade gathers breath for a cry that makes armour feel useless and
+    the road home impossibly distant.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_wraith_scream
+  - monster_haunting
+  - monster_phantom_dance
+  attack:
+    source: shadow
+    power: 13
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: barghest
+  kind: creature
+  name: Barghest
+  level: 3
+  description: A spectral hound flickers beside the road after dark and rushes the first traveller
+    who breaks formation.
+  attributes:
+    might: 1
+    agility: 3
+    wits: 2
+    spirit: 4
+    presence: 3
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_pack_lunge
+  - monster_spectral_cut
+  attack:
+    source: shadow
+    power: 7
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: draugir
+  kind: creature
+  name: Draugir
+  level: 7
+  description: A dead soldier's spirit moves within a brutal shell of battlefield wreckage
+    and presses forward behind a spectral guard.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 4
+    spirit: 6
+    presence: 5
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_spectral_cut
+  - shield_bash
+  - monster_heavy_maul
+  attack:
+    source: shadow
+    power: 19
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: draug
+  kind: creature
+  name: Draug
+  level: 12
+  description: A war-bound specter towers within collected armour and weapons, reliving a
+    command that never reached its end.
+  attributes:
+    might: 5
+    agility: 7
+    wits: 6
+    spirit: 8
+    presence: 7
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_war_specter
+  - monster_giant_sweep
+  - monster_haunting
+  - monster_magic_shell
+  attack:
+    source: shadow
+    power: 12
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: devil_by_the_well
+  kind: creature
+  name: Devil by the Well
+  level: 7
+  description: A noonwraith circles an abandoned well, drawing intruders into a repeating
+    dance around the place of its death.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 4
+    spirit: 6
+    presence: 5
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_phantom_dance
+  - monster_wraith_scream
+  - monster_spectral_cut
+  attack:
+    source: shadow
+    power: 14
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: jenny_o_the_woods
+  kind: creature
+  name: Jenny o' the Woods
+  level: 9
+  description: A nightwraith haunts a dark grove and uses false figures to surround anyone
+    who follows its shape between the trees.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_haunting
+  - monster_phantom_dance
+  - drain_life
+  - monster_spectral_cut
+  attack:
+    source: shadow
+    power: 10
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: penitent
+  kind: creature
+  name: Penitent
+  level: 9
+  description: A dangerous shade claims a lonely tower and makes every approach feel like
+    entry into an unfinished punishment.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_haunting
+  - monster_wraith_scream
+  - monster_spectral_cut
+  - drain_life
+  attack:
+    source: shadow
+    power: 14
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: the_white_lady
+  kind: creature
+  name: The White Lady
+  level: 10
+  description: A powerful field haunting gathers pale reflections around itself and drains
+    the resolve of those who cannot identify the true figure.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_phantom_dance
+  - monster_haunting
+  - monster_wraith_scream
+  - drain_life
+  attack:
+    source: shadow
+    power: 20
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: wraith_from_the_painting
+  kind: creature
+  name: Wraith from the Painting
+  level: 12
+  description: A restless portrait-spirit slips between painted surfaces and rebuilds its
+    presence while defenders search the room.
+  attributes:
+    might: 5
+    agility: 7
+    wits: 6
+    spirit: 8
+    presence: 7
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_phantom_dance
+  - monster_vanishing_strike
+  - monster_vampiric_recovery
+  - monster_haunting
+  attack:
+    source: shadow
+    power: 17
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: wraith_essence
+    chance: 45
+  - item: specter_dust
+    chance: 25
+  coins:
+  - 0
+  - 0
+- id: ethereal
+  kind: creature
+  name: Ethereal
+  level: 12
+  description: A nightmare swordsman waits in impossible stillness before answering the victim's
+    movement with a swift, punishing counterstroke.
+  attributes:
+    might: 5
+    agility: 7
+    wits: 6
+    spirit: 8
+    presence: 7
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_warrior_feint
+  - monster_vanishing_strike
+  - monster_illusion_trap
+  - monster_heavy_maul
+  attack:
+    source: shadow
+    power: 22
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: red_miasmal
+  kind: creature
+  name: Red Miasmal
+  level: 13
+  description: A malignant presence saturates an abandoned mine and reaches through choking
+    vapour to seize a weakened host.
+  attributes:
+    might: 5
+    agility: 8
+    wits: 6
+    spirit: 9
+    presence: 7
+  affinities:
+    silver: weak
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_plague_cloud
+  - monster_curse_pulse
+  - monster_guilt_grasp
+  - monster_phantom_dance
+  attack:
+    source: shadow
+    power: 25
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0

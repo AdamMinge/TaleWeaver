@@ -1,0 +1,504 @@
+# Ogre, Cathayan, Kislevite and greenskin equipment and original local heirlooms.
+# Source context: see docs/warhammer-fantasy-pack.md.
+# Source context: see docs/warhammer-fantasy-pack.md.
+# All numerical rules below are original InfinityRoll adaptations.
+
+- id: ironguts_mountain_cleaver
+  kind: item
+  name: Ironguts Mountain Cleaver
+  level: 6
+  value: 1850
+  slot: main_hand
+  attack:
+    source: slash
+    power: 22
+    scales_with: might
+  modifiers:
+    max_hp: 16
+    speed: -1
+- id: maneaters_paymaster_sabre
+  kind: item
+  name: Maneaters Paymaster Sabre
+  level: 6
+  value: 1950
+  slot: main_hand
+  attack:
+    source: slash
+    power: 18
+    scales_with: might
+  modifiers:
+    presence: 2
+    defense: 2
+- id: leadbelchers_hand_cannon
+  kind: item
+  name: Leadbelchers Hand Cannon
+  level: 7
+  value: 2700
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 20
+    scales_with: wits
+  modifiers:
+    max_hp: 12
+  grants:
+  - gear_scatter_shot
+- id: firebellys_cinder_club
+  kind: item
+  name: Firebellys Cinder Club
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: fire
+    power: 18
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: burn
+        chance: 60
+        duration: 2
+- id: butchers_bone_cleaver
+  kind: item
+  name: Butchers Bone Cleaver
+  level: 6
+  value: 1950
+  slot: main_hand
+  attack:
+    source: slash
+    power: 15
+    scales_with: might
+  modifiers:
+    spirit: 2
+  triggers:
+  - on_hit:
+      heal:
+        power: 5
+        'on': self
+- id: hunter_tribes_harpoon_launcher
+  kind: item
+  name: Hunter Tribes Harpoon Launcher
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 20
+    scales_with: wits
+  triggers:
+  - on_hit:
+      apply_status:
+        status: slow
+        chance: 50
+        duration: 2
+- id: tyrants_great_maw_gutplate
+  kind: item
+  name: Tyrants Great Maw Gutplate
+  level: 7
+  value: 2800
+  slot: armor
+  modifiers:
+    defense: 10
+    max_hp: 28
+  grants:
+  - gear_stand_firm
+- id: bruisers_iron_bullheart
+  kind: item
+  name: Bruisers Iron Bullheart
+  level: 6
+  value: 1950
+  slot: accessory
+  modifiers:
+    might: 3
+    max_hp: 32
+- id: slaughtermasters_maw_fetish
+  kind: item
+  name: Slaughtermasters Maw Fetish
+  level: 7
+  value: 2900
+  slot: off_hand
+  modifiers:
+    spirit: 3
+    max_hp: 20
+  grants:
+  - drain_life
+  - war_cry
+- id: ogre_fireward_belly_shield
+  kind: item
+  name: Ogre Fireward Belly Shield
+  level: 6
+  value: 2000
+  slot: off_hand
+  modifiers:
+    defense: 6
+    resistance: 5
+    max_hp: 12
+- id: dragon_guard_celestial_halberd
+  kind: item
+  name: Dragon Guard Celestial Halberd
+  level: 7
+  value: 2800
+  slot: main_hand
+  attack:
+    source: holy
+    power: 21
+    scales_with: might
+  modifiers:
+    defense: 3
+    resistance: 3
+- id: jade_lancers_dragon_fang_lance
+  kind: item
+  name: Jade Lancers Dragon Fang Lance
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 20
+    scales_with: might
+  modifiers:
+    presence: 2
+    speed: 2
+- id: celestial_crossbowmen_star_bow
+  kind: item
+  name: Celestial Crossbowmen Star Bow
+  level: 6
+  value: 2100
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 17
+    scales_with: wits
+  modifiers:
+    wits: 2
+  grants:
+  - aimed_shot
+- id: cathayan_magistrates_harmony_blade
+  kind: item
+  name: Cathayan Magistrates Harmony Blade
+  level: 6
+  value: 2050
+  slot: main_hand
+  attack:
+    source: slash
+    power: 17
+    scales_with: might
+  modifiers:
+    presence: 3
+  triggers:
+  - on_hit:
+      shield:
+        amount: 4
+        'on': self
+- id: astromancers_cloud_staff
+  kind: item
+  name: Astromancers Cloud Staff
+  level: 7
+  value: 2850
+  slot: main_hand
+  attack:
+    source: lightning
+    power: 16
+    scales_with: spirit
+  modifiers:
+    spirit: 2
+    max_mp: 12
+  grants:
+  - thunderclap
+- id: jade_alchemists_mercury_flask
+  kind: item
+  name: Jade Alchemists Mercury Flask
+  level: 6
+  value: 2100
+  slot: off_hand
+  modifiers:
+    wits: 3
+    resistance: 4
+  grants:
+  - sunder
+  - purify
+- id: cathayan_bastion_wardplate
+  kind: item
+  name: Cathayan Bastion Wardplate
+  level: 7
+  value: 2850
+  slot: armor
+  modifiers:
+    defense: 10
+    resistance: 6
+    max_hp: 16
+- id: celestial_court_harmony_pendant
+  kind: item
+  name: Celestial Court Harmony Pendant
+  level: 7
+  value: 2900
+  slot: accessory
+  modifiers:
+    spirit: 3
+    presence: 2
+    max_mp: 16
+  grants:
+  - ward
+  - bless
+- id: caravan_masters_dragon_seal
+  kind: item
+  name: Caravan Masters Dragon Seal
+  level: 6
+  value: 2000
+  slot: accessory
+  modifiers:
+    presence: 3
+    wits: 2
+  grants:
+  - gear_marching_cadence
+  - gear_stand_firm
+- id: cathayan_spirit_lantern
+  kind: item
+  name: Cathayan Spirit Lantern
+  level: 6
+  value: 2100
+  slot: off_hand
+  modifiers:
+    resistance: 4
+    spirit: 2
+  grants:
+  - hinder
+  triggers:
+  - turn_end:
+      restore_resource:
+        resource: mp
+        amount: 2
+- id: ice_guard_frostblade
+  kind: item
+  name: Ice Guard Frostblade
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: ice
+    power: 17
+    scales_with: agility
+  modifiers:
+    evasion: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: slow
+        chance: 60
+        duration: 2
+- id: ice_guard_crystal_bow
+  kind: item
+  name: Ice Guard Crystal Bow
+  level: 6
+  value: 2100
+  slot: main_hand
+  attack:
+    source: ice
+    power: 16
+    scales_with: agility
+  grants:
+  - aimed_shot
+  triggers:
+  - on_hit:
+      apply_status:
+        status: slow
+        chance: 75
+        duration: 2
+- id: tzar_guard_frostforged_axe
+  kind: item
+  name: Tzar Guard Frostforged Axe
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: slash
+    power: 20
+    scales_with: might
+  modifiers:
+    defense: 2
+  triggers:
+  - on_hit:
+      timeline_shift:
+        amount: 30
+- id: winged_lancers_gryphon_lance
+  kind: item
+  name: Winged Lancers Gryphon Lance
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 20
+    scales_with: might
+  modifiers:
+    speed: 4
+- id: boyars_bearclaw_sabre
+  kind: item
+  name: Boyars Bearclaw Sabre
+  level: 7
+  value: 2800
+  slot: main_hand
+  attack:
+    source: slash
+    power: 21
+    scales_with: might
+  modifiers:
+    might: 2
+    presence: 2
+- id: patriarchs_ursun_war_maul
+  kind: item
+  name: Patriarchs Ursun War Maul
+  level: 7
+  value: 2100
+  slot: main_hand
+  attack:
+    source: holy
+    power: 16
+    scales_with: might
+  modifiers:
+    spirit: 2
+  grants:
+  - war_cry
+  - brace
+- id: ice_witch_hoarfrost_diadem
+  kind: item
+  name: Ice Witch Hoarfrost Diadem
+  level: 7
+  value: 2900
+  slot: accessory
+  modifiers:
+    spirit: 4
+    max_mp: 16
+  grants:
+  - blizzard
+- id: ursun_priest_bearhide_mantle
+  kind: item
+  name: Ursun Priest Bearhide Mantle
+  level: 6
+  value: 2000
+  slot: armor
+  modifiers:
+    defense: 5
+    resistance: 4
+    max_hp: 24
+  grants:
+  - renew
+- id: kislevite_winterward_icon
+  kind: item
+  name: Kislevite Winterward Icon
+  level: 6
+  value: 2000
+  slot: accessory
+  modifiers:
+    resistance: 5
+    max_hp: 20
+  triggers:
+  - turn_start:
+      remove_status:
+        status: slow
+- id: gospodar_oathkeeper_shield
+  kind: item
+  name: Gospodar Oathkeeper Shield
+  level: 6
+  value: 2000
+  slot: off_hand
+  modifiers:
+    defense: 7
+    resistance: 3
+  grants:
+  - gear_stand_firm
+  triggers:
+  - on_struck:
+      timeline_shift:
+        amount: 20
+- id: black_orc_boss_ironcleaver
+  kind: item
+  name: Black Orc Boss Ironcleaver
+  level: 6
+  value: 1800
+  slot: main_hand
+  attack:
+    source: slash
+    power: 23
+    scales_with: might
+  modifiers:
+    speed: -2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 25
+        duration: 2
+- id: savage_orc_bone_totem_club
+  kind: item
+  name: Savage Orc Bone Totem Club
+  level: 5
+  value: 1300
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 14
+    scales_with: might
+  modifiers:
+    spirit: 2
+  grants:
+  - war_cry
+- id: goblin_boss_backstabber
+  kind: item
+  name: Goblin Boss Backstabber
+  level: 5
+  value: 1250
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 10
+    scales_with: agility
+  grants:
+  - backstab
+  triggers:
+  - on_hit:
+      apply_status:
+        status: poison
+        chance: 40
+        duration: 2
+- id: night_goblin_moon_sickle
+  kind: item
+  name: Night Goblin Moon Sickle
+  level: 5
+  value: 1300
+  slot: main_hand
+  attack:
+    source: shadow
+    power: 12
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: weaken
+        chance: 65
+        duration: 2
+- id: orc_shamans_waaagh_fetish
+  kind: item
+  name: Orc Shamans Waaagh Fetish
+  level: 6
+  value: 1900
+  slot: off_hand
+  modifiers:
+    spirit: 3
+    max_mp: 12
+  grants:
+  - war_cry
+  - thunderclap
+- id: goblin_shamans_madcap_charm
+  kind: item
+  name: Goblin Shamans Madcap Charm
+  level: 5
+  value: 1350
+  slot: accessory
+  modifiers:
+    spirit: 2
+    evasion: 4
+  grants:
+  - curse
+  - hinder

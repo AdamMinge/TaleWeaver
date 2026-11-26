@@ -1,0 +1,575 @@
+# Beastmen encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: ungor
+  kind: creature
+  name: Ungor
+  level: 1
+  description: A slight, horned raider advances behind a crude spear and the more
+    confident members of the herd.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  attack:
+    source: pierce
+    power: 11
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 2
+  - 7
+- id: ungor_raider
+  kind: creature
+  name: Ungor Raider
+  level: 2
+  description: A small beastman shoots from the forest edge and retreats toward concealed
+    companions.
+  attributes:
+    might: 1
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - aimed_shot
+  - poison_stab
+  attack:
+    source: pierce
+    power: 14
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: gor
+  kind: creature
+  name: Gor
+  level: 3
+  description: A horned forest raider fights with a stolen blade and a furious need
+    to prove its strength.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - power_strike
+  - monster_primal_fury
+  attack:
+    source: slash
+    power: 26
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: bestigor
+  kind: creature
+  name: Bestigor
+  level: 6
+  description: A heavily equipped beastman shoulders aside lesser herd members and
+    chops through shields with a two-handed weapon.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 2
+    spirit: 3
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_primal_fury
+  - sunder
+  - cleave
+  attack:
+    source: slash
+    power: 42
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: centigor
+  kind: creature
+  name: Centigor
+  level: 5
+  description: A drunken half-beast gallops through the brush and strikes while its
+    opponents struggle to turn.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 2
+    spirit: 2
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_primal_fury
+  - monster_maul
+  attack:
+    source: pierce
+    power: 21
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: tuskgor
+  kind: creature
+  name: Tuskgor
+  level: 4
+  description: A bristling, ill-tempered forest beast lowers heavy tusks and crashes
+    directly through thin cover.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - monster_lance_charge
+  - monster_maul
+  attack:
+    source: pierce
+    power: 23
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: tuskgor_chariot
+  kind: creature
+  name: Tuskgor Chariot
+  level: 6
+  description: A rough timber chariot follows raging tuskgors into a gap torn through
+    the enemy line.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_trample
+  - monster_primal_fury
+  attack:
+    source: pierce
+    power: 22
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: razorgor
+  kind: creature
+  name: Razorgor
+  level: 6
+  description: A swollen boar-like horror smashes through undergrowth and savages
+    anything moving in its path.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    fire: weak
+  abilities:
+  - monster_maul
+  - monster_headbutt
+  - monster_blood_frenzy
+  attack:
+    source: pierce
+    power: 18
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: razorgor_chariot
+  kind: creature
+  name: Razorgor Chariot
+  level: 8
+  description: A massive mutated boar hauls a spiked chariot whose crew clings on
+    through the impact.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_trample
+  - monster_maul
+  - monster_blood_frenzy
+  attack:
+    source: pierce
+    power: 24
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: minotaur
+  kind: creature
+  name: Minotaur
+  level: 7
+  description: A bull-headed giant loses itself in the smell of blood and swings a
+    heavy axe through the press.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_primal_fury
+  - monster_maul
+  - monster_blood_frenzy
+  attack:
+    source: blunt
+    power: 29
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: gorebull
+  kind: creature
+  name: Gorebull
+  level: 9
+  description: A dominant minotaur drags the rest of its kin forward with a challenge
+    and a spectacular killing blow.
+  attributes:
+    might: 7
+    agility: 4
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_blood_frenzy
+  - monster_maul
+  - monster_headbutt
+  - monster_command
+  attack:
+    source: blunt
+    power: 38
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: doombull
+  kind: creature
+  name: Doombull
+  level: 12
+  description: A huge bull-headed war leader turns every fresh wound into renewed
+    fury and drives relentlessly through opposition.
+  attributes:
+    might: 9
+    agility: 5
+    wits: 5
+    spirit: 5
+    presence: 5
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_blood_frenzy
+  - monster_slayer_oath
+  - monster_maul
+  - monster_trample
+  - monster_command
+  attack:
+    source: blunt
+    power: 40
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 84
+- id: bray_shaman
+  kind: creature
+  name: Bray-Shaman
+  level: 6
+  description: A crooked shaman works hostile forest magic around a staff hung with
+    scavenged charms.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 5
+    spirit: 7
+    presence: 3
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_devolve
+  - curse
+  - monster_primal_fury
+  - meditate
+  attack:
+    source: shadow
+    power: 6
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 12
+  - 42
+- id: great_bray_shaman
+  kind: creature
+  name: Great Bray-Shaman
+  level: 13
+  description: A senior herd mystic draws a dark ritual circle through the forest
+    floor and begins a ruinous chant.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 8
+    spirit: 9
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_devolve
+  - monster_change_storm
+  - monster_forest_roots
+  - curse
+  - ward
+  attack:
+    source: shadow
+    power: 29
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 26
+  - 91
+- id: wargor
+  kind: creature
+  name: Wargor
+  level: 7
+  description: A herd champion enforces its position with horn, hoof, and a well-used
+    heavy blade.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 5
+    spirit: 4
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_primal_fury
+  - monster_headbutt
+  - cleave
+  attack:
+    source: slash
+    power: 22
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: beastlord
+  kind: creature
+  name: Beastlord
+  level: 10
+  description: A cunning herd leader chooses the moment when concealed warbands burst
+    from the trees together.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 6
+    spirit: 5
+    presence: 7
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_primal_fury
+  - monster_blood_frenzy
+  - monster_maul
+  - monster_ambush
+  attack:
+    source: slash
+    power: 30
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: cygor
+  kind: creature
+  name: Cygor
+  level: 11
+  description: A one-eyed giant follows the scent of sorcery and hurls standing stones
+    at those who wield it.
+  attributes:
+    might: 9
+    agility: 5
+    wits: 4
+    spirit: 6
+    presence: 5
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_boulder
+  - monster_terror
+  - monster_primal_fury
+  - monster_maul
+  attack:
+    source: blunt
+    power: 39
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: ghorgon
+  kind: creature
+  name: Ghorgon
+  level: 13
+  description: A towering, many-armed minotaur tears through ranks and swallows victims
+    without pausing its advance.
+  attributes:
+    might: 10
+    agility: 5
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_swallow
+  - monster_blood_frenzy
+  - monster_trample
+  - monster_maul
+  attack:
+    source: blunt
+    power: 46
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: jabberslythe
+  kind: creature
+  name: Jabberslythe
+  level: 11
+  description: A loathsome winged amalgam drips caustic slime while a barbed tongue
+    darts from its mismatched jaws.
+  attributes:
+    might: 8
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    fire: weak
+  abilities:
+  - monster_tongue_lash
+  - monster_toxic_cloud
+  - monster_terror
+  - monster_wing_buffet
+  attack:
+    source: pierce
+    power: 44
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0

@@ -1,0 +1,485 @@
+# Kislev encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: kossar
+  kind: creature
+  name: Kossar
+  level: 2
+  description: A frontier soldier carries a bow for distant threats and a hand axe
+    for those that reach the line.
+  attributes:
+    might: 1
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - aimed_shot
+  - power_strike
+  attack:
+    source: pierce
+    power: 16
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: kossar_spearman
+  kind: creature
+  name: Kossar Spearman
+  level: 3
+  description: A border fighter plants a spear against charging foes and reaches for
+    a bow when the pressure eases.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - aimed_shot
+  attack:
+    source: pierce
+    power: 30
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: armoured_kossar
+  kind: creature
+  name: Armoured Kossar
+  level: 4
+  description: A professional soldier fires a pistol before closing behind a sturdy
+    shield and a heavy weapon.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_pistol_shot
+  - shield_bash
+  - brace
+  attack:
+    source: slash
+    power: 28
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: streltsi
+  kind: creature
+  name: Streltsi
+  level: 6
+  description: A veteran gunner rests an axe-headed firearm for the shot and swings
+    the same weapon in the melee.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 5
+    spirit: 3
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_blackpowder
+  - sunder
+  - monster_shieldwall
+  attack:
+    source: pierce
+    power: 31
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: ice_guard
+  kind: creature
+  name: Ice Guard
+  level: 8
+  description: An elite palace guardian wields a frost-bound weapon and sends freezing
+    arrows toward the advancing enemy.
+  attributes:
+    might: 3
+    agility: 6
+    wits: 5
+    spirit: 3
+    presence: 3
+  affinities:
+    slash: weak
+  abilities:
+  - monster_ice_arrow
+  - monster_ice_shards
+  - monster_shieldwall
+  attack:
+    source: pierce
+    power: 47
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: kislev_horse_archer
+  kind: creature
+  name: Kislev Horse Archer
+  level: 3
+  description: A light cavalry scout keeps moving while shooting at raiders who stray
+    from the main formation.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    ice: weak
+  abilities:
+  - aimed_shot
+  - monster_lance_charge
+  attack:
+    source: pierce
+    power: 25
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: winged_lancer
+  kind: creature
+  name: Winged Lancer
+  level: 5
+  description: A cavalryman charges beneath a tall creaking back-banner and uses the
+    impact to unsettle the enemy.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 2
+    spirit: 2
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - war_cry
+  - monster_command
+  attack:
+    source: pierce
+    power: 27
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: gryphon_legion_lancer
+  kind: creature
+  name: Gryphon Legion Lancer
+  level: 7
+  description: A veteran rider chooses a precise moment for a heavy charge rather
+    than spending the horse's strength too early.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_command
+  - monster_duelist
+  attack:
+    source: pierce
+    power: 37
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: war_bear_rider
+  kind: creature
+  name: War Bear Rider
+  level: 10
+  description: A heavily equipped warrior rides a huge bear into close fighting and
+    strikes above its sweeping paws.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 4
+    spirit: 4
+    presence: 5
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_maul
+  - monster_ursun_roar
+  - monster_trample
+  attack:
+    source: pierce
+    power: 38
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: kislev_boyar
+  kind: creature
+  name: Kislev Boyar
+  level: 9
+  description: A provincial noble leads frontier troops with a hard-earned familiarity
+    with raids, weather, and difficult retreats.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 5
+    spirit: 5
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_ursun_roar
+  - monster_lance_charge
+  - monster_duelist
+  attack:
+    source: slash
+    power: 33
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: ice_witch
+  kind: creature
+  name: Ice Witch
+  level: 10
+  description: A powerful frost-mage draws a bitter wind across the field and encloses
+    allies in glittering protection.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 7
+    spirit: 8
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - blizzard
+  - monster_ice_shards
+  - monster_frost_breath
+  - ward
+  attack:
+    source: shadow
+    power: 31
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 20
+  - 70
+- id: frost_maiden
+  kind: creature
+  name: Frost Maiden
+  level: 6
+  description: A young court enchantress shapes freezing missiles while maintaining
+    a careful protective distance from the fighting.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 5
+    spirit: 7
+    presence: 3
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_ice_shards
+  - frost_lance
+  - ward
+  - quicken
+  attack:
+    source: shadow
+    power: 19
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 12
+  - 42
+- id: patriarch_of_ursun
+  kind: creature
+  name: Patriarch of Ursun
+  level: 8
+  description: A booming priest invokes the bear-god to restore courage and drive
+    exhausted defenders back to their feet.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    shadow: weak
+  abilities:
+  - monster_ursun_roar
+  - heal
+  - monster_command
+  - ward
+  attack:
+    source: holy
+    power: 35
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: hag_witch
+  kind: creature
+  name: Hag Witch
+  level: 8
+  description: A wilderness witch works knots and bone charms into curses that drain
+    the strength from unwelcome travellers.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_hag_hex
+  - monster_forest_roots
+  - renew
+  - curse
+  attack:
+    source: shadow
+    power: 25
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: elemental_bear
+  kind: creature
+  name: Elemental Bear
+  level: 15
+  description: A colossal bear-shaped winter spirit rises from ice and earth to crush
+    the enemies before it.
+  attributes:
+    might: 10
+    agility: 8
+    wits: 6
+    spirit: 8
+    presence: 7
+  affinities:
+    fire: weak
+    ice: immune
+  abilities:
+  - monster_ice_aura
+  - monster_frost_breath
+  - monster_trample
+  - monster_regrowth
+  - monster_terror
+  attack:
+    source: pierce
+    power: 37
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: little_grom
+  kind: creature
+  name: Little Grom
+  level: 11
+  description: An ice-borne heavy gun follows its bear team into position and fires
+    enormous rounds through the winter haze.
+  attributes:
+    might: 8
+    agility: 5
+    wits: 5
+    spirit: 7
+    presence: 4
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_solid_shot
+  - monster_frost_breath
+  - monster_boulder
+  attack:
+    source: blunt
+    power: 21
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 22
+  - 77

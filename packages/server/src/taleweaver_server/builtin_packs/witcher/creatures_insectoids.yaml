@@ -1,0 +1,595 @@
+# Insectoids: original InfinityRoll encounter interpretations.
+- id: endrega_worker
+  kind: creature
+  name: Endrega Worker
+  level: 3
+  description: A many-legged forager defends the colony's feeding ground with snapping mouthparts
+    and a short, venomous strike.
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_claw_swipe
+  - monster_venom_sting
+  attack:
+    source: pierce
+    power: 24
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: endrega_embryo
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: endrega_warrior
+  kind: creature
+  name: Endrega Warrior
+  level: 5
+  description: A thickly armoured colony defender plants itself across the approach and lashes
+    out with a dangerous tail.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_venom_sting
+  - monster_heavy_maul
+  - monster_carapace
+  attack:
+    source: pierce
+    power: 16
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: endrega_embryo
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: endrega_drone
+  kind: creature
+  name: Endrega Drone
+  level: 6
+  description: A muscular endrega presses intruders away from the colony with a sustained,
+    joint-rattling advance.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_venom_sting
+  - monster_brood_rush
+  - monster_carapace
+  attack:
+    source: pierce
+    power: 21
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: endrega_embryo
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: endrega_guard
+  kind: creature
+  name: Endrega Guard
+  level: 6
+  description: A specialized nest guardian keeps its protected front toward intruders and
+    strikes when they try to pass.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_carapace
+  - monster_venom_sting
+  - monster_brood_rush
+  attack:
+    source: pierce
+    power: 21
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: endrega_embryo
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: endrega_queen
+  kind: creature
+  name: Endrega Queen
+  level: 10
+  description: A massive colony breeder emerges from a defended nest and drives smaller bodies
+    toward the approaching threat.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 4
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_brood_rush
+  - monster_venom_sting
+  - monster_carapace
+  - monster_heavy_maul
+  attack:
+    source: pierce
+    power: 37
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: endrega_embryo
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: arachas
+  kind: creature
+  name: Arachas
+  level: 8
+  description: A bulky forest insectoid waits beneath concealing debris before lunging out
+    behind overlapping plates.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_carapace
+  - monster_venom_sting
+  - monster_brood_rush
+  attack:
+    source: pierce
+    power: 38
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: arachas_venom
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: armored_arachas
+  kind: creature
+  name: Armored Arachas
+  level: 11
+  description: A heavily plated arachas keeps its vulnerable joints tucked away and forces
+    attackers to work around its massive front.
+  attributes:
+    might: 7
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_carapace
+  - monster_heavy_maul
+  - monster_brood_rush
+  - monster_tail_sweep
+  attack:
+    source: pierce
+    power: 42
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: arachas_venom
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: venomous_arachas
+  kind: creature
+  name: Venomous Arachas
+  level: 12
+  description: A poisonous arachas saturates the approach with lingering venom before closing
+    behind its protective shell.
+  attributes:
+    might: 8
+    agility: 7
+    wits: 5
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_carapace
+  - monster_numbing_venom
+  - monster_bile_spray
+  - monster_brood_rush
+  attack:
+    source: pierce
+    power: 48
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: arachas_venom
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: arachnomorph
+  kind: creature
+  name: Arachnomorph
+  level: 7
+  description: A long-legged hunter retreats across its webbed ground and rushes back when
+    a victim becomes entangled.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_silken_trap
+  - monster_venom_sting
+  - monster_feral_rush
+  attack:
+    source: pierce
+    power: 28
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: arachnomorph_queen
+  kind: creature
+  name: Arachnomorph Queen
+  level: 11
+  description: A large web-hunter controls the colony's retreat routes and attacks while smaller
+    arachnomorphs occupy the victim's attention.
+  attributes:
+    might: 7
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_silken_trap
+  - monster_brood_rush
+  - monster_numbing_venom
+  - monster_heavy_maul
+  attack:
+    source: pierce
+    power: 33
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: kikimore_worker
+  kind: creature
+  name: Kikimore Worker
+  level: 3
+  description: A small tunnel insectoid crowds forward beside its nestmates and bites whenever
+    a defender's weapon turns elsewhere.
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_venom_sting
+  - monster_pack_lunge
+  attack:
+    source: pierce
+    power: 24
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: kikimore_warrior
+  kind: creature
+  name: Kikimore Warrior
+  level: 6
+  description: An armoured tunnel defender uses its reach to keep intruders trapped between
+    the nest's narrow walls.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_heavy_maul
+  - monster_brood_rush
+  - monster_venom_sting
+  attack:
+    source: pierce
+    power: 21
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: kikimore_queen
+  kind: creature
+  name: Kikimore Queen
+  level: 13
+  description: An enormous subterranean breeder forces its way through the tunnels while the
+    colony swarms ahead of its advance.
+  attributes:
+    might: 8
+    agility: 8
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_brood_rush
+  - monster_carapace
+  - monster_giant_sweep
+  - monster_burrow_strike
+  attack:
+    source: pierce
+    power: 44
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: giant_centipede
+  kind: creature
+  name: Giant Centipede
+  level: 9
+  description: A segmented burrower erupts from loose earth and quickly presents its armoured
+    back to any surviving attacker.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 4
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_burrow_strike
+  - monster_carapace
+  - monster_venom_sting
+  attack:
+    source: pierce
+    power: 41
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: pale_widow
+  kind: creature
+  name: Pale Widow
+  level: 11
+  description: A pale tunnelling predator vanishes below the floor and drags silken lines
+    across the victim's escape route.
+  attributes:
+    might: 7
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_burrow_strike
+  - monster_silken_trap
+  - monster_numbing_venom
+  - monster_carapace
+  attack:
+    source: pierce
+    power: 42
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: sandcrab
+  kind: creature
+  name: Sandcrab
+  level: 7
+  description: A burrowing, crab-like insectoid waits below soft ground and snaps upward when
+    the footsteps stop above it.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_burrow_strike
+  - monster_carapace
+  - monster_heavy_maul
+  attack:
+    source: pierce
+    power: 21
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: harrisi
+  kind: creature
+  name: Harrisi
+  level: 11
+  description: A formidable arachas has settled into a dark lair where its protected approach
+    makes a frontal rush especially dangerous.
+  attributes:
+    might: 7
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_carapace
+  - monster_numbing_venom
+  - monster_brood_rush
+  - monster_heavy_maul
+  attack:
+    source: pierce
+    power: 37
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: frightener
+  kind: creature
+  name: Frightener
+  level: 14
+  description: An enormous manufactured insectoid climbs over fortifications and hammers defenders
+    with long, heavily jointed limbs.
+  attributes:
+    might: 9
+    agility: 8
+    wits: 6
+    spirit: 6
+    presence: 6
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_carapace
+  - monster_giant_sweep
+  - monster_heavy_maul
+  - monster_howl
+  attack:
+    source: pierce
+    power: 66
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: koshchey
+  kind: creature
+  name: Koshchey
+  level: 16
+  description: A sorcerously engineered horror combines a durable body with several precise
+    limbs built to pin and tear apart resistance.
+  attributes:
+    might: 10
+    agility: 9
+    wits: 7
+    spirit: 7
+    presence: 7
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_carapace
+  - monster_brood_rush
+  - monster_giant_sweep
+  - monster_numbing_venom
+  - monster_heavy_maul
+  attack:
+    source: pierce
+    power: 49
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0

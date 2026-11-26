@@ -1,0 +1,163 @@
+# Items. Budget per level: 6 + 4 × level points.
+
+# --- Weapons ---------------------------------------------------------------------------
+- id: iron_sword
+  kind: item
+  value: 60
+  name: Iron Sword
+  slot: main_hand
+  attack: { source: slash, power: 6, scales_with: might }
+- id: dagger
+  kind: item
+  value: 50
+  name: Dagger
+  slot: main_hand
+  attack: { source: pierce, power: 4, scales_with: agility }
+  modifiers: { evasion: 1 }
+- id: staff
+  kind: item
+  value: 70
+  name: Staff
+  slot: main_hand
+  attack: { source: blunt, power: 3, scales_with: might }
+  modifiers: { spirit: 1, max_mp: 6 }
+- id: mace
+  kind: item
+  value: 60
+  name: Mace
+  slot: main_hand
+  attack: { source: blunt, power: 6, scales_with: might }
+- id: hand_axe
+  kind: item
+  value: 70
+  name: Hand Axe
+  slot: main_hand
+  attack: { source: slash, power: 7, scales_with: might }
+- id: spear
+  kind: item
+  value: 70
+  name: Spear
+  slot: main_hand
+  attack: { source: pierce, power: 7, scales_with: might }
+- id: shortbow
+  kind: item
+  value: 60
+  name: Shortbow
+  slot: main_hand
+  attack: { source: pierce, power: 6, scales_with: agility }
+- id: longsword
+  kind: item
+  value: 100
+  name: Longsword
+  level: 2
+  slot: main_hand
+  attack: { source: slash, power: 9, scales_with: might }
+  modifiers: { defense: 1 }
+- id: war_hammer
+  kind: item
+  value: 110
+  name: War Hammer
+  level: 2
+  slot: main_hand
+  attack: { source: blunt, power: 10, scales_with: might }
+  modifiers: { speed: -1 }
+
+# --- Off hand --------------------------------------------------------------------------
+- id: buckler
+  kind: item
+  value: 40
+  name: Buckler
+  slot: off_hand
+  modifiers: { defense: 2, evasion: 1 }
+- id: tower_shield
+  kind: item
+  value: 140
+  name: Tower Shield
+  level: 2
+  slot: off_hand
+  modifiers: { defense: 4, speed: -2 }
+  grants: [brace]
+
+# --- Armour ----------------------------------------------------------------------------
+- id: leather_armor
+  kind: item
+  value: 40
+  name: Leather Armor
+  slot: armor
+  modifiers: { defense: 2, evasion: 1 }
+- id: robes
+  kind: item
+  value: 45
+  name: Robes
+  slot: armor
+  modifiers: { resistance: 2, max_mp: 5 }
+- id: chain_mail
+  kind: item
+  value: 100
+  name: Chain Mail
+  level: 1
+  slot: armor
+  modifiers: { defense: 5, max_hp: 6, speed: -1 }
+
+# --- Consumables -----------------------------------------------------------------------
+- id: potion
+  kind: item
+  value: 30
+  name: Potion
+  slot: consumable
+  use: { target: one_ally, effects: [{ heal: { power: 20 } }] }
+- id: ether
+  kind: item
+  value: 30
+  name: Ether
+  slot: consumable
+  use: { target: one_ally, effects: [{ restore_resource: { resource: mp, amount: 15 } }] }
+- id: antidote
+  kind: item
+  value: 10
+  name: Antidote
+  slot: consumable
+  use: { target: one_ally, effects: [{ remove_status: { status: poison } }] }
+- id: healing_herbs
+  kind: item
+  value: 20
+  name: Healing Herbs
+  slot: consumable
+  use: { target: one_ally, effects: [{ apply_status: { status: regen } }] }
+- id: smelling_salts
+  kind: item
+  value: 30
+  name: Smelling Salts
+  slot: consumable
+  use: { target: one_ally, effects: [{ revive: { hp_pct: 25 } }] }
+- id: smoke_bomb
+  kind: item
+  value: 15
+  name: Smoke Bomb
+  slot: consumable
+  use: { target: self, effects: [{ escape: {} }] }
+- id: fire_bomb
+  kind: item
+  value: 35
+  name: Fire Bomb
+  slot: consumable
+  use: { target: all_enemies, effects: [{ damage: { source: fire, power: 12 } }] }
+- id: holy_water
+  kind: item
+  value: 20
+  name: Holy Water
+  slot: consumable
+  use: { target: one_enemy, effects: [{ damage: { source: holy, power: 10 } }] }
+- id: throwing_knife
+  kind: item
+  value: 15
+  name: Throwing Knife
+  slot: consumable
+  use: { target: one_enemy, effects: [{ damage: { source: pierce, power: 8 } }] }
+
+# --- Loot and trade goods --------------------------------------------------------------
+- {id: wolf_pelt, kind: item, name: Wolf Pelt, slot: misc, value: 15}
+- {id: goblin_ear, kind: item, name: Goblin Ear, slot: misc, value: 5}
+- {id: spider_silk, kind: item, name: Spider Silk, slot: misc, value: 20}
+- {id: bone_dust, kind: item, name: Bone Dust, slot: misc, value: 10}
+- {id: troll_hide, kind: item, name: Troll Hide, slot: misc, value: 60}

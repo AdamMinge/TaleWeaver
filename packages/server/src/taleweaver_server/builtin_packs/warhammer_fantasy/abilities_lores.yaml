@@ -1,0 +1,2097 @@
+# Original InfinityRoll effects; Fantasy names and themes span multiple editions.
+- id: soul_quench
+  kind: ability
+  name: Soul Quench
+  level: 1
+  description: Soul Quench draws on High Magic and channels a focused attack against one foe.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: holy
+      power: 10
+      scales_with: spirit
+- id: apotheosis
+  kind: ability
+  name: Apotheosis
+  level: 2
+  description: Apotheosis draws on High Magic and restores an ally's vitality without creating a
+    new combatant.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - heal:
+      power: 13
+      scales_with: spirit
+- id: hand_of_glory
+  kind: ability
+  name: Hand of Glory
+  level: 3
+  description: Hand of Glory draws on High Magic and temporarily strengthens one ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: celestial_aim
+      chance: 100
+- id: walk_between_worlds
+  kind: ability
+  name: Walk Between Worlds
+  level: 4
+  description: Walk Between Worlds draws on High Magic and temporarily strengthens one ally.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: ethereal
+      chance: 100
+- id: tempest
+  kind: ability
+  name: Tempest
+  level: 5
+  description: Tempest draws on High Magic and sends a destructive surge across the enemy line.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - damage:
+      source: ice
+      power: 23
+      scales_with: spirit
+- id: arcane_unforging
+  kind: ability
+  name: Arcane Unforging
+  level: 7
+  description: Arcane Unforging draws on High Magic and hinders a single opponent. The curse also
+    inflicts a pulse of shadow damage.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: rusted_armour
+      chance: 100
+  - damage:
+      source: shadow
+      power: 25
+      scales_with: spirit
+- id: fiery_convocation
+  kind: ability
+  name: Fiery Convocation
+  level: 10
+  description: Fiery Convocation draws on High Magic and sends a destructive surge across the enemy
+    line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 37
+      scales_with: spirit
+- id: power_of_darkness
+  kind: ability
+  name: Power of Darkness
+  level: 1
+  description: Power of Darkness draws on Dark Magic and replenishes an ally's magical reserves.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - restore_resource:
+      resource: mp
+      amount: 10
+- id: chillwind
+  kind: ability
+  name: Chillwind
+  level: 2
+  description: Chillwind draws on Dark Magic and sends a destructive surge across the enemy line.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: ice
+      power: 13
+      scales_with: spirit
+- id: word_of_pain
+  kind: ability
+  name: Word of Pain
+  level: 3
+  description: Word of Pain draws on Dark Magic and hinders a single opponent.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: weaken
+      chance: 100
+- id: bladewind
+  kind: ability
+  name: Bladewind
+  level: 4
+  description: Bladewind draws on Dark Magic and sends a destructive surge across the enemy line.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: slash
+      power: 19
+      scales_with: spirit
+- id: shroud_of_despair
+  kind: ability
+  name: Shroud of Despair
+  level: 5
+  description: Shroud of Despair draws on Dark Magic and hinders the enemy formation. The curse also
+    inflicts a pulse of shadow damage.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: fear
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 16
+      scales_with: spirit
+- id: soul_stealer
+  kind: ability
+  name: Soul Stealer
+  level: 7
+  description: Soul Stealer draws on Dark Magic and strikes one foe and returns some vitality to
+    the caster.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 36
+      scales_with: spirit
+  - heal:
+      power: 9
+      'on': self
+- id: arnzipal_s_black_horror
+  kind: ability
+  name: Arnzipal's Black Horror
+  level: 10
+  description: Arnzipal's Black Horror draws on Dark Magic and sends a destructive surge across the
+    enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 37
+      scales_with: spirit
+- id: invocation_of_nehek
+  kind: ability
+  name: Invocation of Nehek
+  level: 1
+  description: Invocation of Nehek draws on Vampires and restores an ally's vitality without
+    creating
+    a new combatant.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - heal:
+      power: 10
+      scales_with: spirit
+- id: vanhel_s_danse_macabre
+  kind: ability
+  name: Vanhel's Danse Macabre
+  level: 2
+  description: Vanhel's Danse Macabre draws on Vampires and temporarily strengthens the party.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: all_allies
+  effects:
+  - apply_status:
+      status: fleet_footed
+      chance: 100
+      duration: 2
+- id: hellish_vigour
+  kind: ability
+  name: Hellish Vigour
+  level: 3
+  description: Hellish Vigour draws on Vampires and temporarily strengthens one ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: frenzy
+      chance: 100
+- id: gaze_of_nagash
+  kind: ability
+  name: Gaze of Nagash
+  level: 4
+  description: Gaze of Nagash draws on Vampires and channels a focused attack against one foe.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 19
+      scales_with: spirit
+- id: raise_dead
+  kind: ability
+  name: Raise Dead
+  level: 5
+  description: Raise Dead draws on Vampires and shields an ally without creating a new combatant.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: one_ally
+  effects:
+  - shield:
+      amount: 42
+      scales_with: spirit
+      duration: 3
+- id: curse_of_years
+  kind: ability
+  name: Curse of Years
+  level: 7
+  description: Curse of Years draws on Vampires and hinders the enemy formation. The curse also
+    inflicts
+    a pulse of shadow damage.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: withered
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 21
+      scales_with: spirit
+- id: wind_of_death
+  kind: ability
+  name: Wind of Death
+  level: 10
+  description: Wind of Death draws on Vampires and sends a destructive surge across the enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 37
+      scales_with: spirit
+- id: khsar_s_incantation_of_the_desert_wind
+  kind: ability
+  name: Khsar's Incantation of the Desert Wind
+  level: 1
+  description: Khsar's Incantation of the Desert Wind draws on Nehekhara and temporarily strengthens
+    one ally.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: fleet_footed
+      chance: 100
+- id: djaf_s_incantation_of_cursed_blades
+  kind: ability
+  name: Djaf's Incantation of Cursed Blades
+  level: 2
+  description: Djaf's Incantation of Cursed Blades draws on Nehekhara and temporarily strengthens
+    one ally.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: hatred
+      chance: 100
+- id: neru_s_incantation_of_protection
+  kind: ability
+  name: Neru's Incantation of Protection
+  level: 3
+  description: Neru's Incantation of Protection draws on Nehekhara and shields an ally without
+    creating
+    a new combatant.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - shield:
+      amount: 16
+      scales_with: spirit
+      duration: 3
+- id: ptra_s_incantation_of_righteous_smiting
+  kind: ability
+  name: Ptra's Incantation of Righteous Smiting
+  level: 4
+  description: Ptra's Incantation of Righteous Smiting draws on Nehekhara and temporarily
+    strengthens
+    the party.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_allies
+  effects:
+  - apply_status:
+      status: celestial_aim
+      chance: 100
+      duration: 2
+- id: usirian_s_incantation_of_vengeance
+  kind: ability
+  name: Usirian's Incantation of Vengeance
+  level: 5
+  description: Usirian's Incantation of Vengeance draws on Nehekhara and hinders the enemy
+    formation.
+    The curse also inflicts a pulse of shadow damage.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: deathly_chill
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 15
+      scales_with: spirit
+- id: usekhp_s_incantation_of_desiccation
+  kind: ability
+  name: Usekhp's Incantation of Desiccation
+  level: 7
+  description: Usekhp's Incantation of Desiccation draws on Nehekhara and hinders the enemy
+    formation.
+    The curse also inflicts a pulse of shadow damage.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: withered
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 21
+      scales_with: spirit
+- id: sakhmet_s_incantation_of_the_skullstorm
+  kind: ability
+  name: Sakhmet's Incantation of the Skullstorm
+  level: 10
+  description: Sakhmet's Incantation of the Skullstorm draws on Nehekhara and sends a destructive
+    surge across the enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 37
+      scales_with: spirit
+- id: gaze_of_mork
+  kind: ability
+  name: Gaze of Mork
+  level: 1
+  description: Gaze of Mork draws on Big Waaagh and channels a focused attack against one foe.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: fire
+      power: 10
+      scales_with: spirit
+- id: brain_bursta
+  kind: ability
+  name: Brain Bursta
+  level: 2
+  description: Brain Bursta draws on Big Waaagh and channels a focused attack against one foe.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 13
+      scales_with: spirit
+- id: fists_of_gork
+  kind: ability
+  name: Fists of Gork
+  level: 3
+  description: Fists of Gork draws on Big Waaagh and temporarily strengthens one ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: wild_form
+      chance: 100
+- id: hand_of_gork
+  kind: ability
+  name: Hand of Gork
+  level: 4
+  description: Hand of Gork draws on Big Waaagh and temporarily strengthens one ally.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: fleet_footed
+      chance: 100
+- id: ere_we_go
+  kind: ability
+  name: Ere We Go
+  level: 5
+  description: Ere We Go draws on Big Waaagh and temporarily strengthens the party. A temporary
+    shield
+    also cushions incoming blows.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_allies
+  effects:
+  - apply_status:
+      status: hatred
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 18
+      duration: 2
+      scales_with: spirit
+- id: foot_of_gork
+  kind: ability
+  name: Foot of Gork
+  level: 7
+  description: Foot of Gork draws on Big Waaagh and sends a destructive surge across the enemy line.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 29
+      scales_with: spirit
+- id: gork_s_warpath
+  kind: ability
+  name: Gork's Warpath
+  level: 10
+  description: Gork's Warpath draws on Big Waaagh and sends a destructive surge across the enemy
+    line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 37
+      scales_with: spirit
+- id: vindictive_glare
+  kind: ability
+  name: Vindictive Glare
+  level: 1
+  description: Vindictive Glare draws on Little Waaagh and channels a focused attack against one
+    foe.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: holy
+      power: 10
+      scales_with: spirit
+- id: sneaky_stabbin
+  kind: ability
+  name: Sneaky Stabbin
+  level: 2
+  description: Sneaky Stabbin draws on Little Waaagh and temporarily strengthens one ally.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: celestial_aim
+      chance: 100
+- id: gift_of_the_spider_god
+  kind: ability
+  name: Gift of the Spider God
+  level: 3
+  description: Gift of the Spider God draws on Little Waaagh and temporarily strengthens one ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: hatred
+      chance: 100
+- id: itchy_nuisance
+  kind: ability
+  name: Itchy Nuisance
+  level: 4
+  description: Itchy Nuisance draws on Little Waaagh and hinders a single opponent.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: entangled
+      chance: 100
+- id: gork_ll_fix_it
+  kind: ability
+  name: Gork'll Fix It
+  level: 5
+  description: Gork'll Fix It draws on Little Waaagh and hinders the enemy formation. The curse also
+    inflicts a pulse of shadow damage.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: doomed
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 18
+      scales_with: spirit
+- id: night_shroud
+  kind: ability
+  name: Night Shroud
+  level: 7
+  description: Night Shroud draws on Little Waaagh and temporarily strengthens the party. A
+    temporary
+    shield also cushions incoming blows.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - apply_status:
+      status: veil_of_shadows
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 26
+      duration: 2
+      scales_with: spirit
+- id: curse_of_da_bad_moon
+  kind: ability
+  name: Curse of da Bad Moon
+  level: 10
+  description: Curse of da Bad Moon draws on Little Waaagh and sends a destructive surge across the
+    enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 37
+      scales_with: spirit
+- id: warp_lightning
+  kind: ability
+  name: Warp Lightning
+  level: 1
+  description: Warp Lightning draws on Ruin and channels a focused attack against one foe.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: lightning
+      power: 10
+      scales_with: spirit
+- id: howling_warpgale
+  kind: ability
+  name: Howling Warpgale
+  level: 2
+  description: Howling Warpgale draws on Ruin and hinders the enemy formation.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: rattled
+      chance: 80
+      duration: 2
+- id: death_frenzy
+  kind: ability
+  name: Death Frenzy
+  level: 3
+  description: Death Frenzy draws on Ruin and temporarily strengthens one ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: frenzy
+      chance: 100
+- id: scorch
+  kind: ability
+  name: Scorch
+  level: 4
+  description: Scorch draws on Ruin and sends a destructive surge across the enemy line.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 19
+      scales_with: spirit
+- id: cracks_call
+  kind: ability
+  name: Cracks Call
+  level: 5
+  description: Cracks Call draws on Ruin and sends a destructive surge across the enemy line.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 23
+      scales_with: spirit
+- id: skitterleap
+  kind: ability
+  name: Skitterleap
+  level: 7
+  description: Skitterleap draws on Ruin and temporarily strengthens one ally. A temporary shield
+    also cushions incoming blows.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: one_ally
+  effects:
+  - apply_status:
+      status: fleet_footed
+      chance: 100
+  - shield:
+      amount: 37
+      duration: 2
+      scales_with: spirit
+- id: the_dreaded_thirteenth_spell
+  kind: ability
+  name: The Dreaded Thirteenth Spell
+  level: 10
+  description: The Dreaded Thirteenth Spell draws on Ruin and sends a destructive surge across the
+    enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 37
+      scales_with: spirit
+- id: pestilent_breath
+  kind: ability
+  name: Pestilent Breath
+  level: 1
+  description: Pestilent Breath draws on Plague Magic and sends a destructive surge across the enemy
+    line.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: poison
+      power: 10
+      scales_with: spirit
+- id: bless_with_filth
+  kind: ability
+  name: Bless with Filth
+  level: 2
+  description: Bless with Filth draws on Plague Magic and temporarily strengthens one ally.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: hatred
+      chance: 100
+- id: wither
+  kind: ability
+  name: Wither
+  level: 3
+  description: Wither draws on Plague Magic and hinders a single opponent.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: withered
+      chance: 100
+- id: vermintide
+  kind: ability
+  name: Vermintide
+  level: 4
+  description: Vermintide draws on Plague Magic and sends a destructive surge across the enemy line.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 19
+      scales_with: spirit
+- id: cloud_of_corruption
+  kind: ability
+  name: Cloud of Corruption
+  level: 5
+  description: Cloud of Corruption draws on Plague Magic and sends a destructive surge across the
+    enemy line.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - damage:
+      source: poison
+      power: 23
+      scales_with: spirit
+- id: skaven_plague
+  kind: ability
+  name: Skaven Plague
+  level: 7
+  description: Skaven Plague draws on Plague Magic and hinders the enemy formation. The curse also
+    inflicts a pulse of shadow damage.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: plague
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 19
+      scales_with: spirit
+- id: great_horned_blight
+  kind: ability
+  name: Great Horned Blight
+  level: 10
+  description: Great Horned Blight draws on Plague Magic and sends a destructive surge across the
+    enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: poison
+      power: 37
+      scales_with: spirit
+- id: blue_fire_of_tzeentch
+  kind: ability
+  name: Blue Fire of Tzeentch
+  level: 1
+  description: Blue Fire of Tzeentch draws on Tzeentch and channels a focused attack against one
+    foe.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: fire
+      power: 10
+      scales_with: spirit
+- id: treason_of_tzeentch
+  kind: ability
+  name: Treason of Tzeentch
+  level: 2
+  description: Treason of Tzeentch draws on Tzeentch and hinders a single opponent.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: beguiled
+      chance: 100
+- id: pink_fire_of_tzeentch
+  kind: ability
+  name: Pink Fire of Tzeentch
+  level: 3
+  description: Pink Fire of Tzeentch draws on Tzeentch and sends a destructive surge across the
+    enemy
+    line.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 16
+      scales_with: spirit
+- id: bolt_of_change
+  kind: ability
+  name: Bolt of Change
+  level: 4
+  description: Bolt of Change draws on Tzeentch and channels a focused attack against one foe.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: lightning
+      power: 19
+      scales_with: spirit
+- id: glean_magic
+  kind: ability
+  name: Glean Magic
+  level: 5
+  description: Glean Magic draws on Tzeentch and strikes one foe and returns some vitality to the
+    caster.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 28
+      scales_with: spirit
+  - heal:
+      power: 7
+      'on': self
+- id: infernal_gateway
+  kind: ability
+  name: Infernal Gateway
+  level: 7
+  description: Infernal Gateway draws on Tzeentch and sends a destructive surge across the enemy
+    line.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 29
+      scales_with: spirit
+- id: tzeentch_s_firestorm
+  kind: ability
+  name: Tzeentch's Firestorm
+  level: 10
+  description: Tzeentch's Firestorm draws on Tzeentch and sends a destructive surge across the enemy
+    line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 37
+      scales_with: spirit
+- id: stream_of_corruption
+  kind: ability
+  name: Stream of Corruption
+  level: 1
+  description: Stream of Corruption draws on Nurgle and channels a focused attack against one foe.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: poison
+      power: 10
+      scales_with: spirit
+- id: miasma_of_pestilence
+  kind: ability
+  name: Miasma of Pestilence
+  level: 2
+  description: Miasma of Pestilence draws on Nurgle and hinders a single opponent.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: fatigued
+      chance: 100
+- id: blades_of_putrefaction
+  kind: ability
+  name: Blades of Putrefaction
+  level: 3
+  description: Blades of Putrefaction draws on Nurgle and temporarily strengthens one ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: hatred
+      chance: 100
+- id: curse_of_the_leper
+  kind: ability
+  name: Curse of the Leper
+  level: 4
+  description: Curse of the Leper draws on Nurgle and hinders a single opponent.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: withered
+      chance: 100
+- id: rancid_visitations
+  kind: ability
+  name: Rancid Visitations
+  level: 5
+  description: Rancid Visitations draws on Nurgle and channels a focused attack against one foe.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: one_enemy
+  effects:
+  - damage:
+      source: poison
+      power: 34
+      scales_with: spirit
+- id: fleshy_abundance
+  kind: ability
+  name: Fleshy Abundance
+  level: 7
+  description: Fleshy Abundance draws on Nurgle and temporarily strengthens the party. A temporary
+    shield also cushions incoming blows.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - apply_status:
+      status: regenerating
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 26
+      duration: 2
+      scales_with: spirit
+- id: plague_wind
+  kind: ability
+  name: Plague Wind
+  level: 10
+  description: Plague Wind draws on Nurgle and sends a destructive surge across the enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: poison
+      power: 37
+      scales_with: spirit
+- id: lash_of_slaanesh
+  kind: ability
+  name: Lash of Slaanesh
+  level: 1
+  description: Lash of Slaanesh draws on Slaanesh and channels a focused attack against one foe.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: slash
+      power: 10
+      scales_with: spirit
+- id: acquiescence
+  kind: ability
+  name: Acquiescence
+  level: 2
+  description: Acquiescence draws on Slaanesh and hinders a single opponent.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: soporific_musk
+      chance: 100
+- id: hysterical_frenzy
+  kind: ability
+  name: Hysterical Frenzy
+  level: 3
+  description: Hysterical Frenzy draws on Slaanesh and temporarily strengthens one ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: frenzy
+      chance: 100
+- id: pavane_of_slaanesh
+  kind: ability
+  name: Pavane of Slaanesh
+  level: 4
+  description: Pavane of Slaanesh draws on Slaanesh and hinders a single opponent.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: beguiled
+      chance: 100
+- id: slicing_shards
+  kind: ability
+  name: Slicing Shards
+  level: 5
+  description: Slicing Shards draws on Slaanesh and sends a destructive surge across the enemy line.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 23
+      scales_with: spirit
+- id: phantasmagoria
+  kind: ability
+  name: Phantasmagoria
+  level: 7
+  description: Phantasmagoria draws on Slaanesh and hinders the enemy formation. The curse also
+    inflicts
+    a pulse of shadow damage.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: fear
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 23
+      scales_with: spirit
+- id: cacophonic_choir
+  kind: ability
+  name: Cacophonic Choir
+  level: 10
+  description: Cacophonic Choir draws on Slaanesh and sends a destructive surge across the enemy
+    line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 37
+      scales_with: spirit
+- id: spinemarrow
+  kind: ability
+  name: Spinemarrow
+  level: 1
+  description: Spinemarrow draws on Great Maw and temporarily strengthens one ally.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: unbreakable
+      chance: 100
+- id: bullgorger
+  kind: ability
+  name: Bullgorger
+  level: 2
+  description: Bullgorger draws on Great Maw and temporarily strengthens one ally.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: wild_form
+      chance: 100
+- id: toothcracker
+  kind: ability
+  name: Toothcracker
+  level: 3
+  description: Toothcracker draws on Great Maw and temporarily strengthens one ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: stone_skin
+      chance: 100
+- id: braingobbler
+  kind: ability
+  name: Braingobbler
+  level: 4
+  description: Braingobbler draws on Great Maw and hinders a single opponent.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: fear
+      chance: 100
+- id: trollguts
+  kind: ability
+  name: Trollguts
+  level: 5
+  description: Trollguts draws on Great Maw and temporarily strengthens one ally. A temporary shield
+    also cushions incoming blows.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: one_ally
+  effects:
+  - apply_status:
+      status: regenerating
+      chance: 100
+  - shield:
+      amount: 27
+      duration: 2
+      scales_with: spirit
+- id: bonecrusher
+  kind: ability
+  name: Bonecrusher
+  level: 7
+  description: Bonecrusher draws on Great Maw and channels a focused attack against one foe.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 43
+      scales_with: spirit
+- id: the_maw
+  kind: ability
+  name: The Maw
+  level: 10
+  description: The Maw draws on Great Maw and sends a destructive surge across the enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 37
+      scales_with: spirit
+- id: burning_wrath
+  kind: ability
+  name: Burning Wrath
+  level: 1
+  description: Burning Wrath draws on Hashut and channels a focused attack against one foe.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: fire
+      power: 10
+      scales_with: spirit
+- id: dark_subjugation
+  kind: ability
+  name: Dark Subjugation
+  level: 2
+  description: Dark Subjugation draws on Hashut and hinders a single opponent.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: broken_nerve
+      chance: 100
+- id: ash_storm
+  kind: ability
+  name: Ash Storm
+  level: 3
+  description: Ash Storm draws on Hashut and hinders the enemy formation.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: blinded
+      chance: 80
+      duration: 2
+- id: flames_of_azgorh
+  kind: ability
+  name: Flames of Azgorh
+  level: 4
+  description: Flames of Azgorh draws on Hashut and sends a destructive surge across the enemy line.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 19
+      scales_with: spirit
+- id: curse_of_hashut
+  kind: ability
+  name: Curse of Hashut
+  level: 5
+  description: Curse of Hashut draws on Hashut and hinders a single opponent. The curse also
+    inflicts
+    a pulse of shadow damage.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: doomed
+      chance: 100
+  - damage:
+      source: shadow
+      power: 28
+      scales_with: spirit
+- id: hell_hammer
+  kind: ability
+  name: Hell Hammer
+  level: 7
+  description: Hell Hammer draws on Hashut and channels a focused attack against one foe.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 43
+      scales_with: spirit
+- id: magma_tide
+  kind: ability
+  name: Magma Tide
+  level: 10
+  description: Magma Tide draws on Hashut and sends a destructive surge across the enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 37
+      scales_with: spirit
+- id: frost_blades
+  kind: ability
+  name: Frost Blades
+  level: 1
+  description: Frost Blades draws on Ice and temporarily strengthens one ally.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: celestial_aim
+      chance: 100
+- id: ice_maiden_s_kiss
+  kind: ability
+  name: Ice Maiden's Kiss
+  level: 2
+  description: Ice Maiden's Kiss draws on Ice and channels a focused attack against one foe.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: ice
+      power: 13
+      scales_with: spirit
+- id: ice_sheet
+  kind: ability
+  name: Ice Sheet
+  level: 3
+  description: Ice Sheet draws on Ice and hinders the enemy formation.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: prone
+      chance: 80
+      duration: 2
+- id: heart_of_winter
+  kind: ability
+  name: Heart of Winter
+  level: 4
+  description: Heart of Winter draws on Ice and temporarily strengthens one ally.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: stone_skin
+      chance: 100
+- id: death_frost
+  kind: ability
+  name: Death Frost
+  level: 5
+  description: Death Frost draws on Ice and sends a destructive surge across the enemy line.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - damage:
+      source: ice
+      power: 23
+      scales_with: spirit
+- id: crystal_sanctuary
+  kind: ability
+  name: Crystal Sanctuary
+  level: 7
+  description: Crystal Sanctuary draws on Ice and places temporary shields over the party.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - shield:
+      amount: 36
+      scales_with: spirit
+      duration: 2
+- id: kislevite_blizzard
+  kind: ability
+  name: Kislevite Blizzard
+  level: 10
+  description: Kislevite Blizzard draws on Ice and sends a destructive surge across the enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: ice
+      power: 37
+      scales_with: spirit
+- id: hailstorm
+  kind: ability
+  name: Hailstorm
+  level: 1
+  description: Hailstorm draws on Tempest Magic and sends a destructive surge across the enemy line.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: ice
+      power: 10
+      scales_with: spirit
+- id: swiftwing
+  kind: ability
+  name: Swiftwing
+  level: 2
+  description: Swiftwing draws on Tempest Magic and temporarily strengthens one ally.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: fleet_footed
+      chance: 100
+- id: gust_of_true_flight
+  kind: ability
+  name: Gust of True Flight
+  level: 3
+  description: Gust of True Flight draws on Tempest Magic and temporarily strengthens the party.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: all_allies
+  effects:
+  - apply_status:
+      status: celestial_aim
+      chance: 100
+      duration: 2
+- id: biting_wind
+  kind: ability
+  name: Biting Wind
+  level: 4
+  description: Biting Wind draws on Tempest Magic and channels a focused attack against one foe.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: ice
+      power: 19
+      scales_with: spirit
+- id: hawks_of_miska
+  kind: ability
+  name: Hawks of Miska
+  level: 5
+  description: Hawks of Miska draws on Tempest Magic and sends a destructive surge across the enemy
+    line.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 23
+      scales_with: spirit
+- id: storm_of_ursun
+  kind: ability
+  name: Storm of Ursun
+  level: 7
+  description: Storm of Ursun draws on Tempest Magic and sends a destructive surge across the enemy
+    line.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: lightning
+      power: 29
+      scales_with: spirit
+- id: winter_s_reckoning
+  kind: ability
+  name: Winter's Reckoning
+  level: 10
+  description: Winter's Reckoning draws on Tempest Magic and sends a destructive surge across the
+    enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: ice
+      power: 37
+      scales_with: spirit
+- id: jade_shield
+  kind: ability
+  name: Jade Shield
+  level: 1
+  description: Jade Shield draws on Yin and shields an ally without creating a new combatant.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - shield:
+      amount: 10
+      scales_with: spirit
+      duration: 3
+- id: cloak_of_jet
+  kind: ability
+  name: Cloak of Jet
+  level: 2
+  description: Cloak of Jet draws on Yin and temporarily strengthens one ally.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: veil_of_shadows
+      chance: 100
+- id: blossom_wind
+  kind: ability
+  name: Blossom Wind
+  level: 3
+  description: Blossom Wind draws on Yin and sends a destructive surge across the enemy line.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: slash
+      power: 16
+      scales_with: spirit
+- id: ancestral_courage
+  kind: ability
+  name: Ancestral Courage
+  level: 4
+  description: Ancestral Courage draws on Yin and temporarily strengthens one ally.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: unbreakable
+      chance: 100
+- id: missile_mirror
+  kind: ability
+  name: Missile Mirror
+  level: 5
+  description: Missile Mirror draws on Yin and places temporary shields over the party.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_allies
+  effects:
+  - shield:
+      amount: 28
+      scales_with: spirit
+      duration: 2
+- id: talons_of_night
+  kind: ability
+  name: Talons of Night
+  level: 7
+  description: Talons of Night draws on Yin and sends a destructive surge across the enemy line.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 29
+      scales_with: spirit
+- id: ancestral_warriors
+  kind: ability
+  name: Ancestral Warriors
+  level: 10
+  description: Ancestral Warriors draws on Yin and sends a destructive surge across the enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: holy
+      power: 37
+      scales_with: spirit
+- id: dragon_s_breath
+  kind: ability
+  name: Dragon's Breath
+  level: 1
+  description: Dragon's Breath draws on Yang and sends a destructive surge across the enemy line.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 10
+      scales_with: spirit
+- id: jade_aegis
+  kind: ability
+  name: Jade Aegis
+  level: 2
+  description: Jade Aegis draws on Yang and temporarily strengthens one ally.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: stone_skin
+      chance: 100
+- id: might_of_heaven_and_earth
+  kind: ability
+  name: Might of Heaven and Earth
+  level: 3
+  description: Might of Heaven and Earth draws on Yang and temporarily strengthens one ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: wild_form
+      chance: 100
+- id: stone_ground_stance
+  kind: ability
+  name: Stone Ground Stance
+  level: 4
+  description: Stone Ground Stance draws on Yang and temporarily strengthens the party.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_allies
+  effects:
+  - apply_status:
+      status: shield_wall
+      chance: 100
+      duration: 2
+- id: constellation_of_the_dragon
+  kind: ability
+  name: Constellation of the Dragon
+  level: 5
+  description: Constellation of the Dragon draws on Yang and channels a focused attack against one
+    foe.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: one_enemy
+  effects:
+  - damage:
+      source: fire
+      power: 34
+      scales_with: spirit
+- id: wall_of_wind_and_fire
+  kind: ability
+  name: Wall of Wind and Fire
+  level: 7
+  description: Wall of Wind and Fire draws on Yang and places temporary shields over the party.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - shield:
+      amount: 36
+      scales_with: spirit
+      duration: 2
+- id: celestial_dragon_s_wrath
+  kind: ability
+  name: Celestial Dragon's Wrath
+  level: 10
+  description: Celestial Dragon's Wrath draws on Yang and sends a destructive surge across the enemy
+    line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: lightning
+      power: 37
+      scales_with: spirit
+- id: viletide
+  kind: ability
+  name: Viletide
+  level: 1
+  description: Viletide draws on Wild and sends a destructive surge across the enemy line.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: poison
+      power: 10
+      scales_with: spirit
+- id: devolve
+  kind: ability
+  name: Devolve
+  level: 2
+  description: Devolve draws on Wild and hinders a single opponent.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: beguiled
+      chance: 100
+- id: bestial_surge
+  kind: ability
+  name: Bestial Surge
+  level: 3
+  description: Bestial Surge draws on Wild and temporarily strengthens the party.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: all_allies
+  effects:
+  - apply_status:
+      status: fleet_footed
+      chance: 100
+      duration: 2
+- id: traitor_kin
+  kind: ability
+  name: Traitor-Kin
+  level: 4
+  description: Traitor-Kin draws on Wild and channels a focused attack against one foe.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 19
+      scales_with: spirit
+- id: mantle_of_ghorok
+  kind: ability
+  name: Mantle of Ghorok
+  level: 5
+  description: Mantle of Ghorok draws on Wild and temporarily strengthens one ally. A temporary
+    shield
+    also cushions incoming blows.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: one_ally
+  effects:
+  - apply_status:
+      status: wild_form
+      chance: 100
+  - shield:
+      amount: 19
+      duration: 2
+      scales_with: spirit
+- id: bray_scream
+  kind: ability
+  name: Bray-Scream
+  level: 7
+  description: Bray-Scream draws on Wild and sends a destructive surge across the enemy line.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 29
+      scales_with: spirit
+- id: savage_dominion
+  kind: ability
+  name: Savage Dominion
+  level: 10
+  description: Savage Dominion draws on Wild and sends a destructive surge across the enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 37
+      scales_with: spirit
+- id: spiteful_shot
+  kind: ability
+  name: Spiteful Shot
+  level: 1
+  description: Spiteful Shot draws on Deep and temporarily strengthens one ally.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: celestial_aim
+      chance: 100
+- id: tidecall
+  kind: ability
+  name: Tidecall
+  level: 2
+  description: Tidecall draws on Deep and sends a destructive surge across the enemy line.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: ice
+      power: 13
+      scales_with: spirit
+- id: denizens_of_the_deep
+  kind: ability
+  name: Denizens of the Deep
+  level: 3
+  description: Denizens of the Deep draws on Deep and channels a focused attack against one foe.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 16
+      scales_with: spirit
+- id: fog_of_the_damned
+  kind: ability
+  name: Fog of the Damned
+  level: 4
+  description: Fog of the Damned draws on Deep and hinders the enemy formation.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: fear
+      chance: 80
+      duration: 2
+- id: curse_of_the_sea_mist
+  kind: ability
+  name: Curse of the Sea Mist
+  level: 5
+  description: Curse of the Sea Mist draws on Deep and temporarily strengthens the party. A
+    temporary
+    shield also cushions incoming blows.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_allies
+  effects:
+  - apply_status:
+      status: veil_of_shadows
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 18
+      duration: 2
+      scales_with: spirit
+- id: vangheist_s_revenge
+  kind: ability
+  name: Vangheist's Revenge
+  level: 7
+  description: Vangheist's Revenge draws on Deep and sends a destructive surge across the enemy
+    line.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 29
+      scales_with: spirit
+- id: kraken_s_pull
+  kind: ability
+  name: Kraken's Pull
+  level: 10
+  description: Kraken's Pull draws on Deep and hinders the enemy formation. The curse also inflicts
+    a pulse of shadow damage.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: entangled
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 24
+      scales_with: spirit
+- id: tree_singing
+  kind: ability
+  name: Tree Singing
+  level: 1
+  description: Tree Singing draws on Athel Loren and shields an ally without creating a new
+    combatant.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - shield:
+      amount: 10
+      scales_with: spirit
+      duration: 3
+- id: fury_of_the_forest
+  kind: ability
+  name: Fury of the Forest
+  level: 2
+  description: Fury of the Forest draws on Athel Loren and channels a focused attack against one
+    foe.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 13
+      scales_with: spirit
+- id: the_hidden_path
+  kind: ability
+  name: The Hidden Path
+  level: 3
+  description: The Hidden Path draws on Athel Loren and temporarily strengthens the party.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: all_allies
+  effects:
+  - apply_status:
+      status: veil_of_shadows
+      chance: 100
+      duration: 2
+- id: ariel_s_blessing
+  kind: ability
+  name: Ariel's Blessing
+  level: 4
+  description: Ariel's Blessing draws on Athel Loren and temporarily strengthens one ally.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: regenerating
+      chance: 100
+- id: the_call_of_the_hunt
+  kind: ability
+  name: The Call of the Hunt
+  level: 5
+  description: The Call of the Hunt draws on Athel Loren and temporarily strengthens the party. A
+    temporary shield also cushions incoming blows.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_allies
+  effects:
+  - apply_status:
+      status: hatred
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 18
+      duration: 2
+      scales_with: spirit
+- id: wrath_of_the_wood
+  kind: ability
+  name: Wrath of the Wood
+  level: 7
+  description: Wrath of the Wood draws on Athel Loren and sends a destructive surge across the enemy
+    line.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 29
+      scales_with: spirit
+- id: ancient_forest_s_renewal
+  kind: ability
+  name: Ancient Forest's Renewal
+  level: 10
+  description: Ancient Forest's Renewal draws on Athel Loren and restores vitality across the party.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - heal:
+      power: 46
+      scales_with: spirit

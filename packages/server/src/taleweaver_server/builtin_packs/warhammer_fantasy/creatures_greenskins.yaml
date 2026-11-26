@@ -1,0 +1,831 @@
+# Greenskins encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: goblin_spearman
+  kind: creature
+  name: Goblin Spearman
+  level: 1
+  description: A small greenskin keeps a stolen spear between itself and danger, glancing
+    constantly toward an escape route.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  attack:
+    source: pierce
+    power: 11
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 2
+  - 7
+- id: goblin_archer
+  kind: creature
+  name: Goblin Archer
+  level: 1
+  description: A sneering bowman looses short arrows from behind larger companions
+    and ducks when anyone looks back.
+  attributes:
+    might: 1
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - aimed_shot
+  attack:
+    source: pierce
+    power: 9
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 2
+  - 7
+- id: goblin_wolf_rider
+  kind: creature
+  name: Goblin Wolf Rider
+  level: 3
+  description: A goblin raider guides a hungry wolf around the flank and jabs at anyone
+    who falls behind.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    ice: weak
+  abilities:
+  - monster_pounce
+  - monster_lance_charge
+  attack:
+    source: pierce
+    power: 21
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: goblin_shaman
+  kind: creature
+  name: Goblin Shaman
+  level: 4
+  description: A cackling spellcaster waves a crooked staff while poisonous fumes
+    drift from a pouch of fungi.
+  attributes:
+    might: 1
+    agility: 3
+    wits: 4
+    spirit: 6
+    presence: 2
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_mushroom_hex
+  - venom_spit
+  - hinder
+  attack:
+    source: shadow
+    power: 14
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 8
+  - 28
+- id: goblin_big_boss
+  kind: creature
+  name: Goblin Big Boss
+  level: 4
+  description: A bullying goblin keeps several escape routes in mind while ordering
+    smaller followers into the fighting.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - backstab
+  - war_cry
+  attack:
+    source: slash
+    power: 15
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: goblin_warboss
+  kind: creature
+  name: Goblin Warboss
+  level: 6
+  description: A successful goblin chief combines treacherous timing with enough personal
+    violence to keep the mob obedient.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 4
+    spirit: 4
+    presence: 5
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_waaagh
+  - monster_command
+  - monster_ambush
+  - monster_headbutt
+  attack:
+    source: slash
+    power: 8
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: night_goblin
+  kind: creature
+  name: Night Goblin
+  level: 2
+  description: A hooded cave-dweller advances with a poisoned knife and an unhealthy
+    confidence in stolen mushrooms.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - poison_stab
+  - hinder
+  attack:
+    source: slash
+    power: 15
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: night_goblin_archer
+  kind: creature
+  name: Night Goblin Archer
+  level: 2
+  description: A cave archer dips arrowheads in dubious fungal brew before shooting
+    from a dark crevice.
+  attributes:
+    might: 1
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - aimed_shot
+  - poison_stab
+  attack:
+    source: pierce
+    power: 15
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: night_goblin_fanatic
+  kind: creature
+  name: Night Goblin Fanatic
+  level: 4
+  description: A drugged goblin whirls a huge iron ball, flattening anything unfortunate
+    enough to cross its erratic path.
+  attributes:
+    might: 5
+    agility: 2
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_fanatic
+  - monster_squig_bounce
+  attack:
+    source: blunt
+    power: 21
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: night_goblin_netter
+  kind: creature
+  name: Night Goblin Netter
+  level: 3
+  description: A specialist throws tangled cord around the victim's legs so companions
+    can stab with less risk.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    ice: weak
+  abilities:
+  - web
+  - backstab
+  attack:
+    source: pierce
+    power: 24
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: night_goblin_shaman
+  kind: creature
+  name: Night Goblin Shaman
+  level: 6
+  description: An underground mystic turns mushroom visions into choking vapours and
+    vindictive curses.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 5
+    spirit: 7
+    presence: 3
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_mushroom_hex
+  - curse
+  - monster_toxic_cloud
+  attack:
+    source: shadow
+    power: 14
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 12
+  - 42
+- id: forest_goblin_spider_rider
+  kind: creature
+  name: Forest Goblin Spider Rider
+  level: 5
+  description: A forest goblin clings to a great spider and attacks from surfaces
+    that ordinary cavalry cannot reach.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    fire: weak
+    poison: resist
+  abilities:
+  - web
+  - monster_venom_fangs
+  - monster_ambush
+  attack:
+    source: pierce
+    power: 15
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: arachnarok_spider
+  kind: creature
+  name: Arachnarok Spider
+  level: 12
+  description: A colossal spider carries a rickety fighting platform and drags struggling
+    prey beneath its armoured body.
+  attributes:
+    might: 7
+    agility: 8
+    wits: 5
+    spirit: 5
+    presence: 5
+  affinities:
+    fire: weak
+    poison: resist
+  abilities:
+  - web
+  - monster_venom_breath
+  - monster_trample
+  - monster_swallow
+  attack:
+    source: pierce
+    power: 32
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: squig
+  kind: creature
+  name: Squig
+  level: 3
+  description: A bouncing ball of muscle and teeth bounds forward without any obvious
+    sense of caution.
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - monster_squig_bounce
+  - bite
+  attack:
+    source: pierce
+    power: 22
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: squig_hopper
+  kind: creature
+  name: Squig Hopper
+  level: 5
+  description: A goblin grips a leaping squig and tries to steer its appetite toward
+    the nearest enemy.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 3
+    spirit: 2
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_squig_bounce
+  - monster_ambush
+  - monster_venom_fangs
+  attack:
+    source: pierce
+    power: 18
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: mangler_squigs
+  kind: creature
+  name: Mangler Squigs
+  level: 9
+  description: Two enormous squigs bound together by heavy chains batter through the
+    battlefield in furious, opposing leaps.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    fire: weak
+  abilities:
+  - monster_squig_bounce
+  - monster_trample
+  - monster_swallow
+  - monster_blood_frenzy
+  attack:
+    source: pierce
+    power: 26
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: orc_boy
+  kind: creature
+  name: Orc Boy
+  level: 3
+  description: A broad greenskin swings a crude chopping blade and shoves forward
+    whenever the fighting grows louder.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - power_strike
+  - war_cry
+  attack:
+    source: slash
+    power: 26
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: orc_arrer_boy
+  kind: creature
+  name: Orc Arrer Boy
+  level: 3
+  description: An orc bowman shoots a heavy arrow, then reaches for a chopper when
+    waiting becomes tiresome.
+  attributes:
+    might: 1
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - monster_volley
+  - power_strike
+  attack:
+    source: pierce
+    power: 26
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: orc_big_un
+  kind: creature
+  name: Orc Big Un
+  level: 5
+  description: A particularly large orc claims the front of the mob and answers challenges
+    with immediate violence.
+  attributes:
+    might: 6
+    agility: 2
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_headbutt
+  - power_strike
+  - monster_blood_frenzy
+  attack:
+    source: blunt
+    power: 14
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: savage_orc
+  kind: creature
+  name: Savage Orc
+  level: 4
+  description: A tattooed orc trusts reckless strength and ritual confidence more
+    than sensible armour.
+  attributes:
+    might: 5
+    agility: 2
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_primal_fury
+  - monster_fanatic
+  attack:
+    source: blunt
+    power: 21
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: black_orc
+  kind: creature
+  name: Black Orc
+  level: 7
+  description: A heavily armoured greenskin changes weapons to suit the opponent and
+    enforces discipline with hard blows.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    lightning: weak
+  abilities:
+  - sunder
+  - monster_shieldwall
+  - monster_headbutt
+  - monster_blood_frenzy
+  attack:
+    source: slash
+    power: 29
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: orc_boar_boy
+  kind: creature
+  name: Orc Boar Boy
+  level: 6
+  description: An orc rider urges a tusked boar into the charge and follows its impact
+    with a heavy chop.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_headbutt
+  - monster_maul
+  attack:
+    source: pierce
+    power: 23
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: orc_shaman
+  kind: creature
+  name: Orc Shaman
+  level: 6
+  description: A wild-eyed greenskin gathers the mob's excitement into blasts of violent,
+    barely restrained magic.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 5
+    spirit: 7
+    presence: 3
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_waaagh
+  - monster_chaos_bolt
+  - monster_headbutt
+  - war_cry
+  attack:
+    source: shadow
+    power: 4
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 12
+  - 42
+- id: orc_warboss
+  kind: creature
+  name: Orc Warboss
+  level: 9
+  description: A towering boss drives the mob onward and personally crushes any rival
+    who slows its advance.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 5
+    spirit: 5
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_waaagh
+  - monster_headbutt
+  - monster_command
+  - monster_blood_frenzy
+  attack:
+    source: slash
+    power: 31
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: goblin_doom_diver
+  kind: creature
+  name: Goblin Doom Diver
+  level: 7
+  description: A catapult crew launches a wing-equipped goblin who makes frantic corrections
+    before the disastrous landing.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 6
+    spirit: 3
+    presence: 3
+  affinities:
+    slash: weak
+  abilities:
+  - monster_doom_dive
+  - monster_ambush
+  attack:
+    source: pierce
+    power: 34
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: snotling_swarm
+  kind: creature
+  name: Snotling Swarm
+  level: 1
+  description: A quarrelling knot of tiny greenskins swarms over boots, belts, and
+    unattended food with equal enthusiasm.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    ice: weak
+  abilities:
+  - bite
+  attack:
+    source: pierce
+    power: 11
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 2
+  - 7
+- id: river_troll
+  kind: creature
+  name: River Troll
+  level: 6
+  description: A damp, foul-smelling troll lumbers out of the reeds and vomits corrosive
+    sludge at approaching enemies.
+  attributes:
+    might: 6
+    agility: 3
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - regenerate
+  - monster_acid_bile
+  - monster_maul
+  attack:
+    source: blunt
+    power: 23
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: stone_troll
+  kind: creature
+  name: Stone Troll
+  level: 7
+  description: A rock-skinned troll feeds among scree slopes and returns thrown stones
+    with much larger ones.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - regenerate
+  - monster_boulder
+  - monster_maul
+  attack:
+    source: blunt
+    power: 24
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49

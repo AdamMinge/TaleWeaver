@@ -1,0 +1,255 @@
+# Canonical runestone/glyph names in ORIGINAL removable accessory mounts.
+# References: https://witcher.fandom.com/wiki/The_Witcher_3_upgrades
+# and https://witcher.fandom.com/wiki/Enchanting
+# Equipping one occupies the existing accessory slot; no sockets or permanent weapon changes exist.
+# Grants/bonuses are explicit playable approximations, not the canonical on-hit or Sign-intensity rules.
+# Prices use the pack currency. No official descriptions, formulas or stat blocks are copied.
+
+- id: dazhbog_runestone
+  kind: item
+  name: Dazhbog Runestone
+  level: 3
+  value: 320
+  slot: accessory
+  modifiers:
+    spirit: 1
+  grants:
+  - firebolt
+  triggers:
+  - on_struck:
+      damage:
+        source: fire
+        power: 2
+
+
+- id: devana_runestone
+  kind: item
+  name: Devana Runestone
+  level: 3
+  value: 320
+  slot: accessory
+  modifiers:
+    agility: 2
+  grants:
+  - rend
+
+
+- id: morana_runestone
+  kind: item
+  name: Morana Runestone
+  level: 3
+  value: 320
+  slot: accessory
+  modifiers:
+    wits: 2
+  grants:
+  - poison_stab
+
+
+- id: perun_runestone
+  kind: item
+  name: Perun Runestone
+  level: 3
+  value: 320
+  slot: accessory
+  modifiers:
+    might: 2
+    max_mp: 8
+  grants:
+  - power_strike
+
+
+- id: stribog_runestone
+  kind: item
+  name: Stribog Runestone
+  level: 3
+  value: 320
+  slot: accessory
+  modifiers:
+    speed: 4
+  grants:
+  - shield_bash
+  triggers:
+  - on_struck:
+      timeline_shift:
+        amount: 10
+
+
+- id: svarog_runestone
+  kind: item
+  name: Svarog Runestone
+  level: 3
+  value: 320
+  slot: accessory
+  modifiers:
+    might: 1
+  grants:
+  - sunder
+
+
+- id: triglav_runestone
+  kind: item
+  name: Triglav Runestone
+  level: 3
+  value: 320
+  slot: accessory
+  modifiers:
+    wits: 1
+    evasion: 2
+  grants:
+  - gear_staggering_cut
+
+
+- id: veles_runestone
+  kind: item
+  name: Veles Runestone
+  level: 3
+  value: 320
+  slot: accessory
+  modifiers:
+    spirit: 3
+    max_mp: 10
+
+
+- id: zoria_runestone
+  kind: item
+  name: Zoria Runestone
+  level: 3
+  value: 320
+  slot: accessory
+  modifiers:
+    resistance: 2
+  grants:
+  - frost_lance
+
+
+- id: chernobog_runestone
+  kind: item
+  name: Chernobog Runestone
+  level: 3
+  value: 320
+  slot: accessory
+  modifiers:
+    might: 3
+    max_hp: 8
+
+
+- id: glyph_of_aard
+  kind: item
+  name: Glyph of Aard
+  level: 3
+  value: 340
+  slot: accessory
+  modifiers:
+    spirit: 2
+  grants:
+  - gear_force_push
+
+
+- id: glyph_of_igni
+  kind: item
+  name: Glyph of Igni
+  level: 3
+  value: 340
+  slot: accessory
+  modifiers:
+    spirit: 2
+  grants:
+  - firebolt
+
+
+- id: glyph_of_yrden
+  kind: item
+  name: Glyph of Yrden
+  level: 3
+  value: 340
+  slot: accessory
+  modifiers:
+    spirit: 2
+  grants:
+  - hinder
+  triggers:
+  - on_struck:
+      timeline_shift:
+        amount: 10
+
+
+- id: glyph_of_quen
+  kind: item
+  name: Glyph of Quen
+  level: 3
+  value: 340
+  slot: accessory
+  modifiers:
+    spirit: 1
+    defense: 2
+  grants:
+  - brace
+
+
+- id: glyph_of_axii
+  kind: item
+  name: Glyph of Axii
+  level: 3
+  value: 340
+  slot: accessory
+  modifiers:
+    spirit: 1
+    presence: 1
+  grants:
+  - gear_calming_gesture
+
+
+- id: glyph_of_mending
+  kind: item
+  name: Glyph of Mending
+  level: 4
+  value: 600
+  slot: accessory
+  modifiers:
+    max_hp: 12
+  triggers:
+  - turn_end:
+      heal:
+        power: 4
+
+
+- id: glyph_of_warding
+  kind: item
+  name: Glyph of Warding
+  level: 4
+  value: 600
+  slot: accessory
+  modifiers:
+    resistance: 7
+  grants:
+  - ward
+
+
+- id: glyph_of_binding
+  kind: item
+  name: Glyph of Binding
+  level: 3
+  value: 340
+  slot: accessory
+  modifiers:
+    defense: 3
+    resistance: 2
+  triggers:
+  - turn_start:
+      remove_status:
+        status: bleed
+
+
+# Durability is not tracked; a sturdy defensive mount replaces reduced durability loss.
+
+- id: glyph_of_reinforcement
+  kind: item
+  name: Glyph of Reinforcement
+  level: 3
+  value: 340
+  slot: accessory
+  modifiers:
+    defense: 6
+    max_hp: 12
+

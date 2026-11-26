@@ -1,0 +1,307 @@
+# Nonhumans: original InfinityRoll encounter interpretations.
+# Original encounter roles for elves and dwarves; not additional monster species or official career conversions.
+- id: scoia_tael_archer
+  kind: creature
+  name: Scoia'tael Archer
+  level: 5
+  description: An elven partisan shoots from concealed woodland cover and relocates before
+    the pursuers can fix the firing position.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 4
+    spirit: 2
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_crossbow
+  - monster_warrior_feint
+  - poison_stab
+  attack:
+    source: pierce
+    power: 24
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: scoia_tael_saboteur
+  kind: creature
+  name: Scoia'tael Saboteur
+  level: 6
+  description: A partisan prepares the battlefield with concealed charges and attacks while
+    the defenders struggle with the first explosion.
+  attributes:
+    might: 3
+    agility: 6
+    wits: 4
+    spirit: 3
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_alchemical_bomb
+  - monster_oil_blade
+  - monster_warrior_feint
+  attack:
+    source: pierce
+    power: 17
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 48
+- id: scoia_tael_swordfighter
+  kind: creature
+  name: Scoia'tael Swordfighter
+  level: 5
+  description: An experienced elven fighter uses narrow forest paths to turn a larger force
+    into a succession of short duels.
+  attributes:
+    might: 4
+    agility: 3
+    wits: 3
+    spirit: 2
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_warrior_feint
+  - monster_oil_blade
+  - sidestep
+  attack:
+    source: slash
+    power: 21
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: scoia_tael_commando_leader
+  kind: creature
+  name: Scoia'tael Commando Leader
+  level: 8
+  description: A partisan leader coordinates hidden fighters and reserves personal intervention
+    for the point where the ambush might fail.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 5
+    spirit: 4
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_formation
+  - monster_warrior_feint
+  - monster_oil_blade
+  - monster_crossbow
+  attack:
+    source: slash
+    power: 20
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 64
+- id: mahakaman_dwarf_axeman
+  kind: creature
+  name: Mahakaman Dwarf Axeman
+  level: 5
+  description: A dwarf fighter plants broad feet and drives an axe into the weakest part of
+    a shield or breastplate.
+  attributes:
+    might: 6
+    agility: 2
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    lightning: weak
+    slash: resist
+  abilities:
+  - sunder
+  - crushing_blow
+  - brace
+  attack:
+    source: blunt
+    power: 27
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: mahakaman_dwarf_crossbowman
+  kind: creature
+  name: Mahakaman Dwarf Crossbowman
+  level: 5
+  description: A patient dwarf marksman braces a crossbow behind good cover and keeps a practical
+    axe within reach.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 4
+    spirit: 2
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_crossbow
+  - aimed_shot
+  - brace
+  attack:
+    source: pierce
+    power: 29
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: mahakaman_defender
+  kind: creature
+  name: Mahakaman Defender
+  level: 7
+  description: An armoured dwarf holds the narrowest approach and punishes anyone who tries
+    to force the company apart.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 4
+    spirit: 4
+    presence: 4
+  affinities:
+    lightning: weak
+    slash: resist
+  abilities:
+  - monster_formation
+  - shield_bash
+  - monster_heavy_maul
+  - sunder
+  attack:
+    source: blunt
+    power: 19
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 56
+- id: vergen_volunteer
+  kind: creature
+  name: Vergen Volunteer
+  level: 4
+  description: A local defender brings familiar tools and an improvised shield to a barricade
+    built by neighbours.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - power_strike
+  - shield_bash
+  - war_cry
+  attack:
+    source: slash
+    power: 30
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 32
+- id: dol_blathanna_swordguard
+  kind: creature
+  name: Dol Blathanna Swordguard
+  level: 7
+  description: An elven retainer guards a defined approach with disciplined swordwork and
+    clear signals to nearby companions.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 4
+    spirit: 3
+    presence: 4
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_warrior_feint
+  - monster_formation
+  - monster_oil_blade
+  attack:
+    source: slash
+    power: 27
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 56
+- id: aen_elle_sentry
+  kind: creature
+  name: Aen Elle Sentry
+  level: 8
+  description: An otherworldly elven guard watches an ordered post and attacks intruders with
+    practiced, economical movements.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 4
+    spirit: 3
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - monster_warrior_feint
+  - monster_formation
+  - monster_crossbow
+  attack:
+    source: pierce
+    power: 46
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 64

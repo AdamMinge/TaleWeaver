@@ -1,0 +1,644 @@
+# Necrophages: original InfinityRoll encounter interpretations.
+- id: drowner
+  kind: creature
+  name: Drowner
+  level: 1
+  description: A blue-skinned scavenger crouches below the riverbank and rushes anyone who
+    steps too near the water.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_pack_lunge
+  attack:
+    source: slash
+    power: 9
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot:
+  - item: drowner_brain
+    chance: 45
+  - item: drowner_tongue
+    chance: 25
+  coins:
+  - 0
+  - 0
+- id: drowned_dead
+  kind: creature
+  name: Drowned Dead
+  level: 3
+  description: A powerful water-dwelling necrophage rises from a deep pool and tries to pull
+    its prey into the shallows.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_drowning_grip
+  - rend
+  attack:
+    source: slash
+    power: 27
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: ghoul
+  kind: creature
+  name: Ghoul
+  level: 2
+  description: A hunched carrion eater circles a fresh battlefield and lashes out when living
+    intruders interrupt its meal.
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_claw_swipe
+  - bite
+  attack:
+    source: slash
+    power: 20
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot:
+  - item: ghoul_blood
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: alghoul
+  kind: creature
+  name: Alghoul
+  level: 5
+  description: A larger corpse-eater raises sharp defensive spines before charging into the
+    space its smaller kin have opened.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_spine_eruption
+  - monster_carrion_frenzy
+  - monster_feast
+  attack:
+    source: slash
+    power: 22
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot:
+  - item: alghoul_bone_marrow
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: graveir
+  kind: creature
+  name: Graveir
+  level: 6
+  description: A broad-jawed grave scavenger forces its way through burial stones and batters
+    intruders with heavy claws.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_heavy_maul
+  - monster_feast
+  - monster_bile_spray
+  attack:
+    source: slash
+    power: 21
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: cemetaur
+  kind: creature
+  name: Cemetaur
+  level: 8
+  description: A formidable cemetery predator holds the deepest burial chamber and answers
+    disturbance with a short, crushing rush.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_heavy_maul
+  - monster_spine_eruption
+  - monster_feast
+  - monster_carrion_frenzy
+  attack:
+    source: slash
+    power: 35
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: devourer
+  kind: creature
+  name: Devourer
+  level: 6
+  description: A swollen scavenger feeds well beyond satiety and vents foul matter when its
+    distended body is struck.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_corpse_burst
+  - monster_feast
+  - monster_claw_swipe
+  attack:
+    source: slash
+    power: 34
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: rotfiend
+  kind: creature
+  name: Rotfiend
+  level: 5
+  description: A distended carrion feeder staggers toward the line, leaking a warning stink
+    through split flesh.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_bile_spray
+  - monster_claw_swipe
+  attack:
+    source: slash
+    power: 33
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot:
+  - item: rotfiend_blood
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: greater_rotfiend
+  kind: creature
+  name: Greater Rotfiend
+  level: 7
+  description: A heavily swollen rotfiend crowds close before releasing a violent burst of
+    infected gas and fragments.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_corpse_burst
+  - monster_bile_spray
+  - monster_carrion_frenzy
+  attack:
+    source: slash
+    power: 30
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot:
+  - item: rotfiend_blood
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: scurver
+  kind: creature
+  name: Scurver
+  level: 7
+  description: A spined corpse-eater forces opponents to watch both its sudden charge and
+    the dangerous fragments around its body.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_corpse_burst
+  - monster_spine_eruption
+  - monster_carrion_frenzy
+  attack:
+    source: slash
+    power: 29
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: bullvore
+  kind: creature
+  name: Bullvore
+  level: 9
+  description: A huge bull-headed scavenger lowers its head for a devastating charge and fouls
+    the ground with poisonous spray.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 4
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_horn_charge
+  - monster_bile_spray
+  - monster_heavy_maul
+  - monster_carrion_frenzy
+  attack:
+    source: slash
+    power: 29
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: water_hag
+  kind: creature
+  name: Water Hag
+  level: 5
+  description: A mud-caked marsh hunter throws filth at its victim's face before reaching
+    through the confusion with long claws.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    silver: weak
+    poison: resist
+  abilities:
+  - monster_mud_cast
+  - monster_tongue_lash
+  - monster_drowning_grip
+  attack:
+    source: slash
+    power: 10
+    scales_with: might
+  ai:
+    style: caster
+  loot:
+  - item: water_hag_tooth
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: grave_hag
+  kind: creature
+  name: Grave Hag
+  level: 7
+  description: A long-tongued grave predator crawls among disturbed tombs and attacks with
+    a sudden, unnervingly quick rush.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    silver: weak
+    poison: resist
+  abilities:
+  - monster_tongue_lash
+  - monster_feast
+  - monster_feral_rush
+  - curse
+  attack:
+    source: slash
+    power: 12
+    scales_with: might
+  ai:
+    style: caster
+  loot:
+  - item: grave_hag_tongue
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: foglet
+  kind: creature
+  name: Foglet
+  level: 6
+  description: A thin figure dissolves into its own fog and strikes from the place its victim
+    has just stopped watching.
+  attributes:
+    might: 3
+    agility: 6
+    wits: 3
+    spirit: 6
+    presence: 3
+  affinities:
+    silver: weak
+    fire: weak
+    shadow: resist
+  abilities:
+  - monster_mist_ambush
+  - monster_binding_mist
+  - monster_claw_swipe
+  attack:
+    source: slash
+    power: 16
+    scales_with: agility
+  ai:
+    style: caster
+  loot:
+  - item: foglet_teeth
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: wight
+  kind: creature
+  name: Wight
+  level: 6
+  description: A bent, long-fingered scavenger defends a foul dwelling and hurls whatever
+    poisoned refuse lies within reach.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 3
+    spirit: 5
+    presence: 3
+  affinities:
+    silver: weak
+    poison: resist
+  abilities:
+  - monster_venom_glob
+  - monster_mud_cast
+  - monster_feast
+  attack:
+    source: slash
+    power: 20
+    scales_with: might
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: spotted_wight
+  kind: creature
+  name: Spotted Wight
+  level: 9
+  description: A curse-bound wight guards a cluttered lair, driving intruders back with foul
+    missiles and spiteful magic.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    silver: weak
+    poison: resist
+  abilities:
+  - monster_curse_pulse
+  - monster_venom_glob
+  - monster_tongue_lash
+  - monster_feast
+  attack:
+    source: slash
+    power: 12
+    scales_with: might
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: abaya
+  kind: creature
+  name: Abaya
+  level: 10
+  description: An unusually dangerous water hag uses the fog around a cave-mouth to conceal
+    a precise, venomous attack.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    silver: weak
+    poison: resist
+  abilities:
+  - monster_mud_cast
+  - monster_tongue_lash
+  - monster_binding_mist
+  - monster_numbing_venom
+  attack:
+    source: slash
+    power: 24
+    scales_with: might
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: mourntart
+  kind: creature
+  name: Mourntart
+  level: 10
+  description: A formidable grave hag defends its feeding ground with a dragging tongue and
+    the unnerving sounds of old burials.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    silver: weak
+    poison: resist
+  abilities:
+  - monster_tongue_lash
+  - monster_haunting
+  - monster_feast
+  - monster_feral_rush
+  attack:
+    source: slash
+    power: 31
+    scales_with: might
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: ignis_fatuus
+  kind: creature
+  name: Ignis Fatuus
+  level: 10
+  description: A cunning foglet turns a mist-filled chamber into a maze of false movement
+    and sudden claw strikes.
+  attributes:
+    might: 5
+    agility: 7
+    wits: 5
+    spirit: 7
+    presence: 5
+  affinities:
+    silver: weak
+    fire: weak
+    shadow: resist
+  abilities:
+  - monster_mist_ambush
+  - monster_binding_mist
+  - monster_phantom_dance
+  - monster_haunting
+  attack:
+    source: slash
+    power: 17
+    scales_with: agility
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: mucknixer
+  kind: creature
+  name: Mucknixer
+  level: 8
+  description: A dangerous drowned dead claims a muddy stretch of shore and punishes anyone
+    who mistakes the water for cover.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_drowning_grip
+  - monster_mud_cast
+  - monster_feral_rush
+  - monster_heavy_maul
+  attack:
+    source: slash
+    power: 43
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: ozzrel
+  kind: creature
+  name: Ozzrel
+  level: 7
+  description: A powerful alghoul holds a crypt's deepest recess and emerges when living footsteps
+    disturb its store of carrion.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_spine_eruption
+  - monster_heavy_maul
+  - monster_feast
+  - monster_carrion_frenzy
+  attack:
+    source: slash
+    power: 21
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0

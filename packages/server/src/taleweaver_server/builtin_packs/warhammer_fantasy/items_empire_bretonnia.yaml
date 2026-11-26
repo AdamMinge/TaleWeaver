@@ -1,0 +1,334 @@
+# Empire and Bretonnian regional relics.
+# These are original local heirlooms, except the canonical Runefang weapon class (level 12).
+# No item claims to be the personal unique weapon of a named major character.
+# All numerical rules below are original InfinityRoll adaptations.
+
+- id: runefang
+  kind: item
+  name: Runefang
+  level: 12
+  value: 12000
+  slot: main_hand
+  attack:
+    source: holy
+    power: 26
+    scales_with: might
+  modifiers:
+    might: 2
+    presence: 1
+  grants:
+  - gear_ironbreaker_strike
+- id: reiksguard_oathblade
+  kind: item
+  name: Reiksguard Oathblade
+  level: 6
+  value: 1900
+  slot: main_hand
+  attack:
+    source: slash
+    power: 18
+    scales_with: might
+  modifiers:
+    defense: 3
+    presence: 2
+- id: ulrican_winter_hammer
+  kind: item
+  name: Ulrican Winter Hammer
+  level: 6
+  value: 1850
+  slot: main_hand
+  attack:
+    source: ice
+    power: 18
+    scales_with: might
+  modifiers:
+    might: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: slow
+        chance: 50
+        duration: 2
+- id: sigmarite_temple_hammer
+  kind: item
+  name: Sigmarite Temple Hammer
+  level: 5
+  value: 1300
+  slot: main_hand
+  attack:
+    source: holy
+    power: 15
+    scales_with: might
+  grants:
+  - smite
+  triggers:
+  - on_hit:
+      shield:
+        amount: 4
+        'on': self
+- id: morrs_gravewatch_scythe
+  kind: item
+  name: Morrs Gravewatch Scythe
+  level: 6
+  value: 1900
+  slot: main_hand
+  attack:
+    source: holy
+    power: 17
+    scales_with: might
+  grants:
+  - cleave
+  triggers:
+  - on_hit:
+      apply_status:
+        status: weaken
+        chance: 60
+        duration: 2
+- id: amethyst_college_mortuary_ring
+  kind: item
+  name: Amethyst College Mortuary Ring
+  level: 5
+  value: 1400
+  slot: accessory
+  modifiers:
+    spirit: 2
+    resistance: 3
+  grants:
+  - drain_life
+- id: bright_college_cinder_mantle
+  kind: item
+  name: Bright College Cinder Mantle
+  level: 5
+  value: 1350
+  slot: armor
+  modifiers:
+    resistance: 5
+    max_mp: 12
+  grants:
+  - firebolt
+  triggers:
+  - on_struck:
+      damage:
+        source: fire
+        power: 5
+- id: celestial_college_star_lens
+  kind: item
+  name: Celestial College Star Lens
+  level: 5
+  value: 1400
+  slot: off_hand
+  modifiers:
+    wits: 3
+    max_mp: 12
+  grants:
+  - chain_lightning
+- id: jade_college_living_circlet
+  kind: item
+  name: Jade College Living Circlet
+  level: 5
+  value: 1400
+  slot: accessory
+  modifiers:
+    spirit: 2
+    max_hp: 16
+  grants:
+  - renew
+  triggers:
+  - turn_end:
+      heal:
+        power: 4
+- id: gold_college_alchemical_seal
+  kind: item
+  name: Gold College Alchemical Seal
+  level: 5
+  value: 1350
+  slot: accessory
+  modifiers:
+    wits: 2
+    defense: 3
+  grants:
+  - sunder
+  - gear_neutralise_venom
+- id: grey_college_veil_pin
+  kind: item
+  name: Grey College Veil Pin
+  level: 5
+  value: 1300
+  slot: accessory
+  modifiers:
+    evasion: 5
+    wits: 2
+  grants:
+  - hinder
+  triggers:
+  - on_struck:
+      timeline_shift:
+        amount: 20
+- id: light_college_sun_disc
+  kind: item
+  name: Light College Sun Disc
+  level: 5
+  value: 1500
+  slot: off_hand
+  modifiers:
+    spirit: 2
+    resistance: 3
+  grants:
+  - holy_light
+  - purify
+- id: amber_college_beast_fetish
+  kind: item
+  name: Amber College Beast Fetish
+  level: 5
+  value: 1350
+  slot: accessory
+  modifiers:
+    might: 2
+    max_hp: 16
+  grants:
+  - war_cry
+- id: questing_knights_pilgrim_blade
+  kind: item
+  name: Questing Knights Pilgrim Blade
+  level: 6
+  value: 1300
+  slot: main_hand
+  attack:
+    source: slash
+    power: 15
+    scales_with: might
+  modifiers:
+    spirit: 2
+  grants:
+  - gear_grudge_strike
+- id: grail_knights_dawn_lance
+  kind: item
+  name: Grail Knights Dawn Lance
+  level: 7
+  value: 2600
+  slot: main_hand
+  attack:
+    source: holy
+    power: 22
+    scales_with: might
+  modifiers:
+    presence: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 40
+        duration: 2
+- id: errant_knights_lucky_lance
+  kind: item
+  name: Errant Knights Lucky Lance
+  level: 3
+  value: 450
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 12
+    scales_with: might
+  modifiers:
+    evasion: 3
+- id: paladins_vow_hammer
+  kind: item
+  name: Paladins Vow Hammer
+  level: 6
+  value: 1900
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 17
+    scales_with: might
+  modifiers:
+    presence: 1
+  grants:
+  - smite
+  - brace
+- id: chapel_warden_grail_reliquary
+  kind: item
+  name: Chapel Warden Grail Reliquary
+  level: 5
+  value: 1450
+  slot: off_hand
+  modifiers:
+    resistance: 4
+    spirit: 2
+  grants:
+  - bless
+  - purify
+- id: damsels_lakeglass_amulet
+  kind: item
+  name: Damsels Lakeglass Amulet
+  level: 5
+  value: 1400
+  slot: accessory
+  modifiers:
+    spirit: 3
+    max_mp: 14
+  grants:
+  - ward
+- id: prophetess_springwater_chalice
+  kind: item
+  name: Prophetess Springwater Chalice
+  level: 7
+  value: 2700
+  slot: off_hand
+  modifiers:
+    spirit: 3
+    max_mp: 16
+  grants:
+  - holy_light
+  - raise
+- id: pegasus_knights_wind_pennant
+  kind: item
+  name: Pegasus Knights Wind Pennant
+  level: 5
+  value: 1350
+  slot: accessory
+  modifiers:
+    speed: 7
+    evasion: 4
+  grants:
+  - sidestep
+- id: battle_pilgrims_blessed_rags
+  kind: item
+  name: Battle Pilgrims Blessed Rags
+  level: 4
+  value: 650
+  slot: armor
+  modifiers:
+    defense: 3
+    resistance: 4
+    max_hp: 16
+  triggers:
+  - turn_end:
+      heal:
+        power: 2
+- id: bretonnian_ladyward_shield
+  kind: item
+  name: Bretonnian Ladyward Shield
+  level: 6
+  value: 1800
+  slot: off_hand
+  modifiers:
+    defense: 7
+    resistance: 5
+  triggers:
+  - on_struck:
+      apply_status:
+        status: weaken
+        chance: 40
+        duration: 1
+- id: grail_chapel_silver_spurs
+  kind: item
+  name: Grail Chapel Silver Spurs
+  level: 5
+  value: 1350
+  slot: accessory
+  modifiers:
+    agility: 2
+    speed: 4
+  grants:
+  - quicken

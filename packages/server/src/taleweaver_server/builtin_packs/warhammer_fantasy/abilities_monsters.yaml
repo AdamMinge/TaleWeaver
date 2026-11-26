@@ -1,0 +1,2542 @@
+# Original InfinityRoll mechanics for Warhammer Fantasy encounters.
+# Roster names identify the setting; these are not tabletop rules conversions.
+- id: monster_spearwall
+  kind: ability
+  name: Spearwall
+  level: 1
+  description: A measured thrust holds the enemy outside the formation.
+  cost:
+    mp: 0
+    cooldown: 1
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 6
+      scales_with: might
+  - timeline_shift:
+      amount: 15
+- id: monster_shieldwall
+  kind: ability
+  name: Shieldwall
+  level: 2
+  description: Linked shields give a small formation time to recover.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - shield:
+      amount: 12
+      duration: 2
+- id: monster_pistol_shot
+  kind: ability
+  name: Pistol Shot
+  level: 2
+  description: A close pistol discharge punches through the nearest plate.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 16
+      scales_with: agility
+      ignore_defense: true
+- id: monster_volley
+  kind: ability
+  name: Missile Volley
+  level: 3
+  description: A coordinated flight of missiles covers several approaches.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 120
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 13
+      scales_with: agility
+- id: monster_lance_charge
+  kind: ability
+  name: Lance Charge
+  level: 3
+  description: The rider commits horse and lance to a single crashing impact.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 120
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 20
+      scales_with: might
+  - timeline_shift:
+      amount: 25
+- id: monster_duelist
+  kind: ability
+  name: Duelist Riposte
+  level: 4
+  description: A parry becomes a fast thrust through an opening.
+  cost:
+    mp: 2
+    cooldown: 2
+    delay: 80
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 19
+      scales_with: agility
+  - modify_stat:
+      stat: evasion
+      amount: 3
+      duration: 1
+      'on': self
+- id: monster_blackpowder
+  kind: ability
+  name: Blackpowder Salvo
+  level: 5
+  description: Smoke hides a deliberate spread of armour-breaking shot.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 130
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 23
+      scales_with: agility
+      ignore_defense: true
+  - timeline_shift:
+      amount: 10
+- id: monster_command
+  kind: ability
+  name: Rallying Command
+  level: 4
+  description: A steady command restores discipline and helps troops act together.
+  cost:
+    mp: 4
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - remove_status:
+      status: slow
+  - shield:
+      amount: 12
+      duration: 2
+  - timeline_shift:
+      amount: -10
+- id: monster_fanatic
+  kind: ability
+  name: Fanatic Whirl
+  level: 3
+  description: An uncontrolled weapon sweeps a wide circle and leaves its bearer exposed.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 130
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 18
+      scales_with: might
+  - modify_stat:
+      stat: defense
+      amount: -2
+      duration: 1
+      'on': self
+- id: monster_pounce
+  kind: ability
+  name: Pounce
+  level: 2
+  description: A low leap brings claws down before the prey can regain its balance.
+  cost:
+    mp: 0
+    cooldown: 1
+    delay: 80
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: slash
+      power: 11
+      scales_with: agility
+  - timeline_shift:
+      amount: 20
+- id: monster_maul
+  kind: ability
+  name: Crushing Maul
+  level: 4
+  description: The beast pins its prey under a heavy paw and tears at its guard.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 120
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 24
+      scales_with: might
+  - apply_status:
+      status: frail
+      chance: 40
+      duration: 2
+- id: monster_trample
+  kind: ability
+  name: Trample
+  level: 5
+  description: Massive feet scatter the line and crush anyone too slow to move.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 140
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 26
+      scales_with: might
+  - timeline_shift:
+      amount: 20
+- id: monster_wing_buffet
+  kind: ability
+  name: Wing Buffet
+  level: 4
+  description: A sudden beat of vast wings blows enemies out of position.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 15
+      scales_with: might
+  - timeline_shift:
+      amount: 40
+- id: monster_constrict
+  kind: ability
+  name: Constrict
+  level: 4
+  description: A tightening coil hinders movement while scales grind against armour.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 19
+      scales_with: might
+  - apply_status:
+      status: slow
+      chance: 100
+      duration: 2
+- id: monster_venom_fangs
+  kind: ability
+  name: Venom Fangs
+  level: 3
+  description: Hollow fangs drive venom beneath the skin.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 13
+      scales_with: might
+  - apply_status:
+      status: poison
+      chance: 80
+      duration: 2
+- id: monster_toxic_cloud
+  kind: ability
+  name: Toxic Cloud
+  level: 6
+  description: A spreading vapour burns lungs and lingers in clothing.
+  cost:
+    mp: 5
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: poison
+      power: 20
+      scales_with: spirit
+  - apply_status:
+      status: poison
+      chance: 65
+      duration: 2
+- id: monster_regrowth
+  kind: ability
+  name: Monstrous Regrowth
+  level: 6
+  description: Torn flesh closes over splintered bone while the creature gathers strength.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 120
+    hp: 0
+  target: self
+  effects:
+  - heal:
+      power: 30
+      scales_with: might
+  - remove_status:
+      status: bleed
+- id: monster_swallow
+  kind: ability
+  name: Swallowing Bite
+  level: 8
+  description: A cavernous mouth closes around a foe, feeding the monster as it wounds.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 130
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 40
+      scales_with: might
+  - heal:
+      power: 16
+      scales_with: null
+      'on': self
+- id: monster_stone_gaze
+  kind: ability
+  name: Petrifying Gaze
+  level: 6
+  description: The monster fixes a victim with a stare that stiffens joints like stone.
+  cost:
+    mp: 5
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 20
+      scales_with: spirit
+  - apply_status:
+      status: stun
+      chance: 100
+  - apply_status:
+      status: slow
+      chance: 100
+      duration: 2
+- id: monster_acid_bile
+  kind: ability
+  name: Acid Bile
+  level: 5
+  description: Sour fluid strips armour and leaves the flesh beneath blistered.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: poison
+      power: 25
+      scales_with: might
+  - apply_status:
+      status: frail
+      chance: 100
+      duration: 2
+- id: monster_piercing_scream
+  kind: ability
+  name: Piercing Scream
+  level: 6
+  description: An unnatural cry shakes concentration and delays the enemy line.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 23
+      scales_with: presence
+  - timeline_shift:
+      amount: 35
+- id: monster_terror
+  kind: ability
+  name: Overwhelming Terror
+  level: 7
+  description: The apparition makes each opponent hesitate before its advance.
+  cost:
+    mp: 6
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: weaken
+      chance: 100
+      duration: 2
+  - timeline_shift:
+      amount: 45
+  - modify_stat:
+      stat: evasion
+      amount: -3
+      duration: 2
+- id: monster_ambush
+  kind: ability
+  name: Ambush Rush
+  level: 5
+  description: The attacker strikes from cover, then slips away before the reply.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 27
+      scales_with: agility
+      ignore_defense: true
+  - timeline_shift:
+      amount: -25
+      'on': self
+- id: monster_blood_frenzy
+  kind: ability
+  name: Blood Frenzy
+  level: 5
+  description: The scent of blood drives the attacker into a dangerous rush.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: self
+  effects:
+  - modify_stat:
+      stat: might
+      amount: 4
+      duration: 2
+  - modify_stat:
+      stat: speed
+      amount: 6
+      duration: 2
+  - modify_stat:
+      stat: defense
+      amount: -2
+      duration: 2
+- id: monster_sigmar_prayer
+  kind: ability
+  name: Prayer of Sigmar
+  level: 5
+  description: A hammer blow carries a flash of faith and shields the priest.
+  cost:
+    mp: 5
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: holy
+      power: 28
+      scales_with: spirit
+  - shield:
+      amount: 12
+      'on': self
+- id: monster_ulric_howl
+  kind: ability
+  name: Winter Wolf Howl
+  level: 5
+  description: A fierce invocation lends the charge the resolve of a winter hunt.
+  cost:
+    mp: 5
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - modify_stat:
+      stat: might
+      amount: 3
+      duration: 2
+  - timeline_shift:
+      amount: -15
+- id: monster_grail_light
+  kind: ability
+  name: Grail Radiance
+  level: 7
+  description: A knight advances in pale light that scorches corruption.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: holy
+      power: 31
+      scales_with: spirit
+  - remove_status:
+      status: all_negative
+      'on': self
+- id: monster_rune_ward
+  kind: ability
+  name: Runic Bulwark
+  level: 5
+  description: A struck rune hardens nearby armour and muffles hostile magic.
+  cost:
+    mp: 3
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - modify_stat:
+      stat: defense
+      amount: 3
+      duration: 2
+  - modify_stat:
+      stat: resistance
+      amount: 3
+      duration: 2
+- id: monster_rune_wrath
+  kind: ability
+  name: Rune of Wrath
+  level: 7
+  description: A hammer ringing against an inscribed surface releases a shockwave.
+  cost:
+    mp: 6
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: lightning
+      power: 30
+      scales_with: spirit
+  - timeline_shift:
+      amount: 25
+- id: monster_slayer_oath
+  kind: ability
+  name: Slayer Oath
+  level: 6
+  description: The slayer risks an open wound to drive an axe into a larger foe.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 100
+    hp: 6
+  target: one_enemy
+  effects:
+  - damage:
+      source: slash
+      power: 38
+      scales_with: might
+      ignore_defense: true
+  - modify_stat:
+      stat: defense
+      amount: -3
+      duration: 1
+      'on': self
+- id: monster_flame_thrower
+  kind: ability
+  name: Flame Projector
+  level: 6
+  description: A nozzle sweeps burning fuel across the ground ahead.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 140
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 24
+      scales_with: wits
+  - apply_status:
+      status: burn
+      chance: 65
+      duration: 2
+- id: monster_phoenix_fire
+  kind: ability
+  name: Phoenix Flame
+  level: 8
+  description: A bird of living fire crosses the field in an expanding blaze.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 33
+      scales_with: spirit
+  - apply_status:
+      status: burn
+      chance: 60
+      duration: 2
+- id: monster_phoenix_frost
+  kind: ability
+  name: Phoenix Frost
+  level: 8
+  description: Freezing air trails from crystalline feathers and slows every foe.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: ice
+      power: 27
+      scales_with: spirit
+  - apply_status:
+      status: slow
+      chance: 100
+      duration: 2
+- id: monster_elven_discipline
+  kind: ability
+  name: Battle Discipline
+  level: 5
+  description: Long training steadies the mind and turns a defense into a counterstroke.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: self
+  effects:
+  - remove_status:
+      status: all_negative
+  - modify_stat:
+      stat: agility
+      amount: 3
+      duration: 3
+- id: monster_witch_blades
+  kind: ability
+  name: Witch Blades
+  level: 5
+  description: A rapid pair of cuts opens wounds around a venom-slick edge.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: slash
+      power: 18
+      scales_with: agility
+  - apply_status:
+      status: bleed
+      chance: 70
+      duration: 2
+  - apply_status:
+      status: poison
+      chance: 50
+      duration: 1
+- id: monster_soul_theft
+  kind: ability
+  name: Soul Theft
+  level: 8
+  description: The sorcerer pulls warmth and resolve into a cold, grasping hand.
+  cost:
+    mp: 6
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 34
+      scales_with: spirit
+  - heal:
+      power: 20
+      scales_with: null
+      'on': self
+  - apply_status:
+      status: weaken
+      chance: 60
+      duration: 2
+- id: monster_forest_roots
+  kind: ability
+  name: Entangling Roots
+  level: 5
+  description: Roots force their way between paving stones and clutch at ankles.
+  cost:
+    mp: 11
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 19
+      scales_with: spirit
+  - apply_status:
+      status: slow
+      chance: 100
+      duration: 2
+- id: monster_wild_hunt
+  kind: ability
+  name: Wild Hunt
+  level: 7
+  description: A hunting call lends the company speed and a savage first strike.
+  cost:
+    mp: 6
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - modify_stat:
+      stat: agility
+      amount: 3
+      duration: 2
+  - modify_stat:
+      stat: might
+      amount: 3
+      duration: 2
+  - timeline_shift:
+      amount: -15
+- id: monster_spite_swarm
+  kind: ability
+  name: Spite Swarm
+  level: 4
+  description: Tiny woodland spirits blind and bite a trespasser.
+  cost:
+    mp: 3
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: poison
+      power: 16
+      scales_with: spirit
+  - modify_stat:
+      stat: evasion
+      amount: -4
+      duration: 2
+- id: monster_thorn_shot
+  kind: ability
+  name: Thorn Shot
+  level: 5
+  description: An arrow grows barbs as it flies and tangles the wound with briars.
+  cost:
+    mp: 3
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 25
+      scales_with: agility
+  - apply_status:
+      status: bleed
+      chance: 50
+      duration: 2
+  - apply_status:
+      status: slow
+      chance: 50
+      duration: 1
+- id: monster_waaagh
+  kind: ability
+  name: Waaagh!
+  level: 6
+  description: A deafening war shout pulls the mob into one headlong surge.
+  cost:
+    mp: 4
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - modify_stat:
+      stat: might
+      amount: 4
+      duration: 2
+  - timeline_shift:
+      amount: -25
+- id: monster_squig_bounce
+  kind: ability
+  name: Squig Bounce
+  level: 3
+  description: An unpredictable leap ends in a mouthful of teeth.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: random_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 24
+      scales_with: might
+  - timeline_shift:
+      amount: 30
+- id: monster_mushroom_hex
+  kind: ability
+  name: Mushroom Hex
+  level: 4
+  description: Fungal fumes carry a spiteful charm into the victim's thoughts.
+  cost:
+    mp: 4
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 15
+      scales_with: spirit
+  - apply_status:
+      status: hex
+      chance: 100
+      duration: 2
+  - apply_status:
+      status: slow
+      chance: 60
+      duration: 2
+- id: monster_headbutt
+  kind: ability
+  name: Armoured Headbutt
+  level: 5
+  description: A thick skull slams into the opponent's guard.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 120
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 30
+      scales_with: might
+  - apply_status:
+      status: stun
+      chance: 35
+- id: monster_primal_fury
+  kind: ability
+  name: Primal Fury
+  level: 3
+  description: A guttural challenge turns hesitation into a burst of animal force.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: self
+  effects:
+  - modify_stat:
+      stat: might
+      amount: 4
+      duration: 2
+  - modify_stat:
+      stat: agility
+      amount: 2
+      duration: 2
+- id: monster_devolve
+  kind: ability
+  name: Devolving Curse
+  level: 6
+  description: A braying incantation clouds reason and drags its victims toward panic.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 17
+      scales_with: spirit
+  - modify_stat:
+      stat: wits
+      amount: -3
+      duration: 2
+  - apply_status:
+      status: weaken
+      chance: 60
+      duration: 2
+- id: monster_boulder
+  kind: ability
+  name: Hurl Boulder
+  level: 7
+  description: An uprooted slab breaks the ground beneath its target.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 140
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 45
+      scales_with: might
+  - timeline_shift:
+      amount: 50
+- id: monster_tongue_lash
+  kind: ability
+  name: Tongue Lash
+  level: 6
+  description: A barbed tongue pulls a victim close and leaves caustic slime behind.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 26
+      scales_with: might
+  - apply_status:
+      status: poison
+      chance: 70
+      duration: 2
+  - timeline_shift:
+      amount: 30
+- id: monster_chaos_bolt
+  kind: ability
+  name: Chaos Bolt
+  level: 5
+  description: Raw mutation scours flesh and disrupts protective magic.
+  cost:
+    mp: 5
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 29
+      scales_with: spirit
+  - apply_status:
+      status: hex
+      chance: 65
+      duration: 2
+- id: monster_chaos_armour
+  kind: ability
+  name: Chaos Armour
+  level: 6
+  description: Living plates close their gaps and feed on the bearer's pain.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: self
+  effects:
+  - shield:
+      amount: 27
+      duration: 3
+  - modify_stat:
+      stat: resistance
+      amount: 4
+      duration: 2
+  - heal:
+      power: 10
+      scales_with: null
+- id: monster_hellfire
+  kind: ability
+  name: Hellfire Barrage
+  level: 9
+  description: Warped artillery lays a fan of burning impacts across the field.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 150
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 30
+      scales_with: wits
+  - apply_status:
+      status: burn
+      chance: 70
+      duration: 2
+  - timeline_shift:
+      amount: 20
+- id: monster_bloodletting
+  kind: ability
+  name: Bloodletting
+  level: 6
+  description: A daemon blade cleaves armour and leaves a wound that refuses to close.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: slash
+      power: 21
+      scales_with: might
+  - apply_status:
+      status: bleed
+      chance: 85
+      duration: 2
+- id: monster_brass_hunt
+  kind: ability
+  name: Brass Hunt
+  level: 7
+  description: A brass-clad hound leaps through magical defenses to seize its quarry.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 36
+      scales_with: agility
+      ignore_defense: true
+  - remove_status:
+      status: barrier
+- id: monster_skull_crush
+  kind: ability
+  name: Skull-Crushing Impact
+  level: 9
+  description: A charging weight of brass and muscle drives its prey into the earth.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 130
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 49
+      scales_with: might
+  - apply_status:
+      status: stun
+      chance: 50
+  - timeline_shift:
+      amount: 30
+- id: monster_bloodstorm
+  kind: ability
+  name: Bloodstorm
+  level: 13
+  description: Sweeping axe strokes and beating wings turn the battle into a red gale.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 140
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: slash
+      power: 26
+      scales_with: might
+  - apply_status:
+      status: bleed
+      chance: 80
+      duration: 2
+  - timeline_shift:
+      amount: 35
+- id: monster_blue_fire
+  kind: ability
+  name: Blue Fire
+  level: 3
+  description: Unsteady blue flame crawls toward a patch of unwarded flesh.
+  cost:
+    mp: 3
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: fire
+      power: 19
+      scales_with: spirit
+  - apply_status:
+      status: hex
+      chance: 40
+      duration: 2
+- id: monster_pink_fire
+  kind: ability
+  name: Pink Fire
+  level: 6
+  description: A widening ribbon of impossible flame changes colour as it consumes.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 28
+      scales_with: spirit
+  - apply_status:
+      status: burn
+      chance: 60
+      duration: 2
+- id: monster_warp_glamour
+  kind: ability
+  name: Warp Glamour
+  level: 7
+  description: False shapes fold around the daemon and buy time for another spell.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: self
+  effects:
+  - modify_stat:
+      stat: evasion
+      amount: 7
+      duration: 3
+  - restore_resource:
+      resource: mp
+      amount: 16
+- id: monster_change_storm
+  kind: ability
+  name: Storm of Change
+  level: 13
+  description: A many-coloured storm tears at both flesh and the wards protecting
+    it.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: lightning
+      power: 31
+      scales_with: spirit
+  - damage:
+      source: fire
+      power: 13
+      scales_with: spirit
+  - apply_status:
+      status: hex
+      chance: 100
+      duration: 2
+- id: monster_plague_touch
+  kind: ability
+  name: Plague Touch
+  level: 4
+  description: A swollen hand leaves fever spreading behind a greasy wound.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: poison
+      power: 18
+      scales_with: might
+  - apply_status:
+      status: poison
+      chance: 100
+      duration: 2
+  - apply_status:
+      status: weaken
+      chance: 50
+      duration: 2
+- id: monster_festering_gift
+  kind: ability
+  name: Festering Gift
+  level: 6
+  description: Warm corruption knits ruined flesh and leaves a resilient crust.
+  cost:
+    mp: 4
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_ally
+  effects:
+  - heal:
+      power: 34
+      scales_with: spirit
+  - shield:
+      amount: 14
+      duration: 2
+- id: monster_pox_swarm
+  kind: ability
+  name: Pox Swarm
+  level: 8
+  description: A cloud of carrion insects carries fever from one foe to the next.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: poison
+      power: 14
+      scales_with: spirit
+  - apply_status:
+      status: poison
+      chance: 100
+      duration: 3
+  - apply_status:
+      status: slow
+      chance: 60
+      duration: 2
+- id: monster_rot_tide
+  kind: ability
+  name: Tide of Rot
+  level: 13
+  description: A rolling bank of foul vapour weakens every living thing it touches.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: poison
+      power: 27
+      scales_with: spirit
+  - apply_status:
+      status: poison
+      chance: 100
+      duration: 3
+  - apply_status:
+      status: weaken
+      chance: 100
+      duration: 2
+- id: monster_alluring_cut
+  kind: ability
+  name: Alluring Cut
+  level: 4
+  description: A teasing feint becomes a deep slash while the victim watches the wrong
+    hand.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 80
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: slash
+      power: 22
+      scales_with: agility
+  - modify_stat:
+      stat: evasion
+      amount: -4
+      duration: 2
+- id: monster_soporific_musk
+  kind: ability
+  name: Soporific Musk
+  level: 6
+  description: A sweet haze dulls judgment and makes pursuit feel impossibly slow.
+  cost:
+    mp: 9
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: slow
+      chance: 100
+      duration: 3
+  - modify_stat:
+      stat: wits
+      amount: -3
+      duration: 2
+  - timeline_shift:
+      amount: 25
+- id: monster_razor_dance
+  kind: ability
+  name: Razor Dance
+  level: 8
+  description: The daemon passes among its enemies in a blur of precise cutting limbs.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 80
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: slash
+      power: 13
+      scales_with: agility
+  - apply_status:
+      status: bleed
+      chance: 70
+      duration: 2
+  - timeline_shift:
+      amount: -20
+      'on': self
+- id: monster_exquisite_agony
+  kind: ability
+  name: Exquisite Agony
+  level: 13
+  description: A commanding whisper turns pain into paralysis before the killing sweep.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 20
+      scales_with: presence
+  - apply_status:
+      status: stun
+      chance: 55
+  - apply_status:
+      status: bleed
+      chance: 100
+      duration: 2
+  - timeline_shift:
+      amount: 30
+- id: monster_warp_spark
+  kind: ability
+  name: Warp Spark
+  level: 4
+  description: An unstable conductor spits green lightning through a narrow gap.
+  cost:
+    mp: 3
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: lightning
+      power: 25
+      scales_with: wits
+  - apply_status:
+      status: stun
+      chance: 25
+- id: monster_ratling_burst
+  kind: ability
+  name: Ratling Burst
+  level: 5
+  description: A spinning gun spits a ragged line of armour-piercing rounds.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 120
+    hp: 0
+  target: random_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 42
+      scales_with: wits
+      ignore_defense: true
+  - timeline_shift:
+      amount: 20
+- id: monster_warpfire
+  kind: ability
+  name: Warpfire Jet
+  level: 6
+  description: Pressurised green flame runs across the ground and clings to its victims.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 130
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 21
+      scales_with: wits
+  - apply_status:
+      status: burn
+      chance: 90
+      duration: 2
+- id: monster_plague_censer
+  kind: ability
+  name: Plague Censer
+  level: 5
+  description: A swinging censer wraps the enemy line in choking plague smoke.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 120
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: poison
+      power: 14
+      scales_with: might
+  - apply_status:
+      status: poison
+      chance: 100
+      duration: 2
+- id: monster_assassin_star
+  kind: ability
+  name: Assassin's Star
+  level: 6
+  description: A barbed star carries concentrated venom into an exposed joint.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 27
+      scales_with: agility
+      ignore_defense: true
+  - apply_status:
+      status: poison
+      chance: 100
+      duration: 2
+- id: monster_packmaster_lash
+  kind: ability
+  name: Packmaster Lash
+  level: 4
+  description: A cruel whip stroke forces the beast to attack before it has recovered.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_ally
+  effects:
+  - modify_stat:
+      stat: might
+      amount: 3
+      duration: 2
+  - timeline_shift:
+      amount: -35
+- id: monster_vermin_tide
+  kind: ability
+  name: Vermin Tide
+  level: 7
+  description: Sewer rats boil around ankles and pull at straps, hems, and open wounds.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 16
+      scales_with: spirit
+  - apply_status:
+      status: bleed
+      chance: 50
+      duration: 2
+  - apply_status:
+      status: slow
+      chance: 70
+      duration: 2
+- id: monster_warp_lightning
+  kind: ability
+  name: Warp Lightning Storm
+  level: 10
+  description: A sparking machine releases gathered charge into a branching green
+    storm.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: lightning
+      power: 38
+      scales_with: wits
+  - apply_status:
+      status: stun
+      chance: 35
+  - timeline_shift:
+      amount: 30
+- id: monster_grave_grasp
+  kind: ability
+  name: Grave Grasp
+  level: 3
+  description: Dead hands break the soil and keep the prey from escaping.
+  cost:
+    mp: 3
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 12
+      scales_with: spirit
+  - apply_status:
+      status: slow
+      chance: 100
+      duration: 2
+- id: monster_raise_dead
+  kind: ability
+  name: Raise the Fallen
+  level: 5
+  description: A necromantic command hauls a fallen body back into the fight.
+  cost:
+    mp: 8
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: one_ally
+  effects:
+  - revive:
+      hp_pct: 40
+- id: monster_invocation
+  kind: ability
+  name: Necromantic Invocation
+  level: 5
+  description: A measured chant closes rents in dead flesh and binds loose bones.
+  cost:
+    mp: 7
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - heal:
+      power: 24
+      scales_with: spirit
+- id: monster_vampire_bite
+  kind: ability
+  name: Vampire Bite
+  level: 6
+  description: Fangs find the artery while stolen blood restores the hunter.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 12
+      scales_with: agility
+  - heal:
+      power: 22
+      scales_with: null
+      'on': self
+  - apply_status:
+      status: bleed
+      chance: 50
+      duration: 2
+- id: monster_death_shriek
+  kind: ability
+  name: Death Shriek
+  level: 7
+  description: A corpse-born cry attacks the courage behind the armour.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 29
+      scales_with: presence
+      ignore_defense: true
+  - apply_status:
+      status: weaken
+      chance: 60
+      duration: 2
+- id: monster_spectral_scythe
+  kind: ability
+  name: Spectral Scythe
+  level: 8
+  description: A translucent edge passes through steel and numbs the flesh beneath.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 27
+      scales_with: spirit
+      ignore_defense: true
+  - apply_status:
+      status: slow
+      chance: 75
+      duration: 2
+- id: monster_corpse_miasma
+  kind: ability
+  name: Corpse Miasma
+  level: 4
+  description: The stench of disturbed graves makes enemies stumble and retch.
+  cost:
+    mp: 2
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: poison
+      chance: 75
+      duration: 2
+  - apply_status:
+      status: slow
+      chance: 75
+      duration: 2
+- id: monster_mortar_bomb
+  kind: ability
+  name: Mortar Bomb
+  level: 6
+  description: A high shell bursts among the foe in jagged fragments and smoke.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 140
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 21
+      scales_with: wits
+  - damage:
+      source: pierce
+      power: 9
+      scales_with: wits
+- id: monster_deck_broadside
+  kind: ability
+  name: Deck Broadside
+  level: 10
+  description: A line of ship guns fires together, showering the ground with broken
+    iron.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 150
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 34
+      scales_with: wits
+      ignore_defense: true
+  - timeline_shift:
+      amount: 45
+- id: monster_salt_curse
+  kind: ability
+  name: Saltwater Curse
+  level: 6
+  description: Briny water fills the victim's mouth while a cold spell saps strength.
+  cost:
+    mp: 5
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: ice
+      power: 25
+      scales_with: spirit
+  - apply_status:
+      status: weaken
+      chance: 100
+      duration: 2
+  - apply_status:
+      status: slow
+      chance: 60
+      duration: 2
+- id: monster_desert_arrows
+  kind: ability
+  name: Desert Arrows
+  level: 4
+  description: Arrows arc over the sand, guided by an unchanging burial chant.
+  cost:
+    mp: 2
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 19
+      scales_with: spirit
+- id: monster_royal_edict
+  kind: ability
+  name: Royal Edict
+  level: 7
+  description: An ancient command speeds every servant bound to the royal will.
+  cost:
+    mp: 5
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - modify_stat:
+      stat: might
+      amount: 3
+      duration: 2
+  - timeline_shift:
+      amount: -35
+  - shield:
+      amount: 12
+      duration: 2
+- id: monster_tomb_venom
+  kind: ability
+  name: Tomb Venom
+  level: 6
+  description: Ancient poison seeps from a stone fang into the wound.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: poison
+      power: 24
+      scales_with: might
+  - apply_status:
+      status: poison
+      chance: 100
+      duration: 3
+- id: monster_sandstorm
+  kind: ability
+  name: Sandstorm
+  level: 8
+  description: A summoned wall of sand strips sight and eats away at exposed skin.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: slash
+      power: 20
+      scales_with: spirit
+  - modify_stat:
+      stat: evasion
+      amount: -5
+      duration: 2
+  - apply_status:
+      status: slow
+      chance: 75
+      duration: 2
+- id: monster_soul_casket
+  kind: ability
+  name: Casket of Souls
+  level: 10
+  description: A sealed reliquary opens just far enough for the imprisoned dead to
+    look out.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: holy
+      power: 33
+      scales_with: spirit
+  - apply_status:
+      status: hex
+      chance: 100
+      duration: 2
+  - timeline_shift:
+      amount: 30
+- id: monster_blowpipe
+  kind: ability
+  name: Poisoned Blowpipe
+  level: 2
+  description: A tiny dart delivers jungle venom without warning.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 80
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 9
+      scales_with: agility
+  - apply_status:
+      status: poison
+      chance: 70
+      duration: 2
+- id: monster_predatory_bite
+  kind: ability
+  name: Predatory Bite
+  level: 5
+  description: A reptilian warrior tears into the opening left by its first weapon
+    stroke.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 23
+      scales_with: might
+  - apply_status:
+      status: bleed
+      chance: 60
+      duration: 2
+- id: monster_solar_beam
+  kind: ability
+  name: Solar Beam
+  level: 7
+  description: A crystal focuses sunlight into a ray that sears flesh and plate alike.
+  cost:
+    mp: 8
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: fire
+      power: 42
+      scales_with: spirit
+      ignore_defense: true
+  - apply_status:
+      status: burn
+      chance: 70
+      duration: 2
+- id: monster_ancient_will
+  kind: ability
+  name: Ancient Will
+  level: 10
+  description: An immense mind steadies its servants and replenishes their strength.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - heal:
+      power: 28
+      scales_with: spirit
+  - remove_status:
+      status: all_negative
+  - shield:
+      amount: 18
+- id: monster_comet
+  kind: ability
+  name: Celestial Comet
+  level: 12
+  description: A burning mass falls from above and leaves the entire battlefield shaking.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 150
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 24
+      scales_with: spirit
+  - damage:
+      source: blunt
+      power: 25
+      scales_with: spirit
+  - timeline_shift:
+      amount: 40
+- id: monster_belly_charge
+  kind: ability
+  name: Belly Charge
+  level: 4
+  description: An ogre leads with gut-plate and shoulder to knock a foe off its feet.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 120
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 24
+      scales_with: might
+  - timeline_shift:
+      amount: 45
+- id: monster_leadbelcher
+  kind: ability
+  name: Leadbelcher Blast
+  level: 6
+  description: An improvised cannon sprays nails, shot, and fragments of stolen cutlery.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 140
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 17
+      scales_with: might
+  - apply_status:
+      status: bleed
+      chance: 55
+      duration: 2
+- id: monster_maw_gift
+  kind: ability
+  name: Gift of the Maw
+  level: 7
+  description: A butcher's ritual turns raw hunger into thickened flesh and stubborn
+    vitality.
+  cost:
+    mp: 5
+    cooldown: 3
+    delay: 100
+    hp: 4
+  target: all_allies
+  effects:
+  - heal:
+      power: 24
+      scales_with: spirit
+  - modify_stat:
+      stat: might
+      amount: 2
+      duration: 2
+- id: monster_ice_aura
+  kind: ability
+  name: Glacial Aura
+  level: 9
+  description: A great winter beast exhales frost that seizes joints and dulls weapons.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: ice
+      power: 18
+      scales_with: spirit
+  - apply_status:
+      status: slow
+      chance: 100
+      duration: 3
+  - apply_status:
+      status: weaken
+      chance: 80
+      duration: 2
+- id: monster_ash_storm
+  kind: ability
+  name: Ash Storm
+  level: 7
+  description: Hot ash blinds the enemy and turns each breath into a painful effort.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 15
+      scales_with: spirit
+  - modify_stat:
+      stat: evasion
+      amount: -5
+      duration: 2
+  - apply_status:
+      status: slow
+      chance: 100
+      duration: 2
+- id: monster_hashut_curse
+  kind: ability
+  name: Curse of Hashut
+  level: 9
+  description: The sorcerer speaks a furnace-hot sentence that cracks armour from
+    within.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: fire
+      power: 38
+      scales_with: spirit
+      ignore_defense: true
+  - apply_status:
+      status: frail
+      chance: 100
+      duration: 3
+  - apply_status:
+      status: hex
+      chance: 100
+      duration: 2
+- id: monster_infernal_furnace
+  kind: ability
+  name: Infernal Furnace
+  level: 9
+  description: A bound furnace vents heat while its bearer's shell hardens again.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 130
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 19
+      scales_with: might
+  - apply_status:
+      status: burn
+      chance: 80
+      duration: 2
+  - shield:
+      amount: 20
+      'on': self
+- id: monster_ice_shards
+  kind: ability
+  name: Ice Shards
+  level: 4
+  description: A fan of frozen splinters bursts from the caster's outstretched hand.
+  cost:
+    mp: 5
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: ice
+      power: 18
+      scales_with: spirit
+  - apply_status:
+      status: slow
+      chance: 60
+      duration: 2
+- id: monster_ursun_roar
+  kind: ability
+  name: Roar of Ursun
+  level: 7
+  description: A bear-like invocation restores courage and steels the company against
+    harm.
+  cost:
+    mp: 6
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - remove_status:
+      status: all_negative
+  - shield:
+      amount: 20
+  - modify_stat:
+      stat: might
+      amount: 2
+      duration: 2
+- id: monster_hag_hex
+  kind: ability
+  name: Hag Hex
+  level: 6
+  description: A knotted charm draws warmth, strength, and luck out of the victim.
+  cost:
+    mp: 5
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 25
+      scales_with: spirit
+  - apply_status:
+      status: weaken
+      chance: 100
+      duration: 3
+  - apply_status:
+      status: hex
+      chance: 70
+      duration: 2
+- id: monster_mist_walk
+  kind: ability
+  name: Mist Walk
+  level: 6
+  description: Cold mist closes around the figure, hiding its movement and knitting
+    its wounds.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: self
+  effects:
+  - modify_stat:
+      stat: evasion
+      amount: 6
+      duration: 3
+  - heal:
+      power: 18
+      scales_with: null
+- id: monster_dragon_breath
+  kind: ability
+  name: Dragonfire
+  level: 10
+  description: An ancient lungful of flame rolls across the field and ignites the
+    ground.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 130
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 30
+      scales_with: might
+  - apply_status:
+      status: burn
+      chance: 100
+      duration: 2
+- id: monster_frost_breath
+  kind: ability
+  name: Frost Breath
+  level: 10
+  description: A cone of freezing air leaves weapons rimed and limbs numb.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 130
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: ice
+      power: 22
+      scales_with: might
+  - apply_status:
+      status: slow
+      chance: 100
+      duration: 3
+- id: monster_venom_breath
+  kind: ability
+  name: Venom Breath
+  level: 10
+  description: A poisonous exhalation spreads under shields and through open visors.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 130
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: poison
+      power: 22
+      scales_with: might
+  - apply_status:
+      status: poison
+      chance: 100
+      duration: 3
+- id: monster_death_breath
+  kind: ability
+  name: Grave Breath
+  level: 10
+  description: A dragon's ruined throat exhales a wind that steals the warmth from
+    living flesh.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 33
+      scales_with: spirit
+  - apply_status:
+      status: weaken
+      chance: 100
+      duration: 3
+- id: monster_celestial_breath
+  kind: ability
+  name: Celestial Breath
+  level: 12
+  description: Storm-lit vapour erupts from a dragon's mouth and strikes along branching
+    paths.
+  cost:
+    mp: 12
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: lightning
+      power: 40
+      scales_with: spirit
+  - apply_status:
+      status: stun
+      chance: 40
+  - apply_status:
+      status: hex
+      chance: 70
+      duration: 2
+- id: monster_jade_guard
+  kind: ability
+  name: Jade Guard
+  level: 4
+  description: A captain aligns shields and spearpoints to close gaps in the line.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - shield:
+      amount: 15
+  - modify_stat:
+      stat: defense
+      amount: 2
+      duration: 2
+- id: monster_yin_yang
+  kind: ability
+  name: Harmonic Balance
+  level: 7
+  description: A calm instruction balances breath, movement, and magical protection.
+  cost:
+    mp: 5
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - modify_stat:
+      stat: resistance
+      amount: 4
+      duration: 2
+  - modify_stat:
+      stat: agility
+      amount: 2
+      duration: 2
+  - restore_resource:
+      resource: mp
+      amount: 5
+- id: monster_alchemical_fire
+  kind: ability
+  name: Alchemical Fire
+  level: 6
+  description: A prepared powder erupts in a narrow flash and eats into the target's
+    guard.
+  cost:
+    mp: 4
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: fire
+      power: 29
+      scales_with: wits
+  - apply_status:
+      status: frail
+      chance: 100
+      duration: 2
+- id: monster_storm_call
+  kind: ability
+  name: Storm Call
+  level: 8
+  description: An astromancer draws down a pattern of lightning from a turning sky.
+  cost:
+    mp: 11
+    cooldown: 4
+    delay: 100
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: lightning
+      power: 33
+      scales_with: spirit
+  - timeline_shift:
+      amount: 35
+  - apply_status:
+      status: stun
+      chance: 25
+- id: monster_heavy_bolt
+  kind: ability
+  name: Heavy Bolt
+  level: 5
+  description: A great shaft drives through armour and forces the victim backward.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 130
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 30
+      scales_with: agility
+      ignore_defense: true
+  - timeline_shift:
+      amount: 20
+- id: monster_solid_shot
+  kind: ability
+  name: Solid Shot
+  level: 7
+  description: A carefully aimed cannonball breaks through the target in a shower
+    of iron fragments.
+  cost:
+    mp: 0
+    cooldown: 4
+    delay: 140
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 42
+      scales_with: wits
+      ignore_defense: true
+  - timeline_shift:
+      amount: 45
+- id: monster_doom_dive
+  kind: ability
+  name: Doom Dive
+  level: 7
+  description: A launched goblin steers crude wings toward a last, disastrous impact.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 130
+    hp: 0
+  target: random_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 39
+      scales_with: wits
+      ignore_defense: true
+  - timeline_shift:
+      amount: 40
+- id: monster_oath_strike
+  kind: ability
+  name: Oath Strike
+  level: 7
+  description: A rune-marked axe tears through a hostile spirit as its bearer commits
+    to the blow.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 120
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: holy
+      power: 34
+      scales_with: might
+      ignore_defense: true
+- id: monster_star_arrow
+  kind: ability
+  name: Star Arrow
+  level: 7
+  description: A burning enchanted arrow leaves a bright trail before striking through
+    armour.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: fire
+      power: 32
+      scales_with: agility
+      ignore_defense: true
+  - apply_status:
+      status: burn
+      chance: 50
+      duration: 1
+- id: monster_ice_arrow
+  kind: ability
+  name: Ice Arrow
+  level: 6
+  description: A frost-bound arrow splinters against the victim and leaves nearby
+    joints numb.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 100
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 15
+      scales_with: agility
+  - damage:
+      source: ice
+      power: 8
+      scales_with: agility
+  - apply_status:
+      status: slow
+      chance: 75
+      duration: 2
+- id: monster_long_shot
+  kind: ability
+  name: Long Rifle Shot
+  level: 4
+  description: A braced long gun sends a single precise round through the target protection.
+  cost:
+    mp: 0
+    cooldown: 2
+    delay: 130
+    hp: 0
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 25
+      scales_with: wits
+      ignore_defense: true
+- id: monster_repeating_salvo
+  kind: ability
+  name: Repeating Salvo
+  level: 6
+  description: A bank of gun barrels fires in sequence and fills the approach with
+    shot.
+  cost:
+    mp: 0
+    cooldown: 3
+    delay: 130
+    hp: 0
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 23
+      scales_with: wits
+      ignore_defense: true
+- id: monster_metal_ward
+  kind: ability
+  name: Transmuted Armour
+  level: 5
+  description: A metallic sheen gathers over nearby armour and reinforces its weakest
+    seams.
+  cost:
+    mp: 5
+    cooldown: 3
+    delay: 100
+    hp: 0
+  target: all_allies
+  effects:
+  - modify_stat:
+      stat: defense
+      amount: 4
+      duration: 2
+  - shield:
+      amount: 8
+      duration: 2

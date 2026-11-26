@@ -1,0 +1,244 @@
+# Vodyanoi And Mutants: original InfinityRoll encounter interpretations.
+# Named game encounter types plus an original combat role for a human water-cult adherent.
+- id: vodyanoi_warrior
+  kind: creature
+  name: Vodyanoi Warrior
+  level: 6
+  description: An amphibious spear-fighter guards a shore shrine and uses the slippery ground
+    to keep an intruder off balance.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 3
+    spirit: 3
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - monster_warrior_feint
+  - monster_numbing_venom
+  attack:
+    source: pierce
+    power: 30
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 48
+- id: vodyanoi_priest
+  kind: creature
+  name: Vodyanoi Priest
+  level: 8
+  description: An amphibious ritualist stands beside dark water and sends a hostile working
+    outward from a carefully tended shrine.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_curse_pulse
+  - monster_binding_mist
+  - heal
+  - ward
+  attack:
+    source: shadow
+    power: 21
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 8
+  - 40
+- id: dagon_worshipper
+  kind: creature
+  name: Dagon Worshipper
+  level: 4
+  description: A human water-cult devotee fights beneath damp ritual markings and urges companions
+    toward the shrine's enemies.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - poison_stab
+  - war_cry
+  - bless
+  attack:
+    source: slash
+    power: 26
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 32
+- id: salamandra_mutant
+  kind: creature
+  name: Salamandra Mutant
+  level: 6
+  description: An experimentally altered fighter advances on distorted limbs, relying on physical
+    force that ordinary training could never provide.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_feral_rush
+  - monster_heavy_maul
+  - monster_carrion_frenzy
+  attack:
+    source: slash
+    power: 24
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: greater_mutant
+  kind: creature
+  name: Greater Mutant
+  level: 10
+  description: A heavily altered experimental subject shrugs off fresh injuries and uses a
+    massive frame to crowd the enemy line.
+  attributes:
+    might: 8
+    agility: 7
+    wits: 5
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_heavy_maul
+  - monster_beast_regrowth
+  - monster_feral_rush
+  - monster_howl
+  attack:
+    source: slash
+    power: 44
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: mutant_assassin
+  kind: creature
+  name: Mutant Assassin
+  level: 9
+  description: A modified killer retains enough practiced coordination to turn unnatural speed
+    into precise, poisoned strikes.
+  attributes:
+    might: 7
+    agility: 8
+    wits: 6
+    spirit: 6
+    presence: 5
+  affinities:
+    lightning: weak
+    poison: resist
+  abilities:
+  - monster_vanishing_strike
+  - monster_oil_blade
+  - monster_feral_rush
+  - monster_warrior_feint
+  attack:
+    source: slash
+    power: 11
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 72
+- id: greater_brother
+  kind: creature
+  name: Greater Brother
+  level: 12
+  description: An altered knight advances inside heavy armour, combining an old military discipline
+    with newly monstrous strength.
+  attributes:
+    might: 9
+    agility: 5
+    wits: 6
+    spirit: 6
+    presence: 6
+  affinities:
+    lightning: weak
+    slash: resist
+  abilities:
+  - monster_heavy_maul
+  - monster_beast_regrowth
+  - monster_formation
+  - monster_ground_shock
+  attack:
+    source: blunt
+    power: 45
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 96
+- id: armored_hound
+  kind: creature
+  name: Armored Hound
+  level: 5
+  description: A trained attack hound wears protective metal and rushes the victim chosen
+    by its nearby handler.
+  attributes:
+    might: 6
+    agility: 4
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    fire: weak
+  abilities:
+  - monster_pack_lunge
+  - monster_feral_rush
+  - monster_carapace
+  attack:
+    source: pierce
+    power: 24
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0

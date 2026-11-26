@@ -1,0 +1,834 @@
+# Original InfinityRoll effects; Fantasy names and themes span multiple editions.
+- id: burning_head
+  kind: ability
+  name: Burning Head
+  level: 4
+  description: A streaming skull of flame sweeps across the enemy line.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 19
+      scales_with: spirit
+- id: cascading_fire_cloak
+  kind: ability
+  name: Cascading Fire Cloak
+  level: 2
+  description: Flames wrap an ally, lending force to their next exchanges.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: flaming_attacks
+      chance: 100
+- id: flaming_sword_of_rhuin
+  kind: ability
+  name: Flaming Sword of Rhuin
+  level: 3
+  description: A blade glows with Aqshy and its bearer strikes with renewed fury.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: flaming_attacks
+      chance: 100
+- id: piercing_bolts_of_burning
+  kind: ability
+  name: Piercing Bolts of Burning
+  level: 5
+  description: A volley of narrow flames tears through clustered foes.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 23
+      scales_with: spirit
+- id: flame_storm
+  kind: ability
+  name: Flame Storm
+  level: 8
+  description: A whirling furnace rolls over the battlefield.
+  cost:
+    mp: 10
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 32
+      scales_with: spirit
+- id: fulminating_flame_cage
+  kind: ability
+  name: Fulminating Flame Cage
+  level: 6
+  description: A cage of flame restricts movement and burns its captive. The curse also inflicts
+    a pulse of shadow damage.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: entangled
+      chance: 100
+  - damage:
+      source: shadow
+      power: 21
+      scales_with: spirit
+- id: crown_of_flame
+  kind: ability
+  name: Crown of Flame
+  level: 9
+  description: A blazing crown focuses the ally's destructive will. A temporary shield also cushions
+    incoming blows.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: one_ally
+  effects:
+  - apply_status:
+      status: flaming_attacks
+      chance: 100
+  - shield:
+      amount: 49
+      duration: 2
+      scales_with: spirit
+- id: searing_doom
+  kind: ability
+  name: Searing Doom
+  level: 1
+  description: Chamon turns a foe's metal fittings into a searing liability.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: fire
+      power: 10
+      scales_with: spirit
+- id: plague_of_rust
+  kind: ability
+  name: Plague of Rust
+  level: 2
+  description: Corrosion opens gaps in an opponent's protection.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: rusted_armour
+      chance: 100
+- id: enchanted_blades_of_aiban
+  kind: ability
+  name: Enchanted Blades of Aiban
+  level: 3
+  description: Subtle changes in balance guide an ally's weapon.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: celestial_aim
+      chance: 100
+- id: glittering_robe
+  kind: ability
+  name: Glittering Robe
+  level: 4
+  description: Metallic scales shimmer briefly over the party.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_allies
+  effects:
+  - apply_status:
+      status: stone_skin
+      chance: 100
+      duration: 2
+- id: gehenna_s_golden_hounds
+  kind: ability
+  name: Gehenna's Golden Hounds
+  level: 5
+  description: Gilded hunting shapes crash into the enemy before dissolving.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 23
+      scales_with: spirit
+- id: transmutation_of_lead
+  kind: ability
+  name: Transmutation of Lead
+  level: 6
+  description: Weapons and limbs seem heavier as Chamon drags at the foe. The curse also inflicts
+    a pulse of shadow damage.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: fatigued
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 19
+      scales_with: spirit
+- id: final_transmutation
+  kind: ability
+  name: Final Transmutation
+  level: 9
+  description: A violent alchemical pulse sears and stiffens enemy bodies.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 34
+      scales_with: spirit
+- id: earth_blood
+  kind: ability
+  name: Earth Blood
+  level: 1
+  description: Ghyran closes small wounds with the vitality of living earth.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - heal:
+      power: 10
+      scales_with: spirit
+- id: awakening_of_the_wood
+  kind: ability
+  name: Awakening of the Wood
+  level: 2
+  description: Roots erupt to strike one enemy, then sink beneath the ground.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 13
+      scales_with: spirit
+- id: flesh_to_stone
+  kind: ability
+  name: Flesh to Stone
+  level: 3
+  description: An ally's skin hardens against physical blows.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: stone_skin
+      chance: 100
+- id: throne_of_vines
+  kind: ability
+  name: Throne of Vines
+  level: 4
+  description: A lattice of green life mends an ally over several turns.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: regenerating
+      chance: 100
+- id: shield_of_thorns
+  kind: ability
+  name: Shield of Thorns
+  level: 5
+  description: Thorned branches catch blows before they reach an ally.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: one_ally
+  effects:
+  - shield:
+      amount: 42
+      scales_with: spirit
+      duration: 3
+- id: regrowth
+  kind: ability
+  name: Regrowth
+  level: 6
+  description: A surge of green magic restores the party's strength.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_allies
+  effects:
+  - heal:
+      power: 31
+      scales_with: spirit
+- id: the_dwellers_below
+  kind: ability
+  name: The Dwellers Below
+  level: 9
+  description: Grasping shapes beneath the soil batter the enemy formation.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 34
+      scales_with: spirit
+- id: flock_of_doom
+  kind: ability
+  name: Flock of Doom
+  level: 1
+  description: A brief storm of spectral birds lashes at exposed faces.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 10
+      scales_with: spirit
+- id: wyssan_s_wildform
+  kind: ability
+  name: Wyssan's Wildform
+  level: 2
+  description: An ally takes on the strength and reflexes of a wild beast.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: wild_form
+      chance: 100
+- id: pann_s_impenetrable_pelt
+  kind: ability
+  name: Pann's Impenetrable Pelt
+  level: 3
+  description: A coarse magical hide cushions incoming blows.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: stone_skin
+      chance: 100
+- id: the_amber_spear
+  kind: ability
+  name: The Amber Spear
+  level: 4
+  description: A hardened lance of amber races toward one quarry.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 19
+      scales_with: spirit
+- id: the_curse_of_anraheir
+  kind: ability
+  name: The Curse of Anraheir
+  level: 5
+  description: The ground seems hostile and every movement costs effort. The curse also inflicts
+    a pulse of shadow damage.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: entangled
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 10
+      scales_with: spirit
+- id: the_savage_beast_of_horros
+  kind: ability
+  name: The Savage Beast of Horros
+  level: 6
+  description: Bestial strength floods the allies nearest the wizard. A temporary shield also
+    cushions
+    incoming blows.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_allies
+  effects:
+  - apply_status:
+      status: wild_form
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 16
+      duration: 2
+      scales_with: spirit
+- id: transformation_of_kadon
+  kind: ability
+  name: Transformation of Kadon
+  level: 9
+  description: Borrowed monstrous power briefly sharpens every fighting instinct. A temporary shield
+    also cushions incoming blows.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: one_ally
+  effects:
+  - apply_status:
+      status: battle_trance
+      chance: 100
+  - shield:
+      amount: 49
+      duration: 2
+      scales_with: spirit
+- id: iceshard_blizzard
+  kind: ability
+  name: Iceshard Blizzard
+  level: 1
+  description: Stinging frost disrupts one foe's footing and pace.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: chilled
+      chance: 100
+- id: harmonic_convergence
+  kind: ability
+  name: Harmonic Convergence
+  level: 2
+  description: A moment of favourable alignment steadies an ally's hands.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: celestial_aim
+      chance: 100
+- id: wind_blast
+  kind: ability
+  name: Wind Blast
+  level: 3
+  description: A sudden gale throws one enemy back along the timeline.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - timeline_shift:
+      amount: 16
+- id: curse_of_the_midnight_wind
+  kind: ability
+  name: Curse of the Midnight Wind
+  level: 4
+  description: Unlucky gusts expose gaps across the enemy line.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: rattled
+      chance: 80
+      duration: 2
+- id: urannon_s_thunderbolt
+  kind: ability
+  name: Urannon's Thunderbolt
+  level: 5
+  description: A concentrated thunderbolt grounds itself through one target.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: one_enemy
+  effects:
+  - damage:
+      source: lightning
+      power: 34
+      scales_with: spirit
+- id: comet_of_casandora
+  kind: ability
+  name: Comet of Casandora
+  level: 8
+  description: A blazing celestial fragment crashes among the enemy.
+  cost:
+    mp: 10
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: blunt
+      power: 32
+      scales_with: spirit
+- id: portent_of_far
+  kind: ability
+  name: Portent of Far
+  level: 6
+  description: Allies glimpse just enough of the next exchange to prepare. A temporary shield also
+    cushions incoming blows.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_allies
+  effects:
+  - apply_status:
+      status: second_sight
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 21
+      duration: 2
+      scales_with: spirit
+- id: melkoth_s_mystifying_miasma
+  kind: ability
+  name: Melkoth's Mystifying Miasma
+  level: 1
+  description: A shifting haze confuses one foe's senses.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: beguiled
+      chance: 100
+- id: steed_of_shadows
+  kind: ability
+  name: Steed of Shadows
+  level: 2
+  description: A shadowy surge carries an ally swiftly through danger.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: fleet_footed
+      chance: 100
+- id: the_enfeebling_foe
+  kind: ability
+  name: The Enfeebling Foe
+  level: 3
+  description: False weight and dread sap an opponent's strength.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: weaken
+      chance: 100
+- id: the_withering
+  kind: ability
+  name: The Withering
+  level: 4
+  description: A dark glamour leaves the victim exposed and weakened.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: withered
+      chance: 100
+- id: penumbral_pendulum
+  kind: ability
+  name: Penumbral Pendulum
+  level: 5
+  description: A cutting arc of condensed darkness sweeps through the foe.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 23
+      scales_with: spirit
+- id: pit_of_shades
+  kind: ability
+  name: Pit of Shades
+  level: 8
+  description: An illusory abyss conceals a violent surge of Ulgu.
+  cost:
+    mp: 10
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 32
+      scales_with: spirit
+- id: okkam_s_mindrazor
+  kind: ability
+  name: Okkam's Mindrazor
+  level: 9
+  description: Allies strike with a terrifying certainty born of shadow. A temporary shield also
+    cushions incoming blows.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - apply_status:
+      status: battle_trance
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 28
+      duration: 2
+      scales_with: spirit
+- id: spirit_leech
+  kind: ability
+  name: Spirit Leech
+  level: 1
+  description: A thread of Shyish draws vitality from a single foe.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 10
+      scales_with: spirit
+  - heal:
+      power: 4
+      'on': self
+- id: aspect_of_the_dreadknight
+  kind: ability
+  name: Aspect of the Dreadknight
+  level: 2
+  description: An apparition of death undermines an opponent's courage.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: fear
+      chance: 100
+- id: caress_of_laniph
+  kind: ability
+  name: Caress of Laniph
+  level: 3
+  description: A cold spectral touch reaches beneath physical protection.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 16
+      scales_with: spirit
+- id: soulblight
+  kind: ability
+  name: Soulblight
+  level: 4
+  description: The enemy line feels its spiritual defences ebb away.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: soul_drain
+      chance: 80
+      duration: 2
+- id: doom_and_darkness
+  kind: ability
+  name: Doom and Darkness
+  level: 5
+  description: An oppressive certainty of failure settles over the foe. The curse also inflicts a
+    pulse of shadow damage.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: doomed
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 18
+      scales_with: spirit
+- id: fate_of_bjuna
+  kind: ability
+  name: Fate of Bjuna
+  level: 6
+  description: A convulsion of death magic wracks one enemy and sustains the caster.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: one_enemy
+  effects:
+  - damage:
+      source: shadow
+      power: 31
+      scales_with: spirit
+  - heal:
+      power: 8
+      'on': self
+- id: purple_sun_of_xereus
+  kind: ability
+  name: Purple Sun of Xereus
+  level: 10
+  description: A violet sphere passes through the enemy in a devastating pulse.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 37
+      scales_with: spirit
+- id: shem_s_burning_gaze
+  kind: ability
+  name: Shem's Burning Gaze
+  level: 1
+  description: A focused beam of Hysh burns a single opponent.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: holy
+      power: 10
+      scales_with: spirit
+- id: pha_s_protection
+  kind: ability
+  name: Pha's Protection
+  level: 2
+  description: A luminous screen helps an ally withstand hostile magic.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: warding_light
+      chance: 100
+- id: speed_of_light
+  kind: ability
+  name: Speed of Light
+  level: 3
+  description: An ally moves with unnaturally clear and rapid purpose.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: fleet_footed
+      chance: 100
+- id: light_of_battle
+  kind: ability
+  name: Light of Battle
+  level: 4
+  description: A steady radiance restores the party's resolve.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_allies
+  effects:
+  - apply_status:
+      status: inspired
+      chance: 100
+      duration: 2
+- id: net_of_amyntok
+  kind: ability
+  name: Net of Amyntok
+  level: 5
+  description: Geometric strands of light obstruct the enemy formation. The curse also inflicts a
+    pulse of shadow damage.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: entangled
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 10
+      scales_with: spirit
+- id: banishment
+  kind: ability
+  name: Banishment
+  level: 7
+  description: Concentrated light scours hostile manifestations and living foes alike.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: holy
+      power: 29
+      scales_with: spirit
+- id: birona_s_timewarp
+  kind: ability
+  name: Birona's Timewarp
+  level: 9
+  description: The party seems to act in the lucid spaces between moments. A temporary shield also
+    cushions incoming blows.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - apply_status:
+      status: battle_trance
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 28
+      duration: 2
+      scales_with: spirit

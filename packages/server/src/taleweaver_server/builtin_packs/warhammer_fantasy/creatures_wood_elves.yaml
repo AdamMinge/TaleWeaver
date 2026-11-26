@@ -1,0 +1,572 @@
+# Wood Elves encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: glade_guard
+  kind: creature
+  name: Glade Guard
+  level: 3
+  description: A woodland archer fires through gaps in the undergrowth and moves before
+    the enemy reaches the trees.
+  attributes:
+    might: 1
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - aimed_shot
+  - sidestep
+  attack:
+    source: pierce
+    power: 26
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: deepwood_scout
+  kind: creature
+  name: Deepwood Scout
+  level: 5
+  description: A patient scout hides beneath leaves and shoots the unguarded side
+    of a passing patrol.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 3
+    spirit: 2
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_ambush
+  - monster_thorn_shot
+  attack:
+    source: pierce
+    power: 23
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: waywatcher
+  kind: creature
+  name: Waywatcher
+  level: 8
+  description: A master ambusher waits almost within reach before placing an arrow
+    through an exposed seam.
+  attributes:
+    might: 4
+    agility: 7
+    wits: 5
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_ambush
+  - monster_thorn_shot
+  - monster_assassin_star
+  attack:
+    source: pierce
+    power: 23
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: eternal_guard
+  kind: creature
+  name: Eternal Guard
+  level: 6
+  description: A household guardian spins a long spear into a disciplined defense
+    of the woodland court.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 3
+    spirit: 3
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - monster_shieldwall
+  - monster_elven_discipline
+  attack:
+    source: pierce
+    power: 44
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: wildwood_ranger
+  kind: creature
+  name: Wildwood Ranger
+  level: 7
+  description: A masked watcher carries a long blade into the forest's darkest clearings
+    and stands firm against monsters.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_slayer_oath
+  - monster_elven_discipline
+  - monster_terror
+  attack:
+    source: slash
+    power: 28
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: wardancer
+  kind: creature
+  name: Wardancer
+  level: 8
+  description: A tattooed dancer turns leaps and sudden changes of rhythm into bewildering
+    blade strikes.
+  attributes:
+    might: 4
+    agility: 7
+    wits: 5
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_razor_dance
+  - monster_duelist
+  - monster_elven_discipline
+  attack:
+    source: pierce
+    power: 35
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: glade_rider
+  kind: creature
+  name: Glade Rider
+  level: 5
+  description: A lightly equipped rider threads narrow forest paths and strikes where
+    the enemy line is thin.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 3
+    spirit: 2
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - aimed_shot
+  - monster_ambush
+  attack:
+    source: pierce
+    power: 23
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: wild_rider
+  kind: creature
+  name: Wild Rider
+  level: 8
+  description: A masked rider charges beneath antlered heraldry with a dangerous exhilaration
+    that spreads to nearby hunters.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    ice: weak
+  abilities:
+  - monster_wild_hunt
+  - monster_lance_charge
+  - monster_blood_frenzy
+  attack:
+    source: pierce
+    power: 35
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: sister_of_the_thorn
+  kind: creature
+  name: Sister of the Thorn
+  level: 7
+  description: A mounted enchantress throws thorned javelins and turns the surrounding
+    woods into a living shield.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    shadow: weak
+  abilities:
+  - monster_thorn_shot
+  - renew
+  - monster_forest_roots
+  - ward
+  attack:
+    source: holy
+    power: 19
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 14
+  - 49
+- id: wood_elf_glade_captain
+  kind: creature
+  name: Wood Elf Glade Captain
+  level: 8
+  description: A woodland officer coordinates concealed hunters and defends a chosen
+    path with precise bowshots.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 5
+    spirit: 4
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_ambush
+  - monster_thorn_shot
+  - monster_elven_discipline
+  attack:
+    source: slash
+    power: 22
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: wood_elf_glade_lord
+  kind: creature
+  name: Wood Elf Glade Lord
+  level: 11
+  description: A forest lord signals the hunt and strikes at the enemy whose fall
+    will scatter the rest.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 6
+    spirit: 6
+    presence: 7
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_wild_hunt
+  - monster_command
+  - monster_duelist
+  - monster_thorn_shot
+  attack:
+    source: slash
+    power: 49
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 22
+  - 77
+- id: wood_elf_spellsinger
+  kind: creature
+  name: Wood Elf Spellsinger
+  level: 6
+  description: A singer persuades roots, insects, and living branches to protect the
+    company.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 5
+    spirit: 7
+    presence: 3
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_forest_roots
+  - monster_spite_swarm
+  - heal
+  - ward
+  attack:
+    source: shadow
+    power: 15
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 12
+  - 42
+- id: wood_elf_spellweaver
+  kind: creature
+  name: Wood Elf Spellweaver
+  level: 11
+  description: A senior mage binds the host's movement to the changing moods of an
+    ancient woodland.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 7
+    spirit: 9
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_ancient_will
+  - monster_forest_roots
+  - monster_wild_hunt
+  - monster_phoenix_frost
+  attack:
+    source: shadow
+    power: 12
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 22
+  - 77
+- id: dryad
+  kind: creature
+  name: Dryad
+  level: 5
+  description: A walking tangle of bark and claws lures intruders close before striking
+    from the brush.
+  attributes:
+    might: 6
+    agility: 2
+    wits: 3
+    spirit: 5
+    presence: 3
+  affinities:
+    fire: weak
+    pierce: resist
+  abilities:
+  - monster_spite_swarm
+  - rend
+  - monster_forest_roots
+  attack:
+    source: blunt
+    power: 4
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 10
+  - 35
+- id: branchwraith
+  kind: creature
+  name: Branchwraith
+  level: 7
+  description: A spiteful forest spirit hides a predatory intelligence behind a shifting
+    mask of bark.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 4
+    spirit: 6
+    presence: 4
+  affinities:
+    fire: weak
+    pierce: resist
+  abilities:
+  - monster_forest_roots
+  - monster_spite_swarm
+  - monster_terror
+  - renew
+  attack:
+    source: blunt
+    power: 16
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 14
+  - 49
+- id: tree_kin
+  kind: creature
+  name: Tree Kin
+  level: 8
+  description: An ancient spirit inhabits a heavy shell of timber and crushes intruders
+    against the roots.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 4
+    spirit: 6
+    presence: 4
+  affinities:
+    fire: weak
+    pierce: resist
+  abilities:
+  - monster_maul
+  - monster_forest_roots
+  - brace
+  attack:
+    source: blunt
+    power: 34
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 16
+  - 56
+- id: treeman
+  kind: creature
+  name: Treeman
+  level: 12
+  description: A towering living tree uproots stones, breaks shieldwalls, and anchors
+    the woodland defense.
+  attributes:
+    might: 9
+    agility: 5
+    wits: 6
+    spirit: 8
+    presence: 6
+  affinities:
+    fire: weak
+    pierce: resist
+  abilities:
+  - monster_forest_roots
+  - monster_trample
+  - monster_boulder
+  - monster_regrowth
+  attack:
+    source: blunt
+    power: 32
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 24
+  - 84
+- id: ancient_treeman
+  kind: creature
+  name: Ancient Treeman
+  level: 15
+  description: An immense old spirit speaks through creaking branches while the forest
+    moves at its command.
+  attributes:
+    might: 10
+    agility: 6
+    wits: 7
+    spirit: 9
+    presence: 7
+  affinities:
+    fire: weak
+    pierce: resist
+  abilities:
+  - monster_ancient_will
+  - monster_forest_roots
+  - monster_regrowth
+  - monster_trample
+  - monster_terror
+  attack:
+    source: blunt
+    power: 39
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 30
+  - 105
+- id: wood_elf_great_stag
+  kind: creature
+  name: Wood Elf Great Stag
+  level: 7
+  description: A huge antlered stag bursts from cover with a rider clinging low against
+    its shoulders.
+  attributes:
+    might: 7
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    fire: weak
+  abilities:
+  - monster_lance_charge
+  - monster_maul
+  - monster_wild_hunt
+  attack:
+    source: pierce
+    power: 31
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0

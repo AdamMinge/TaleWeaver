@@ -1,0 +1,1387 @@
+# Original playable career interpretations across books and games; no exhaustive canon claim.
+- id: wolf_school_witcher
+  kind: archetype
+  name: Wolf School Witcher
+  attributes: {might: 4, agility: 3, wits: 1, spirit: 2, presence: 2}
+  skills: {swordplay: 2, bestiary: 1, survival: 1}
+  abilities: [wolf_strong_attack, wolf_fast_sweep, aard, quen]
+  equipment: &id007 {main_hand: iron_sword, off_hand: buckler, armor: chain_mail}
+  inventory: [potion, potion]
+  progression:
+    2: [witcher_precision]
+    3: [mutation_control]
+    4: [witcher_whirl]
+    5: [witcher_rend]
+    6: [witcher_adrenaline]
+    7: [witcher_counterhunt]
+    8: [witcher_deadly_dance]
+    9: [yrden_greater_trap]
+    10: [witcher_final_contract]
+- id: sorceress
+  kind: archetype
+  name: Sorceress
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 4, presence: 1}
+  skills: {spellcraft: 2, lore: 2}
+  abilities: [conjured_flame, winter_shard, static_arc]
+  equipment: &id003 {main_hand: staff, armor: robes}
+  inventory: [potion, ether]
+  progression:
+    2: [elemental_enchantment]
+    3: [storm_lash]
+    4: [arcane_bulwark]
+    5: [winter_crown]
+    6: [lightning_lattice]
+    7: [conflagration]
+    8: [meteor_splinters]
+    9: [unravel_curse]
+    10: [storm_of_chaos]
+- id: scout
+  kind: archetype
+  name: Scout
+  attributes: {might: 2, agility: 5, wits: 3, spirit: 1, presence: 1}
+  skills: {stealth: 2, acrobatics: 1, perception: 1, survival: 1}
+  abilities: [hunters_nick]
+  equipment: &id001 {main_hand: dagger, armor: leather_armor}
+  inventory: [potion, smoke_bomb, antidote]
+  progression:
+    2: [crossbow_pin]
+    3: [tripwire]
+    4: [volley_cover]
+    5: [sniper_focus]
+    6: [harrying_volley]
+    7: [kill_lane]
+    8: [eagle_eye_shot]
+    9: [hunter_ambush]
+    10: [master_archer]
+- id: medic
+  kind: archetype
+  name: Medic
+  attributes: {might: 2, agility: 2, wits: 2, spirit: 4, presence: 2}
+  skills: {medicine: 2, willpower: 1, anatomy: 1}
+  abilities: [field_mending, anatomical_strike]
+  equipment: &id004 {main_hand: mace, off_hand: buckler, armor: leather_armor}
+  inventory: [potion, smelling_salts]
+  progression:
+    2: [stop_bleeding]
+    3: [treat_poison]
+    4: [combat_surgery]
+    5: [triage]
+    6: [resuscitate]
+    7: [battlefield_dressings]
+    8: [expert_reconstruction]
+    9: [lifesaving_intervention]
+    10: [master_physician]
+- id: cat_school_witcher
+  kind: archetype
+  name: Cat School Witcher
+  attributes: {might: 2, agility: 5, wits: 2, spirit: 2, presence: 1}
+  skills: {fencing: 2, stealth: 1, acrobatics: 1}
+  abilities: [hunters_nick, axii, quen]
+  equipment: *id001
+  inventory: [potion, smoke_bomb]
+  progression:
+    2: [silver_draw]
+    3: [witcher_riposte]
+    4: [witcher_whirl]
+    5: [hamstring_cut]
+    6: [witcher_adrenaline]
+    7: [witcher_counterhunt]
+    8: [witcher_deadly_dance]
+    9: [axii_mass_confusion]
+    10: [witcher_final_contract]
+- id: griffin_school_witcher
+  kind: archetype
+  name: Griffin School Witcher
+  attributes: {might: 2, agility: 2, wits: 3, spirit: 4, presence: 1}
+  skills: {signs: 2, rune_lore: 1, bestiary: 1}
+  abilities: [igni, yrden, quen]
+  equipment: &id002 {main_hand: iron_sword, armor: leather_armor}
+  inventory: [potion, ether]
+  progression:
+    2: [witcher_senses]
+    3: [aard_sweep]
+    4: [quen_exploding_shield]
+    5: [igni_fire_ring]
+    6: [yrden_entangling_glyph]
+    7: [axii_dominance]
+    8: [quen_counterforce]
+    9: [igni_pyromaniac]
+    10: [yrden_runic_prison]
+- id: bear_school_witcher
+  kind: archetype
+  name: Bear School Witcher
+  attributes: {might: 5, agility: 2, wits: 1, spirit: 3, presence: 1}
+  skills: {heavy_weapons: 2, endurance: 1, bestiary: 1}
+  abilities: [wolf_strong_attack, brace, quen]
+  equipment: &id008 {main_hand: hand_axe, off_hand: buckler, armor: chain_mail}
+  inventory: [potion, potion]
+  progression:
+    2: [witcher_precision]
+    3: [witcher_riposte]
+    4: [silver_crosscut]
+    5: [quen_restorative_barrier]
+    6: [silver_finish]
+    7: [witcher_counterhunt]
+    8: [quen_counterforce]
+    9: [unyielding_stand]
+    10: [witcher_final_contract]
+- id: viper_school_witcher
+  kind: archetype
+  name: Viper School Witcher
+  attributes: {might: 2, agility: 4, wits: 3, spirit: 2, presence: 1}
+  skills: {alchemy: 2, toxicology: 1, fencing: 1}
+  abilities: [hunters_nick, aard, axii]
+  equipment: *id001
+  inventory: [potion, antidote]
+  progression:
+    2: [silver_draw]
+    3: [volatile_flask]
+    4: [oil_preparation]
+    5: [witcher_rend]
+    6: [silver_finish]
+    7: [witcher_counterhunt]
+    8: [mutagenic_reserve]
+    9: [alchemical_recovery]
+    10: [witcher_final_contract]
+- id: manticore_school_witcher
+  kind: archetype
+  name: Manticore School Witcher
+  attributes: {might: 3, agility: 3, wits: 3, spirit: 2, presence: 1}
+  skills: {alchemy: 2, bomb_throwing: 1, bestiary: 1}
+  abilities: [quicksilver_blend, wolf_strong_attack, igni]
+  equipment: *id002
+  inventory: [potion, fire_bomb]
+  progression:
+    2: [antitoxin_dose]
+    3: [volatile_flask]
+    4: [oil_preparation]
+    5: [stimulant_injection]
+    6: [flash_powder]
+    7: [purging_tonic]
+    8: [mutagenic_reserve]
+    9: [alchemical_recovery]
+    10: [masterful_distillation]
+- id: sorcerer
+  kind: archetype
+  name: Sorcerer
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 4, presence: 1}
+  skills: {spellcraft: 2, portal_theory: 2}
+  abilities: [force_dart, winter_shard, protective_charm]
+  equipment: *id003
+  inventory: [potion, ether]
+  progression:
+    2: [ice_shackles]
+    3: [ember_burst]
+    4: [mind_needle]
+    5: [binding_hex]
+    6: [break_enchantment]
+    7: [mirror_agony]
+    8: [mass_transposition]
+    9: [rekindle_life]
+    10: [celestial_respite]
+- id: aretuza_mage
+  kind: archetype
+  name: Aretuza-trained Mage
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 4, presence: 1}
+  skills: {spellcraft: 2, court_etiquette: 1, diplomacy: 1}
+  abilities: [conjured_flame, protective_charm, calming_touch]
+  equipment: *id003
+  inventory: [potion, ether]
+  progression:
+    2: [elemental_enchantment]
+    3: [dispel_malice]
+    4: [arcane_bulwark]
+    5: [sacred_refuge]
+    6: [lightning_lattice]
+    7: [conflagration]
+    8: [mass_transposition]
+    9: [unravel_curse]
+    10: [celestial_respite]
+- id: ban_ard_adept
+  kind: archetype
+  name: Ban Ard Adept
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 4, presence: 1}
+  skills: {spellcraft: 2, portal_theory: 1, rune_lore: 1}
+  abilities: [force_dart, static_arc, winter_shard]
+  equipment: *id003
+  inventory: [potion, ether]
+  progression:
+    2: [ice_shackles]
+    3: [lesser_portal]
+    4: [mind_needle]
+    5: [portal_rescue]
+    6: [break_enchantment]
+    7: [mirror_agony]
+    8: [meteor_splinters]
+    9: [rekindle_life]
+    10: [storm_of_chaos]
+- id: skellige_druid
+  kind: archetype
+  name: Skellige Druid
+  attributes: {might: 2, agility: 2, wits: 3, spirit: 4, presence: 1}
+  skills: {ritual: 2, herbalism: 1, weather_reading: 1}
+  abilities: [root_snare, lesser_mending, protective_charm]
+  equipment: *id003
+  inventory: [potion, healing_herbs]
+  progression:
+    2: [druid_thorns]
+    3: [dispel_malice]
+    4: [oakskin]
+    5: [quicken]
+    6: [circle_of_life]
+    7: [conflagration]
+    8: [thorn_vortex]
+    9: [unravel_curse]
+    10: [celestial_respite]
+- id: melitele_priestess
+  kind: archetype
+  name: Priestess of Melitele
+  attributes: {might: 2, agility: 2, wits: 2, spirit: 4, presence: 2}
+  skills: {religion: 2, medicine: 1, spirit_lore: 1}
+  abilities: [lesser_mending, calming_touch, protective_charm]
+  equipment: *id003
+  inventory: [potion, healing_herbs]
+  progression:
+    2: [ward]
+    3: [melitele_blessing]
+    4: [combat_surgery]
+    5: [sacred_refuge]
+    6: [circle_of_life]
+    7: [battlefield_dressings]
+    8: [expert_reconstruction]
+    9: [rekindle_life]
+    10: [celestial_respite]
+- id: eternal_fire_preacher
+  kind: archetype
+  name: Eternal Fire Preacher
+  attributes: {might: 2, agility: 2, wits: 2, spirit: 2, presence: 4}
+  skills: {religion: 2, interrogation: 1, inspiration: 1}
+  abilities: [conjured_flame, calming_touch]
+  equipment: *id004
+  inventory: [potion]
+  progression:
+    2: [ward]
+    3: [ember_burst]
+    4: [eternal_flame]
+    5: [sacred_refuge]
+    6: [circle_of_life]
+    7: [conflagration]
+    8: [arcane_bulwark]
+    9: [rekindle_life]
+    10: [storm_of_chaos]
+- id: village_wise_one
+  kind: archetype
+  name: Village Wise One
+  attributes: {might: 2, agility: 2, wits: 3, spirit: 4, presence: 1}
+  skills: {herbalism: 2, curse_lore: 1, ritual: 1}
+  abilities: [root_snare, herbal_poultice, calming_touch]
+  equipment: *id003
+  inventory: [healing_herbs, antidote]
+  progression:
+    2: [druid_thorns]
+    3: [melitele_blessing]
+    4: [oakskin]
+    5: [binding_hex]
+    6: [circle_of_life]
+    7: [mirror_agony]
+    8: [thorn_vortex]
+    9: [lifesaving_intervention]
+    10: [celestial_respite]
+- id: temerian_ranger
+  kind: archetype
+  name: Temerian Ranger
+  attributes: {might: 2, agility: 4, wits: 3, spirit: 1, presence: 2}
+  skills: {archery: 2, survival: 1, monster_tracking: 1}
+  abilities: [sure_shot, pocket_sand]
+  equipment: &id005 {main_hand: shortbow, armor: leather_armor}
+  inventory: [potion, antidote]
+  progression:
+    2: [crossbow_pin]
+    3: [tripwire]
+    4: [volley_cover]
+    5: [sniper_focus]
+    6: [harrying_volley]
+    7: [kill_lane]
+    8: [eagle_eye_shot]
+    9: [hunter_ambush]
+    10: [master_archer]
+- id: brokilon_guardian
+  kind: archetype
+  name: Brokilon Guardian
+  attributes: {might: 2, agility: 4, wits: 3, spirit: 1, presence: 2}
+  skills: {archery: 2, herbalism: 1, elder_speech: 1}
+  abilities: [sure_shot, herbal_poultice]
+  equipment: *id005
+  inventory: [healing_herbs]
+  progression:
+    2: [crossbow_pin]
+    3: [treat_poison]
+    4: [volley_cover]
+    5: [hamstring_cut]
+    6: [harrying_volley]
+    7: [kill_lane]
+    8: [eagle_eye_shot]
+    9: [false_opening]
+    10: [master_archer]
+- id: dol_blathanna_archer
+  kind: archetype
+  name: Dol Blathanna Archer
+  attributes: {might: 2, agility: 4, wits: 3, spirit: 1, presence: 2}
+  skills: {archery: 2, elder_speech: 1, stealth: 1}
+  abilities: [sure_shot, sidestep]
+  equipment: *id005
+  inventory: [potion]
+  progression:
+    2: [crossbow_pin]
+    3: [duelist_riposte]
+    4: [volley_cover]
+    5: [sniper_focus]
+    6: [flanking_pass]
+    7: [kill_lane]
+    8: [eagle_eye_shot]
+    9: [hunter_ambush]
+    10: [master_archer]
+- id: scoiatael_archer
+  kind: archetype
+  name: Scoia'tael Archer
+  attributes: {might: 2, agility: 4, wits: 3, spirit: 1, presence: 2}
+  skills: {archery: 2, trapping: 1, stealth: 1}
+  abilities: [sure_shot, hunters_nick]
+  equipment: *id005
+  inventory: [smoke_bomb]
+  progression:
+    2: [crossbow_pin]
+    3: [tripwire]
+    4: [smoke_screen]
+    5: [sniper_focus]
+    6: [flanking_pass]
+    7: [kill_lane]
+    8: [eagle_eye_shot]
+    9: [false_opening]
+    10: [master_archer]
+- id: mahakam_crossbowman
+  kind: archetype
+  name: Mahakam Crossbowman
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {crossbow: 2, engineering: 1, endurance: 1}
+  abilities: [sure_shot, brace]
+  equipment: *id005
+  inventory: [potion]
+  progression:
+    2: [crossbow_pin]
+    3: [formation_drill]
+    4: [armor_breaker]
+    5: [sniper_focus]
+    6: [harrying_volley]
+    7: [kill_lane]
+    8: [perfect_counter]
+    9: [hunter_ambush]
+    10: [master_archer]
+- id: skellige_hunter
+  kind: archetype
+  name: Skellige Hunter
+  attributes: {might: 2, agility: 4, wits: 3, spirit: 1, presence: 2}
+  skills: {archery: 2, survival: 1, weather_reading: 1}
+  abilities: [sure_shot, steady_cut]
+  equipment: *id005
+  inventory: [potion]
+  progression:
+    2: [crossbow_pin]
+    3: [tripwire]
+    4: [volley_cover]
+    5: [sniper_focus]
+    6: [harrying_volley]
+    7: [veterans_cleave]
+    8: [eagle_eye_shot]
+    9: [hunter_ambush]
+    10: [master_archer]
+- id: tracker
+  kind: archetype
+  name: Tracker
+  attributes: {might: 2, agility: 5, wits: 3, spirit: 1, presence: 1}
+  skills: {monster_tracking: 2, perception: 1, survival: 1}
+  abilities: [hunters_nick, pocket_sand]
+  equipment: *id001
+  inventory: [potion, antidote]
+  progression:
+    2: [disengaging_step]
+    3: [tripwire]
+    4: [smoke_screen]
+    5: [hamstring_cut]
+    6: [flanking_pass]
+    7: [silent_takedown]
+    8: [vanishing_cut]
+    9: [false_opening]
+    10: [assassin_precision]
+- id: monster_tracker
+  kind: archetype
+  name: Monster Tracker
+  attributes: {might: 2, agility: 4, wits: 3, spirit: 1, presence: 2}
+  skills: {bestiary: 2, monster_tracking: 1, trapping: 1}
+  abilities: [sure_shot, hunters_nick]
+  equipment: *id005
+  inventory: [potion, antidote]
+  progression:
+    2: [stop_bleeding]
+    3: [tripwire]
+    4: [smoke_screen]
+    5: [sniper_focus]
+    6: [flanking_pass]
+    7: [kill_lane]
+    8: [eagle_eye_shot]
+    9: [hunter_ambush]
+    10: [master_archer]
+- id: forest_warden
+  kind: archetype
+  name: Forest Warden
+  attributes: {might: 3, agility: 4, wits: 2, spirit: 1, presence: 2}
+  skills: {survival: 2, trapping: 1, animal_handling: 1}
+  abilities: [steady_cut, first_aid]
+  equipment: &id006 {main_hand: spear, off_hand: buckler, armor: leather_armor}
+  inventory: [potion]
+  progression:
+    2: [crossbow_pin]
+    3: [formation_drill]
+    4: [smoke_screen]
+    5: [hamstring_cut]
+    6: [flanking_pass]
+    7: [kill_lane]
+    8: [vanishing_cut]
+    9: [false_opening]
+    10: [assassin_precision]
+- id: novigrad_thief
+  kind: archetype
+  name: Novigrad Thief
+  attributes: {might: 2, agility: 5, wits: 3, spirit: 1, presence: 1}
+  skills: {lockpicking: 2, sleight_of_hand: 1, streetwise: 1}
+  abilities: [disarming_feint, pocket_sand]
+  equipment: *id001
+  inventory: [smoke_bomb]
+  progression:
+    2: [disengaging_step]
+    3: [tripwire]
+    4: [smoke_screen]
+    5: [hamstring_cut]
+    6: [flanking_pass]
+    7: [silent_takedown]
+    8: [vanishing_cut]
+    9: [false_opening]
+    10: [assassin_precision]
+- id: oxenfurt_spy
+  kind: archetype
+  name: Oxenfurt Spy
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 2, presence: 3}
+  skills: {cryptography: 2, disguise: 1, investigation: 1}
+  abilities: [disarming_feint, pocket_sand]
+  equipment: *id001
+  inventory: [potion]
+  progression:
+    2: [contract_planning]
+    3: [read_the_room]
+    4: [smoke_screen]
+    5: [rally_the_company]
+    6: [flanking_pass]
+    7: [silent_takedown]
+    8: [vanishing_cut]
+    9: [false_opening]
+    10: [assassin_precision]
+- id: smuggler
+  kind: archetype
+  name: Smuggler
+  attributes: {might: 3, agility: 4, wits: 2, spirit: 1, presence: 2}
+  skills: {sailing: 2, bargaining: 1, streetwise: 1}
+  abilities: [disarming_feint, sidestep]
+  equipment: *id001
+  inventory: [potion, smoke_bomb]
+  progression:
+    2: [disengaging_step]
+    3: [read_the_room]
+    4: [calculated_offer]
+    5: [hamstring_cut]
+    6: [flanking_pass]
+    7: [silent_takedown]
+    8: [decisive_command]
+    9: [false_opening]
+    10: [assassin_precision]
+- id: bounty_hunter
+  kind: archetype
+  name: Bounty Hunter
+  attributes: {might: 4, agility: 3, wits: 1, spirit: 2, presence: 2}
+  skills: {investigation: 2, interrogation: 1, monster_tracking: 1}
+  abilities: [mounted_lunge, pocket_sand]
+  equipment: *id006
+  inventory: [potion]
+  progression:
+    2: [measured_thrust]
+    3: [tripwire]
+    4: [armor_breaker]
+    5: [hamstring_cut]
+    6: [flanking_pass]
+    7: [silent_takedown]
+    8: [perfect_counter]
+    9: [false_opening]
+    10: [assassin_precision]
+- id: northern_saboteur
+  kind: archetype
+  name: Northern Saboteur
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {engineering: 2, stealth: 1, bomb_throwing: 1}
+  abilities: [swinging_blow, pocket_sand]
+  equipment: *id004
+  inventory: [fire_bomb]
+  progression:
+    2: [disengaging_step]
+    3: [volatile_flask]
+    4: [smoke_screen]
+    5: [oil_preparation]
+    6: [flash_powder]
+    7: [silent_takedown]
+    8: [vanishing_cut]
+    9: [false_opening]
+    10: [assassin_precision]
+- id: temerian_soldier
+  kind: archetype
+  name: Temerian Soldier
+  attributes: {might: 4, agility: 3, wits: 1, spirit: 2, presence: 2}
+  skills: {swordplay: 2, shieldwork: 1, leadership: 1}
+  abilities: [steady_cut, shield_charge]
+  equipment: *id007
+  inventory: [potion, potion]
+  progression:
+    2: [measured_thrust]
+    3: [formation_drill]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [shield_wall]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: redanian_guard
+  kind: archetype
+  name: Redanian Guard
+  attributes: {might: 4, agility: 2, wits: 1, spirit: 2, presence: 3}
+  skills: {shieldwork: 2, interrogation: 1, law: 1}
+  abilities: [shield_charge, steady_cut]
+  equipment: *id006
+  inventory: [potion]
+  progression:
+    2: [shield_bash]
+    3: [read_the_room]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [shield_wall]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: kaedweni_axeman
+  kind: archetype
+  name: Kaedweni Axeman
+  attributes: {might: 5, agility: 2, wits: 1, spirit: 3, presence: 1}
+  skills: {heavy_weapons: 2, endurance: 1, survival: 1}
+  abilities: [wolf_strong_attack, swinging_blow]
+  equipment: *id008
+  inventory: [potion]
+  progression:
+    2: [sunder]
+    3: [war_cry]
+    4: [armor_breaker]
+    5: [hamstring_cut]
+    6: [shield_wall]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: aedirnian_partisan
+  kind: archetype
+  name: Aedirnian Partisan
+  attributes: {might: 3, agility: 4, wits: 2, spirit: 1, presence: 2}
+  skills: {stealth: 2, trapping: 1, leadership: 1}
+  abilities: [steady_cut, pocket_sand]
+  equipment: *id002
+  inventory: [smoke_bomb]
+  progression:
+    2: [disengaging_step]
+    3: [formation_drill]
+    4: [smoke_screen]
+    5: [hamstring_cut]
+    6: [harrying_volley]
+    7: [silent_takedown]
+    8: [vanishing_cut]
+    9: [false_opening]
+    10: [battlefield_mastery]
+- id: lyrian_veteran
+  kind: archetype
+  name: Lyrian Veteran
+  attributes: {might: 4, agility: 3, wits: 1, spirit: 2, presence: 2}
+  skills: {shieldwork: 2, leadership: 1, endurance: 1}
+  abilities: [steady_cut, brace]
+  equipment: *id007
+  inventory: [potion]
+  progression:
+    2: [contract_planning]
+    3: [war_cry]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [contingency_plan]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: rivian_outrider
+  kind: archetype
+  name: Rivian Outrider
+  attributes: {might: 3, agility: 4, wits: 2, spirit: 1, presence: 2}
+  skills: {riding: 2, navigation: 1, swordplay: 1}
+  abilities: [mounted_lunge, sure_shot]
+  equipment: *id006
+  inventory: [potion]
+  progression:
+    2: [measured_thrust]
+    3: [formation_drill]
+    4: [volley_cover]
+    5: [sniper_focus]
+    6: [harrying_volley]
+    7: [kill_lane]
+    8: [perfect_counter]
+    9: [hunter_ambush]
+    10: [master_archer]
+- id: cintran_guard
+  kind: archetype
+  name: Cintran Guard
+  attributes: {might: 4, agility: 2, wits: 1, spirit: 2, presence: 3}
+  skills: {swordplay: 2, shieldwork: 1, court_etiquette: 1}
+  abilities: [shield_charge, wolf_strong_attack]
+  equipment: *id007
+  inventory: [potion]
+  progression:
+    2: [shield_bash]
+    3: [duelist_riposte]
+    4: [armor_breaker]
+    5: [rally_the_company]
+    6: [shield_wall]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: kaedweni_sapper
+  kind: archetype
+  name: Kaedweni Sapper
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {engineering: 2, siegecraft: 1, bomb_throwing: 1}
+  abilities: [swinging_blow, brace]
+  equipment: *id004
+  inventory: [fire_bomb]
+  progression:
+    2: [crossbow_pin]
+    3: [volatile_flask]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [flash_powder]
+    7: [veterans_cleave]
+    8: [decisive_command]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: nilfgaardian_legionary
+  kind: archetype
+  name: Nilfgaardian Legionary
+  attributes: {might: 4, agility: 3, wits: 1, spirit: 2, presence: 2}
+  skills: {shieldwork: 2, swordplay: 1, nilfgaardian: 1}
+  abilities: [steady_cut, shield_charge]
+  equipment: *id007
+  inventory: [potion]
+  progression:
+    2: [shield_bash]
+    3: [war_cry]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [shield_wall]
+    7: [kill_lane]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: nilfgaardian_officer
+  kind: archetype
+  name: Nilfgaardian Officer
+  attributes: {might: 4, agility: 2, wits: 1, spirit: 2, presence: 3}
+  skills: {leadership: 2, logistics: 1, nilfgaardian: 1}
+  abilities: [steady_cut, encouraging_verse]
+  equipment: *id007
+  inventory: [potion]
+  progression:
+    2: [measured_thrust]
+    3: [formation_drill]
+    4: [calculated_offer]
+    5: [rally_the_company]
+    6: [shield_wall]
+    7: [exploit_division]
+    8: [decisive_command]
+    9: [last_reserve]
+    10: [company_of_survivors]
+- id: toussaint_knight
+  kind: archetype
+  name: Toussaint Knight
+  attributes: {might: 4, agility: 2, wits: 1, spirit: 2, presence: 3}
+  skills: {riding: 2, fencing: 1, court_etiquette: 1}
+  abilities: [mounted_lunge, brace]
+  equipment: *id007
+  inventory: [potion]
+  progression:
+    2: [measured_thrust]
+    3: [duelist_riposte]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [shield_wall]
+    7: [veterans_cleave]
+    8: [eagle_eye_shot]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: skellige_raider
+  kind: archetype
+  name: Skellige Raider
+  attributes: {might: 3, agility: 4, wits: 2, spirit: 1, presence: 2}
+  skills: {sailing: 2, heavy_weapons: 1, rowing: 1}
+  abilities: [wolf_strong_attack, shield_charge]
+  equipment: *id008
+  inventory: [potion]
+  progression:
+    2: [sunder]
+    3: [war_cry]
+    4: [volley_cover]
+    5: [relentless_assault]
+    6: [shield_wall]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: mahakam_guard
+  kind: archetype
+  name: Mahakam Guard
+  attributes: {might: 5, agility: 2, wits: 1, spirit: 3, presence: 1}
+  skills: {heavy_weapons: 2, endurance: 1, mining: 1}
+  abilities: [swinging_blow, brace]
+  equipment: *id008
+  inventory: [potion]
+  progression:
+    2: [sunder]
+    3: [formation_drill]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [shield_wall]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: caravan_guard
+  kind: archetype
+  name: Caravan Guard
+  attributes: {might: 4, agility: 3, wits: 1, spirit: 2, presence: 2}
+  skills: {logistics: 2, swordplay: 1, animal_handling: 1}
+  abilities: [steady_cut, first_aid]
+  equipment: *id006
+  inventory: [potion]
+  progression:
+    2: [contract_planning]
+    3: [formation_drill]
+    4: [calculated_offer]
+    5: [relentless_assault]
+    6: [shield_wall]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [last_reserve]
+    10: [battlefield_mastery]
+- id: pit_fighter
+  kind: archetype
+  name: Pit Fighter
+  attributes: {might: 5, agility: 2, wits: 1, spirit: 3, presence: 1}
+  skills: {brawling: 2, wrestling: 1, intimidate: 1}
+  abilities: [swinging_blow, disarming_feint]
+  equipment: *id004
+  inventory: [potion]
+  progression:
+    2: [crushing_blow]
+    3: [duelist_riposte]
+    4: [armor_breaker]
+    5: [hamstring_cut]
+    6: [shield_wall]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: duelist
+  kind: archetype
+  name: Duelist
+  attributes: {might: 2, agility: 5, wits: 2, spirit: 2, presence: 1}
+  skills: {fencing: 2, balance: 1, court_etiquette: 1}
+  abilities: [disarming_feint, sidestep]
+  equipment: *id002
+  inventory: [potion]
+  progression:
+    2: [measured_thrust]
+    3: [duelist_riposte]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [flanking_pass]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [false_opening]
+    10: [battlefield_mastery]
+- id: mercenary
+  kind: archetype
+  name: Mercenary
+  attributes: {might: 4, agility: 3, wits: 1, spirit: 2, presence: 2}
+  skills: {swordplay: 2, bargaining: 1, survival: 1}
+  abilities: [steady_cut, wolf_fast_sweep]
+  equipment: *id007
+  inventory: [potion]
+  progression:
+    2: [sunder]
+    3: [war_cry]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [shield_wall]
+    7: [kill_lane]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: witch_hunter
+  kind: archetype
+  name: Witch Hunter
+  attributes: {might: 4, agility: 2, wits: 1, spirit: 2, presence: 3}
+  skills: {interrogation: 2, curse_lore: 1, investigation: 1}
+  abilities: [steady_cut, pocket_sand]
+  equipment: *id007
+  inventory: [potion, antidote]
+  progression:
+    2: [crossbow_pin]
+    3: [read_the_room]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [flanking_pass]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: herbalist
+  kind: archetype
+  name: Herbalist
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 2, presence: 3}
+  skills: {herbalism: 2, medicine: 1, survival: 1}
+  abilities: [herbal_poultice, anatomical_strike]
+  equipment: *id001
+  inventory: [healing_herbs, antidote]
+  progression:
+    2: [stop_bleeding]
+    3: [antitoxin_dose]
+    4: [combat_surgery]
+    5: [stimulant_injection]
+    6: [resuscitate]
+    7: [purging_tonic]
+    8: [expert_reconstruction]
+    9: [lifesaving_intervention]
+    10: [master_physician]
+- id: alchemist
+  kind: archetype
+  name: Alchemist
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {alchemy: 2, toxicology: 1, metallurgy: 1}
+  abilities: [quicksilver_blend, anatomical_strike]
+  equipment: *id001
+  inventory: [antidote, ether]
+  progression:
+    2: [antitoxin_dose]
+    3: [volatile_flask]
+    4: [oil_preparation]
+    5: [stimulant_injection]
+    6: [flash_powder]
+    7: [purging_tonic]
+    8: [mutagenic_reserve]
+    9: [alchemical_recovery]
+    10: [masterful_distillation]
+- id: field_surgeon
+  kind: archetype
+  name: Field Surgeon
+  attributes: {might: 2, agility: 2, wits: 2, spirit: 4, presence: 2}
+  skills: {surgery: 2, anatomy: 1, medicine: 1}
+  abilities: [field_mending, first_aid]
+  equipment: *id004
+  inventory: [potion, smelling_salts]
+  progression:
+    2: [stop_bleeding]
+    3: [antitoxin_dose]
+    4: [combat_surgery]
+    5: [stimulant_injection]
+    6: [resuscitate]
+    7: [battlefield_dressings]
+    8: [expert_reconstruction]
+    9: [lifesaving_intervention]
+    10: [master_physician]
+- id: vicovaro_physician
+  kind: archetype
+  name: Vicovaro Physician
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 2, presence: 3}
+  skills: {medicine: 2, surgery: 1, nilfgaardian: 1}
+  abilities: [field_mending, anatomical_strike]
+  equipment: *id001
+  inventory: [potion, antidote]
+  progression:
+    2: [antitoxin_dose]
+    3: [treat_poison]
+    4: [combat_surgery]
+    5: [triage]
+    6: [resuscitate]
+    7: [purging_tonic]
+    8: [expert_reconstruction]
+    9: [lifesaving_intervention]
+    10: [master_physician]
+- id: barber_surgeon
+  kind: archetype
+  name: Barber Surgeon
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {surgery: 2, sleight_of_hand: 1, anatomy: 1}
+  abilities: [first_aid, anatomical_strike]
+  equipment: *id001
+  inventory: [potion]
+  progression:
+    2: [measured_thrust]
+    3: [antitoxin_dose]
+    4: [combat_surgery]
+    5: [triage]
+    6: [contingency_plan]
+    7: [battlefield_dressings]
+    8: [expert_reconstruction]
+    9: [lifesaving_intervention]
+    10: [master_physician]
+- id: apothecary
+  kind: archetype
+  name: Apothecary
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 2, presence: 3}
+  skills: {alchemy: 2, herbalism: 1, commerce: 1}
+  abilities: [herbal_poultice, quicksilver_blend]
+  equipment: *id003
+  inventory: [healing_herbs, antidote]
+  progression:
+    2: [antitoxin_dose]
+    3: [volatile_flask]
+    4: [combat_surgery]
+    5: [stimulant_injection]
+    6: [resuscitate]
+    7: [purging_tonic]
+    8: [expert_reconstruction]
+    9: [alchemical_recovery]
+    10: [masterful_distillation]
+- id: travelling_physicker
+  kind: archetype
+  name: Travelling Physicker
+  attributes: {might: 2, agility: 2, wits: 2, spirit: 4, presence: 2}
+  skills: {medicine: 2, veterinary: 1, survival: 1}
+  abilities: [first_aid, anatomical_strike]
+  equipment: *id004
+  inventory: [potion, healing_herbs]
+  progression:
+    2: [stop_bleeding]
+    3: [antitoxin_dose]
+    4: [combat_surgery]
+    5: [triage]
+    6: [contingency_plan]
+    7: [battlefield_dressings]
+    8: [expert_reconstruction]
+    9: [alchemical_recovery]
+    10: [master_physician]
+- id: bard
+  kind: archetype
+  name: Bard
+  attributes: {might: 1, agility: 3, wits: 2, spirit: 2, presence: 4}
+  skills: {performance: 2, instrument: 1, storytelling: 1}
+  abilities: [encouraging_verse, calming_refrain]
+  equipment: *id001
+  inventory: [potion]
+  progression:
+    2: [rallying_ballad]
+    3: [taunting_couplet]
+    4: [marching_rhythm]
+    5: [courageous_chorus]
+    6: [skalds_defiance]
+    7: [lullaby_of_doubt]
+    8: [epic_of_endurance]
+    9: [heroes_return]
+    10: [legendary_performance]
+- id: skald
+  kind: archetype
+  name: Skald
+  attributes: {might: 2, agility: 2, wits: 2, spirit: 2, presence: 4}
+  skills: {singing: 2, storytelling: 1, sailing: 1}
+  abilities: [encouraging_verse, steady_cut]
+  equipment: *id008
+  inventory: [potion]
+  progression:
+    2: [rallying_ballad]
+    3: [war_cry]
+    4: [marching_rhythm]
+    5: [rally_the_company]
+    6: [skalds_defiance]
+    7: [lullaby_of_doubt]
+    8: [epic_of_endurance]
+    9: [last_reserve]
+    10: [legendary_performance]
+- id: troubadour
+  kind: archetype
+  name: Troubadour
+  attributes: {might: 1, agility: 3, wits: 2, spirit: 2, presence: 4}
+  skills: {instrument: 2, singing: 1, court_etiquette: 1}
+  abilities: [calming_refrain, disarming_feint]
+  equipment: *id001
+  inventory: [potion]
+  progression:
+    2: [rallying_ballad]
+    3: [read_the_room]
+    4: [marching_rhythm]
+    5: [courageous_chorus]
+    6: [contingency_plan]
+    7: [lullaby_of_doubt]
+    8: [epic_of_endurance]
+    9: [heroes_return]
+    10: [legendary_performance]
+- id: toussaint_courtier
+  kind: archetype
+  name: Toussaint Courtier
+  attributes: {might: 2, agility: 2, wits: 2, spirit: 2, presence: 4}
+  skills: {court_etiquette: 2, diplomacy: 1, dancing: 1}
+  abilities: [encouraging_verse, disarming_feint]
+  equipment: *id002
+  inventory: [potion]
+  progression:
+    2: [contract_planning]
+    3: [duelist_riposte]
+    4: [calculated_offer]
+    5: [rally_the_company]
+    6: [contingency_plan]
+    7: [lullaby_of_doubt]
+    8: [decisive_command]
+    9: [last_reserve]
+    10: [company_of_survivors]
+- id: diplomat
+  kind: archetype
+  name: Diplomat
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 2, presence: 3}
+  skills: {diplomacy: 2, elder_speech: 1, nilfgaardian: 1}
+  abilities: [calming_refrain, disarming_feint]
+  equipment: *id001
+  inventory: [potion]
+  progression:
+    2: [contract_planning]
+    3: [read_the_room]
+    4: [marching_rhythm]
+    5: [rally_the_company]
+    6: [contingency_plan]
+    7: [exploit_division]
+    8: [epic_of_endurance]
+    9: [last_reserve]
+    10: [company_of_survivors]
+- id: kovir_broker
+  kind: archetype
+  name: Kovir Broker
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 2, presence: 3}
+  skills: {commerce: 2, accounting: 1, appraisal: 1}
+  abilities: [encouraging_verse, pocket_sand]
+  equipment: *id001
+  inventory: [potion]
+  progression:
+    2: [contract_planning]
+    3: [taunting_couplet]
+    4: [calculated_offer]
+    5: [courageous_chorus]
+    6: [contingency_plan]
+    7: [exploit_division]
+    8: [decisive_command]
+    9: [last_reserve]
+    10: [company_of_survivors]
+- id: oxenfurt_scholar
+  kind: archetype
+  name: Oxenfurt Scholar
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 2, presence: 3}
+  skills: {history: 2, lore: 1, scribing: 1}
+  abilities: [first_aid, encouraging_verse]
+  equipment: *id003
+  inventory: [potion]
+  progression:
+    2: [stop_bleeding]
+    3: [read_the_room]
+    4: [combat_surgery]
+    5: [rally_the_company]
+    6: [contingency_plan]
+    7: [battlefield_dressings]
+    8: [decisive_command]
+    9: [last_reserve]
+    10: [company_of_survivors]
+- id: merchant
+  kind: archetype
+  name: Merchant
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 2, presence: 3}
+  skills: {commerce: 2, bargaining: 1, appraisal: 1}
+  abilities: [encouraging_verse, disarming_feint]
+  equipment: *id001
+  inventory: [potion]
+  progression:
+    2: [contract_planning]
+    3: [taunting_couplet]
+    4: [calculated_offer]
+    5: [rally_the_company]
+    6: [skalds_defiance]
+    7: [exploit_division]
+    8: [decisive_command]
+    9: [last_reserve]
+    10: [company_of_survivors]
+- id: advocate
+  kind: archetype
+  name: Advocate
+  attributes: {might: 2, agility: 2, wits: 2, spirit: 2, presence: 4}
+  skills: {law: 2, persuade: 1, investigation: 1}
+  abilities: [calming_refrain, pocket_sand]
+  equipment: *id001
+  inventory: [potion]
+  progression:
+    2: [contract_planning]
+    3: [taunting_couplet]
+    4: [calculated_offer]
+    5: [rally_the_company]
+    6: [contingency_plan]
+    7: [lullaby_of_doubt]
+    8: [epic_of_endurance]
+    9: [last_reserve]
+    10: [company_of_survivors]
+- id: innkeeper
+  kind: archetype
+  name: Innkeeper
+  attributes: {might: 2, agility: 2, wits: 2, spirit: 2, presence: 4}
+  skills: {brewing: 2, streetwise: 1, animal_handling: 1}
+  abilities: [first_aid, swinging_blow]
+  equipment: *id004
+  inventory: [potion, healing_herbs]
+  progression:
+    2: [stop_bleeding]
+    3: [read_the_room]
+    4: [combat_surgery]
+    5: [rally_the_company]
+    6: [contingency_plan]
+    7: [exploit_division]
+    8: [decisive_command]
+    9: [last_reserve]
+    10: [company_of_survivors]
+- id: caravan_master
+  kind: archetype
+  name: Caravan Master
+  attributes: {might: 2, agility: 2, wits: 2, spirit: 2, presence: 4}
+  skills: {logistics: 2, leadership: 1, bargaining: 1}
+  abilities: [encouraging_verse, steady_cut]
+  equipment: *id006
+  inventory: [potion]
+  progression:
+    2: [contract_planning]
+    3: [formation_drill]
+    4: [calculated_offer]
+    5: [rally_the_company]
+    6: [shield_wall]
+    7: [exploit_division]
+    8: [decisive_command]
+    9: [unyielding_stand]
+    10: [company_of_survivors]
+- id: courier
+  kind: archetype
+  name: Courier
+  attributes: {might: 3, agility: 4, wits: 2, spirit: 1, presence: 2}
+  skills: {riding: 2, navigation: 1, endurance: 1}
+  abilities: [mounted_lunge, sidestep]
+  equipment: *id006
+  inventory: [potion]
+  progression:
+    2: [disengaging_step]
+    3: [read_the_room]
+    4: [smoke_screen]
+    5: [hamstring_cut]
+    6: [contingency_plan]
+    7: [silent_takedown]
+    8: [vanishing_cut]
+    9: [last_reserve]
+    10: [assassin_precision]
+- id: armorer
+  kind: archetype
+  name: Armorer
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {armorsmithing: 2, metallurgy: 1, appraisal: 1}
+  abilities: [swinging_blow, brace]
+  equipment: *id004
+  inventory: [potion]
+  progression:
+    2: [sunder]
+    3: [formation_drill]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [contingency_plan]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: weapon_smith
+  kind: archetype
+  name: Weapon Smith
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {weaponsmithing: 2, metallurgy: 1, heavy_weapons: 1}
+  abilities: [swinging_blow, steady_cut]
+  equipment: *id008
+  inventory: [potion]
+  progression:
+    2: [sunder]
+    3: [duelist_riposte]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [shield_wall]
+    7: [kill_lane]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: runesmith
+  kind: archetype
+  name: Runesmith
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {rune_lore: 2, glyph_lore: 1, jewelry: 1}
+  abilities: [swinging_blow, encouraging_verse]
+  equipment: *id004
+  inventory: [potion]
+  progression:
+    2: [sunder]
+    3: [read_the_room]
+    4: [armor_breaker]
+    5: [rally_the_company]
+    6: [contingency_plan]
+    7: [exploit_division]
+    8: [perfect_counter]
+    9: [last_reserve]
+    10: [company_of_survivors]
+- id: mahakam_miner
+  kind: archetype
+  name: Mahakam Miner
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {mining: 2, endurance: 1, engineering: 1}
+  abilities: [swinging_blow, brace]
+  equipment: *id008
+  inventory: [potion]
+  progression:
+    2: [sunder]
+    3: [war_cry]
+    4: [armor_breaker]
+    5: [relentless_assault]
+    6: [contingency_plan]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: dwarven_engineer
+  kind: archetype
+  name: Dwarven Engineer
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {engineering: 2, siegecraft: 1, crossbow: 1}
+  abilities: [sure_shot, swinging_blow]
+  equipment: *id005
+  inventory: [potion, fire_bomb]
+  progression:
+    2: [crossbow_pin]
+    3: [volatile_flask]
+    4: [armor_breaker]
+    5: [sniper_focus]
+    6: [flash_powder]
+    7: [kill_lane]
+    8: [eagle_eye_shot]
+    9: [hunter_ambush]
+    10: [master_archer]
+- id: shipwright
+  kind: archetype
+  name: Shipwright
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {engineering: 2, ropework: 1, sailing: 1}
+  abilities: [swinging_blow, shield_charge]
+  equipment: *id008
+  inventory: [potion]
+  progression:
+    2: [contract_planning]
+    3: [war_cry]
+    4: [calculated_offer]
+    5: [relentless_assault]
+    6: [shield_wall]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]
+- id: leatherworker
+  kind: archetype
+  name: Leatherworker
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {leatherworking: 2, appraisal: 1, anatomy: 1}
+  abilities: [anatomical_strike, first_aid]
+  equipment: *id001
+  inventory: [potion]
+  progression:
+    2: [stop_bleeding]
+    3: [tripwire]
+    4: [combat_surgery]
+    5: [hamstring_cut]
+    6: [contingency_plan]
+    7: [silent_takedown]
+    8: [vanishing_cut]
+    9: [false_opening]
+    10: [assassin_precision]
+- id: brewer
+  kind: archetype
+  name: Brewer
+  attributes: {might: 3, agility: 2, wits: 4, spirit: 2, presence: 1}
+  skills: {brewing: 2, herbalism: 1, alchemy: 1}
+  abilities: [quicksilver_blend, swinging_blow]
+  equipment: *id004
+  inventory: [potion, antidote]
+  progression:
+    2: [antitoxin_dose]
+    3: [volatile_flask]
+    4: [calculated_offer]
+    5: [stimulant_injection]
+    6: [flash_powder]
+    7: [battlefield_dressings]
+    8: [mutagenic_reserve]
+    9: [alchemical_recovery]
+    10: [masterful_distillation]
+- id: scribe
+  kind: archetype
+  name: Scribe
+  attributes: {might: 1, agility: 2, wits: 4, spirit: 2, presence: 3}
+  skills: {scribing: 2, cryptography: 1, law: 1}
+  abilities: [encouraging_verse, pocket_sand]
+  equipment: *id003
+  inventory: [potion]
+  progression:
+    2: [contract_planning]
+    3: [taunting_couplet]
+    4: [marching_rhythm]
+    5: [rally_the_company]
+    6: [contingency_plan]
+    7: [lullaby_of_doubt]
+    8: [decisive_command]
+    9: [last_reserve]
+    10: [company_of_survivors]
+- id: ferryman
+  kind: archetype
+  name: Ferryman
+  attributes: {might: 3, agility: 4, wits: 2, spirit: 1, presence: 2}
+  skills: {rowing: 2, navigation: 1, weather_reading: 1}
+  abilities: [swinging_blow, first_aid]
+  equipment: *id006
+  inventory: [potion]
+  progression:
+    2: [contract_planning]
+    3: [war_cry]
+    4: [armor_breaker]
+    5: [rally_the_company]
+    6: [shield_wall]
+    7: [veterans_cleave]
+    8: [perfect_counter]
+    9: [unyielding_stand]
+    10: [battlefield_mastery]

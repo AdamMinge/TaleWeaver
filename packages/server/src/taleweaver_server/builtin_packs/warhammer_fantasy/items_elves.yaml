@@ -1,0 +1,426 @@
+# High Elf, Dark Elf and Wood Elf equipment and original local heirlooms.
+# A temple, province or unit name identifies provenance, not a unique named character's possession.
+# All numerical rules below are original InfinityRoll adaptations.
+
+- id: swordmasters_hoeth_greatblade
+  kind: item
+  name: Swordmasters Hoeth Greatblade
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: slash
+    power: 20
+    scales_with: agility
+  modifiers:
+    evasion: 3
+  grants:
+  - cleave
+- id: white_lions_chracian_axe
+  kind: item
+  name: White Lions Chracian Axe
+  level: 6
+  value: 1950
+  slot: main_hand
+  attack:
+    source: slash
+    power: 22
+    scales_with: might
+  modifiers:
+    might: 2
+- id: phoenix_guard_halberd
+  kind: item
+  name: Phoenix Guard Halberd
+  level: 7
+  value: 2700
+  slot: main_hand
+  attack:
+    source: holy
+    power: 21
+    scales_with: agility
+  modifiers:
+    defense: 3
+    resistance: 3
+- id: lothern_seaguard_wave_spear
+  kind: item
+  name: Lothern Seaguard Wave Spear
+  level: 5
+  value: 1400
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 14
+    scales_with: agility
+  modifiers:
+    defense: 3
+    speed: 3
+- id: caledor_drake_lance
+  kind: item
+  name: Caledor Drake Lance
+  level: 7
+  value: 2700
+  slot: main_hand
+  attack:
+    source: fire
+    power: 22
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: burn
+        chance: 60
+        duration: 2
+- id: saphery_lorekeepers_gem
+  kind: item
+  name: Saphery Lorekeepers Gem
+  level: 6
+  value: 1900
+  slot: accessory
+  modifiers:
+    spirit: 3
+    max_mp: 20
+  grants:
+  - meditate
+  - ward
+- id: ithilmar_star_shield
+  kind: item
+  name: Ithilmar Star Shield
+  level: 5
+  value: 1400
+  slot: off_hand
+  modifiers:
+    defense: 5
+    evasion: 3
+    resistance: 3
+- id: phoenix_temple_ash_cloak
+  kind: item
+  name: Phoenix Temple Ash Cloak
+  level: 6
+  value: 1900
+  slot: armor
+  modifiers:
+    resistance: 6
+    defense: 4
+  triggers:
+  - turn_end:
+      heal:
+        power: 4
+- id: avelorn_blossom_diadem
+  kind: item
+  name: Avelorn Blossom Diadem
+  level: 6
+  value: 1950
+  slot: accessory
+  modifiers:
+    spirit: 2
+    max_hp: 16
+  grants:
+  - holy_light
+  - renew
+- id: nagarythe_shadowwalker_mantle
+  kind: item
+  name: Nagarythe Shadowwalker Mantle
+  level: 6
+  value: 1950
+  slot: armor
+  modifiers:
+    evasion: 8
+    speed: 4
+    wits: 2
+  grants:
+  - backstab
+- id: executioners_draich
+  kind: item
+  name: Executioners Draich
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: slash
+    power: 21
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 20
+        duration: 2
+- id: black_guard_dread_halberd
+  kind: item
+  name: Black Guard Dread Halberd
+  level: 6
+  value: 1950
+  slot: main_hand
+  attack:
+    source: slash
+    power: 17
+    scales_with: might
+  modifiers:
+    defense: 3
+  triggers:
+  - on_hit:
+      apply_status:
+        status: weaken
+        chance: 40
+        duration: 2
+- id: witch_elf_sacrificial_knives
+  kind: item
+  name: Witch Elf Sacrificial Knives
+  level: 5
+  value: 1400
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 12
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: poison
+        chance: 65
+        duration: 2
+  - on_hit:
+      heal:
+        power: 3
+        'on': self
+- id: corsair_reaver_cutlass
+  kind: item
+  name: Corsair Reaver Cutlass
+  level: 4
+  value: 800
+  slot: main_hand
+  attack:
+    source: slash
+    power: 12
+    scales_with: agility
+  modifiers:
+    evasion: 3
+  triggers:
+  - on_hit:
+      timeline_shift:
+        amount: 20
+- id: hag_graef_coldsteel_lance
+  kind: item
+  name: Hag Graef Coldsteel Lance
+  level: 6
+  value: 1950
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 19
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: slow
+        chance: 60
+        duration: 2
+- id: ghrond_sorceress_soul_crystal
+  kind: item
+  name: Ghrond Sorceress Soul Crystal
+  level: 6
+  value: 2000
+  slot: off_hand
+  modifiers:
+    spirit: 3
+    max_mp: 16
+  grants:
+  - shadow_bolt
+  - drain_life
+- id: har_ganeth_blood_chalice
+  kind: item
+  name: Har Ganeth Blood Chalice
+  level: 6
+  value: 1900
+  slot: accessory
+  modifiers:
+    might: 2
+    max_hp: 16
+  grants:
+  - drain_life
+  triggers:
+  - turn_end:
+      heal:
+        power: 2
+- id: karond_kar_beastmasters_lash_ring
+  kind: item
+  name: Karond Kar Beastmasters Lash Ring
+  level: 5
+  value: 1450
+  slot: accessory
+  modifiers:
+    presence: 3
+    evasion: 3
+  grants:
+  - curse
+- id: naggarond_dreadplate
+  kind: item
+  name: Naggarond Dreadplate
+  level: 7
+  value: 2700
+  slot: armor
+  modifiers:
+    defense: 9
+    resistance: 6
+  triggers:
+  - on_struck:
+      apply_status:
+        status: hex
+        chance: 30
+        duration: 1
+- id: black_ark_storm_pendant
+  kind: item
+  name: Black Ark Storm Pendant
+  level: 6
+  value: 2000
+  slot: accessory
+  modifiers:
+    resistance: 5
+    agility: 2
+  grants:
+  - thunderclap
+- id: glade_guard_starfire_bow
+  kind: item
+  name: Glade Guard Starfire Bow
+  level: 5
+  value: 1400
+  slot: main_hand
+  attack:
+    source: fire
+    power: 14
+    scales_with: agility
+  modifiers:
+    speed: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: burn
+        chance: 40
+        duration: 2
+- id: glade_guard_moonfire_bow
+  kind: item
+  name: Glade Guard Moonfire Bow
+  level: 5
+  value: 1400
+  slot: main_hand
+  attack:
+    source: holy
+    power: 14
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: hex
+        chance: 40
+        duration: 2
+- id: waywatchers_thorn_bow
+  kind: item
+  name: Waywatchers Thorn Bow
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 17
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 70
+        duration: 2
+- id: wild_riders_antler_spear
+  kind: item
+  name: Wild Riders Antler Spear
+  level: 6
+  value: 1950
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 17
+    scales_with: agility
+  modifiers:
+    speed: 4
+  triggers:
+  - on_hit:
+      timeline_shift:
+        amount: 30
+- id: wardancers_twin_blades
+  kind: item
+  name: Wardancers Twin Blades
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: slash
+    power: 14
+    scales_with: agility
+  modifiers:
+    evasion: 5
+  grants:
+  - cleave
+  - sidestep
+- id: spellweavers_seedstone
+  kind: item
+  name: Spellweavers Seedstone
+  level: 6
+  value: 1950
+  slot: off_hand
+  modifiers:
+    spirit: 3
+    max_mp: 15
+  grants:
+  - renew
+  - hinder
+- id: athel_loren_bark_charm
+  kind: item
+  name: Athel Loren Bark Charm
+  level: 5
+  value: 1400
+  slot: accessory
+  modifiers:
+    defense: 4
+    max_hp: 16
+  triggers:
+  - turn_end:
+      heal:
+        power: 3
+- id: wildwood_thorn_mantle
+  kind: item
+  name: Wildwood Thorn Mantle
+  level: 6
+  value: 1900
+  slot: armor
+  modifiers:
+    defense: 5
+    resistance: 4
+    evasion: 3
+  triggers:
+  - on_struck:
+      damage:
+        source: pierce
+        power: 4
+- id: sisters_of_the_thorn_briar_circlet
+  kind: item
+  name: Sisters of the Thorn Briar Circlet
+  level: 6
+  value: 2000
+  slot: accessory
+  modifiers:
+    spirit: 2
+    evasion: 4
+  grants:
+  - hinder
+  - renew
+- id: asrai_wild_hunt_horn
+  kind: item
+  name: Asrai Wild Hunt Horn
+  level: 6
+  value: 1900
+  slot: off_hand
+  modifiers:
+    presence: 3
+    speed: 4
+  grants:
+  - war_cry
+  - quicken

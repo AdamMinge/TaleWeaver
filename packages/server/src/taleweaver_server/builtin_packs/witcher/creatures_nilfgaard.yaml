@@ -1,0 +1,244 @@
+# Nilfgaard: original InfinityRoll encounter interpretations.
+# Original encounter roles for established imperial institutions; no invented named regiments.
+- id: nilfgaardian_infantryman
+  kind: creature
+  name: Nilfgaardian Infantryman
+  level: 3
+  description: An imperial soldier maintains an ordered line and advances only far enough
+    to preserve the formation.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - shield_bash
+  - power_strike
+  attack:
+    source: slash
+    power: 27
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 24
+- id: nilfgaardian_pikeman
+  kind: creature
+  name: Nilfgaardian Pikeman
+  level: 4
+  description: A drilled pikeman levels a long shaft across the approach and trusts the rank
+    beside it to cover the flanks.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 2
+    spirit: 2
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - monster_formation
+  - brace
+  attack:
+    source: pierce
+    power: 28
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 32
+- id: nilfgaardian_arbalester
+  kind: creature
+  name: Nilfgaardian Arbalester
+  level: 5
+  description: An imperial marksman shoots from prepared shelter while following the measured
+    pace of the officer's commands.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 4
+    spirit: 2
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_crossbow
+  - aimed_shot
+  - monster_formation
+  attack:
+    source: pierce
+    power: 28
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: nilfgaardian_heavy_cavalryman
+  kind: creature
+  name: Nilfgaardian Heavy Cavalryman
+  level: 7
+  description: An armoured rider moves with the company until the signal calls for a concentrated
+    charge against a weakened point.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 5
+    spirit: 4
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_cavalry_charge
+  - monster_formation
+  - monster_warrior_feint
+  attack:
+    source: slash
+    power: 24
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 56
+- id: nilfgaardian_scout
+  kind: creature
+  name: Nilfgaardian Scout
+  level: 5
+  description: A forward scout tracks the enemy through occupied countryside and withdraws
+    behind a carefully placed missile.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 4
+    spirit: 2
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_crossbow
+  - monster_warrior_feint
+  - poison_stab
+  attack:
+    source: pierce
+    power: 19
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: nilfgaardian_intelligence_agent
+  kind: creature
+  name: Nilfgaardian Intelligence Agent
+  level: 8
+  description: A covert operative brings concealed poison and prepared explosives to a fight
+    planned to end quickly.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 5
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_oil_blade
+  - monster_vanishing_strike
+  - monster_alchemical_bomb
+  - monster_crossbow
+  attack:
+    source: pierce
+    power: 22
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 64
+- id: nilfgaardian_officer
+  kind: creature
+  name: Nilfgaardian Officer
+  level: 8
+  description: A professional commander uses clear signals to keep the line intact while a
+    chosen detachment attacks the flank.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 5
+    spirit: 4
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_formation
+  - monster_warrior_feint
+  - monster_cavalry_charge
+  - war_cry
+  attack:
+    source: slash
+    power: 24
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 64
+- id: nilfgaardian_field_mage
+  kind: creature
+  name: Nilfgaardian Field Mage
+  level: 10
+  description: An imperial battle caster maintains protective magic and directs destructive
+    spells according to a prepared military plan.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 7
+    spirit: 8
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_battle_magic
+  - monster_mage_bolt
+  - monster_portal_step
+  - ward
+  attack:
+    source: shadow
+    power: 38
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 10
+  - 50

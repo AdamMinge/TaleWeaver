@@ -1,0 +1,818 @@
+# Canonical game weapon names and types; all statistics and abilities are original adaptations.
+# Canonical names checked against https://witcher.fandom.com/wiki/The_Witcher_3_steel_swords
+# and https://witcher.fandom.com/wiki/The_Witcher_3_silver_swords .
+# Silver is a distinct pack source; choose a weapon after learning enemy affinities.
+# Named unique relics are high-level campaign rewards, not presumed party possessions.
+# Prices use the pack currency. No official descriptions, formulas or stat blocks are copied.
+
+# Canonical weapon type; an affordable unadorned witcher blade.
+
+- id: witchers_steel_sword
+  kind: item
+  name: Witchers Steel Sword
+  level: 1
+  value: 90
+  slot: main_hand
+  attack:
+    source: slash
+    power: 7
+    scales_with: might
+  modifiers:
+    evasion: 1
+
+
+# Canonical weapon type; silver is a pack damage source, not a universal instant kill.
+
+- id: witchers_silver_sword
+  kind: item
+  name: Witchers Silver Sword
+  level: 1
+  value: 120
+  slot: main_hand
+  attack:
+    source: silver
+    power: 6
+    scales_with: agility
+  modifiers:
+    speed: 1
+
+
+- id: temerian_poniard
+  kind: item
+  name: Temerian Poniard
+  level: 1
+  value: 55
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 4
+    scales_with: agility
+  modifiers:
+    evasion: 2
+
+
+- id: nilfgaardian_longsword
+  kind: item
+  name: Nilfgaardian Longsword
+  level: 2
+  value: 125
+  slot: main_hand
+  attack:
+    source: slash
+    power: 10
+    scales_with: might
+  modifiers:
+    defense: 1
+
+
+- id: novigrad_longsword
+  kind: item
+  name: Novigrad Longsword
+  level: 2
+  value: 115
+  slot: main_hand
+  attack:
+    source: slash
+    power: 8
+    scales_with: agility
+  modifiers:
+    speed: 2
+    evasion: 1
+
+
+- id: velen_longsword
+  kind: item
+  name: Velen Longsword
+  level: 1
+  value: 65
+  slot: main_hand
+  attack:
+    source: slash
+    power: 6
+    scales_with: might
+  modifiers:
+    max_hp: 8
+
+
+- id: skellige_longsword
+  kind: item
+  name: Skellige Longsword
+  level: 2
+  value: 135
+  slot: main_hand
+  attack:
+    source: slash
+    power: 10
+    scales_with: might
+  modifiers:
+    max_hp: 12
+
+
+- id: mahakaman_steel_sword
+  kind: item
+  name: Mahakaman Steel Sword
+  level: 3
+  value: 230
+  slot: main_hand
+  attack:
+    source: slash
+    power: 12
+    scales_with: might
+  modifiers:
+    defense: 2
+
+
+- id: mahakaman_steel_axe
+  kind: item
+  name: Mahakaman Steel Axe
+  level: 3
+  value: 220
+  slot: main_hand
+  attack:
+    source: slash
+    power: 13
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 25
+        duration: 1
+
+
+- id: dwarven_axe
+  kind: item
+  name: Dwarven Axe
+  level: 1
+  value: 75
+  slot: main_hand
+  attack:
+    source: slash
+    power: 7
+    scales_with: might
+  modifiers:
+    defense: 1
+
+
+- id: gnomish_gwyhyr
+  kind: item
+  name: Gnomish Gwyhyr
+  level: 6
+  value: 1600
+  slot: main_hand
+  attack:
+    source: slash
+    power: 20
+    scales_with: agility
+  modifiers:
+    agility: 2
+    evasion: 2
+
+
+- id: gwyhyr
+  kind: item
+  name: Gwyhyr
+  level: 4
+  value: 570
+  slot: main_hand
+  attack:
+    source: slash
+    power: 14
+    scales_with: agility
+  modifiers:
+    evasion: 3
+  triggers:
+  - on_hit:
+      timeline_shift:
+        amount: 20
+
+
+- id: tir_tochair_blade
+  kind: item
+  name: Tir Tochair Blade
+  level: 3
+  value: 250
+  slot: main_hand
+  attack:
+    source: slash
+    power: 11
+    scales_with: agility
+  modifiers:
+    speed: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 10
+        duration: 1
+
+
+# Canonical Scoia'tael weapon; spelling in the item name omits punctuation only.
+
+- id: scoiatael_sword
+  kind: item
+  name: Scoiatael Sword
+  level: 3
+  value: 240
+  slot: main_hand
+  attack:
+    source: slash
+    power: 10
+    scales_with: agility
+  modifiers:
+    evasion: 3
+    speed: 2
+
+
+- id: vrihedd_brigade_sword
+  kind: item
+  name: Vrihedd Brigade Sword
+  level: 4
+  value: 520
+  slot: main_hand
+  attack:
+    source: slash
+    power: 14
+    scales_with: agility
+  modifiers:
+    defense: 2
+    speed: 2
+
+
+- id: vicovaro_blade
+  kind: item
+  name: Vicovaro Blade
+  level: 3
+  value: 250
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 12
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 20
+        duration: 2
+
+
+- id: ofieri_saber
+  kind: item
+  name: Ofieri Saber
+  level: 3
+  value: 280
+  slot: main_hand
+  attack:
+    source: slash
+    power: 11
+    scales_with: agility
+  modifiers:
+    speed: 4
+
+
+- id: ofieri_kilij
+  kind: item
+  name: Ofieri Kilij
+  level: 4
+  value: 550
+  slot: main_hand
+  attack:
+    source: slash
+    power: 14
+    scales_with: agility
+  modifiers:
+    presence: 1
+  triggers:
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 15
+        duration: 1
+
+
+- id: koviri_cutlass
+  kind: item
+  name: Koviri Cutlass
+  level: 2
+  value: 145
+  slot: main_hand
+  attack:
+    source: slash
+    power: 8
+    scales_with: agility
+  modifiers:
+    evasion: 3
+
+
+- id: toussaint_steel_sword
+  kind: item
+  name: Toussaint Steel Sword
+  level: 4
+  value: 540
+  slot: main_hand
+  attack:
+    source: slash
+    power: 14
+    scales_with: might
+  modifiers:
+    presence: 2
+    defense: 1
+
+
+- id: toussaint_knights_steel_sword
+  kind: item
+  name: Toussaint Knights Steel Sword
+  level: 7
+  value: 2300
+  slot: main_hand
+  attack:
+    source: slash
+    power: 22
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 70
+        duration: 2
+
+
+- id: belhaven_blade
+  kind: item
+  name: Belhaven Blade
+  level: 8
+  value: 2900
+  slot: main_hand
+  attack:
+    source: slash
+    power: 24
+    scales_with: agility
+  modifiers:
+    evasion: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 20
+        duration: 2
+
+
+- id: blade_from_the_bits
+  kind: item
+  name: Blade from the Bits
+  level: 5
+  value: 850
+  slot: main_hand
+  attack:
+    source: slash
+    power: 16
+    scales_with: might
+  modifiers:
+    agility: 2
+  triggers:
+  - on_hit:
+      timeline_shift:
+        amount: 20
+
+
+- id: order_of_the_flaming_rose_sword
+  kind: item
+  name: Order of the Flaming Rose Sword
+  level: 4
+  value: 600
+  slot: main_hand
+  attack:
+    source: slash
+    power: 12
+    scales_with: might
+  modifiers:
+    resistance: 3
+  grants:
+  - smite
+
+
+- id: witch_hunters_sword
+  kind: item
+  name: Witch Hunters Sword
+  level: 3
+  value: 260
+  slot: main_hand
+  attack:
+    source: slash
+    power: 10
+    scales_with: might
+  modifiers:
+    presence: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: hex
+        chance: 30
+        duration: 1
+
+
+- id: guardsmans_halberd
+  kind: item
+  name: Guardsmans Halberd
+  level: 2
+  value: 110
+  slot: main_hand
+  attack:
+    source: slash
+    power: 9
+    scales_with: might
+  modifiers:
+    defense: 2
+
+
+- id: guisarme
+  kind: item
+  name: Guisarme
+  level: 2
+  value: 100
+  slot: main_hand
+  attack:
+    source: slash
+    power: 8
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: slow
+        chance: 35
+        duration: 1
+  - on_hit:
+      timeline_shift:
+        amount: 20
+
+
+- id: lucerne_battle_hammer
+  kind: item
+  name: Lucerne Battle Hammer
+  level: 3
+  value: 240
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 12
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 35
+        duration: 2
+
+
+- id: nazairi_war_hammer
+  kind: item
+  name: Nazairi War Hammer
+  level: 4
+  value: 520
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 14
+    scales_with: might
+  grants:
+  - crushing_blow
+
+
+- id: heavy_mace
+  kind: item
+  name: Heavy Mace
+  level: 2
+  value: 95
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 10
+    scales_with: might
+  triggers:
+  - on_hit:
+      timeline_shift:
+        amount: 20
+
+
+- id: velen_axe
+  kind: item
+  name: Velen Axe
+  level: 1
+  value: 50
+  slot: main_hand
+  attack:
+    source: slash
+    power: 8
+    scales_with: might
+
+
+- id: solid_spear
+  kind: item
+  name: Solid Spear
+  level: 1
+  value: 55
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 6
+    scales_with: might
+  modifiers:
+    defense: 2
+
+
+- id: steel_shortsword
+  kind: item
+  name: Steel Shortsword
+  level: 1
+  value: 45
+  slot: main_hand
+  attack:
+    source: slash
+    power: 5
+    scales_with: agility
+  modifiers:
+    speed: 2
+
+
+- id: elven_crossbow
+  kind: item
+  name: Elven Crossbow
+  level: 3
+  value: 240
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 10
+    scales_with: agility
+  modifiers:
+    evasion: 2
+  grants:
+  - aimed_shot
+
+
+- id: nilfgaardian_crossbow
+  kind: item
+  name: Nilfgaardian Crossbow
+  level: 3
+  value: 250
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 12
+    scales_with: wits
+  grants:
+  - aimed_shot
+
+
+- id: skellige_crossbow
+  kind: item
+  name: Skellige Crossbow
+  level: 2
+  value: 150
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 10
+    scales_with: agility
+  modifiers:
+    max_hp: 8
+
+
+- id: ofieri_crossbow
+  kind: item
+  name: Ofieri Crossbow
+  level: 4
+  value: 580
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 12
+    scales_with: wits
+  modifiers:
+    wits: 2
+    speed: 2
+
+
+- id: toussaint_crossbow
+  kind: item
+  name: Toussaint Crossbow
+  level: 4
+  value: 600
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 14
+    scales_with: agility
+  grants:
+  - gear_precision_bolt
+
+
+- id: addan_deith
+  kind: item
+  name: Addan Deith
+  level: 7
+  value: 2400
+  slot: main_hand
+  attack:
+    source: silver
+    power: 20
+    scales_with: agility
+  modifiers:
+    spirit: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 25
+        duration: 2
+
+
+- id: moonblade
+  kind: item
+  name: Moonblade
+  level: 6
+  value: 1750
+  slot: main_hand
+  attack:
+    source: silver
+    power: 18
+    scales_with: agility
+  modifiers:
+    evasion: 4
+    max_mp: 8
+
+
+- id: deithwen
+  kind: item
+  name: Deithwen
+  level: 6
+  value: 1750
+  slot: main_hand
+  attack:
+    source: silver
+    power: 20
+    scales_with: might
+  modifiers:
+    spirit: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 30
+        duration: 1
+
+
+# Canonical silver sword; distinct from Ciri's named personal sword Zireael.
+
+- id: tor_zireael
+  kind: item
+  name: Tor Zireael
+  level: 8
+  value: 3000
+  slot: main_hand
+  attack:
+    source: silver
+    power: 24
+    scales_with: agility
+  modifiers:
+    speed: 3
+  triggers:
+  - on_hit:
+      apply_status:
+        status: stun
+        chance: 25
+
+
+- id: gesheft
+  kind: item
+  name: Gesheft
+  level: 9
+  value: 3800
+  slot: main_hand
+  attack:
+    source: silver
+    power: 24
+    scales_with: agility
+  modifiers:
+    spirit: 3
+  triggers:
+  - on_hit:
+      apply_status:
+        status: burn
+        chance: 40
+        duration: 2
+
+
+# Canonical unique quest relic, level 12. This adaptation has no permanent charge-growth mechanic; the GM controls whether it exists in a campaign.
+
+- id: aerondight
+  kind: item
+  name: Aerondight
+  level: 12
+  value: 10000
+  slot: main_hand
+  attack:
+    source: silver
+    power: 30
+    scales_with: agility
+  modifiers:
+    spirit: 3
+  triggers:
+  - on_hit:
+      heal:
+        power: 5
+        'on': self
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 45
+        duration: 2
+
+
+# Canonical unique heirloom, level 10; campaign placement is a GM decision, not a claim that the party owns Crach's gift.
+
+- id: winter_blade
+  kind: item
+  name: Winter Blade
+  level: 10
+  value: 5500
+  slot: main_hand
+  attack:
+    source: ice
+    power: 26
+    scales_with: might
+  modifiers:
+    presence: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: slow
+        chance: 80
+        duration: 2
+
+
+# Canonical unique sabre, level 11. Its power exacts an immediate self-directed cost in this adaptation; no charge tracking is implied.
+
+- id: iris
+  kind: item
+  name: Iris
+  level: 11
+  value: 7000
+  slot: main_hand
+  attack:
+    source: slash
+    power: 28
+    scales_with: might
+  triggers:
+  - on_hit:
+      damage:
+        source: shadow
+        power: 7
+  - on_hit:
+      damage:
+        source: shadow
+        power: 2
+        'on': self
+
+
+- id: tesham_mutna_steel_sword
+  kind: item
+  name: Tesham Mutna Steel Sword
+  level: 9
+  value: 3800
+  slot: main_hand
+  attack:
+    source: slash
+    power: 24
+    scales_with: might
+  modifiers:
+    resistance: 2
+  triggers:
+  - on_hit:
+      heal:
+        power: 6
+        'on': self
+
+
+- id: hen_gaidth_steel_sword
+  kind: item
+  name: Hen Gaidth Steel Sword
+  level: 10
+  value: 5000
+  slot: main_hand
+  attack:
+    source: slash
+    power: 26
+    scales_with: might
+  triggers:
+  - on_hit:
+      heal:
+        power: 5
+        'on': self
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 40
+        duration: 2
+

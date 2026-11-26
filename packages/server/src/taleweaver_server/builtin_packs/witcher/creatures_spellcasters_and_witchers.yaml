@@ -1,0 +1,355 @@
+# Spellcasters And Witchers: original InfinityRoll encounter interpretations.
+# Original individual practitioners; school styles are playable encounter interpretations, not definitive statements about every witcher.
+- id: renegade_mage
+  kind: creature
+  name: Renegade Mage
+  level: 8
+  description: An unlicensed spellcaster protects a hidden workshop with disruptive magic
+    and a prepared escape position.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_mage_bolt
+  - monster_battle_magic
+  - monster_portal_step
+  - ward
+  attack:
+    source: shadow
+    power: 19
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 8
+  - 40
+- id: court_sorceress
+  kind: creature
+  name: Court Sorceress
+  level: 11
+  description: A politically experienced mage keeps a clear view of the room and answers a
+    direct threat with precise destructive spells.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 7
+    spirit: 9
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_battle_magic
+  - monster_mage_bolt
+  - monster_portal_step
+  - monster_magic_shell
+  attack:
+    source: shadow
+    power: 35
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 11
+  - 55
+- id: battle_sorcerer
+  kind: creature
+  name: Battle Sorcerer
+  level: 12
+  description: A campaign-hardened caster concentrates destructive power on the enemy's densest
+    approach before shifting behind the line.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 8
+    spirit: 9
+    presence: 7
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_battle_magic
+  - monster_fire_breath
+  - monster_portal_step
+  - ward
+  attack:
+    source: shadow
+    power: 36
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 12
+  - 60
+- id: skellige_druid
+  kind: creature
+  name: Skellige Druid
+  level: 12
+  description: An island ritualist draws on the surrounding grove and changing weather to
+    protect companions and punish intruders.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 7
+    spirit: 8
+    presence: 7
+  affinities:
+    shadow: weak
+  abilities:
+  - monster_root_snare
+  - monster_storm_will
+  - heal
+  - ward
+  attack:
+    source: holy
+    power: 42
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 12
+  - 60
+- id: temple_healer
+  kind: creature
+  name: Temple Healer
+  level: 5
+  description: A trained healer shields nearby companions and uses a focused burst of magic
+    when attackers force a close defense.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    shadow: weak
+  abilities:
+  - heal
+  - purify
+  - bless
+  - smite
+  attack:
+    source: holy
+    power: 25
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 5
+  - 25
+- id: cat_school_witcher
+  kind: creature
+  name: Cat School Witcher
+  level: 11
+  description: A quick-footed monster hunter uses prepared blades, abrupt changes of position,
+    and a short protective sign.
+  attributes:
+    might: 7
+    agility: 9
+    wits: 6
+    spirit: 7
+    presence: 5
+  affinities:
+    lightning: weak
+    poison: resist
+  abilities:
+  - monster_silver_cut
+  - monster_oil_blade
+  - monster_sign_push
+  - monster_sign_shield
+  - monster_warrior_feint
+  attack:
+    source: slash
+    power: 17
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 22
+  - 88
+- id: wolf_school_witcher
+  kind: creature
+  name: Wolf School Witcher
+  level: 11
+  description: A versatile hunter balances measured swordplay with familiar signs and a carefully
+    prepared blade.
+  attributes:
+    might: 7
+    agility: 9
+    wits: 6
+    spirit: 7
+    presence: 5
+  affinities:
+    lightning: weak
+    poison: resist
+  abilities:
+  - monster_silver_cut
+  - monster_sign_fire
+  - monster_sign_push
+  - monster_sign_shield
+  - monster_oil_blade
+  attack:
+    source: slash
+    power: 16
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 22
+  - 88
+- id: griffin_school_witcher
+  kind: creature
+  name: Griffin School Witcher
+  level: 12
+  description: A signs-trained hunter draws an enemy through controlled magical pressure before
+    committing to a precise silver strike.
+  attributes:
+    might: 8
+    agility: 9
+    wits: 7
+    spirit: 7
+    presence: 6
+  affinities:
+    lightning: weak
+    poison: resist
+  abilities:
+  - monster_silver_cut
+  - monster_sign_fire
+  - monster_sign_push
+  - monster_sign_trap
+  - monster_sign_shield
+  attack:
+    source: slash
+    power: 25
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 96
+- id: bear_school_witcher
+  kind: creature
+  name: Bear School Witcher
+  level: 12
+  description: An armoured hunter absorbs the first exchange behind a protective sign and
+    answers with a deliberate, powerful counterattack.
+  attributes:
+    might: 8
+    agility: 9
+    wits: 7
+    spirit: 7
+    presence: 6
+  affinities:
+    lightning: weak
+    poison: resist
+  abilities:
+  - monster_silver_cut
+  - monster_heavy_maul
+  - monster_sign_shield
+  - monster_oil_blade
+  - monster_formation
+  attack:
+    source: slash
+    power: 23
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 96
+- id: viper_school_witcher
+  kind: creature
+  name: Viper School Witcher
+  level: 12
+  description: A poison-trained hunter turns a brief opening into a lasting disadvantage and
+    avoids spending motion on needless flourishes.
+  attributes:
+    might: 8
+    agility: 9
+    wits: 7
+    spirit: 7
+    presence: 6
+  affinities:
+    lightning: weak
+    poison: resist
+  abilities:
+  - monster_oil_blade
+  - monster_silver_cut
+  - monster_numbing_venom
+  - monster_warrior_feint
+  - monster_sign_shield
+  attack:
+    source: slash
+    power: 20
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 96
+- id: manticore_school_witcher
+  kind: creature
+  name: Manticore School Witcher
+  level: 12
+  description: A well-prepared hunter uses alchemical mixtures to shape the approach before
+    entering with a carefully treated blade.
+  attributes:
+    might: 8
+    agility: 9
+    wits: 7
+    spirit: 7
+    presence: 6
+  affinities:
+    lightning: weak
+    poison: resist
+  abilities:
+  - monster_alchemical_bomb
+  - monster_oil_blade
+  - monster_silver_cut
+  - monster_sign_push
+  - monster_sign_shield
+  attack:
+    source: slash
+    power: 21
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 96

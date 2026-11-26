@@ -1,0 +1,115 @@
+# Common encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: wolf
+  kind: creature
+  name: Wolf
+  level: 1
+  description: A lean grey wolf that hunts in packs.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - bite
+  attack:
+    source: pierce
+    power: 8
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot:
+  - item: wolf_pelt
+    chance: 50
+- id: goblin
+  kind: creature
+  name: Goblin
+  level: 1
+  description: A sneering goblin with a venom-smeared knife.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+    poison: resist
+  abilities:
+  - poison_stab
+  attack:
+    source: slash
+    power: 5
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: goblin_ear
+    chance: 40
+  - item: potion
+    chance: 15
+  - item: dagger
+    chance: 10
+- id: skeleton
+  kind: creature
+  name: Skeleton
+  level: 2
+  description: Rattling bones held together by old malice. Arrows pass between its
+    ribs.
+  attributes:
+    might: 5
+    agility: 3
+    wits: 2
+    spirit: 1
+    presence: 2
+  affinities:
+    holy: weak
+    blunt: weak
+    pierce: resist
+    poison: immune
+  abilities:
+  - power_strike
+  attack:
+    source: slash
+    power: 9
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: bone_dust
+    chance: 60
+  - item: iron_sword
+    chance: 10
+- id: troll
+  kind: creature
+  name: Troll
+  level: 4
+  description: A hulking troll whose wounds close as you watch. Fire scorches its
+    vulnerable flesh.
+  attributes:
+    might: 6
+    agility: 2
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    fire: weak
+    blunt: resist
+  abilities:
+  - crushing_blow
+  - regenerate
+  - rend
+  attack:
+    source: blunt
+    power: 12
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: troll_hide
+    chance: 70
+  - item: potion
+    chance: 20

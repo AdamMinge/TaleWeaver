@@ -1,0 +1,12 @@
+# Skills used for out-of-combat tests: d20 + attribute + skill rank.
+- {kind: skill, id: athletics, name: Athletics, attribute: might}
+- {kind: skill, id: stealth, name: Stealth, attribute: agility}
+- {kind: skill, id: acrobatics, name: Acrobatics, attribute: agility}
+- {kind: skill, id: perception, name: Perception, attribute: wits}
+- {kind: skill, id: lore, name: Lore, attribute: wits}
+- {kind: skill, id: survival, name: Survival, attribute: wits}
+- {kind: skill, id: arcana, name: Arcana, attribute: spirit}
+- {kind: skill, id: willpower, name: Willpower, attribute: spirit}
+- {kind: skill, id: persuade, name: Persuade, attribute: presence}
+- {kind: skill, id: intimidate, name: Intimidate, attribute: presence}
+- {kind: skill, id: deceive, name: Deceive, attribute: presence}

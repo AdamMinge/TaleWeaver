@@ -1,0 +1,302 @@
+# Original actions granted by equipment. All numbers are InfinityRoll adaptations.
+
+- id: gear_precision_bolt
+  kind: ability
+  name: Precision Bolt Shot
+  level: 2
+  description: Take time to place a quarrel through a narrow opening.
+  cost:
+    cooldown: 2
+    delay: 120
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 15
+      scales_with: wits
+      ignore_defense: true
+- id: gear_school_riposte
+  kind: ability
+  name: School Riposte
+  level: 2
+  description: Brace, turn the incoming line aside, and prepare a measured response.
+  cost:
+    cooldown: 2
+    delay: 100
+  target: self
+  effects:
+  - shield:
+      amount: 10
+  - modify_stat:
+      stat: might
+      amount: 1
+      duration: 2
+- id: gear_detoxify
+  kind: ability
+  name: Measured Detoxification
+  level: 1
+  description: Use a prepared binder to clear the pack's temporary alchemical strain.
+  cost:
+    cooldown: 3
+    delay: 110
+  target: one_ally
+  effects:
+  - remove_status:
+      status: alchemy_toxicity
+- id: gear_read_traces
+  kind: ability
+  name: Read Monster Traces
+  level: 1
+  description: Recall a physical tell that exposes an opening in the opponent's guard.
+  cost:
+    cooldown: 2
+    delay: 100
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: frail
+      chance: 100
+      duration: 1
+  - modify_stat:
+      stat: evasion
+      amount: -2
+      duration: 1
+- id: gear_venom_ward
+  kind: ability
+  name: Venom Ward
+  level: 1
+  description: Clear existing venom and take a steadier defensive breath.
+  cost:
+    cooldown: 3
+    delay: 110
+  target: one_ally
+  effects:
+  - remove_status:
+      status: poison
+  - shield:
+      amount: 5
+- id: gear_hold_ground
+  kind: ability
+  name: Hold Ground
+  level: 1
+  description: Set the shield and refuse the next rush.
+  cost:
+    cooldown: 2
+    delay: 100
+  target: self
+  effects:
+  - shield:
+      amount: 8
+  - modify_stat:
+      stat: defense
+      amount: 2
+      duration: 1
+- id: gear_binding_snare
+  kind: ability
+  name: Binding Snare
+  level: 1
+  description: Throw a prepared line low across the quarry's feet.
+  cost:
+    cooldown: 2
+    delay: 110
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: slow
+      chance: 100
+      duration: 1
+  - timeline_shift:
+      amount: 20
+- id: gear_dimeritium_bind
+  kind: ability
+  name: Dimeritium Bind
+  level: 3
+  description: Cast the prepared restraints near the foe, disrupting magical concentration.
+  cost:
+    cooldown: 3
+    delay: 120
+  target: one_enemy
+  effects:
+  - modify_stat:
+      stat: spirit
+      amount: -3
+      duration: 3
+  - apply_status:
+      status: slow
+      chance: 100
+      duration: 1
+- id: gear_field_dressing
+  kind: ability
+  name: Field Dressing
+  level: 1
+  description: Bind a shallow injury with prepared supplies.
+  cost:
+    cooldown: 3
+    delay: 120
+  target: one_ally
+  effects:
+  - heal:
+      power: 8
+  - remove_status:
+      status: bleed
+- id: gear_field_surgery
+  kind: ability
+  name: Field Surgery
+  level: 2
+  description: Spend a longer interval treating a comrade's wounds.
+  cost:
+    cooldown: 3
+    delay: 140
+  target: one_ally
+  effects:
+  - heal:
+      power: 18
+  - remove_status:
+      status: bleed
+- id: gear_staunch_wound
+  kind: ability
+  name: Staunch Wound
+  level: 1
+  description: Apply pressure and a clean pad.
+  cost:
+    cooldown: 2
+    delay: 100
+  target: one_ally
+  effects:
+  - remove_status:
+      status: bleed
+  - shield:
+      amount: 4
+- id: gear_scatter_bolt
+  kind: ability
+  name: Scatter Bolt Shot
+  level: 2
+  description: Use the kit's prepared scattering load.
+  cost:
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 8
+      scales_with: wits
+- id: gear_exploit_anatomy
+  kind: ability
+  name: Exploit Anatomy
+  level: 2
+  description: Point out a vulnerable joint or unguarded membrane.
+  cost:
+    cooldown: 2
+    delay: 110
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: frail
+      chance: 100
+      duration: 2
+  - apply_status:
+      status: weaken
+      chance: 60
+      duration: 1
+- id: gear_rallying_verse
+  kind: ability
+  name: Rallying Verse
+  level: 1
+  description: A familiar refrain helps the company hold its nerve.
+  cost:
+    cooldown: 3
+    delay: 110
+  target: all_allies
+  effects:
+  - heal:
+      power: 4
+  - modify_stat:
+      stat: presence
+      amount: 1
+      duration: 1
+- id: gear_grave_ward
+  kind: ability
+  name: Grave Ward
+  level: 2
+  description: Raise a simple protective charm for the approaching haunting.
+  cost:
+    cooldown: 2
+    delay: 100
+  target: one_ally
+  effects:
+  - shield:
+      amount: 10
+  - modify_stat:
+      stat: resistance
+      amount: 2
+      duration: 2
+- id: gear_distract_beast
+  kind: ability
+  name: Distract the Quarry
+  level: 1
+  description: A thrown scent bundle breaks the target's concentration.
+  cost:
+    cooldown: 2
+    delay: 100
+  target: one_enemy
+  effects:
+  - modify_stat:
+      stat: evasion
+      amount: -3
+      duration: 2
+  - timeline_shift:
+      amount: 20
+- id: gear_staggering_cut
+  kind: ability
+  name: Staggering Cut
+  level: 2
+  description: Strike across the foe's balance rather than pursuing a deep wound.
+  cost:
+    cooldown: 2
+    delay: 100
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 7
+      scales_with: agility
+  - apply_status:
+      status: stun
+      chance: 50
+- id: gear_force_push
+  kind: ability
+  name: Runic Force Push
+  level: 2
+  description: Discharge the mounted glyph in a short concussive pulse.
+  cost:
+    mp: 3
+    cooldown: 2
+    delay: 100
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 8
+      scales_with: spirit
+  - timeline_shift:
+      amount: 30
+- id: gear_calming_gesture
+  kind: ability
+  name: Runic Calming Gesture
+  level: 2
+  description: Use the mounted glyph to cloud hostile intent for a moment.
+  cost:
+    mp: 3
+    cooldown: 2
+    delay: 100
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: weaken
+      chance: 100
+      duration: 2
+  - apply_status:
+      status: slow
+      chance: 70
+      duration: 1

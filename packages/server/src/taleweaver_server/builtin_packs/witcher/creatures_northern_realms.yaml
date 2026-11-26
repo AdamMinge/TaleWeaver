@@ -1,0 +1,364 @@
+# Northern Realms: original InfinityRoll encounter interpretations.
+# Original individual military roles inspired by established Northern factions; not claimed as official unit stat blocks.
+- id: temerian_infantryman
+  kind: creature
+  name: Temerian Infantryman
+  level: 3
+  description: A foot soldier keeps a battered shield forward and trusts familiar drills to
+    survive another border campaign.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - shield_bash
+  - power_strike
+  attack:
+    source: slash
+    power: 28
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 24
+- id: temerian_crossbowman
+  kind: creature
+  name: Temerian Crossbowman
+  level: 3
+  description: A trained marksman winds a heavy crossbow behind the nearest dependable piece
+    of cover.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - monster_crossbow
+  - aimed_shot
+  attack:
+    source: pierce
+    power: 21
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 24
+- id: temerian_blue_stripes_commando
+  kind: creature
+  name: Temerian Blue Stripes Commando
+  level: 7
+  description: A veteran special-service fighter attacks from prepared ground and makes every
+    short exchange serve a wider plan.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 5
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_warrior_feint
+  - monster_oil_blade
+  - monster_crossbow
+  - monster_formation
+  attack:
+    source: pierce
+    power: 16
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 56
+- id: redanian_halberdier
+  kind: creature
+  name: Redanian Halberdier
+  level: 4
+  description: A regular soldier holds a heavy polearm across a checkpoint and hooks shields
+    aside when the order comes.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 2
+    spirit: 2
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - sunder
+  - monster_formation
+  attack:
+    source: pierce
+    power: 26
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 32
+- id: redanian_cavalryman
+  kind: creature
+  name: Redanian Cavalryman
+  level: 6
+  description: A mounted professional keeps the horse under control until a gap opens for
+    a decisive lance charge.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 4
+    spirit: 4
+    presence: 5
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_cavalry_charge
+  - monster_formation
+  - monster_warrior_feint
+  attack:
+    source: slash
+    power: 13
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 48
+- id: redanian_officer
+  kind: creature
+  name: Redanian Officer
+  level: 7
+  description: An experienced officer steadies nearby troops and picks a carefully judged
+    moment to join the melee.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 5
+    spirit: 4
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_formation
+  - war_cry
+  - monster_warrior_feint
+  - monster_crossbow
+  attack:
+    source: slash
+    power: 17
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 56
+- id: kaedweni_heavy_infantry
+  kind: creature
+  name: Kaedweni Heavy Infantry
+  level: 5
+  description: A broad-shouldered soldier advances under heavy equipment and uses blunt force
+    to open the enemy's guard.
+  attributes:
+    might: 6
+    agility: 2
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    lightning: weak
+    slash: resist
+  abilities:
+  - monster_formation
+  - sunder
+  - crushing_blow
+  attack:
+    source: blunt
+    power: 25
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: kaedweni_siege_crossbowman
+  kind: creature
+  name: Kaedweni Siege Crossbowman
+  level: 5
+  description: A well-equipped marksman braces a powerful crossbow against a timber rest and
+    waits for a worthwhile target.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 4
+    spirit: 2
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_crossbow
+  - aimed_shot
+  - sunder
+  attack:
+    source: pierce
+    power: 27
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: aedirnian_militiaman
+  kind: creature
+  name: Aedirnian Militiaman
+  level: 2
+  description: A local levy carries a serviceable spear and fights hardest when the company
+    stays close together.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - brace
+  attack:
+    source: pierce
+    power: 17
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 16
+- id: lyrio_rivian_veteran
+  kind: creature
+  name: Lyrio-Rivian Veteran
+  level: 6
+  description: A campaign veteran treats damaged equipment with care and wastes little movement
+    in a close fight.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_formation
+  - monster_warrior_feint
+  - power_strike
+  attack:
+    source: slash
+    power: 33
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 48
+- id: cintran_royal_guard
+  kind: creature
+  name: Cintran Royal Guard
+  level: 7
+  description: An armoured household guard refuses to yield the approach and uses shield pressure
+    to protect the company behind.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 4
+    spirit: 4
+    presence: 4
+  affinities:
+    lightning: weak
+    slash: resist
+  abilities:
+  - monster_formation
+  - shield_bash
+  - monster_heavy_maul
+  attack:
+    source: blunt
+    power: 27
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 56
+- id: northern_mercenary_captain
+  kind: creature
+  name: Northern Mercenary Captain
+  level: 8
+  description: A paid company leader balances personal aggression against the practical need
+    to bring experienced soldiers home alive.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 5
+    spirit: 4
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_formation
+  - monster_warrior_feint
+  - war_cry
+  - monster_crossbow
+  attack:
+    source: slash
+    power: 26
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 64

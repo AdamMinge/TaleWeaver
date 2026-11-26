@@ -1,0 +1,459 @@
+# Vampire Counts, Tomb Kings and Lizardmen equipment and original local heirlooms.
+# These items remain usable through normal slots; faction names add provenance, not access
+# restrictions.
+# All numerical rules below are original InfinityRoll adaptations.
+
+- id: blood_knight_crimson_lance
+  kind: item
+  name: Blood Knight Crimson Lance
+  level: 7
+  value: 2800
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 22
+    scales_with: might
+  modifiers:
+    presence: 1
+  triggers:
+  - on_hit:
+      heal:
+        power: 5
+        'on': self
+- id: wight_kings_barrow_blade
+  kind: item
+  name: Wight Kings Barrow Blade
+  level: 7
+  value: 2800
+  slot: main_hand
+  attack:
+    source: shadow
+    power: 22
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: hex
+        chance: 65
+        duration: 2
+- id: grave_guard_execution_blade
+  kind: item
+  name: Grave Guard Execution Blade
+  level: 5
+  value: 1400
+  slot: main_hand
+  attack:
+    source: slash
+    power: 16
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 50
+        duration: 2
+- id: necromancers_ossuary_staff
+  kind: item
+  name: Necromancers Ossuary Staff
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: shadow
+    power: 12
+    scales_with: spirit
+  modifiers:
+    spirit: 2
+    max_mp: 12
+  grants:
+  - drain_life
+- id: lahmian_rose_dagger
+  kind: item
+  name: Lahmian Rose Dagger
+  level: 6
+  value: 1950
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 12
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: weaken
+        chance: 70
+        duration: 2
+  - on_hit:
+      heal:
+        power: 4
+        'on': self
+- id: strigoi_grave_talons
+  kind: item
+  name: Strigoi Grave Talons
+  level: 6
+  value: 1900
+  slot: main_hand
+  attack:
+    source: slash
+    power: 16
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 25
+        duration: 2
+  - on_hit:
+      heal:
+        power: 3
+        'on': self
+- id: von_carstein_blood_signet
+  kind: item
+  name: Von Carstein Blood Signet
+  level: 7
+  value: 2900
+  slot: accessory
+  modifiers:
+    presence: 3
+    max_hp: 20
+  grants:
+  - drain_life
+  - raise
+- id: necromancers_grave_dust_amulet
+  kind: item
+  name: Necromancers Grave Dust Amulet
+  level: 6
+  value: 2100
+  slot: accessory
+  modifiers:
+    spirit: 3
+    max_mp: 16
+  grants:
+  - raise
+- id: barrow_guardian_warded_mail
+  kind: item
+  name: Barrow Guardian Warded Mail
+  level: 6
+  value: 2000
+  slot: armor
+  modifiers:
+    defense: 9
+    resistance: 6
+- id: banshees_mourning_veil
+  kind: item
+  name: Banshees Mourning Veil
+  level: 6
+  value: 2000
+  slot: accessory
+  modifiers:
+    resistance: 4
+    evasion: 5
+  grants:
+  - gear_grave_wail
+- id: khemrian_royal_khopesh
+  kind: item
+  name: Khemrian Royal Khopesh
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: slash
+    power: 18
+    scales_with: might
+  modifiers:
+    presence: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 40
+        duration: 2
+- id: tomb_princes_sun_mace
+  kind: item
+  name: Tomb Princes Sun Mace
+  level: 6
+  value: 2050
+  slot: main_hand
+  attack:
+    source: holy
+    power: 19
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: weaken
+        chance: 50
+        duration: 2
+- id: ushabti_ritual_greatbow
+  kind: item
+  name: Ushabti Ritual Greatbow
+  level: 7
+  value: 2800
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 25
+    scales_with: wits
+  modifiers:
+    speed: -2
+  grants:
+  - aimed_shot
+- id: necropolis_knights_venom_spear
+  kind: item
+  name: Necropolis Knights Venom Spear
+  level: 6
+  value: 1950
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 16
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: poison
+        chance: 65
+        duration: 2
+- id: liche_priests_canopic_focus
+  kind: item
+  name: Liche Priests Canopic Focus
+  level: 7
+  value: 2900
+  slot: off_hand
+  modifiers:
+    spirit: 3
+    max_mp: 18
+  grants:
+  - raise
+  - ward
+- id: tomb_kings_golden_death_mask
+  kind: item
+  name: Tomb Kings Golden Death Mask
+  level: 7
+  value: 2800
+  slot: accessory
+  modifiers:
+    presence: 4
+    resistance: 4
+  grants:
+  - gear_grave_wail
+- id: mortuary_cult_scarab_brooch
+  kind: item
+  name: Mortuary Cult Scarab Brooch
+  level: 6
+  value: 2000
+  slot: accessory
+  modifiers:
+    resistance: 4
+    max_hp: 20
+  triggers:
+  - turn_end:
+      heal:
+        power: 4
+- id: royal_khemrian_war_crown
+  kind: item
+  name: Royal Khemrian War Crown
+  level: 8
+  value: 3600
+  slot: accessory
+  modifiers:
+    presence: 4
+    defense: 4
+  grants:
+  - war_cry
+  - holy_light
+- id: nehekharan_sandglass_pendant
+  kind: item
+  name: Nehekharan Sandglass Pendant
+  level: 6
+  value: 2000
+  slot: accessory
+  modifiers:
+    wits: 2
+    resistance: 4
+  grants:
+  - hinder
+  triggers:
+  - on_struck:
+      timeline_shift:
+        amount: 30
+- id: tomb_heralds_eternal_standard
+  kind: item
+  name: Tomb Heralds Eternal Standard
+  level: 7
+  value: 2800
+  slot: off_hand
+  modifiers:
+    presence: 3
+    resistance: 3
+    max_hp: 16
+  grants:
+  - gear_stand_firm
+  - renew
+- id: temple_guard_obsidian_halberd
+  kind: item
+  name: Temple Guard Obsidian Halberd
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: slash
+    power: 19
+    scales_with: might
+  modifiers:
+    defense: 3
+    max_hp: 8
+- id: saurus_oldblood_sunblade
+  kind: item
+  name: Saurus Oldblood Sunblade
+  level: 7
+  value: 2800
+  slot: main_hand
+  attack:
+    source: holy
+    power: 21
+    scales_with: might
+  modifiers:
+    might: 3
+  triggers:
+  - on_hit:
+      apply_status:
+        status: burn
+        chance: 25
+        duration: 1
+- id: saurus_scar_veteran_war_maul
+  kind: item
+  name: Saurus Scar Veteran War Maul
+  level: 6
+  value: 2000
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 20
+    scales_with: might
+  modifiers:
+    max_hp: 8
+  triggers:
+  - on_hit:
+      apply_status:
+        status: stun
+        chance: 30
+- id: skink_chief_venom_javelin
+  kind: item
+  name: Skink Chief Venom Javelin
+  level: 5
+  value: 1450
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 11
+    scales_with: agility
+  modifiers:
+    speed: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: poison
+        chance: 75
+        duration: 2
+- id: chameleon_skink_silent_blowpipe
+  kind: item
+  name: Chameleon Skink Silent Blowpipe
+  level: 6
+  value: 2100
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 9
+    scales_with: agility
+  modifiers:
+    evasion: 4
+  triggers:
+  - on_hit:
+      apply_status:
+        status: poison
+        chance: 100
+        duration: 2
+- id: kroxigor_sacred_stone_maul
+  kind: item
+  name: Kroxigor Sacred Stone Maul
+  level: 7
+  value: 2700
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 26
+    scales_with: might
+  modifiers:
+    might: 2
+    speed: -2
+- id: slann_attendants_plaque_of_stars
+  kind: item
+  name: Slann Attendants Plaque of Stars
+  level: 8
+  value: 3600
+  slot: off_hand
+  modifiers:
+    spirit: 4
+    max_mp: 24
+  grants:
+  - chain_lightning
+  - holy_light
+- id: skink_priests_solar_lens
+  kind: item
+  name: Skink Priests Solar Lens
+  level: 6
+  value: 2050
+  slot: off_hand
+  modifiers:
+    spirit: 3
+    max_mp: 12
+  grants:
+  - fireball
+- id: old_ones_serpent_torc
+  kind: item
+  name: Old Ones Serpent Torc
+  level: 7
+  value: 2850
+  slot: accessory
+  modifiers:
+    resistance: 6
+    max_hp: 24
+  triggers:
+  - turn_start:
+      remove_status:
+        status: poison
+- id: saurus_guardian_sunplate
+  kind: item
+  name: Saurus Guardian Sunplate
+  level: 7
+  value: 2800
+  slot: armor
+  modifiers:
+    defense: 10
+    resistance: 4
+    max_hp: 24
+- id: skink_priests_feather_mantle
+  kind: item
+  name: Skink Priests Feather Mantle
+  level: 6
+  value: 2000
+  slot: armor
+  modifiers:
+    resistance: 5
+    evasion: 4
+    spirit: 2
+  grants:
+  - spark
+- id: lustria_jade_revival_amulet
+  kind: item
+  name: Lustria Jade Revival Amulet
+  level: 7
+  value: 2900
+  slot: accessory
+  modifiers:
+    spirit: 2
+    max_hp: 12
+  grants:
+  - raise
+  - renew

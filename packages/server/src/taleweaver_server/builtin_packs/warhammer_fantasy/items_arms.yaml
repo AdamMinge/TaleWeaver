@@ -1,0 +1,932 @@
+# Mundane and regional weapons. Values use the pack currency.
+# Firearms are individual weapons; loading and range are abstracted by attack/granted actions.
+# All numerical rules below are original InfinityRoll adaptations.
+
+- id: halberd
+  kind: item
+  name: Halberd
+  level: 1
+  value: 75
+  slot: main_hand
+  attack:
+    source: slash
+    power: 8
+    scales_with: might
+  modifiers:
+    speed: -1
+- id: billhook
+  kind: item
+  name: Billhook
+  level: 1
+  value: 45
+  slot: main_hand
+  attack:
+    source: slash
+    power: 6
+    scales_with: might
+  triggers:
+  - on_hit:
+      timeline_shift:
+        amount: 15
+- id: boar_spear
+  kind: item
+  name: Boar Spear
+  level: 1
+  value: 65
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 6
+    scales_with: might
+  modifiers:
+    defense: 1
+- id: pike
+  kind: item
+  name: Pike
+  level: 2
+  value: 95
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 9
+    scales_with: might
+  modifiers:
+    defense: 2
+    speed: -1
+- id: lance
+  kind: item
+  name: Lance
+  level: 2
+  value: 105
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 11
+    scales_with: might
+  modifiers:
+    evasion: -1
+- id: cavalry_sabre
+  kind: item
+  name: Cavalry Sabre
+  level: 1
+  value: 75
+  slot: main_hand
+  attack:
+    source: slash
+    power: 6
+    scales_with: agility
+  modifiers:
+    speed: 1
+- id: rapier
+  kind: item
+  name: Rapier
+  level: 1
+  value: 85
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 5
+    scales_with: agility
+  modifiers:
+    evasion: 2
+- id: main_gauche
+  kind: item
+  name: Main Gauche
+  level: 1
+  value: 70
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 4
+    scales_with: agility
+  modifiers:
+    defense: 2
+- id: estoc
+  kind: item
+  name: Estoc
+  level: 2
+  value: 120
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 10
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 20
+        duration: 1
+- id: greatsword
+  kind: item
+  name: Greatsword
+  level: 2
+  value: 125
+  slot: main_hand
+  attack:
+    source: slash
+    power: 12
+    scales_with: might
+  modifiers:
+    speed: -2
+- id: zweihander
+  kind: item
+  name: Zweihander
+  level: 3
+  value: 180
+  slot: main_hand
+  attack:
+    source: slash
+    power: 14
+    scales_with: might
+  grants:
+  - cleave
+- id: flamberge
+  kind: item
+  name: Flamberge
+  level: 3
+  value: 210
+  slot: main_hand
+  attack:
+    source: slash
+    power: 12
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 10
+        duration: 2
+- id: flail
+  kind: item
+  name: Flail
+  level: 1
+  value: 55
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 8
+    scales_with: might
+  modifiers:
+    evasion: -1
+- id: morning_star
+  kind: item
+  name: Morning Star
+  level: 2
+  value: 100
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 9
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 20
+        duration: 2
+- id: horseman_pick
+  kind: item
+  name: Horseman Pick
+  level: 1
+  value: 60
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 7
+    scales_with: might
+  modifiers:
+    speed: -1
+- id: military_pick
+  kind: item
+  name: Military Pick
+  level: 2
+  value: 110
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 10
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 20
+        duration: 1
+- id: poleaxe
+  kind: item
+  name: Poleaxe
+  level: 3
+  value: 190
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 9
+    scales_with: might
+  modifiers:
+    defense: 1
+  grants:
+  - sunder
+- id: maul
+  kind: item
+  name: Maul
+  level: 2
+  value: 85
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 11
+    scales_with: might
+  triggers:
+  - on_hit:
+      timeline_shift:
+        amount: 20
+- id: quarterstaff
+  kind: item
+  name: Quarterstaff
+  level: 1
+  value: 25
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 4
+    scales_with: might
+  modifiers:
+    defense: 2
+- id: cudgel
+  kind: item
+  name: Cudgel
+  level: 1
+  value: 8
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 4
+    scales_with: might
+  modifiers:
+    max_hp: 4
+- id: sickle
+  kind: item
+  name: Sickle
+  level: 1
+  value: 12
+  slot: main_hand
+  attack:
+    source: slash
+    power: 4
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 10
+        duration: 1
+- id: reaping_scythe
+  kind: item
+  name: Reaping Scythe
+  level: 2
+  value: 45
+  slot: main_hand
+  attack:
+    source: slash
+    power: 8
+    scales_with: might
+  grants:
+  - cleave
+- id: woodcutters_axe
+  kind: item
+  name: Woodcutters Axe
+  level: 1
+  value: 30
+  slot: main_hand
+  attack:
+    source: slash
+    power: 8
+    scales_with: might
+  modifiers:
+    speed: -2
+- id: butchers_cleaver
+  kind: item
+  name: Butchers Cleaver
+  level: 1
+  value: 20
+  slot: main_hand
+  attack:
+    source: slash
+    power: 5
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 10
+        duration: 1
+- id: sling
+  kind: item
+  name: Sling
+  level: 1
+  value: 10
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 4
+    scales_with: agility
+  modifiers:
+    evasion: 1
+- id: longbow
+  kind: item
+  name: Longbow
+  level: 2
+  value: 110
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 9
+    scales_with: agility
+  grants:
+  - aimed_shot
+- id: crossbow
+  kind: item
+  name: Crossbow
+  level: 2
+  value: 130
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 12
+    scales_with: wits
+  modifiers:
+    speed: -2
+- id: light_crossbow
+  kind: item
+  name: Light Crossbow
+  level: 1
+  value: 85
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 7
+    scales_with: agility
+  modifiers:
+    speed: 1
+- id: arbalest
+  kind: item
+  name: Arbalest
+  level: 3
+  value: 220
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 16
+    scales_with: wits
+  modifiers:
+    speed: -2
+- id: repeating_crossbow
+  kind: item
+  name: Repeating Crossbow
+  level: 3
+  value: 260
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 9
+    scales_with: agility
+  grants:
+  - gear_repeating_volley
+- id: throwing_axe
+  kind: item
+  name: Throwing Axe
+  level: 1
+  value: 35
+  slot: main_hand
+  attack:
+    source: slash
+    power: 5
+    scales_with: agility
+  modifiers:
+    speed: 2
+- id: hunting_javelin
+  kind: item
+  name: Hunting Javelin
+  level: 1
+  value: 30
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 6
+    scales_with: agility
+  modifiers:
+    evasion: 1
+- id: bolas
+  kind: item
+  name: Bolas
+  level: 1
+  value: 20
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 3
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: slow
+        chance: 40
+        duration: 2
+- id: barbed_whip
+  kind: item
+  name: Barbed Whip
+  level: 2
+  value: 60
+  slot: main_hand
+  attack:
+    source: slash
+    power: 4
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 15
+        duration: 2
+  - on_hit:
+      timeline_shift:
+        amount: 15
+- id: net_and_trident
+  kind: item
+  name: Net and Trident
+  level: 2
+  value: 80
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 6
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: slow
+        chance: 40
+        duration: 2
+- id: handgun
+  kind: item
+  name: Handgun
+  level: 2
+  value: 180
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 12
+    scales_with: wits
+  modifiers:
+    speed: -1
+- id: pistol
+  kind: item
+  name: Pistol
+  level: 1
+  value: 120
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 8
+    scales_with: agility
+- id: dueling_pistol
+  kind: item
+  name: Dueling Pistol
+  level: 2
+  value: 200
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 9
+    scales_with: agility
+  modifiers:
+    evasion: 2
+- id: repeater_pistol
+  kind: item
+  name: Repeater Pistol
+  level: 3
+  value: 320
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 8
+    scales_with: agility
+  modifiers:
+    speed: 1
+  grants:
+  - gear_repeating_volley
+- id: repeater_handgun
+  kind: item
+  name: Repeater Handgun
+  level: 4
+  value: 420
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 12
+    scales_with: wits
+  grants:
+  - gear_repeating_volley
+- id: blunderbuss
+  kind: item
+  name: Blunderbuss
+  level: 2
+  value: 170
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 7
+    scales_with: wits
+  grants:
+  - gear_scatter_shot
+- id: hochland_long_rifle
+  kind: item
+  name: Hochland Long Rifle
+  level: 4
+  value: 550
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 15
+    scales_with: wits
+  grants:
+  - gear_precision_shot
+- id: grenade_launching_blunderbuss
+  kind: item
+  name: Grenade Launching Blunderbuss
+  level: 5
+  value: 720
+  slot: main_hand
+  attack:
+    source: fire
+    power: 12
+    scales_with: wits
+  grants:
+  - gear_grenade_barrage
+- id: nuln_marksman_handgun
+  kind: item
+  name: Nuln Marksman Handgun
+  level: 3
+  value: 290
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 13
+    scales_with: wits
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 15
+        duration: 2
+- id: dwarf_handgun
+  kind: item
+  name: Dwarf Handgun
+  level: 3
+  value: 320
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 14
+    scales_with: wits
+  modifiers:
+    defense: 1
+- id: dwarf_crossbow
+  kind: item
+  name: Dwarf Crossbow
+  level: 2
+  value: 180
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 11
+    scales_with: wits
+  modifiers:
+    defense: 1
+- id: dwarf_great_axe
+  kind: item
+  name: Dwarf Great Axe
+  level: 3
+  value: 225
+  slot: main_hand
+  attack:
+    source: slash
+    power: 15
+    scales_with: might
+  modifiers:
+    speed: -1
+    max_hp: 4
+- id: dwarf_hammerer_hammer
+  kind: item
+  name: Dwarf Hammerer Hammer
+  level: 3
+  value: 250
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 13
+    scales_with: might
+  grants:
+  - crushing_blow
+- id: elven_longbow
+  kind: item
+  name: Elven Longbow
+  level: 3
+  value: 250
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 11
+    scales_with: agility
+  modifiers:
+    speed: 2
+- id: asur_spear
+  kind: item
+  name: Asur Spear
+  level: 2
+  value: 190
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 9
+    scales_with: agility
+  modifiers:
+    defense: 2
+- id: druchii_repeater_crossbow
+  kind: item
+  name: Druchii Repeater Crossbow
+  level: 4
+  value: 390
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 11
+    scales_with: agility
+  modifiers:
+    evasion: 1
+  grants:
+  - gear_repeating_volley
+- id: asrai_hunting_spear
+  kind: item
+  name: Asrai Hunting Spear
+  level: 2
+  value: 165
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 7
+    scales_with: agility
+  modifiers:
+    evasion: 2
+    speed: 2
+- id: kislevite_horse_bow
+  kind: item
+  name: Kislevite Horse Bow
+  level: 2
+  value: 145
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 8
+    scales_with: agility
+  modifiers:
+    speed: 3
+- id: kislevite_axe
+  kind: item
+  name: Kislevite Axe
+  level: 1
+  value: 70
+  slot: main_hand
+  attack:
+    source: slash
+    power: 6
+    scales_with: might
+  modifiers:
+    max_hp: 8
+- id: streltsi_gunaxe
+  kind: item
+  name: Streltsi Gunaxe
+  level: 3
+  value: 310
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 11
+    scales_with: wits
+  grants:
+  - gear_gunaxe_cleave
+- id: cathayan_iron_hail_gun
+  kind: item
+  name: Cathayan Iron Hail Gun
+  level: 3
+  value: 300
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 8
+    scales_with: wits
+  modifiers:
+    defense: 1
+  grants:
+  - gear_scatter_shot
+- id: cathayan_crane_gun
+  kind: item
+  name: Cathayan Crane Gun
+  level: 4
+  value: 480
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 17
+    scales_with: wits
+  modifiers:
+    speed: -1
+  grants:
+  - aimed_shot
+- id: jade_warrior_halberd
+  kind: item
+  name: Jade Warrior Halberd
+  level: 2
+  value: 190
+  slot: main_hand
+  attack:
+    source: slash
+    power: 10
+    scales_with: might
+  modifiers:
+    defense: 1
+    resistance: 1
+- id: ogre_club
+  kind: item
+  name: Ogre Club
+  level: 2
+  value: 100
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 12
+    scales_with: might
+  modifiers:
+    speed: -1
+- id: ogre_ironfist
+  kind: item
+  name: Ogre Ironfist
+  level: 2
+  value: 120
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 7
+    scales_with: might
+  modifiers:
+    defense: 3
+- id: ogre_great_weapon
+  kind: item
+  name: Ogre Great Weapon
+  level: 4
+  value: 330
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 19
+    scales_with: might
+  modifiers:
+    speed: -2
+- id: gnoblar_scrapblade
+  kind: item
+  name: Gnoblar Scrapblade
+  level: 1
+  value: 7
+  slot: main_hand
+  attack:
+    source: slash
+    power: 3
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: poison
+        chance: 15
+        duration: 1
+- id: skaven_weeping_blade
+  kind: item
+  name: Skaven Weeping Blade
+  level: 4
+  value: 430
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 10
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: poison
+        chance: 35
+        duration: 2
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 15
+        duration: 2
+- id: skaven_warplock_pistol
+  kind: item
+  name: Skaven Warplock Pistol
+  level: 4
+  value: 440
+  slot: main_hand
+  attack:
+    source: lightning
+    power: 12
+    scales_with: wits
+  triggers:
+  - on_hit:
+      apply_status:
+        status: stun
+        chance: 15
+- id: saurus_macuahuitl
+  kind: item
+  name: Saurus Macuahuitl
+  level: 2
+  value: 145
+  slot: main_hand
+  attack:
+    source: slash
+    power: 10
+    scales_with: might
+  modifiers:
+    max_hp: 8
+- id: skink_blowpipe
+  kind: item
+  name: Skink Blowpipe
+  level: 2
+  value: 130
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 4
+    scales_with: agility
+  triggers:
+  - on_hit:
+      apply_status:
+        status: poison
+        chance: 40
+        duration: 2
+- id: orc_choppa
+  kind: item
+  name: Orc Choppa
+  level: 1
+  value: 35
+  slot: main_hand
+  attack:
+    source: slash
+    power: 8
+    scales_with: might
+- id: goblin_stabba
+  kind: item
+  name: Goblin Stabba
+  level: 1
+  value: 15
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 4
+    scales_with: agility
+  modifiers:
+    evasion: 2
+- id: night_goblin_prodder
+  kind: item
+  name: Night Goblin Prodder
+  level: 2
+  value: 55
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 7
+    scales_with: might
+  triggers:
+  - on_hit:
+      timeline_shift:
+        amount: 30
+  - on_hit:
+      apply_status:
+        status: slow
+        chance: 20
+        duration: 1
+- id: beastman_tuskgor_spear
+  kind: item
+  name: Beastman Tuskgor Spear
+  level: 2
+  value: 85
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 10
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: weaken
+        chance: 10
+        duration: 1

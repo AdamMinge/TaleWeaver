@@ -1,0 +1,364 @@
+# ORIGINAL functional travel, craft and career equipment for the Continent.
+# Places, cultures and professions are canonical; the specific named kit and numerical bonuses are not.
+# A combat bonus represents preparedness, not automatic success at the associated trade.
+# Granted actions have cooldowns; they do not consume hidden supplies or implement a crafting system.
+# Prices use the pack currency. No official descriptions, formulas or stat blocks are copied.
+
+- id: herbalists_gathering_satchel
+  kind: item
+  name: Herbalists Gathering Satchel
+  level: 1
+  value: 65
+  slot: accessory
+  modifiers:
+    wits: 1
+  grants:
+  - gear_field_dressing
+
+
+- id: surgeons_instrument_roll
+  kind: item
+  name: Surgeons Instrument Roll
+  level: 2
+  value: 160
+  slot: accessory
+  modifiers:
+    wits: 2
+  grants:
+  - gear_field_surgery
+
+
+- id: barber_surgeons_leather_apron
+  kind: item
+  name: Barber Surgeons Leather Apron
+  level: 1
+  value: 40
+  slot: accessory
+  modifiers:
+    max_hp: 8
+  grants:
+  - gear_staunch_wound
+
+
+- id: alchemists_mixing_kit
+  kind: item
+  name: Alchemists Mixing Kit
+  level: 2
+  value: 160
+  slot: accessory
+  modifiers:
+    wits: 1
+    max_mp: 8
+  grants:
+  - gear_detoxify
+
+
+- id: bombardiers_padded_satchel
+  kind: item
+  name: Bombardiers Padded Satchel
+  level: 2
+  value: 150
+  slot: accessory
+  modifiers:
+    defense: 2
+    wits: 1
+  grants:
+  - gear_scatter_bolt
+
+
+- id: crossbowmans_loading_belt
+  kind: item
+  name: Crossbowmans Loading Belt
+  level: 1
+  value: 65
+  slot: accessory
+  modifiers:
+    speed: 2
+  grants:
+  - aimed_shot
+
+
+- id: fletchers_repair_pouch
+  kind: item
+  name: Fletchers Repair Pouch
+  level: 1
+  value: 50
+  slot: accessory
+  modifiers:
+    wits: 1
+    evasion: 1
+  grants:
+  - aimed_shot
+
+
+- id: mahakaman_smiths_gauntlets
+  kind: item
+  name: Mahakaman Smiths Gauntlets
+  level: 1
+  value: 55
+  slot: accessory
+  modifiers:
+    defense: 2
+    might: 1
+
+
+- id: gnomish_artificers_loupe
+  kind: item
+  name: Gnomish Artificers Loupe
+  level: 2
+  value: 155
+  slot: accessory
+  modifiers:
+    wits: 2
+  grants:
+  - gear_read_traces
+
+
+- id: novigrad_locksmiths_roll
+  kind: item
+  name: Novigrad Locksmiths Roll
+  level: 1
+  value: 70
+  slot: accessory
+  modifiers:
+    agility: 1
+    wits: 1
+
+
+- id: oxenfurt_anatomists_notes
+  kind: item
+  name: Oxenfurt Anatomists Notes
+  level: 2
+  value: 170
+  slot: off_hand
+  modifiers:
+    wits: 2
+  grants:
+  - gear_exploit_anatomy
+
+
+- id: monster_hunters_field_bestiary
+  kind: item
+  name: Monster Hunters Field Bestiary
+  level: 2
+  value: 180
+  slot: off_hand
+  modifiers:
+    wits: 1
+    max_mp: 6
+  grants:
+  - gear_read_traces
+  - gear_exploit_anatomy
+
+
+- id: witcher_alchemy_pouch
+  kind: item
+  name: Witcher Alchemy Pouch
+  level: 2
+  value: 170
+  slot: accessory
+  modifiers:
+    wits: 1
+    max_mp: 10
+  grants:
+  - gear_venom_ward
+
+
+- id: kaer_morhen_training_weights
+  kind: item
+  name: Kaer Morhen Training Weights
+  level: 1
+  value: 60
+  slot: accessory
+  modifiers:
+    might: 2
+    speed: -2
+
+
+- id: witcher_meditation_beads
+  kind: item
+  name: Witcher Meditation Beads
+  level: 2
+  value: 170
+  slot: accessory
+  modifiers:
+    spirit: 1
+    max_mp: 9
+  grants:
+  - meditate
+
+
+- id: bards_traveling_lute
+  kind: item
+  name: Bards Traveling Lute
+  level: 1
+  value: 65
+  slot: off_hand
+  modifiers:
+    presence: 1
+  grants:
+  - gear_rallying_verse
+
+
+- id: skelligan_war_horn
+  kind: item
+  name: Skelligan War Horn
+  level: 2
+  value: 160
+  slot: accessory
+  modifiers:
+    presence: 1
+  grants:
+  - war_cry
+
+
+- id: temple_prayer_beads
+  kind: item
+  name: Temple Prayer Beads
+  level: 1
+  value: 60
+  slot: accessory
+  modifiers:
+    spirit: 1
+  grants:
+  - bless
+
+
+- id: pellar_ritual_bell
+  kind: item
+  name: Pellar Ritual Bell
+  level: 2
+  value: 150
+  slot: off_hand
+  modifiers:
+    spirit: 1
+    resistance: 2
+  grants:
+  - hinder
+
+
+- id: grave_wardens_incense_censer
+  kind: item
+  name: Grave Wardens Incense Censer
+  level: 2
+  value: 160
+  slot: off_hand
+  modifiers:
+    resistance: 2
+    max_mp: 6
+  grants:
+  - gear_grave_ward
+
+
+- id: ferrymans_rope_harness
+  kind: item
+  name: Ferrymans Rope Harness
+  level: 1
+  value: 35
+  slot: accessory
+  modifiers:
+    evasion: 2
+    max_hp: 8
+
+
+- id: skellige_storm_oilskins
+  kind: item
+  name: Skellige Storm Oilskins
+  level: 1
+  value: 50
+  slot: accessory
+  modifiers:
+    resistance: 2
+    max_hp: 8
+
+
+- id: pontar_smugglers_boots
+  kind: item
+  name: Pontar Smugglers Boots
+  level: 1
+  value: 65
+  slot: accessory
+  modifiers:
+    agility: 1
+    evasion: 2
+
+
+- id: brokilon_rangers_hood
+  kind: item
+  name: Brokilon Rangers Hood
+  level: 1
+  value: 70
+  slot: accessory
+  modifiers:
+    evasion: 3
+    wits: 1
+
+
+- id: kaedweni_winter_cloak
+  kind: item
+  name: Kaedweni Winter Cloak
+  level: 1
+  value: 60
+  slot: accessory
+  modifiers:
+    max_hp: 12
+    resistance: 2
+
+
+- id: zerrikanian_travelers_goggles
+  kind: item
+  name: Zerrikanian Travelers Goggles
+  level: 1
+  value: 65
+  slot: accessory
+  modifiers:
+    wits: 1
+    resistance: 1
+    evasion: 1
+
+
+- id: toussaint_couriers_spurs
+  kind: item
+  name: Toussaint Couriers Spurs
+  level: 1
+  value: 70
+  slot: accessory
+  modifiers:
+    speed: 5
+
+
+- id: contract_hunters_binding_snares
+  kind: item
+  name: Contract Hunters Binding Snares
+  level: 1
+  value: 60
+  slot: accessory
+  modifiers:
+    defense: 1
+  grants:
+  - gear_binding_snare
+
+
+- id: trappers_scent_mask
+  kind: item
+  name: Trappers Scent Mask
+  level: 1
+  value: 65
+  slot: accessory
+  modifiers:
+    evasion: 2
+    wits: 1
+  grants:
+  - gear_distract_beast
+
+
+- id: novigrad_bailiffs_warrant
+  kind: item
+  name: Novigrad Bailiffs Warrant
+  level: 1
+  value: 75
+  slot: accessory
+  modifiers:
+    presence: 2
+    max_hp: 4
+

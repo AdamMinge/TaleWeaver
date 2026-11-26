@@ -1,0 +1,465 @@
+# Short combat adaptations; long illnesses, fear and corruption also need narrative handling.
+- id: ablaze
+  kind: status
+  name: Ablaze
+  negative: true
+  duration: 3
+  stacking: refresh
+  tick: turn_start
+  effects:
+  - damage:
+      source: fire
+      power: 3
+- id: bleeding
+  kind: status
+  name: Bleeding
+  negative: true
+  duration: 2
+  stacking: intensity
+  tick: turn_start
+  effects:
+  - damage:
+      source: slash
+      power: 2
+      ignore_defense: true
+  max_stacks: 4
+- id: blinded
+  kind: status
+  name: Blinded
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    agility: -2
+    evasion: -2
+- id: deafened
+  kind: status
+  name: Deafened
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    wits: -1
+    evasion: -1
+- id: entangled
+  kind: status
+  name: Entangled
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    agility: -2
+    speed: -4
+- id: fatigued
+  kind: status
+  name: Fatigued
+  negative: true
+  duration: 3
+  stacking: refresh
+  modifiers:
+    might: -1
+    agility: -1
+- id: poisoned
+  kind: status
+  name: Poisoned
+  negative: true
+  duration: 3
+  stacking: refresh
+  modifiers:
+    might: -1
+  tick: turn_start
+  effects:
+  - damage:
+      source: poison
+      power: 2
+      ignore_defense: true
+- id: prone
+  kind: status
+  name: Prone
+  negative: true
+  duration: 1
+  stacking: refresh
+  modifiers:
+    evasion: -3
+    speed: -3
+- id: stunned
+  kind: status
+  name: Stunned
+  negative: true
+  duration: 1
+  stacking: refresh
+  skip_turn: true
+- id: surprised
+  kind: status
+  name: Surprised
+  negative: true
+  duration: 1
+  stacking: refresh
+  modifiers:
+    evasion: -3
+    speed: -4
+- id: unconscious
+  kind: status
+  name: Unconscious
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    evasion: -2
+  skip_turn: true
+- id: broken_nerve
+  kind: status
+  name: Broken Nerve
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    presence: -2
+    might: -1
+- id: fear
+  kind: status
+  name: Fear
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    might: -1
+    spirit: -1
+- id: terror
+  kind: status
+  name: Terror
+  negative: true
+  duration: 1
+  stacking: refresh
+  modifiers:
+    spirit: -2
+  skip_turn: true
+- id: frenzy
+  kind: status
+  name: Frenzy
+  negative: false
+  duration: 3
+  stacking: refresh
+  modifiers:
+    might: 2
+    defense: -1
+- id: hatred
+  kind: status
+  name: Hatred
+  negative: false
+  duration: 2
+  stacking: refresh
+  modifiers:
+    might: 2
+- id: stupidity
+  kind: status
+  name: Stupidity
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    wits: -2
+    speed: -3
+- id: chilled
+  kind: status
+  name: Chilled
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    agility: -1
+    speed: -4
+- id: petrifying
+  kind: status
+  name: Petrifying
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    speed: -5
+    defense: 2
+- id: withered
+  kind: status
+  name: Withered
+  negative: true
+  duration: 3
+  stacking: refresh
+  modifiers:
+    might: -2
+    max_hp: -5
+- id: soul_drain
+  kind: status
+  name: Soul Drain
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    spirit: -2
+    resistance: -1
+- id: warp_sickness
+  kind: status
+  name: Warp Sickness
+  negative: true
+  duration: 3
+  stacking: refresh
+  modifiers:
+    resistance: -2
+  tick: turn_end
+  effects:
+  - damage:
+      source: shadow
+      power: 2
+- id: plague
+  kind: status
+  name: Plague
+  negative: true
+  duration: 3
+  stacking: refresh
+  modifiers:
+    might: -1
+    spirit: -1
+  tick: turn_start
+  effects:
+  - damage:
+      source: poison
+      power: 2
+- id: soporific_musk
+  kind: status
+  name: Soporific Musk
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    agility: -1
+    speed: -5
+- id: doomed
+  kind: status
+  name: Doomed
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    damage_taken_pct: 15
+- id: rusted_armour
+  kind: status
+  name: Rusted Armour
+  negative: true
+  duration: 3
+  stacking: refresh
+  modifiers:
+    defense: -4
+- id: soulfire
+  kind: status
+  name: Soulfire
+  negative: true
+  duration: 2
+  stacking: refresh
+  tick: turn_end
+  effects:
+  - damage:
+      source: holy
+      power: 4
+- id: beguiled
+  kind: status
+  name: Beguiled
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    wits: -2
+    presence: -1
+- id: rattled
+  kind: status
+  name: Rattled
+  negative: true
+  duration: 1
+  stacking: refresh
+  modifiers:
+    evasion: -2
+    resistance: -2
+- id: inspired
+  kind: status
+  name: Inspired
+  negative: false
+  duration: 3
+  stacking: refresh
+  modifiers:
+    presence: 2
+    spirit: 1
+- id: unbreakable
+  kind: status
+  name: Unbreakable
+  negative: false
+  duration: 2
+  stacking: refresh
+  modifiers:
+    spirit: 3
+- id: blessed
+  kind: status
+  name: Blessed
+  negative: false
+  duration: 3
+  stacking: refresh
+  modifiers:
+    resistance: 2
+- id: armour_of_faith
+  kind: status
+  name: Armour of Faith
+  negative: false
+  duration: 3
+  stacking: refresh
+  modifiers:
+    defense: 2
+    resistance: 2
+- id: regenerating
+  kind: status
+  name: Regenerating
+  negative: false
+  duration: 3
+  stacking: refresh
+  tick: turn_start
+  effects:
+  - heal:
+      power: 5
+- id: ethereal
+  kind: status
+  name: Ethereal
+  negative: false
+  duration: 2
+  stacking: refresh
+  modifiers:
+    defense: 4
+    resistance: 1
+- id: flaming_attacks
+  kind: status
+  name: Flaming Attacks
+  negative: false
+  duration: 2
+  stacking: refresh
+  modifiers:
+    might: 2
+    spirit: 1
+- id: warding_light
+  kind: status
+  name: Warding Light
+  negative: false
+  duration: 2
+  stacking: refresh
+  modifiers:
+    resistance: 4
+- id: fleet_footed
+  kind: status
+  name: Fleet Footed
+  negative: false
+  duration: 2
+  stacking: refresh
+  modifiers:
+    agility: 2
+    speed: 3
+- id: stone_skin
+  kind: status
+  name: Stone Skin
+  negative: false
+  duration: 2
+  stacking: refresh
+  modifiers:
+    defense: 4
+    speed: -1
+- id: wild_form
+  kind: status
+  name: Wild Form
+  negative: false
+  duration: 3
+  stacking: refresh
+  modifiers:
+    might: 2
+    agility: 1
+- id: second_sight
+  kind: status
+  name: Second Sight
+  negative: false
+  duration: 3
+  stacking: refresh
+  modifiers:
+    wits: 2
+- id: battle_trance
+  kind: status
+  name: Battle Trance
+  negative: false
+  duration: 2
+  stacking: refresh
+  modifiers:
+    might: 1
+    agility: 1
+    spirit: 1
+- id: shield_wall
+  kind: status
+  name: Shield Wall
+  negative: false
+  duration: 2
+  stacking: refresh
+  modifiers:
+    defense: 3
+    evasion: 1
+- id: rune_ward
+  kind: status
+  name: Rune Ward
+  negative: false
+  duration: 3
+  stacking: refresh
+  modifiers:
+    resistance: 3
+- id: gromril_resolve
+  kind: status
+  name: Gromril Resolve
+  negative: false
+  duration: 2
+  stacking: refresh
+  modifiers:
+    defense: 3
+    spirit: 1
+- id: gut_fortitude
+  kind: status
+  name: Gut Fortitude
+  negative: false
+  duration: 3
+  stacking: refresh
+  modifiers:
+    might: 1
+    max_hp: 10
+- id: celestial_aim
+  kind: status
+  name: Celestial Aim
+  negative: false
+  duration: 2
+  stacking: refresh
+  modifiers:
+    agility: 2
+    wits: 1
+- id: veil_of_shadows
+  kind: status
+  name: Veil of Shadows
+  negative: false
+  duration: 2
+  stacking: refresh
+  modifiers:
+    evasion: 4
+- id: healing_grace
+  kind: status
+  name: Healing Grace
+  negative: false
+  duration: 2
+  stacking: refresh
+  tick: turn_end
+  effects:
+  - heal:
+      power: 6
+- id: deathly_chill
+  kind: status
+  name: Deathly Chill
+  negative: true
+  duration: 2
+  stacking: refresh
+  modifiers:
+    speed: -3
+    resistance: -1

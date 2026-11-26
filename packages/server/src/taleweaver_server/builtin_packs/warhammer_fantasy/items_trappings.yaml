@@ -1,0 +1,446 @@
+# Travel, craft and career trappings with active or passive game effects.
+# A bonus represents preparedness in a fight, not automatic success at the associated trade.
+# All numerical rules below are original InfinityRoll adaptations.
+
+- id: surgeons_satchel
+  kind: item
+  name: Surgeons Satchel
+  level: 1
+  value: 80
+  slot: accessory
+  modifiers:
+    wits: 1
+  grants:
+  - gear_field_treatment
+- id: barber_surgeons_apron
+  kind: item
+  name: Barber Surgeons Apron
+  level: 1
+  value: 45
+  slot: accessory
+  modifiers:
+    max_hp: 8
+  grants:
+  - gear_staunch_bleeding
+- id: herbalists_pouch
+  kind: item
+  name: Herbalists Pouch
+  level: 1
+  value: 55
+  slot: accessory
+  modifiers:
+    spirit: 1
+  grants:
+  - renew
+- id: apothecarys_case
+  kind: item
+  name: Apothecarys Case
+  level: 2
+  value: 160
+  slot: accessory
+  modifiers:
+    wits: 1
+    max_mp: 6
+  grants:
+  - gear_neutralise_venom
+- id: rat_catchers_pole
+  kind: item
+  name: Rat Catchers Pole
+  level: 1
+  value: 25
+  slot: accessory
+  modifiers:
+    evasion: 2
+  grants:
+  - hinder
+- id: grave_robbers_spade
+  kind: item
+  name: Grave Robbers Spade
+  level: 1
+  value: 30
+  slot: accessory
+  modifiers:
+    defense: 1
+    max_hp: 4
+  grants:
+  - crushing_blow
+- id: miners_pick_set
+  kind: item
+  name: Miners Pick Set
+  level: 1
+  value: 45
+  slot: accessory
+  modifiers:
+    might: 1
+  grants:
+  - crushing_blow
+- id: engineers_calipers
+  kind: item
+  name: Engineers Calipers
+  level: 1
+  value: 65
+  slot: accessory
+  modifiers:
+    wits: 1
+    max_mp: 4
+  grants:
+  - aimed_shot
+- id: gunners_powder_flask
+  kind: item
+  name: Gunners Powder Flask
+  level: 1
+  value: 50
+  slot: accessory
+  modifiers:
+    speed: 2
+  grants:
+  - aimed_shot
+- id: marksman_telescope
+  kind: item
+  name: Marksman Telescope
+  level: 2
+  value: 155
+  slot: accessory
+  modifiers:
+    wits: 2
+  grants:
+  - gear_precision_shot
+- id: cartographers_case
+  kind: item
+  name: Cartographers Case
+  level: 1
+  value: 45
+  slot: accessory
+  modifiers:
+    wits: 1
+    speed: 2
+- id: navigators_astrolabe
+  kind: item
+  name: Navigators Astrolabe
+  level: 2
+  value: 170
+  slot: accessory
+  modifiers:
+    wits: 2
+    spirit: 1
+- id: roadwardens_badge
+  kind: item
+  name: Roadwardens Badge
+  level: 1
+  value: 40
+  slot: accessory
+  modifiers:
+    presence: 1
+    defense: 1
+- id: witch_hunters_warrant
+  kind: item
+  name: Witch Hunters Warrant
+  level: 2
+  value: 150
+  slot: accessory
+  modifiers:
+    presence: 2
+    resistance: 2
+- id: bounty_hunters_manacles
+  kind: item
+  name: Bounty Hunters Manacles
+  level: 1
+  value: 50
+  slot: accessory
+  modifiers:
+    defense: 1
+  grants:
+  - gear_shackling_throw
+- id: entertainers_mask
+  kind: item
+  name: Entertainers Mask
+  level: 1
+  value: 35
+  slot: accessory
+  modifiers:
+    presence: 1
+    evasion: 2
+- id: pipers_flute
+  kind: item
+  name: Pipers Flute
+  level: 1
+  value: 30
+  slot: accessory
+  modifiers:
+    presence: 1
+  grants:
+  - gear_rallying_tune
+- id: heralds_trumpet
+  kind: item
+  name: Heralds Trumpet
+  level: 2
+  value: 100
+  slot: accessory
+  modifiers:
+    presence: 1
+  grants:
+  - war_cry
+- id: drummers_marching_drum
+  kind: item
+  name: Drummers Marching Drum
+  level: 2
+  value: 85
+  slot: accessory
+  modifiers:
+    speed: 2
+  grants:
+  - gear_marching_cadence
+- id: standard_bearers_sash
+  kind: item
+  name: Standard Bearers Sash
+  level: 2
+  value: 95
+  slot: accessory
+  modifiers:
+    presence: 1
+    max_hp: 12
+  grants:
+  - gear_stand_firm
+- id: priests_prayer_book
+  kind: item
+  name: Priests Prayer Book
+  level: 1
+  value: 70
+  slot: off_hand
+  modifiers:
+    spirit: 1
+    max_mp: 5
+  grants:
+  - bless
+- id: pilgrims_reliquary
+  kind: item
+  name: Pilgrims Reliquary
+  level: 2
+  value: 110
+  slot: accessory
+  modifiers:
+    resistance: 2
+    spirit: 1
+  grants:
+  - gear_martyrs_resolve
+- id: scribes_writing_case
+  kind: item
+  name: Scribes Writing Case
+  level: 1
+  value: 45
+  slot: accessory
+  modifiers:
+    wits: 1
+    max_mp: 8
+- id: scholars_bestiary
+  kind: item
+  name: Scholars Bestiary
+  level: 2
+  value: 150
+  slot: off_hand
+  modifiers:
+    wits: 2
+  grants:
+  - gear_exploit_opening
+- id: wizards_ingredient_pouch
+  kind: item
+  name: Wizards Ingredient Pouch
+  level: 1
+  value: 70
+  slot: accessory
+  modifiers:
+    max_mp: 12
+- id: journeymans_grimoire
+  kind: item
+  name: Journeymans Grimoire
+  level: 2
+  value: 180
+  slot: off_hand
+  modifiers:
+    spirit: 1
+    max_mp: 10
+  grants:
+  - meditate
+- id: sailors_rope_harness
+  kind: item
+  name: Sailors Rope Harness
+  level: 1
+  value: 25
+  slot: accessory
+  modifiers:
+    evasion: 1
+    speed: 2
+    max_hp: 4
+- id: mariners_oilskins
+  kind: item
+  name: Mariners Oilskins
+  level: 1
+  value: 30
+  slot: accessory
+  modifiers:
+    resistance: 1
+    max_hp: 8
+- id: mountaineers_crampons
+  kind: item
+  name: Mountaineers Crampons
+  level: 1
+  value: 40
+  slot: accessory
+  modifiers:
+    speed: 3
+    defense: 1
+- id: foresters_boots
+  kind: item
+  name: Foresters Boots
+  level: 1
+  value: 35
+  slot: accessory
+  modifiers:
+    evasion: 2
+    speed: 2
+- id: smugglers_soft_boots
+  kind: item
+  name: Smugglers Soft Boots
+  level: 1
+  value: 50
+  slot: accessory
+  modifiers:
+    agility: 1
+    evasion: 1
+- id: couriers_spurs
+  kind: item
+  name: Couriers Spurs
+  level: 1
+  value: 55
+  slot: accessory
+  modifiers:
+    speed: 5
+- id: caravan_guards_bedroll
+  kind: item
+  name: Caravan Guards Bedroll
+  level: 1
+  value: 30
+  slot: accessory
+  modifiers:
+    max_hp: 12
+    resistance: 1
+- id: hunters_snares
+  kind: item
+  name: Hunters Snares
+  level: 1
+  value: 40
+  slot: accessory
+  modifiers:
+    evasion: 1
+  grants:
+  - gear_shackling_throw
+- id: falconers_glove
+  kind: item
+  name: Falconers Glove
+  level: 1
+  value: 60
+  slot: accessory
+  modifiers:
+    agility: 1
+  grants:
+  - gear_distracting_call
+- id: dog_handlers_whistle
+  kind: item
+  name: Dog Handlers Whistle
+  level: 1
+  value: 30
+  slot: accessory
+  modifiers:
+    presence: 1
+    speed: 1
+  grants:
+  - gear_distracting_call
+- id: blacksmiths_tongs
+  kind: item
+  name: Blacksmiths Tongs
+  level: 1
+  value: 25
+  slot: accessory
+  modifiers:
+    might: 1
+    defense: 1
+- id: brewers_leather_jack
+  kind: item
+  name: Brewers Leather Jack
+  level: 1
+  value: 35
+  slot: accessory
+  modifiers:
+    max_hp: 16
+- id: cooks_iron_pan
+  kind: item
+  name: Cooks Iron Pan
+  level: 1
+  value: 18
+  slot: off_hand
+  modifiers:
+    defense: 2
+    max_hp: 4
+  triggers:
+  - on_struck:
+      timeline_shift:
+        amount: 10
+- id: halfling_cooks_spice_box
+  kind: item
+  name: Halfling Cooks Spice Box
+  level: 2
+  value: 100
+  slot: accessory
+  modifiers:
+    max_hp: 8
+    presence: 1
+  grants:
+  - gear_rallying_tune
+- id: dwarf_prospector_compass
+  kind: item
+  name: Dwarf Prospector Compass
+  level: 2
+  value: 120
+  slot: accessory
+  modifiers:
+    wits: 1
+    resistance: 2
+    max_hp: 8
+- id: bretonnian_hunting_horn
+  kind: item
+  name: Bretonnian Hunting Horn
+  level: 2
+  value: 125
+  slot: accessory
+  modifiers:
+    presence: 2
+  grants:
+  - gear_marching_cadence
+- id: cathayan_caravan_seal
+  kind: item
+  name: Cathayan Caravan Seal
+  level: 2
+  value: 130
+  slot: accessory
+  modifiers:
+    presence: 1
+    wits: 1
+    resistance: 2
+- id: kislevite_fur_mantle
+  kind: item
+  name: Kislevite Fur Mantle
+  level: 1
+  value: 60
+  slot: accessory
+  modifiers:
+    max_hp: 12
+    resistance: 2
+- id: tilean_fencers_glove
+  kind: item
+  name: Tilean Fencers Glove
+  level: 1
+  value: 65
+  slot: accessory
+  modifiers:
+    agility: 1
+    evasion: 2

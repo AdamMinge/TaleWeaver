@@ -1,0 +1,90 @@
+# Additional skills for original playable careers across the Continent.
+- {kind: skill, id: alchemy, name: Alchemy, attribute: wits}
+- {kind: skill, id: bestiary, name: Monster Lore, attribute: wits}
+- {kind: skill, id: monster_tracking, name: Monster Tracking, attribute: wits}
+- {kind: skill, id: curse_lore, name: Curse Lore, attribute: wits}
+- {kind: skill, id: herbalism, name: Herbalism, attribute: wits}
+- {kind: skill, id: medicine, name: Medicine, attribute: wits}
+- {kind: skill, id: surgery, name: Surgery, attribute: wits}
+- {kind: skill, id: toxicology, name: Toxicology, attribute: wits}
+- {kind: skill, id: anatomy, name: Anatomy, attribute: wits}
+- {kind: skill, id: investigation, name: Investigation, attribute: wits}
+- {kind: skill, id: deduction, name: Deduction, attribute: wits}
+- {kind: skill, id: cartography, name: Cartography, attribute: wits}
+- {kind: skill, id: navigation, name: Navigation, attribute: wits}
+- {kind: skill, id: siegecraft, name: Siegecraft, attribute: wits}
+- {kind: skill, id: engineering, name: Engineering, attribute: wits}
+- {kind: skill, id: rune_lore, name: Rune Lore, attribute: wits}
+- {kind: skill, id: glyph_lore, name: Glyph Lore, attribute: wits}
+- {kind: skill, id: elder_speech, name: Elder Speech, attribute: wits}
+- {kind: skill, id: nilfgaardian, name: Nilfgaardian Language, attribute: wits}
+- {kind: skill, id: old_northern, name: Old Northern Dialects, attribute: wits}
+- {kind: skill, id: history, name: Continental History, attribute: wits}
+- {kind: skill, id: geography, name: Continental Geography, attribute: wits}
+- {kind: skill, id: law, name: Law, attribute: wits}
+- {kind: skill, id: appraisal, name: Appraisal, attribute: wits}
+- {kind: skill, id: accounting, name: Accounting, attribute: wits}
+- {kind: skill, id: commerce, name: Commerce, attribute: wits}
+- {kind: skill, id: forensics, name: Forensics, attribute: wits}
+- {kind: skill, id: religion, name: Religions of the Continent, attribute: wits}
+- {kind: skill, id: court_etiquette, name: Court Etiquette, attribute: wits}
+- {kind: skill, id: gambling, name: Games of Chance, attribute: wits}
+- {kind: skill, id: fishing, name: Fishing, attribute: wits}
+- {kind: skill, id: trapping, name: Trapping, attribute: wits}
+- {kind: skill, id: mining, name: Mining, attribute: wits}
+- {kind: skill, id: metallurgy, name: Metallurgy, attribute: wits}
+- {kind: skill, id: armorsmithing, name: Armorsmithing, attribute: wits}
+- {kind: skill, id: weaponsmithing, name: Weaponsmithing, attribute: wits}
+- {kind: skill, id: jewelry, name: Jewelry, attribute: wits}
+- {kind: skill, id: brewing, name: Brewing, attribute: wits}
+- {kind: skill, id: leatherworking, name: Leatherworking, attribute: wits}
+- {kind: skill, id: scribing, name: Scribing, attribute: wits}
+- {kind: skill, id: cryptography, name: Cryptography, attribute: wits}
+- {kind: skill, id: relics, name: Relic Study, attribute: wits}
+- {kind: skill, id: weather_reading, name: Weather Reading, attribute: wits}
+- {kind: skill, id: portal_theory, name: Portal Theory, attribute: wits}
+- {kind: skill, id: counterespionage, name: Counterespionage, attribute: wits}
+- {kind: skill, id: logistics, name: Logistics, attribute: wits}
+- {kind: skill, id: veterinary, name: Veterinary Care, attribute: wits}
+- {kind: skill, id: swordplay, name: Swordplay, attribute: agility}
+- {kind: skill, id: fencing, name: Fencing, attribute: agility}
+- {kind: skill, id: archery, name: Archery, attribute: agility}
+- {kind: skill, id: crossbow, name: Crossbow, attribute: agility}
+- {kind: skill, id: riding, name: Riding, attribute: agility}
+- {kind: skill, id: sailing, name: Sailing, attribute: agility}
+- {kind: skill, id: rowing, name: Rowing, attribute: agility}
+- {kind: skill, id: lockpicking, name: Lockpicking, attribute: agility}
+- {kind: skill, id: sleight_of_hand, name: Sleight of Hand, attribute: agility}
+- {kind: skill, id: bomb_throwing, name: Bomb Throwing, attribute: agility}
+- {kind: skill, id: knife_throwing, name: Knife Throwing, attribute: agility}
+- {kind: skill, id: dancing, name: Dancing, attribute: agility}
+- {kind: skill, id: instrument, name: Musical Instrument, attribute: agility}
+- {kind: skill, id: disguise, name: Disguise, attribute: agility}
+- {kind: skill, id: ropework, name: Ropework, attribute: agility}
+- {kind: skill, id: balance, name: Balance, attribute: agility}
+- {kind: skill, id: wrestling, name: Wrestling, attribute: might}
+- {kind: skill, id: brawling, name: Brawling, attribute: might}
+- {kind: skill, id: endurance, name: Endurance, attribute: might}
+- {kind: skill, id: heavy_weapons, name: Heavy Weapons, attribute: might}
+- {kind: skill, id: shieldwork, name: Shieldwork, attribute: might}
+- {kind: skill, id: swimming, name: Swimming, attribute: might}
+- {kind: skill, id: signs, name: Witcher Signs, attribute: spirit}
+- {kind: skill, id: ritual, name: Ritual Practice, attribute: spirit}
+- {kind: skill, id: spellcraft, name: Spellcraft, attribute: spirit}
+- {kind: skill, id: meditation, name: Meditation, attribute: spirit}
+- {kind: skill, id: concentration, name: Concentration, attribute: spirit}
+- {kind: skill, id: resist_curse, name: Resist Curse, attribute: spirit}
+- {kind: skill, id: spirit_lore, name: Spirit Lore, attribute: spirit}
+- {kind: skill, id: composure, name: Composure, attribute: spirit}
+- {kind: skill, id: diplomacy, name: Diplomacy, attribute: presence}
+- {kind: skill, id: bargaining, name: Bargaining, attribute: presence}
+- {kind: skill, id: leadership, name: Leadership, attribute: presence}
+- {kind: skill, id: performance, name: Performance, attribute: presence}
+- {kind: skill, id: singing, name: Singing, attribute: presence}
+- {kind: skill, id: storytelling, name: Storytelling, attribute: presence}
+- {kind: skill, id: seduction, name: Seduction, attribute: presence}
+- {kind: skill, id: interrogation, name: Interrogation, attribute: presence}
+- {kind: skill, id: animal_handling, name: Animal Handling, attribute: presence}
+- {kind: skill, id: streetwise, name: Streetwise, attribute: presence}
+- {kind: skill, id: teaching, name: Teaching, attribute: presence}
+- {kind: skill, id: inspiration, name: Inspiration, attribute: presence}

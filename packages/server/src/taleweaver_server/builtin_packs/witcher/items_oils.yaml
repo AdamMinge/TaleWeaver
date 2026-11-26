@@ -1,0 +1,252 @@
+# Canonical oil names with ORIGINAL generalized temporary self-buffs.
+# Reference: https://witcher.fandom.com/wiki/The_Witcher_3_oils
+# No creature-family filter, weapon coating, per-hit charge, or persistent enchantment is implemented.
+# Each oil consumes one preparation action and helps against ANY opponent for the stated duration.
+# Quarry names indicate traditional use, never a mechanically enforced damage multiplier.
+# Prices use the pack currency. No official descriptions, formulas or stat blocks are copied.
+
+- id: necrophage_oil
+  kind: item
+  name: Necrophage Oil
+  level: 2
+  value: 90
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 3
+        duration: 3
+    - modify_stat:
+        stat: defense
+        amount: 1
+        duration: 2
+
+
+- id: specter_oil
+  kind: item
+  name: Specter Oil
+  level: 2
+  value: 90
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: spirit
+        amount: 2
+        duration: 3
+    - modify_stat:
+        stat: resistance
+        amount: 3
+        duration: 3
+
+
+- id: vampire_oil
+  kind: item
+  name: Vampire Oil
+  level: 2
+  value: 95
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 3
+    - modify_stat:
+        stat: resistance
+        amount: 2
+        duration: 3
+    - remove_status:
+        status: bleed
+
+
+- id: cursed_oil
+  kind: item
+  name: Cursed Oil
+  level: 2
+  value: 95
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: spirit
+        amount: 2
+        duration: 3
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 3
+
+
+- id: beast_oil
+  kind: item
+  name: Beast Oil
+  level: 2
+  value: 85
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: agility
+        amount: 2
+        duration: 3
+    - modify_stat:
+        stat: defense
+        amount: 2
+        duration: 3
+
+
+- id: draconid_oil
+  kind: item
+  name: Draconid Oil
+  level: 2
+  value: 100
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 3
+    - modify_stat:
+        stat: evasion
+        amount: 3
+        duration: 3
+
+
+- id: hybrid_oil
+  kind: item
+  name: Hybrid Oil
+  level: 2
+  value: 100
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: agility
+        amount: 2
+        duration: 3
+    - modify_stat:
+        stat: speed
+        amount: 4
+        duration: 3
+
+
+- id: insectoid_oil
+  kind: item
+  name: Insectoid Oil
+  level: 2
+  value: 95
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 3
+    - modify_stat:
+        stat: defense
+        amount: 3
+        duration: 3
+
+
+- id: ogroid_oil
+  kind: item
+  name: Ogroid Oil
+  level: 2
+  value: 100
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 3
+        duration: 3
+    - modify_stat:
+        stat: evasion
+        amount: 3
+        duration: 3
+
+
+- id: elementa_oil
+  kind: item
+  name: Elementa Oil
+  level: 2
+  value: 100
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: spirit
+        amount: 3
+        duration: 3
+    - modify_stat:
+        stat: resistance
+        amount: 2
+        duration: 3
+
+
+- id: relict_oil
+  kind: item
+  name: Relict Oil
+  level: 3
+  value: 130
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 3
+    - modify_stat:
+        stat: spirit
+        amount: 2
+        duration: 3
+    - remove_status:
+        status: weaken
+
+
+# Canonical humanoid-targeting oil name. This adaptation grants a generalized short precision bonus; no poison coating or humanoid filter is claimed.
+
+- id: hanged_mans_venom
+  kind: item
+  name: Hanged Mans Venom
+  level: 2
+  value: 100
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: agility
+        amount: 3
+        duration: 3
+    - modify_stat:
+        stat: evasion
+        amount: 2
+        duration: 3
+

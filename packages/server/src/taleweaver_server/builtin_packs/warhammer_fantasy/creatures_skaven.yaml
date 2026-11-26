@@ -1,0 +1,805 @@
+# Skaven encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: skavenslave
+  kind: creature
+  name: Skavenslave
+  level: 1
+  description: A ragged captive fights with a broken tool while watching both the
+    enemy and the overseer behind it.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - bite
+  attack:
+    source: slash
+    power: 12
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 2
+  - 7
+- id: clanrat
+  kind: creature
+  name: Clanrat
+  level: 2
+  description: A nervous ratman pushes a scavenged blade through gaps between its
+    companions' shields.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - poison_stab
+  - shield_bash
+  attack:
+    source: slash
+    power: 17
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: clanrat_spearman
+  kind: creature
+  name: Clanrat Spearman
+  level: 2
+  description: A spear-armed ratman tries to keep the enemy beyond biting distance
+    while the rank behind shoves forward.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - poison_stab
+  attack:
+    source: pierce
+    power: 17
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: skaven_stormvermin
+  kind: creature
+  name: Skaven Stormvermin
+  level: 5
+  description: A larger, armoured ratman uses a heavy halberd and bullying discipline
+    to hold the clan's chosen ground.
+  attributes:
+    might: 4
+    agility: 3
+    wits: 2
+    spirit: 2
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - sunder
+  - monster_shieldwall
+  - monster_headbutt
+  attack:
+    source: slash
+    power: 28
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: skaven_chieftain
+  kind: creature
+  name: Skaven Chieftain
+  level: 6
+  description: A minor warleader balances threats against bribes while arranging to
+    fight from a favourable position.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 4
+    spirit: 4
+    presence: 5
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - backstab
+  - monster_shieldwall
+  - monster_ambush
+  attack:
+    source: slash
+    power: 18
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: skaven_warlord
+  kind: creature
+  name: Skaven Warlord
+  level: 9
+  description: A scarred clan ruler leads from a carefully chosen place with several
+    escape routes and expendable guards.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 5
+    spirit: 5
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_ambush
+  - monster_duelist
+  - monster_blackpowder
+  attack:
+    source: slash
+    power: 34
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: grey_seer
+  kind: creature
+  name: Grey Seer
+  level: 11
+  description: A horned rat-sorcerer directs a battle through shrill commands and
+    dangerous surges of warpstone-fed power.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 7
+    spirit: 9
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_vermin_tide
+  - monster_warp_lightning
+  - curse
+  - monster_warp_glamour
+  attack:
+    source: shadow
+    power: 25
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 22
+  - 77
+- id: warlock_engineer
+  kind: creature
+  name: Warlock Engineer
+  level: 6
+  description: A Skryre inventor adjusts sparking contacts while trying to keep a
+    volatile weapon pointed toward the enemy.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 5
+    spirit: 3
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_warp_spark
+  - monster_ratling_burst
+  - meditate
+  attack:
+    source: pierce
+    power: 23
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: warlock_master
+  kind: creature
+  name: Warlock Master
+  level: 10
+  description: A senior engineer-sorcerer coordinates experimental weapons and draws
+    perilous charge through a wired harness.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 7
+    spirit: 8
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_warp_lightning
+  - monster_warpfire
+  - monster_warp_spark
+  - ward
+  attack:
+    source: shadow
+    power: 27
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 20
+  - 70
+- id: warplock_jezzail
+  kind: creature
+  name: Warplock Jezzail
+  level: 5
+  description: A paired marksman team braces a long-barrelled rifle behind a broad
+    shield and sights a distant target.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 5
+    spirit: 2
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_long_shot
+  - monster_ambush
+  - aimed_shot
+  attack:
+    source: pierce
+    power: 18
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: ratling_gun_team
+  kind: creature
+  name: Ratling Gun Team
+  level: 6
+  description: A frantic weapons team feeds a spinning gun while green sparks leap
+    between the rotating barrels.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 5
+    spirit: 3
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_ratling_burst
+  - monster_blackpowder
+  attack:
+    source: pierce
+    power: 25
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: warpfire_thrower_team
+  kind: creature
+  name: Warpfire Thrower Team
+  level: 7
+  description: A hose operator advances ahead of an unstable fuel carrier and sprays
+    green fire in a wide arc.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 6
+    spirit: 3
+    presence: 3
+  affinities:
+    slash: weak
+  abilities:
+  - monster_warpfire
+  - monster_flame_thrower
+  attack:
+    source: pierce
+    power: 27
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: poisoned_wind_globadier
+  kind: creature
+  name: Poisoned Wind Globadier
+  level: 6
+  description: A masked alchemist throws fragile globes whose contents spread beneath
+    shields and into crowded cover.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 5
+    spirit: 3
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_toxic_cloud
+  - venom_spit
+  attack:
+    source: pierce
+    power: 35
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: warp_grinder_team
+  kind: creature
+  name: Warp-Grinder Team
+  level: 6
+  description: A churning drill breaks masonry and armour while its operators try
+    to control the twisting torque.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 5
+    spirit: 3
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - sunder
+  - monster_maul
+  - monster_warp_spark
+  attack:
+    source: pierce
+    power: 28
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: doom_flayer_team
+  kind: creature
+  name: Doom-Flayer Team
+  level: 7
+  description: A compact wheeled shredder bursts through gaps and churns its spinning
+    blades through the nearest bodies.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 4
+    spirit: 5
+    presence: 3
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_trample
+  - cleave
+  - monster_headbutt
+  attack:
+    source: blunt
+    power: 19
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 14
+  - 49
+- id: doomwheel
+  kind: creature
+  name: Doomwheel
+  level: 10
+  description: A squealing wheel-engine accelerates on a cloud of sparks and discharges
+    its gathered charge at nearby shapes.
+  attributes:
+    might: 8
+    agility: 4
+    wits: 5
+    spirit: 6
+    presence: 4
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_warp_lightning
+  - monster_trample
+  - monster_warp_spark
+  attack:
+    source: blunt
+    power: 31
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 20
+  - 70
+- id: warp_lightning_cannon
+  kind: creature
+  name: Warp Lightning Cannon
+  level: 11
+  description: An oversized warpstone conductor releases a narrow bolt that skips
+    through armour and solid ground alike.
+  attributes:
+    might: 8
+    agility: 5
+    wits: 5
+    spirit: 7
+    presence: 4
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_warp_lightning
+  - monster_solar_beam
+  attack:
+    source: blunt
+    power: 40
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 22
+  - 77
+- id: night_runner
+  kind: creature
+  name: Night Runner
+  level: 3
+  description: An aspiring Eshin scout uses concealment and poisoned steel to avoid
+    any fair exchange of blows.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    ice: weak
+  abilities:
+  - backstab
+  - poison_stab
+  - sidestep
+  attack:
+    source: pierce
+    power: 18
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: gutter_runner
+  kind: creature
+  name: Gutter Runner
+  level: 5
+  description: A practiced tunnel infiltrator attacks exposed joints and vanishes
+    around a corner before retaliation.
+  attributes:
+    might: 3
+    agility: 6
+    wits: 4
+    spirit: 2
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_ambush
+  - poison_stab
+  - monster_duelist
+  attack:
+    source: pierce
+    power: 17
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: eshin_assassin
+  kind: creature
+  name: Eshin Assassin
+  level: 9
+  description: A master killer of Clan Eshin chooses one important victim and brings
+    several discreet methods of ending it.
+  attributes:
+    might: 4
+    agility: 8
+    wits: 5
+    spirit: 4
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_assassin_star
+  - monster_ambush
+  - monster_witch_blades
+  - monster_duelist
+  attack:
+    source: pierce
+    power: 27
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: plague_monk
+  kind: creature
+  name: Plague Monk
+  level: 5
+  description: A feverish Pestilens devotee rushes forward with a rusty blade and
+    a complete disregard for self-preservation.
+  attributes:
+    might: 6
+    agility: 2
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_plague_touch
+  - monster_blood_frenzy
+  attack:
+    source: blunt
+    power: 20
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: plague_censer_bearer
+  kind: creature
+  name: Plague Censer Bearer
+  level: 6
+  description: A fanatical monk swings a smoking censer through the enemy ranks and
+    breathes its fumes without hesitation.
+  attributes:
+    might: 6
+    agility: 3
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_plague_censer
+  - monster_plague_touch
+  - monster_fanatic
+  attack:
+    source: blunt
+    power: 16
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: plague_priest
+  kind: creature
+  name: Plague Priest
+  level: 8
+  description: A diseased priest chants over bubbling mixtures and sends infected
+    vapours into the packed fighting.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_plague_censer
+  - monster_pox_swarm
+  - monster_festering_gift
+  - curse
+  attack:
+    source: shadow
+    power: 8
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: giant_rat
+  kind: creature
+  name: Giant Rat
+  level: 1
+  description: A dog-sized sewer rat darts from rubble and bites at the ankles of
+    anyone separated from the group.
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - bite
+  attack:
+    source: pierce
+    power: 9
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: packmaster
+  kind: creature
+  name: Packmaster
+  level: 4
+  description: A Moulder beast-handler steers hungry creations with a hooked pole
+    and a well-placed whip.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_packmaster_lash
+  - monster_venom_fangs
+  - monster_command
+  attack:
+    source: slash
+    power: 13
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: rat_ogre
+  kind: creature
+  name: Rat Ogre
+  level: 7
+  description: A stitched giant of ratlike muscle follows the handler's lash and smashes
+    anything directly ahead.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_belly_charge
+  - monster_maul
+  - monster_blood_frenzy
+  attack:
+    source: blunt
+    power: 27
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: hell_pit_abomination
+  kind: creature
+  name: Hell Pit Abomination
+  level: 13
+  description: A towering laboratory horror drags many mismatched bodies forward while
+    fresh limbs writhe through its wounds.
+  attributes:
+    might: 9
+    agility: 7
+    wits: 5
+    spirit: 5
+    presence: 5
+  affinities:
+    fire: weak
+  abilities:
+  - monster_regrowth
+  - monster_constrict
+  - monster_trample
+  - monster_swallow
+  - monster_terror
+  attack:
+    source: pierce
+    power: 42
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0

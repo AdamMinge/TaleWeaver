@@ -1,0 +1,260 @@
+# Continent conditions; mechanical approximations, not source-specific immunities.
+- kind: status
+  id: witcher_focus
+  name: Witcher Focus
+  negative: false
+  duration: 2
+  modifiers: {wits: 1, evasion: 1}
+- kind: status
+  id: silvered_edge
+  name: Silvered Edge
+  negative: false
+  duration: 2
+  modifiers: {agility: 1, resistance: 1}
+- kind: status
+  id: quen_shell
+  name: Quen Shell
+  negative: false
+  duration: 2
+  modifiers: {defense: 2, resistance: 2}
+- kind: status
+  id: yrden_bound
+  name: Yrden Bound
+  negative: true
+  duration: 2
+  modifiers: {speed: -4, evasion: -1}
+- kind: status
+  id: axii_dazed
+  name: Axii Dazed
+  negative: true
+  duration: 1
+  modifiers: {might: -1, wits: -1}
+- kind: status
+  id: igni_scorched
+  name: Igni Scorched
+  negative: true
+  duration: 2
+  effects:
+  - damage: {source: fire, power: 4}
+  tick: turn_start
+- kind: status
+  id: aard_staggered
+  name: Aard Staggered
+  negative: true
+  duration: 1
+  modifiers: {speed: -5, evasion: -2}
+- kind: status
+  id: black_blood
+  name: Black Blood Fortitude
+  negative: false
+  duration: 2
+  modifiers: {resistance: 3}
+- kind: status
+  id: swallow_recovery
+  name: Swallow Recovery
+  negative: false
+  duration: 3
+  effects:
+  - heal: {power: 4}
+  tick: turn_start
+- kind: status
+  id: thunderbolt_vigor
+  name: Thunderbolt Vigor
+  negative: false
+  duration: 2
+  modifiers: {might: 2}
+- kind: status
+  id: cat_sight
+  name: Cat Sight
+  negative: false
+  duration: 3
+  modifiers: {wits: 1, evasion: 1}
+- kind: status
+  id: golden_oriole
+  name: Golden Oriole Fortitude
+  negative: false
+  duration: 2
+  modifiers: {resistance: 4}
+- kind: status
+  id: white_raffard_recovery
+  name: White Raffard Recovery
+  negative: false
+  duration: 2
+  effects:
+  - heal: {power: 7}
+  tick: turn_start
+- kind: status
+  id: decoction_fervor
+  name: Decoction Fervor
+  negative: false
+  duration: 2
+  modifiers: {might: 1, agility: 1}
+- kind: status
+  id: northern_wind_frozen
+  name: Northern Wind Frozen
+  negative: true
+  duration: 1
+  modifiers: {speed: -4}
+  skip_turn: true
+- kind: status
+  id: moon_dust_exposed
+  name: Moon Dust Exposed
+  negative: true
+  duration: 2
+  modifiers: {resistance: -2, evasion: -1}
+- kind: status
+  id: dimeritium_suppressed
+  name: Dimeritium Suppressed
+  negative: true
+  duration: 2
+  modifiers: {spirit: -2, max_mp: -4}
+- kind: status
+  id: dragons_dream
+  name: Dragon Dream Haze
+  negative: true
+  duration: 2
+  modifiers: {evasion: -2, resistance: -1}
+- kind: status
+  id: blind_rage
+  name: Blind Rage
+  negative: true
+  duration: 2
+  modifiers: {might: 1, evasion: -3, resistance: -2}
+- kind: status
+  id: inspired_song
+  name: Inspired by Song
+  negative: false
+  duration: 3
+  modifiers: {presence: 1, resistance: 1}
+- kind: status
+  id: field_dressing
+  name: Field Dressing
+  negative: false
+  duration: 2
+  effects:
+  - heal: {power: 3}
+  tick: turn_start
+- kind: status
+  id: pain_shock
+  name: Pain Shock
+  negative: true
+  duration: 2
+  modifiers: {might: -1, speed: -2}
+- kind: status
+  id: curse_mark
+  name: Curse Mark
+  negative: true
+  duration: 3
+  modifiers: {resistance: -2, presence: -1}
+- kind: status
+  id: spectral_chill
+  name: Spectral Chill
+  negative: true
+  duration: 2
+  modifiers: {speed: -3}
+  effects:
+  - damage: {source: ice, power: 2}
+  tick: turn_start
+- kind: status
+  id: necrophage_rot
+  name: Necrophage Rot
+  negative: true
+  duration: 3
+  effects:
+  - damage: {source: poison, power: 3, ignore_defense: true}
+  tick: turn_start
+- kind: status
+  id: battle_readiness
+  name: Battle Readiness
+  negative: false
+  duration: 2
+  modifiers: {defense: 1, evasion: 2}
+- kind: status
+  id: riposte_ready
+  name: Riposte Ready
+  negative: false
+  duration: 1
+  modifiers: {agility: 2, defense: 1}
+- kind: status
+  id: alchemical_burn
+  name: Alchemical Burn
+  negative: true
+  duration: 2
+  effects:
+  - damage: {source: poison, power: 4, ignore_defense: true}
+  tick: turn_start
+- kind: status
+  id: hexward
+  name: Hexward
+  negative: false
+  duration: 3
+  modifiers: {resistance: 2}
+- kind: status
+  id: fleet_step
+  name: Fleet Step
+  negative: false
+  duration: 2
+  modifiers: {speed: 4, evasion: 1}
+- kind: status
+  id: clear_mind
+  name: Clear Mind
+  negative: false
+  duration: 2
+  modifiers: {wits: 1, spirit: 1}
+- kind: status
+  id: blood_loss
+  name: Blood Loss
+  negative: true
+  duration: 2
+  modifiers: {might: -1}
+  effects:
+  - damage: {source: slash, power: 2, ignore_defense: true}
+  tick: turn_start
+- kind: status
+  id: fear_struck
+  name: Fear Struck
+  negative: true
+  duration: 2
+  modifiers: {presence: -1, speed: -3}
+- kind: status
+  id: silver_sensitivity
+  name: Silver Scoured
+  negative: true
+  duration: 2
+  modifiers: {resistance: -2}
+- kind: status
+  id: stalking_cover
+  name: Stalking Cover
+  negative: false
+  duration: 2
+  modifiers: {evasion: 3}
+- kind: status
+  id: duelist_measure
+  name: Duelist Measure
+  negative: false
+  duration: 2
+  modifiers: {agility: 1, defense: 1}
+- kind: status
+  id: steady_hands
+  name: Steady Hands
+  negative: false
+  duration: 2
+  modifiers: {wits: 1, presence: 1}
+- kind: status
+  id: battle_fatigue
+  name: Battle Fatigue
+  negative: true
+  duration: 2
+  modifiers: {might: -1, agility: -1}
+- kind: status
+  id: dry_throat
+  name: Dry Throat
+  negative: true
+  duration: 2
+  modifiers: {presence: -2}
+- kind: status
+  id: rooted_feet
+  name: Rooted Feet
+  negative: true
+  duration: 2
+  modifiers: {speed: -5}

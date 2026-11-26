@@ -38,7 +38,7 @@ addopts = "--import-mode=importlib"
 testpaths = ["tests", "packages"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-pythonpath = ["tests", "packages/engine/tests"]
+pythonpath = ["tests", "tools", "packages/engine/tests"]
 markers = [
     "docker: starts containers (needs a running Docker daemon)",
     "slow: slow checks such as the mypy run",
@@ -63,6 +63,7 @@ files = [
     "packages/engine/src",
     "packages/server/src",
     "packages/client/src",
+    "tools",
 ]
 plugins = ["pydantic.mypy"]
 

@@ -1,0 +1,321 @@
+# Draconids: original InfinityRoll encounter interpretations.
+- id: basilisk
+  kind: creature
+  name: Basilisk
+  level: 8
+  description: A crested reptilian predator drops from a rocky perch and attacks with talons,
+    beak, and a poisonous strike.
+  attributes:
+    might: 7
+    agility: 5
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    pierce: weak
+    poison: resist
+  abilities:
+  - monster_raking_dive
+  - monster_venom_sting
+  - monster_wing_buffet
+  attack:
+    source: pierce
+    power: 35
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: basilisk_hide
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: cockatrice
+  kind: creature
+  name: Cockatrice
+  level: 7
+  description: A fierce winged reptile defends a cramped nesting site with abrupt dives and
+    a snapping, hooked beak.
+  attributes:
+    might: 7
+    agility: 5
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    pierce: weak
+    poison: resist
+  abilities:
+  - monster_raking_dive
+  - monster_wing_buffet
+  - monster_venom_glob
+  attack:
+    source: pierce
+    power: 23
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: cockatrice_stomach
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: wyvern
+  kind: creature
+  name: Wyvern
+  level: 7
+  description: A lean flying reptile circles for a clear descent, then follows its landing
+    with a sweeping tail.
+  attributes:
+    might: 7
+    agility: 5
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    pierce: weak
+    poison: resist
+  abilities:
+  - monster_raking_dive
+  - monster_wing_buffet
+  - monster_tail_sweep
+  attack:
+    source: pierce
+    power: 15
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: wyvern_egg
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: royal_wyvern
+  kind: creature
+  name: Royal Wyvern
+  level: 10
+  description: A mature wyvern controls a wide hunting ground and combines an accurate dive
+    with a dangerous poisoned tail.
+  attributes:
+    might: 8
+    agility: 6
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    pierce: weak
+    poison: resist
+  abilities:
+  - monster_raking_dive
+  - monster_swooping_sting
+  - monster_wing_buffet
+  - monster_tail_sweep
+  attack:
+    source: pierce
+    power: 22
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: wyvern_egg
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: forktail
+  kind: creature
+  name: Forktail
+  level: 10
+  description: A heavily built flying reptile lands near its prey and brings a divided, venomous
+    tail around the guard.
+  attributes:
+    might: 8
+    agility: 6
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    pierce: weak
+    poison: resist
+  abilities:
+  - monster_swooping_sting
+  - monster_tail_sweep
+  - monster_wing_buffet
+  - monster_heavy_maul
+  attack:
+    source: pierce
+    power: 22
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: forktail_hide
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: slyzard
+  kind: creature
+  name: Slyzard
+  level: 11
+  description: A powerful winged draconid defends its nest with a burning breath before closing
+    with claws and tail.
+  attributes:
+    might: 8
+    agility: 7
+    wits: 4
+    spirit: 6
+    presence: 5
+  affinities:
+    silver: weak
+    pierce: weak
+    poison: resist
+  abilities:
+  - monster_fire_breath
+  - monster_raking_dive
+  - monster_wing_buffet
+  - monster_tail_sweep
+  attack:
+    source: pierce
+    power: 24
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: slyzard_matriarch
+  kind: creature
+  name: Slyzard Matriarch
+  level: 14
+  description: A large nest-guardian dominates the sky above its brood and sweeps the approach
+    with deliberate bursts of fire.
+  attributes:
+    might: 10
+    agility: 8
+    wits: 6
+    spirit: 7
+    presence: 7
+  affinities:
+    silver: weak
+    pierce: weak
+    poison: resist
+  abilities:
+  - monster_fire_breath
+  - monster_raking_dive
+  - monster_wing_buffet
+  - monster_heavy_maul
+  - monster_tail_sweep
+  attack:
+    source: pierce
+    power: 38
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: silver_basilisk
+  kind: creature
+  name: Silver Basilisk
+  level: 13
+  description: A rare pale-scaled basilisk circles its territory and strikes with an accuracy
+    that makes careless pursuit extremely costly.
+  attributes:
+    might: 9
+    agility: 8
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    silver: weak
+    pierce: weak
+    poison: resist
+  abilities:
+  - monster_raking_dive
+  - monster_numbing_venom
+  - monster_wing_buffet
+  - monster_heavy_maul
+  attack:
+    source: pierce
+    power: 50
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: basilisk_hide
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: shrieker
+  kind: creature
+  name: Shrieker
+  level: 10
+  description: A dangerous cockatrice uses a cramped refuge and sudden shrieks to disrupt
+    anyone trying to force it into the open.
+  attributes:
+    might: 8
+    agility: 6
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    pierce: weak
+    poison: resist
+  abilities:
+  - monster_raking_dive
+  - monster_wing_buffet
+  - monster_wraith_scream
+  - monster_heavy_maul
+  attack:
+    source: pierce
+    power: 31
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: dragon_of_fyresdal
+  kind: creature
+  name: Dragon of Fyresdal
+  level: 12
+  description: A formidable forktail mistaken for a dragon hunts above a mountain settlement
+    and attacks anyone nearing its refuge.
+  attributes:
+    might: 9
+    agility: 7
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    silver: weak
+    pierce: weak
+    poison: resist
+  abilities:
+  - monster_raking_dive
+  - monster_swooping_sting
+  - monster_wing_buffet
+  - monster_tail_sweep
+  attack:
+    source: pierce
+    power: 35
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0

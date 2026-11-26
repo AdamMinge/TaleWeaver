@@ -1,0 +1,763 @@
+# Original InfinityRoll effects; Fantasy names and themes span multiple editions.
+- id: quick_shot
+  kind: ability
+  name: Quick Shot
+  level: 1
+  description: Loose a short, controlled shot before the enemy closes.
+  cost:
+    mp: 1
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 10
+      scales_with: might
+- id: first_aid
+  kind: ability
+  name: First Aid
+  level: 1
+  description: Bind wounds and stabilise an ally under pressure.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - heal:
+      power: 10
+      scales_with: wits
+- id: rally
+  kind: ability
+  name: Rally
+  level: 1
+  description: Call an ally back to steady purpose.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: inspired
+      chance: 100
+- id: dirty_fighting
+  kind: ability
+  name: Dirty Fighting
+  level: 1
+  description: Use an elbow or low blow to spoil an opponent's guard.
+  cost:
+    mp: 1
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 10
+      scales_with: might
+- id: distracting_patter
+  kind: ability
+  name: Distracting Patter
+  level: 1
+  description: Keep talking until the opponent loses concentration.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: rattled
+      chance: 100
+- id: careful_footwork
+  kind: ability
+  name: Careful Footwork
+  level: 1
+  description: Watch the enemy's hands and stay clear of the next blow.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: veil_of_shadows
+      chance: 100
+- id: quick_draw
+  kind: ability
+  name: Quick Draw
+  level: 2
+  description: Draw, aim and release in one drilled movement.
+  cost:
+    mp: 2
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 13
+      scales_with: might
+- id: shield_mastery
+  kind: ability
+  name: Shield Mastery
+  level: 2
+  description: Set a shield where it protects both body and balance.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: shield_wall
+      chance: 100
+- id: battlefield_medicine
+  kind: ability
+  name: Battlefield Medicine
+  level: 3
+  description: Treat a serious wound while allies hold the line.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - heal:
+      power: 16
+      scales_with: wits
+- id: stand_firm
+  kind: ability
+  name: Stand Firm
+  level: 3
+  description: Hold your ground despite an opponent's threats.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: unbreakable
+      chance: 100
+- id: pummel
+  kind: ability
+  name: Pummel
+  level: 2
+  description: A controlled impact disrupts the enemy's stance.
+  cost:
+    mp: 2
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 13
+      scales_with: might
+- id: feint
+  kind: ability
+  name: Feint
+  level: 2
+  description: Draw a reaction with a false opening.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: surprised
+      chance: 100
+- id: precise_shot
+  kind: ability
+  name: Precise Shot
+  level: 3
+  description: Take the moment needed to place a careful shot.
+  cost:
+    mp: 2
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 16
+      scales_with: might
+- id: rapid_reload
+  kind: ability
+  name: Rapid Reload
+  level: 4
+  description: Practised handling keeps your firing rhythm moving.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: fleet_footed
+      chance: 100
+- id: deadeye_shot
+  kind: ability
+  name: Deadeye Shot
+  level: 5
+  description: Wait for a vulnerable point and release a hard shot.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 28
+      scales_with: might
+- id: disarm
+  kind: ability
+  name: Disarm
+  level: 3
+  description: A twist of the weapon disrupts the foe's next attacks.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: weaken
+      chance: 100
+- id: strike_mighty_blow
+  kind: ability
+  name: Strike Mighty Blow
+  level: 4
+  description: Commit weight and leverage to a heavy cut.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: slash
+      power: 19
+      scales_with: might
+- id: strike_to_stun
+  kind: ability
+  name: Strike to Stun
+  level: 4
+  description: Aim a measured impact at a vulnerable opening.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: stunned
+      chance: 100
+- id: strike_to_injure
+  kind: ability
+  name: Strike to Injure
+  level: 5
+  description: Exploit the gap an opponent keeps leaving exposed.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: slash
+      power: 28
+      scales_with: might
+- id: dual_wielder
+  kind: ability
+  name: Dual Wielder
+  level: 5
+  description: Coordinate two weapons into a single damaging exchange.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: slash
+      power: 28
+      scales_with: might
+- id: riposte
+  kind: ability
+  name: Riposte
+  level: 4
+  description: Turn a guarded movement into a sudden thrust.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 19
+      scales_with: might
+- id: relentless_assault
+  kind: ability
+  name: Relentless Assault
+  level: 6
+  description: Press the attack before the opponent regains their rhythm.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: slash
+      power: 32
+      scales_with: might
+- id: indomitable
+  kind: ability
+  name: Indomitable
+  level: 6
+  description: Recover your composure and shake off hostile conditions.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: one_ally
+  effects:
+  - remove_status:
+      status: all_negative
+  - heal:
+      power: 37
+- id: inspiring_presence
+  kind: ability
+  name: Inspiring Presence
+  level: 5
+  description: Give clear orders that restore the party's confidence. A temporary shield also
+    cushions
+    incoming blows.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_allies
+  effects:
+  - apply_status:
+      status: inspired
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 13
+      duration: 2
+      scales_with: wits
+- id: combat_reflexes
+  kind: ability
+  name: Combat Reflexes
+  level: 6
+  description: Read the exchange quickly enough to move with certainty. A temporary shield also
+    cushions
+    incoming blows.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: one_ally
+  effects:
+  - apply_status:
+      status: battle_trance
+      chance: 100
+  - shield:
+      amount: 32
+      duration: 2
+      scales_with: wits
+- id: lightning_reflexes
+  kind: ability
+  name: Lightning Reflexes
+  level: 7
+  description: Coordinate an unexpectedly rapid party advance. A temporary shield also cushions
+    incoming
+    blows.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - apply_status:
+      status: fleet_footed
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 19
+      duration: 2
+      scales_with: wits
+- id: iron_discipline
+  kind: ability
+  name: Iron Discipline
+  level: 7
+  description: A disciplined voice cuts through the worst panic. A temporary shield also cushions
+    incoming blows.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - apply_status:
+      status: unbreakable
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 21
+      duration: 2
+      scales_with: wits
+- id: killing_strike
+  kind: ability
+  name: Killing Strike
+  level: 8
+  description: Commit to one carefully chosen, devastating opening.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 39
+      scales_with: might
+- id: heroic_stand
+  kind: ability
+  name: Heroic Stand
+  level: 9
+  description: Form a desperate line that buys the party time.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - shield:
+      amount: 43
+      scales_with: wits
+      duration: 2
+- id: veteran_s_onslaught
+  kind: ability
+  name: Veteran's Onslaught
+  level: 10
+  description: A veteran's sequence of cuts threatens the entire enemy line.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: slash
+      power: 37
+      scales_with: wits
+- id: master_marksman
+  kind: ability
+  name: Master Marksman
+  level: 10
+  description: A patient marksman places an exceptionally forceful shot.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 55
+      scales_with: wits
+- id: slayer_s_oath
+  kind: ability
+  name: Slayer's Oath
+  level: 1
+  description: Remember the oath and face the foe with renewed fury.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: hatred
+      chance: 100
+- id: rune_of_shielding
+  kind: ability
+  name: Rune of Shielding
+  level: 2
+  description: Trace a warding rune over an ally's protection.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - shield:
+      amount: 13
+      scales_with: wits
+      duration: 3
+- id: rune_of_cleaving
+  kind: ability
+  name: Rune of Cleaving
+  level: 3
+  description: A brief rune-mark lends weight to a cutting blow.
+  cost:
+    mp: 2
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: slash
+      power: 16
+      scales_with: might
+- id: rune_of_hearth_and_home
+  kind: ability
+  name: Rune of Hearth and Home
+  level: 4
+  description: Ancestral signs steady the party against hostile magic.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_allies
+  effects:
+  - apply_status:
+      status: rune_ward
+      chance: 100
+      duration: 2
+- id: rune_of_wrath_and_ruin
+  kind: ability
+  name: Rune of Wrath and Ruin
+  level: 5
+  description: A hammered rune releases a pulse of forge-hot power.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 23
+      scales_with: wits
+- id: rune_of_oathkeeping
+  kind: ability
+  name: Rune of Oathkeeping
+  level: 6
+  description: Renewed vows stiffen the party's defences. A temporary shield also cushions incoming
+    blows.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_allies
+  effects:
+  - apply_status:
+      status: gromril_resolve
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 15
+      duration: 2
+      scales_with: wits
+- id: rune_of_the_forge
+  kind: ability
+  name: Rune of the Forge
+  level: 7
+  description: Forge-light spreads a protective shell over nearby allies.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - shield:
+      amount: 36
+      scales_with: wits
+      duration: 2
+- id: rune_of_reckoning
+  kind: ability
+  name: Rune of Reckoning
+  level: 8
+  description: Invoke an ancestral debt in one concentrated strike.
+  cost:
+    mp: 10
+    cooldown: 2
+    delay: 120
+  target: one_enemy
+  effects:
+  - damage:
+      source: holy
+      power: 47
+      scales_with: wits
+- id: master_rune_invocation
+  kind: ability
+  name: Master Rune Invocation
+  level: 10
+  description: An intricate invocation releases the force of a master rune.
+  cost:
+    mp: 12
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: holy
+      power: 37
+      scales_with: wits
+- id: hold_the_bridge
+  kind: ability
+  name: Hold the Bridge
+  level: 8
+  description: Turn a narrow position into a coordinated defence. A temporary shield also cushions
+    incoming blows.
+  cost:
+    mp: 10
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - apply_status:
+      status: shield_wall
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 26
+      duration: 2
+      scales_with: wits
+- id: field_surgeon
+  kind: ability
+  name: Field Surgeon
+  level: 8
+  description: Direct urgent treatment across the party.
+  cost:
+    mp: 10
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - heal:
+      power: 39
+      scales_with: wits
+- id: last_reserves
+  kind: ability
+  name: Last Reserves
+  level: 9
+  description: Help an ally find one last reserve of magical strength.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: one_ally
+  effects:
+  - restore_resource:
+      resource: mp
+      amount: 51
+- id: escape_route
+  kind: ability
+  name: Escape Route
+  level: 3
+  description: Use a previously noticed exit to leave the fight.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: self
+  effects:
+  - escape: {}
+- id: powder_volley
+  kind: ability
+  name: Powder Volley
+  level: 6
+  description: Coordinate a short, disciplined volley through the enemy line.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 25
+      scales_with: wits
+- id: demolition_charge
+  kind: ability
+  name: Demolition Charge
+  level: 7
+  description: Set off a carefully placed explosive charge.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 29
+      scales_with: wits
+- id: righteous_fury
+  kind: ability
+  name: Righteous Fury
+  level: 8
+  description: Let conviction drive a brief surge of fighting strength. A temporary shield also
+    cushions
+    incoming blows.
+  cost:
+    mp: 10
+    cooldown: 2
+    delay: 120
+  target: one_ally
+  effects:
+  - apply_status:
+      status: frenzy
+      chance: 100
+  - shield:
+      amount: 38
+      duration: 2
+      scales_with: wits
+- id: duelist_s_challenge
+  kind: ability
+  name: Duelist's Challenge
+  level: 6
+  description: Fix an opponent's attention on a dangerous personal exchange. The curse also inflicts
+    a pulse of shadow damage.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: doomed
+      chance: 100
+  - damage:
+      source: shadow
+      power: 31
+      scales_with: wits
+- id: hunter_s_mark
+  kind: ability
+  name: Hunter's Mark
+  level: 4
+  description: Identify and call out a vulnerable point in the quarry.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: doomed
+      chance: 100
+- id: superior_position
+  kind: ability
+  name: Superior Position
+  level: 5
+  description: Guide the party toward cleaner lines of attack. A temporary shield also cushions
+    incoming
+    blows.
+  cost:
+    mp: 7
+    cooldown: 2
+  target: all_allies
+  effects:
+  - apply_status:
+      status: celestial_aim
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 13
+      duration: 2
+      scales_with: wits
+- id: prepared_ambush
+  kind: ability
+  name: Prepared Ambush
+  level: 7
+  description: Spring a prepared distraction across the enemy formation. The curse also inflicts
+    a pulse of shadow damage.
+  cost:
+    mp: 9
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: surprised
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 18
+      scales_with: wits

@@ -1,0 +1,593 @@
+# Fantasy skills and specialisations mapped onto InfinityRoll attributes.
+- id: climb
+  kind: skill
+  name: Climb
+  attribute: might
+- id: endurance
+  kind: skill
+  name: Endurance
+  attribute: might
+- id: row
+  kind: skill
+  name: Row
+  attribute: might
+- id: swim
+  kind: skill
+  name: Swim
+  attribute: might
+- id: melee_basic
+  kind: skill
+  name: Melee (Basic)
+  attribute: might
+- id: melee_brawling
+  kind: skill
+  name: Melee (Brawling)
+  attribute: might
+- id: melee_cavalry
+  kind: skill
+  name: Melee (Cavalry)
+  attribute: might
+- id: melee_fencing
+  kind: skill
+  name: Melee (Fencing)
+  attribute: might
+- id: melee_flail
+  kind: skill
+  name: Melee (Flail)
+  attribute: might
+- id: melee_parry
+  kind: skill
+  name: Melee (Parry)
+  attribute: might
+- id: melee_polearm
+  kind: skill
+  name: Melee (Polearm)
+  attribute: might
+- id: melee_two_handed
+  kind: skill
+  name: Melee (Two-Handed)
+  attribute: might
+- id: melee_choppa
+  kind: skill
+  name: Melee (Choppa)
+  attribute: might
+- id: melee_lance
+  kind: skill
+  name: Melee (Lance)
+  attribute: might
+- id: melee_runic
+  kind: skill
+  name: Melee (Runic)
+  attribute: might
+- id: digging
+  kind: skill
+  name: Digging
+  attribute: might
+- id: porter
+  kind: skill
+  name: Porter
+  attribute: might
+- id: trade_smith
+  kind: skill
+  name: Trade (Smith)
+  attribute: might
+- id: trade_mason
+  kind: skill
+  name: Trade (Mason)
+  attribute: might
+- id: dodge
+  kind: skill
+  name: Dodge
+  attribute: agility
+- id: drive
+  kind: skill
+  name: Drive
+  attribute: agility
+- id: ride_horse
+  kind: skill
+  name: Ride (Horse)
+  attribute: agility
+- id: ride_demigryph
+  kind: skill
+  name: Ride (Demigryph)
+  attribute: agility
+- id: ride_griffon
+  kind: skill
+  name: Ride (Griffon)
+  attribute: agility
+- id: ride_pegasus
+  kind: skill
+  name: Ride (Pegasus)
+  attribute: agility
+- id: ride_cold_one
+  kind: skill
+  name: Ride (Cold One)
+  attribute: agility
+- id: ride_bear
+  kind: skill
+  name: Ride (Bear)
+  attribute: agility
+- id: sail
+  kind: skill
+  name: Sail
+  attribute: agility
+- id: sleight_of_hand
+  kind: skill
+  name: Sleight of Hand
+  attribute: agility
+- id: pick_lock
+  kind: skill
+  name: Pick Lock
+  attribute: agility
+- id: set_trap
+  kind: skill
+  name: Set Trap
+  attribute: agility
+- id: perform_acrobatics
+  kind: skill
+  name: Perform (Acrobatics)
+  attribute: agility
+- id: perform_dance
+  kind: skill
+  name: Perform (Dance)
+  attribute: agility
+- id: stealth_rural
+  kind: skill
+  name: Stealth (Rural)
+  attribute: agility
+- id: stealth_urban
+  kind: skill
+  name: Stealth (Urban)
+  attribute: agility
+- id: ranged_bow
+  kind: skill
+  name: Ranged (Bow)
+  attribute: agility
+- id: ranged_crossbow
+  kind: skill
+  name: Ranged (Crossbow)
+  attribute: agility
+- id: ranged_blackpowder
+  kind: skill
+  name: Ranged (Blackpowder)
+  attribute: agility
+- id: ranged_engineering
+  kind: skill
+  name: Ranged (Engineering)
+  attribute: agility
+- id: ranged_entangling
+  kind: skill
+  name: Ranged (Entangling)
+  attribute: agility
+- id: ranged_sling
+  kind: skill
+  name: Ranged (Sling)
+  attribute: agility
+- id: ranged_throwing
+  kind: skill
+  name: Ranged (Throwing)
+  attribute: agility
+- id: ranged_explosives
+  kind: skill
+  name: Ranged (Explosives)
+  attribute: agility
+- id: trade_bowyer
+  kind: skill
+  name: Trade (Bowyer)
+  attribute: agility
+- id: trade_carpenter
+  kind: skill
+  name: Trade (Carpenter)
+  attribute: agility
+- id: trade_tailor
+  kind: skill
+  name: Trade (Tailor)
+  attribute: agility
+- id: trade_engraver
+  kind: skill
+  name: Trade (Engraver)
+  attribute: agility
+- id: trade_jeweller
+  kind: skill
+  name: Trade (Jeweller)
+  attribute: agility
+- id: trade_tanner
+  kind: skill
+  name: Trade (Tanner)
+  attribute: agility
+- id: trade_boatbuilder
+  kind: skill
+  name: Trade (Boatbuilder)
+  attribute: agility
+- id: animal_care
+  kind: skill
+  name: Animal Care
+  attribute: wits
+- id: animal_training
+  kind: skill
+  name: Animal Training
+  attribute: wits
+- id: evaluate
+  kind: skill
+  name: Evaluate
+  attribute: wits
+- id: gamble
+  kind: skill
+  name: Gamble
+  attribute: wits
+- id: heal
+  kind: skill
+  name: Heal
+  attribute: wits
+- id: navigation
+  kind: skill
+  name: Navigation
+  attribute: wits
+- id: research
+  kind: skill
+  name: Research
+  attribute: wits
+- id: track
+  kind: skill
+  name: Track
+  attribute: wits
+- id: outdoor_survival
+  kind: skill
+  name: Outdoor Survival
+  attribute: wits
+- id: intuition
+  kind: skill
+  name: Intuition
+  attribute: wits
+- id: secret_signs_ranger
+  kind: skill
+  name: Secret Signs (Ranger)
+  attribute: wits
+- id: secret_signs_thief
+  kind: skill
+  name: Secret Signs (Thief)
+  attribute: wits
+- id: secret_signs_scout
+  kind: skill
+  name: Secret Signs (Scout)
+  attribute: wits
+- id: language_classical
+  kind: skill
+  name: Language (Classical)
+  attribute: wits
+- id: language_khazalid
+  kind: skill
+  name: Language (Khazalid)
+  attribute: wits
+- id: language_eltharin
+  kind: skill
+  name: Language (Eltharin)
+  attribute: wits
+- id: language_halfling
+  kind: skill
+  name: Language (Halfling)
+  attribute: wits
+- id: language_bretonnian
+  kind: skill
+  name: Language (Bretonnian)
+  attribute: wits
+- id: language_kislevarin
+  kind: skill
+  name: Language (Kislevarin)
+  attribute: wits
+- id: language_tilean
+  kind: skill
+  name: Language (Tilean)
+  attribute: wits
+- id: language_estalian
+  kind: skill
+  name: Language (Estalian)
+  attribute: wits
+- id: language_cathayan
+  kind: skill
+  name: Language (Cathayan)
+  attribute: wits
+- id: language_nehekharan
+  kind: skill
+  name: Language (Nehekharan)
+  attribute: wits
+- id: language_queekish
+  kind: skill
+  name: Language (Queekish)
+  attribute: wits
+- id: language_dark_tongue
+  kind: skill
+  name: Language (Dark Tongue)
+  attribute: wits
+- id: lore_beasts
+  kind: skill
+  name: Lore (Beasts)
+  attribute: wits
+- id: lore_chaos
+  kind: skill
+  name: Lore (Chaos)
+  attribute: wits
+- id: lore_daemons
+  kind: skill
+  name: Lore (Daemons)
+  attribute: wits
+- id: lore_heraldry
+  kind: skill
+  name: Lore (Heraldry)
+  attribute: wits
+- id: lore_herbs
+  kind: skill
+  name: Lore (Herbs)
+  attribute: wits
+- id: lore_history
+  kind: skill
+  name: Lore (History)
+  attribute: wits
+- id: lore_law
+  kind: skill
+  name: Lore (Law)
+  attribute: wits
+- id: lore_local
+  kind: skill
+  name: Lore (Local)
+  attribute: wits
+- id: lore_medicine
+  kind: skill
+  name: Lore (Medicine)
+  attribute: wits
+- id: lore_necromancy
+  kind: skill
+  name: Lore (Necromancy)
+  attribute: wits
+- id: lore_noble
+  kind: skill
+  name: Lore (Noble)
+  attribute: wits
+- id: lore_religion
+  kind: skill
+  name: Lore (Religion)
+  attribute: wits
+- id: lore_riverways
+  kind: skill
+  name: Lore (Riverways)
+  attribute: wits
+- id: lore_skaven
+  kind: skill
+  name: Lore (Skaven)
+  attribute: wits
+- id: lore_undead
+  kind: skill
+  name: Lore (Undead)
+  attribute: wits
+- id: lore_warfare
+  kind: skill
+  name: Lore (Warfare)
+  attribute: wits
+- id: lore_witchcraft
+  kind: skill
+  name: Lore (Witchcraft)
+  attribute: wits
+- id: lore_dwarfs
+  kind: skill
+  name: Lore (Dwarfs)
+  attribute: wits
+- id: lore_elves
+  kind: skill
+  name: Lore (Elves)
+  attribute: wits
+- id: lore_lizardmen
+  kind: skill
+  name: Lore (Lizardmen)
+  attribute: wits
+- id: lore_ogres
+  kind: skill
+  name: Lore (Ogres)
+  attribute: wits
+- id: lore_greenskins
+  kind: skill
+  name: Lore (Greenskins)
+  attribute: wits
+- id: trade_apothecary
+  kind: skill
+  name: Trade (Apothecary)
+  attribute: wits
+- id: trade_brewer
+  kind: skill
+  name: Trade (Brewer)
+  attribute: wits
+- id: trade_cook
+  kind: skill
+  name: Trade (Cook)
+  attribute: wits
+- id: trade_engineer
+  kind: skill
+  name: Trade (Engineer)
+  attribute: wits
+- id: trade_herbalist
+  kind: skill
+  name: Trade (Herbalist)
+  attribute: wits
+- id: trade_scribe
+  kind: skill
+  name: Trade (Scribe)
+  attribute: wits
+- id: trade_cartographer
+  kind: skill
+  name: Trade (Cartographer)
+  attribute: wits
+- id: trade_miner
+  kind: skill
+  name: Trade (Miner)
+  attribute: wits
+- id: trade_alchemist
+  kind: skill
+  name: Trade (Alchemist)
+  attribute: wits
+- id: trade_chandler
+  kind: skill
+  name: Trade (Chandler)
+  attribute: wits
+- id: channelling_aqshy
+  kind: skill
+  name: Channelling (Aqshy)
+  attribute: spirit
+- id: channelling_chamon
+  kind: skill
+  name: Channelling (Chamon)
+  attribute: spirit
+- id: channelling_ghyran
+  kind: skill
+  name: Channelling (Ghyran)
+  attribute: spirit
+- id: channelling_ghur
+  kind: skill
+  name: Channelling (Ghur)
+  attribute: spirit
+- id: channelling_azyr
+  kind: skill
+  name: Channelling (Azyr)
+  attribute: spirit
+- id: channelling_ulgu
+  kind: skill
+  name: Channelling (Ulgu)
+  attribute: spirit
+- id: channelling_shyish
+  kind: skill
+  name: Channelling (Shyish)
+  attribute: spirit
+- id: channelling_hysh
+  kind: skill
+  name: Channelling (Hysh)
+  attribute: spirit
+- id: channelling_dhar
+  kind: skill
+  name: Channelling (Dhar)
+  attribute: spirit
+- id: channelling_qhaysh
+  kind: skill
+  name: Channelling (Qhaysh)
+  attribute: spirit
+- id: channelling_waaagh
+  kind: skill
+  name: Channelling (Waaagh!)
+  attribute: spirit
+- id: channelling_warp
+  kind: skill
+  name: Channelling (Warp)
+  attribute: spirit
+- id: cool
+  kind: skill
+  name: Cool
+  attribute: spirit
+- id: pray
+  kind: skill
+  name: Pray
+  attribute: spirit
+- id: language_magick
+  kind: skill
+  name: Language (Magick)
+  attribute: spirit
+- id: runecraft
+  kind: skill
+  name: Runecraft
+  attribute: spirit
+- id: meditation
+  kind: skill
+  name: Meditation
+  attribute: spirit
+- id: bribery
+  kind: skill
+  name: Bribery
+  attribute: presence
+- id: charm
+  kind: skill
+  name: Charm
+  attribute: presence
+- id: charm_animal
+  kind: skill
+  name: Charm Animal
+  attribute: presence
+- id: command
+  kind: skill
+  name: Command
+  attribute: presence
+- id: consume_alcohol
+  kind: skill
+  name: Consume Alcohol
+  attribute: presence
+- id: entertain_acting
+  kind: skill
+  name: Entertain (Acting)
+  attribute: presence
+- id: entertain_comedy
+  kind: skill
+  name: Entertain (Comedy)
+  attribute: presence
+- id: entertain_singing
+  kind: skill
+  name: Entertain (Singing)
+  attribute: presence
+- id: entertain_storytelling
+  kind: skill
+  name: Entertain (Storytelling)
+  attribute: presence
+- id: gossip
+  kind: skill
+  name: Gossip
+  attribute: presence
+- id: haggle
+  kind: skill
+  name: Haggle
+  attribute: presence
+- id: leadership
+  kind: skill
+  name: Leadership
+  attribute: presence
+- id: perform_music
+  kind: skill
+  name: Perform (Music)
+  attribute: presence
+- id: secret_language_battle
+  kind: skill
+  name: Secret Language (Battle)
+  attribute: presence
+- id: secret_language_guild
+  kind: skill
+  name: Secret Language (Guild)
+  attribute: presence
+- id: secret_language_thieves
+  kind: skill
+  name: Secret Language (Thieves)
+  attribute: presence
+- id: etiquette_nobles
+  kind: skill
+  name: Etiquette (Nobles)
+  attribute: presence
+- id: etiquette_guilders
+  kind: skill
+  name: Etiquette (Guilders)
+  attribute: presence
+- id: etiquette_soldiers
+  kind: skill
+  name: Etiquette (Soldiers)
+  attribute: presence
+- id: etiquette_servants
+  kind: skill
+  name: Etiquette (Servants)
+  attribute: presence
+- id: etiquette_scholars
+  kind: skill
+  name: Etiquette (Scholars)
+  attribute: presence
+- id: etiquette_criminals
+  kind: skill
+  name: Etiquette (Criminals)
+  attribute: presence
+- id: public_speaking
+  kind: skill
+  name: Public Speaking
+  attribute: presence
+- id: teach
+  kind: skill
+  name: Teach
+  attribute: presence

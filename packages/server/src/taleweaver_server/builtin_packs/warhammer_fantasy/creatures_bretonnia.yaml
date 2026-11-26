@@ -1,0 +1,536 @@
+# Bretonnia encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: bretonnian_peasant
+  kind: creature
+  name: Bretonnian Peasant
+  level: 1
+  description: A frightened tenant carries a farm tool into battle and stays close
+    to stronger companions.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - brace
+  attack:
+    source: slash
+    power: 9
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 2
+  - 7
+- id: bretonnian_man_at_arms
+  kind: creature
+  name: Bretonnian Man-at-Arms
+  level: 2
+  description: A levy soldier braces behind a battered shield while keeping a polearm
+    pointed at approaching riders.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - shield_bash
+  attack:
+    source: pierce
+    power: 20
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: bretonnian_peasant_bowman
+  kind: creature
+  name: Bretonnian Peasant Bowman
+  level: 2
+  description: A longbowman shelters behind sharpened stakes and sends arrows into
+    the path of a charge.
+  attributes:
+    might: 1
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - aimed_shot
+  attack:
+    source: pierce
+    power: 19
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: bretonnian_mounted_yeoman
+  kind: creature
+  name: Bretonnian Mounted Yeoman
+  level: 3
+  description: A light horseman scouts ahead of the noble cavalry and harasses enemies
+    who turn their backs.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    ice: weak
+  abilities:
+  - aimed_shot
+  - sidestep
+  attack:
+    source: pierce
+    power: 25
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: bretonnian_battle_pilgrim
+  kind: creature
+  name: Bretonnian Battle Pilgrim
+  level: 4
+  description: A fervent pilgrim carries battered relics and holds a position with
+    stubborn, prayerful resolve.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - brace
+  - bless
+  - war_cry
+  attack:
+    source: slash
+    power: 26
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: knight_errant
+  kind: creature
+  name: Knight Errant
+  level: 3
+  description: An unproven noble charges eagerly, seeking a deed worth recounting
+    at the next feast.
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - war_cry
+  attack:
+    source: pierce
+    power: 19
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: knight_of_the_realm
+  kind: creature
+  name: Knight of the Realm
+  level: 5
+  description: A sworn knight combines a measured lance charge with a firm defense
+    of nearby retainers.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 2
+    spirit: 2
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_shieldwall
+  - brace
+  attack:
+    source: pierce
+    power: 32
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: bretonnian_foot_knight
+  kind: creature
+  name: Bretonnian Foot Knight
+  level: 5
+  description: A dismounted noble holds the breach with a heavy blade and a clear
+    view of the battle.
+  attributes:
+    might: 4
+    agility: 3
+    wits: 2
+    spirit: 2
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - power_strike
+  - monster_shieldwall
+  - monster_command
+  attack:
+    source: slash
+    power: 37
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: questing_knight
+  kind: creature
+  name: Questing Knight
+  level: 7
+  description: A wandering knight carries a great blade and tests practiced swordcraft
+    against worthy adversaries.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    lightning: weak
+  abilities:
+  - power_strike
+  - monster_duelist
+  - monster_elven_discipline
+  attack:
+    source: slash
+    power: 40
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: grail_knight
+  kind: creature
+  name: Grail Knight
+  level: 10
+  description: A knight returned from a sacred quest rides with uncanny composure
+    and a blade haloed in pale light.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 4
+    spirit: 4
+    presence: 5
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_grail_light
+  - purify
+  - monster_command
+  attack:
+    source: pierce
+    power: 52
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: pegasus_knight
+  kind: creature
+  name: Pegasus Knight
+  level: 8
+  description: An airborne knight drops behind a shieldwall while the winged mount
+    scatters defenders with its hooves.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_lance_charge
+  - monster_wing_buffet
+  - monster_shieldwall
+  attack:
+    source: slash
+    power: 49
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: royal_hippogryph_knight
+  kind: creature
+  name: Royal Hippogryph Knight
+  level: 11
+  description: A veteran noble guides a fierce hippogryph through a diving attack
+    on the enemy command.
+  attributes:
+    might: 7
+    agility: 8
+    wits: 4
+    spirit: 6
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_lance_charge
+  - monster_maul
+  - monster_wing_buffet
+  - monster_command
+  attack:
+    source: slash
+    power: 56
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: bretonnian_paladin
+  kind: creature
+  name: Bretonnian Paladin
+  level: 8
+  description: A household champion rallies wavering retainers and takes personal
+    responsibility for the hardest fighting.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 5
+    spirit: 4
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_lance_charge
+  - monster_grail_light
+  - monster_shieldwall
+  attack:
+    source: slash
+    power: 32
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: bretonnian_duke
+  kind: creature
+  name: Bretonnian Duke
+  level: 11
+  description: A great lord directs the banners and rides forward when the decisive
+    charge is ready.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 6
+    spirit: 6
+    presence: 7
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_lance_charge
+  - monster_grail_light
+  - monster_duelist
+  attack:
+    source: slash
+    power: 44
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 22
+  - 77
+- id: bretonnian_damsel
+  kind: creature
+  name: Bretonnian Damsel
+  level: 6
+  description: A mysterious enchantress protects the host with whispered prayers and
+    binding currents of magic.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 4
+    spirit: 6
+    presence: 4
+  affinities:
+    shadow: weak
+  abilities:
+  - heal
+  - ward
+  - monster_forest_roots
+  - monster_ice_shards
+  attack:
+    source: holy
+    power: 13
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 12
+  - 42
+- id: bretonnian_prophetess
+  kind: creature
+  name: Bretonnian Prophetess
+  level: 10
+  description: A senior seer bends protective magic around the army and unleashes
+    a cold answer to hostile sorcery.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 6
+    spirit: 7
+    presence: 6
+  affinities:
+    shadow: weak
+  abilities:
+  - monster_grail_light
+  - holy_light
+  - monster_ancient_will
+  - blizzard
+  attack:
+    source: holy
+    power: 21
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 20
+  - 70
+- id: field_trebuchet
+  kind: creature
+  name: Field Trebuchet
+  level: 7
+  description: A peasant crew heaves stone counterweights through a laborious cycle
+    to hurl rubble above the fighting.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 6
+    spirit: 3
+    presence: 3
+  affinities:
+    slash: weak
+  abilities:
+  - monster_boulder
+  - monster_mortar_bomb
+  attack:
+    source: pierce
+    power: 24
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: grail_reliquae_bearer
+  kind: creature
+  name: Grail Reliquae Bearer
+  level: 6
+  description: A devoted bearer struggles beneath a sacred litter while nearby pilgrims
+    draw courage from its presence.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 2
+    spirit: 3
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_shieldwall
+  - bless
+  - monster_command
+  attack:
+    source: slash
+    power: 43
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42

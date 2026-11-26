@@ -1,0 +1,447 @@
+# Vampire Coast encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: zombie_pirate_deckhand
+  kind: creature
+  name: Zombie Pirate Deckhand
+  level: 2
+  description: A drowned sailor grips a corroded boarding weapon and shuffles forward
+    at the captain's unspoken command.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - poison_stab
+  attack:
+    source: slash
+    power: 16
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 4
+  - 14
+- id: zombie_pirate_gunnery_mob
+  kind: creature
+  name: Zombie Pirate Gunnery Mob
+  level: 3
+  description: An undead gunner works a salt-stained firearm with the slow persistence
+    of a familiar shipboard drill.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_pistol_shot
+  - monster_volley
+  attack:
+    source: slash
+    power: 19
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 6
+  - 21
+- id: zombie_pirate_handgunner
+  kind: creature
+  name: Zombie Pirate Handgunner
+  level: 5
+  description: A waterlogged marksman braces a long gun and continues reloading despite
+    wounds that would fell its living crew.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 5
+    spirit: 2
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_long_shot
+  - monster_blackpowder
+  attack:
+    source: pierce
+    power: 25
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: deck_dropper
+  kind: creature
+  name: Deck Dropper
+  level: 5
+  description: A dead pirate hangs beneath a great bat and fires downward while the
+    carrier circles the rigging.
+  attributes:
+    might: 4
+    agility: 3
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_wing_buffet
+  - monster_pistol_shot
+  - monster_ambush
+  attack:
+    source: slash
+    power: 15
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 10
+  - 35
+- id: animated_hulk
+  kind: creature
+  name: Animated Hulk
+  level: 7
+  description: A swollen corpse giant drags an improvised weapon across the deck and
+    batters obstacles aside.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_belly_charge
+  - monster_maul
+  - monster_headbutt
+  attack:
+    source: slash
+    power: 27
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 14
+  - 49
+- id: mourngul
+  kind: creature
+  name: Mourngul
+  level: 10
+  description: A long-armed corpse horror drags its ruined lower body behind it and
+    reaches impossibly far for warm prey.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_ambush
+  - monster_constrict
+  - monster_vampire_bite
+  - monster_terror
+  attack:
+    source: slash
+    power: 37
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 20
+  - 70
+- id: mourngul_haunter
+  kind: creature
+  name: Mourngul Haunter
+  level: 12
+  description: A particularly cunning corpse horror stays motionless among wreckage
+    until an important target comes within reach.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_ambush
+  - monster_vampire_bite
+  - monster_regrowth
+  - monster_terror
+  - monster_maul
+  attack:
+    source: slash
+    power: 39
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 24
+  - 84
+- id: rotting_promethean
+  kind: creature
+  name: Rotting Promethean
+  level: 8
+  description: A great dead crab carries the remains of a ship's timberwork above
+    snapping claws and a leaking shell.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_constrict
+  - monster_maul
+  - monster_corpse_miasma
+  attack:
+    source: slash
+    power: 42
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 16
+  - 56
+- id: rotting_leviathan
+  kind: creature
+  name: Rotting Leviathan
+  level: 13
+  description: A colossal animated sea creature crawls ashore beneath shipwreck debris
+    and crushes the defenders of the beach.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_constrict
+  - monster_trample
+  - monster_swallow
+  - monster_corpse_miasma
+  attack:
+    source: slash
+    power: 55
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 26
+  - 91
+- id: necrofex_colossus
+  kind: creature
+  name: Necrofex Colossus
+  level: 14
+  description: An animated tower of wrecked timbers walks on broken masts and fires
+    ship guns from its crowded frame.
+  attributes:
+    might: 10
+    agility: 6
+    wits: 7
+    spirit: 8
+    presence: 6
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_deck_broadside
+  - monster_trample
+  - monster_terror
+  - monster_mortar_bomb
+  attack:
+    source: blunt
+    power: 41
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 28
+  - 98
+- id: bloated_corpse
+  kind: creature
+  name: Bloated Corpse
+  level: 6
+  description: A gas-swollen cadaver staggers toward packed opponents while its stretched
+    skin leaks an unmistakable warning.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 2
+    spirit: 4
+    presence: 2
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_toxic_cloud
+  - monster_corpse_miasma
+  attack:
+    source: slash
+    power: 32
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 12
+  - 42
+- id: siren
+  kind: creature
+  name: Siren
+  level: 7
+  description: A drowned apparition sings above the surf and draws attention away
+    from the cold hands reaching nearby.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_death_shriek
+  - monster_soporific_musk
+  - monster_salt_curse
+  attack:
+    source: shadow
+    power: 3
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 14
+  - 49
+- id: vampire_fleet_captain
+  kind: creature
+  name: Vampire Fleet Captain
+  level: 10
+  description: An undead officer combines a boarding captain's aggression with old
+    necromantic tricks learned at sea.
+  attributes:
+    might: 7
+    agility: 7
+    wits: 6
+    spirit: 7
+    presence: 7
+  affinities:
+    holy: weak
+    poison: resist
+  abilities:
+  - monster_vampire_bite
+  - monster_pistol_shot
+  - monster_command
+  - monster_salt_curse
+  attack:
+    source: pierce
+    power: 19
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: vampire_fleet_admiral
+  kind: creature
+  name: Vampire Fleet Admiral
+  level: 14
+  description: A sea-roaming vampire directs undead crews with practiced signals and
+    reserves a cold curse for defiant enemies.
+  attributes:
+    might: 9
+    agility: 9
+    wits: 8
+    spirit: 9
+    presence: 9
+  affinities:
+    holy: weak
+    poison: resist
+  abilities:
+  - monster_vampire_bite
+  - monster_deck_broadside
+  - monster_command
+  - monster_raise_dead
+  - monster_salt_curse
+  attack:
+    source: pierce
+    power: 25
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 28
+  - 98

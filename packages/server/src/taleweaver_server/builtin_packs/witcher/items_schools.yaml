@@ -1,0 +1,432 @@
+# Canonical game/tabletop school gear and medallions, with original InfinityRoll mechanics.
+# Source: https://rtalsoriangames.com/wp-content/uploads/2022/04/RTG-WI-DLC-WitchersTools.pdf
+# One armor ensemble occupies armor. No set bonuses, sockets, durability, crafting or dual-wield system.
+# School medallions use simple preparedness bonuses; they do not implement automatic monster detection.
+# Prices use the pack currency. No official descriptions, formulas or stat blocks are copied.
+
+- id: wolven_steel_sword
+  kind: item
+  name: Wolven Steel Sword
+  level: 3
+  value: 310
+  slot: main_hand
+  attack:
+    source: slash
+    power: 11
+    scales_with: might
+  modifiers:
+    defense: 2
+  triggers:
+  - on_hit:
+      timeline_shift:
+        amount: 20
+
+
+- id: wolven_silver_sword
+  kind: item
+  name: Wolven Silver Sword
+  level: 3
+  value: 350
+  slot: main_hand
+  attack:
+    source: silver
+    power: 10
+    scales_with: agility
+  modifiers:
+    evasion: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 30
+        duration: 1
+
+
+- id: wolven_armour
+  kind: item
+  name: Wolven Armour
+  level: 4
+  value: 650
+  slot: armor
+  modifiers:
+    defense: 6
+    resistance: 3
+    speed: 2
+  grants:
+  - gear_school_riposte
+
+
+- id: feline_steel_sword
+  kind: item
+  name: Feline Steel Sword
+  level: 3
+  value: 310
+  slot: main_hand
+  attack:
+    source: slash
+    power: 9
+    scales_with: agility
+  modifiers:
+    agility: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 10
+        duration: 1
+
+
+- id: feline_silver_sword
+  kind: item
+  name: Feline Silver Sword
+  level: 3
+  value: 350
+  slot: main_hand
+  attack:
+    source: silver
+    power: 9
+    scales_with: agility
+  modifiers:
+    evasion: 3
+  triggers:
+  - on_hit:
+      apply_status:
+        status: bleed
+        chance: 10
+        duration: 1
+
+
+- id: feline_armour
+  kind: item
+  name: Feline Armour
+  level: 4
+  value: 650
+  slot: armor
+  modifiers:
+    defense: 3
+    agility: 2
+    evasion: 4
+    speed: 3
+  grants:
+  - sidestep
+
+
+- id: feline_crossbow
+  kind: item
+  name: Feline Crossbow
+  level: 3
+  value: 300
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 9
+    scales_with: agility
+  modifiers:
+    evasion: 3
+    speed: 2
+
+
+- id: ursine_steel_sword
+  kind: item
+  name: Ursine Steel Sword
+  level: 4
+  value: 520
+  slot: main_hand
+  attack:
+    source: slash
+    power: 15
+    scales_with: might
+  modifiers:
+    might: 2
+    speed: -1
+
+
+- id: ursine_silver_sword
+  kind: item
+  name: Ursine Silver Sword
+  level: 4
+  value: 580
+  slot: main_hand
+  attack:
+    source: silver
+    power: 14
+    scales_with: might
+  modifiers:
+    defense: 2
+    max_hp: 12
+
+
+- id: ursine_armour
+  kind: item
+  name: Ursine Armour
+  level: 5
+  value: 1000
+  slot: armor
+  modifiers:
+    defense: 10
+    resistance: 3
+    max_hp: 16
+    speed: -2
+
+
+- id: ursine_crossbow
+  kind: item
+  name: Ursine Crossbow
+  level: 4
+  value: 500
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 14
+    scales_with: wits
+  modifiers:
+    defense: 2
+  grants:
+  - aimed_shot
+
+
+- id: griffin_steel_sword
+  kind: item
+  name: Griffin Steel Sword
+  level: 3
+  value: 320
+  slot: main_hand
+  attack:
+    source: slash
+    power: 9
+    scales_with: might
+  modifiers:
+    spirit: 2
+    max_mp: 8
+
+
+- id: griffin_silver_sword
+  kind: item
+  name: Griffin Silver Sword
+  level: 3
+  value: 360
+  slot: main_hand
+  attack:
+    source: silver
+    power: 8
+    scales_with: spirit
+  modifiers:
+    spirit: 2
+    resistance: 2
+
+
+- id: griffin_armour
+  kind: item
+  name: Griffin Armour
+  level: 5
+  value: 650
+  slot: armor
+  modifiers:
+    defense: 5
+    spirit: 2
+    max_mp: 12
+  grants:
+  - meditate
+
+
+- id: viper_steel_sword
+  kind: item
+  name: Viper Steel Sword
+  level: 4
+  value: 520
+  slot: main_hand
+  attack:
+    source: slash
+    power: 11
+    scales_with: agility
+  modifiers:
+    speed: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: poison
+        chance: 40
+        duration: 2
+
+
+- id: viper_silver_sword
+  kind: item
+  name: Viper Silver Sword
+  level: 4
+  value: 580
+  slot: main_hand
+  attack:
+    source: silver
+    power: 10
+    scales_with: agility
+  modifiers:
+    evasion: 3
+  triggers:
+  - on_hit:
+      apply_status:
+        status: poison
+        chance: 50
+        duration: 2
+
+
+- id: viper_armour
+  kind: item
+  name: Viper Armour
+  level: 5
+  value: 1000
+  slot: armor
+  modifiers:
+    defense: 5
+    evasion: 4
+    resistance: 4
+  grants:
+  - backstab
+
+
+- id: manticore_steel_sword
+  kind: item
+  name: Manticore Steel Sword
+  level: 5
+  value: 780
+  slot: main_hand
+  attack:
+    source: slash
+    power: 15
+    scales_with: might
+  modifiers:
+    wits: 2
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 40
+        duration: 1
+
+
+- id: manticore_silver_sword
+  kind: item
+  name: Manticore Silver Sword
+  level: 5
+  value: 850
+  slot: main_hand
+  attack:
+    source: silver
+    power: 14
+    scales_with: agility
+  modifiers:
+    wits: 2
+    max_mp: 12
+
+
+- id: manticore_armour
+  kind: item
+  name: Manticore Armour
+  level: 5
+  value: 1050
+  slot: armor
+  modifiers:
+    defense: 5
+    wits: 2
+    resistance: 4
+    max_mp: 12
+  grants:
+  - gear_detoxify
+
+
+# Canonical tabletop school equipment; represented in an existing off_hand slot.
+
+- id: manticore_shield
+  kind: item
+  name: Manticore Shield
+  level: 4
+  value: 550
+  slot: off_hand
+  modifiers:
+    defense: 5
+    resistance: 2
+  grants:
+  - shield_bash
+  triggers:
+  - on_struck:
+      damage:
+        source: silver
+        power: 2
+
+
+- id: wolf_school_medallion
+  kind: item
+  name: Wolf School Medallion
+  level: 2
+  value: 180
+  slot: accessory
+  modifiers:
+    wits: 1
+    resistance: 2
+  grants:
+  - gear_read_traces
+
+
+- id: cat_school_medallion
+  kind: item
+  name: Cat School Medallion
+  level: 2
+  value: 180
+  slot: accessory
+  modifiers:
+    agility: 1
+    evasion: 2
+  grants:
+  - sidestep
+
+
+- id: bear_school_medallion
+  kind: item
+  name: Bear School Medallion
+  level: 2
+  value: 180
+  slot: accessory
+  modifiers:
+    defense: 2
+    max_hp: 12
+  grants:
+  - brace
+
+
+- id: griffin_school_medallion
+  kind: item
+  name: Griffin School Medallion
+  level: 2
+  value: 180
+  slot: accessory
+  modifiers:
+    spirit: 1
+    max_mp: 8
+  grants:
+  - meditate
+
+
+- id: viper_school_medallion
+  kind: item
+  name: Viper School Medallion
+  level: 2
+  value: 180
+  slot: accessory
+  modifiers:
+    wits: 1
+    evasion: 2
+  grants:
+  - gear_venom_ward
+
+
+- id: manticore_school_medallion
+  kind: item
+  name: Manticore School Medallion
+  level: 2
+  value: 180
+  slot: accessory
+  modifiers:
+    wits: 1
+    max_hp: 8
+  grants:
+  - gear_detoxify
+

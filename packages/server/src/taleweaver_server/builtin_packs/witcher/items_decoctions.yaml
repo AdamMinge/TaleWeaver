@@ -1,0 +1,689 @@
+# Canonical mutagen-decoction names, with explicit original combat approximations below.
+# Name reference: https://witcher.fandom.com/wiki/The_Witcher_3_potions
+# Every dose applies four turns of intensity-stacking alchemy_toxicity. Buffs are fixed and brief.
+# Conditional kills, weather, inventory weight, attack sequences, mounts and on-damage status
+# triggers are unsupported; the per-entry notes state the replacement. No hidden conditions apply.
+# Prices use the pack currency. No official descriptions, formulas or stat blocks are copied.
+
+# Canonical name; a fixed defense bonus replaces inventory-weight-dependent damage reduction.
+
+- id: arachas_decoction
+  kind: item
+  name: Arachas Decoction
+  level: 6
+  value: 690
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: defense
+        amount: 4
+        duration: 4
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; might and MP stand in for adrenaline without a no-damage condition.
+
+- id: alghoul_decoction
+  kind: item
+  name: Alghoul Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 4
+    - restore_resource:
+        resource: mp
+        amount: 12
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; fixed magical recovery replaces sign-triggered stamina regeneration.
+
+- id: ancient_leshen_decoction
+  kind: item
+  name: Ancient Leshen Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: spirit
+        amount: 2
+        duration: 4
+    - restore_resource:
+        resource: mp
+        amount: 12
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; slow, powerful attacks replace a target-HP percentage damage rule.
+
+- id: archgriffin_decoction
+  kind: item
+  name: Archgriffin Decoction
+  level: 6
+  value: 1490
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 4
+        duration: 3
+    - modify_stat:
+        stat: speed
+        amount: -2
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; the dawn/dusk conditional potion extension is replaced by a stable preparedness bonus.
+
+- id: basilisk_decoction
+  kind: item
+  name: Basilisk Decoction
+  level: 7
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: resistance
+        amount: 3
+        duration: 4
+    - modify_stat:
+        stat: wits
+        amount: 2
+        duration: 4
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; clears an existing stun and improves stability without permanent knockdown immunity.
+
+- id: chort_decoction
+  kind: item
+  name: Chort Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - remove_status:
+        status: stun
+    - modify_stat:
+        stat: defense
+        amount: 4
+        duration: 4
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; reserves and technical focus replace unsupported extra consumable charges.
+
+- id: cockatrice_decoction
+  kind: item
+  name: Cockatrice Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - restore_resource:
+        resource: mp
+        amount: 18
+    - modify_stat:
+        stat: wits
+        amount: 2
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; agility replaces positional back-attack critical damage.
+
+- id: doppler_decoction
+  kind: item
+  name: Doppler Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: agility
+        amount: 3
+        duration: 4
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; fixed defense and one cleansing replace escalating critical-effect resistance.
+
+- id: earth_elemental_decoction
+  kind: item
+  name: Earth Elemental Decoction
+  level: 5
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: defense
+        amount: 3
+        duration: 4
+    - remove_status:
+        status: bleed
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; recovery is scheduled rather than triggered by stamina expenditure.
+
+- id: ekhidna_decoction
+  kind: item
+  name: Ekhidna Decoction
+  level: 6
+  value: 1490
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - apply_status:
+        status: regen
+        chance: 100
+        duration: 4
+    - restore_resource:
+        resource: mp
+        amount: 16
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; scheduled regeneration approximates life-steal without an on-damage status trigger.
+
+- id: ekimmara_decoction
+  kind: item
+  name: Ekimmara Decoction
+  level: 6
+  value: 1490
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - apply_status:
+        status: regen
+        chance: 100
+        duration: 5
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; strength and a buffer approximate load-bearing without an encumbrance subsystem.
+
+- id: fiend_decoction
+  kind: item
+  name: Fiend Decoction
+  level: 6
+  value: 690
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 4
+    - shield:
+        amount: 8
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; fixed spirit bonus replaces the unsupported weather condition.
+
+- id: foglet_decoction
+  kind: item
+  name: Foglet Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: spirit
+        amount: 3
+        duration: 4
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; mixed combat bonuses replace tracking an attack sequence.
+
+- id: forktail_decoction
+  kind: item
+  name: Forktail Decoction
+  level: 7
+  value: 1490
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 4
+    - modify_stat:
+        stat: spirit
+        amount: 2
+        duration: 4
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; scheduled regeneration replaces kill-dependent stacking.
+
+- id: grave_hag_decoction
+  kind: item
+  name: Grave Hag Decoction
+  level: 5
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - apply_status:
+        status: regen
+        chance: 100
+        duration: 5
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; fixed protection replaces defense scaling with each hit taken.
+
+- id: griffin_decoction
+  kind: item
+  name: Griffin Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: defense
+        amount: 3
+        duration: 4
+    - modify_stat:
+        stat: resistance
+        amount: 2
+        duration: 4
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; precision bonuses stand in for an unsupported critical-chance modifier.
+
+- id: katakan_decoction
+  kind: item
+  name: Katakan Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: agility
+        amount: 2
+        duration: 4
+    - modify_stat:
+        stat: wits
+        amount: 2
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; defensive buffer replaces reactive reflected damage, unsupported on statuses.
+
+- id: leshen_decoction
+  kind: item
+  name: Leshen Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: defense
+        amount: 2
+        duration: 4
+    - shield:
+        amount: 14
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; composure and might replace mounted-damage and mount-panic rules.
+
+- id: nekker_warrior_decoction
+  kind: item
+  name: Nekker Warrior Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 4
+    - modify_stat:
+        stat: presence
+        amount: 2
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; a temporary buffer replaces permanently accumulating maximum vitality per kill.
+
+- id: nightwraith_decoction
+  kind: item
+  name: Nightwraith Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - shield:
+        amount: 28
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; cleansing plus evasion replaces immunity to several unsupported control categories.
+
+- id: noonwraith_decoction
+  kind: item
+  name: Noonwraith Decoction
+  level: 5
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - remove_status:
+        status: stun
+    - remove_status:
+        status: slow
+    - modify_stat:
+        stat: evasion
+        amount: 3
+        duration: 4
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; a fixed sustained increase replaces damage ramping with elapsed time.
+
+- id: succubus_decoction
+  kind: item
+  name: Succubus Decoction
+  level: 7
+  value: 1490
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 4
+        duration: 4
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; regeneration follows combat turns rather than real-time exploration.
+
+- id: troll_decoction
+  kind: item
+  name: Troll Decoction
+  level: 5
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - apply_status:
+        status: regen
+        chance: 100
+        duration: 6
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; unconditional aggression with exposure replaces a full-vitality condition.
+
+- id: water_hag_decoction
+  kind: item
+  name: Water Hag Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 3
+        duration: 4
+    - modify_stat:
+        stat: evasion
+        amount: -2
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; speed and reserves replace free sprinting, which the engine does not track.
+
+- id: werewolf_decoction
+  kind: item
+  name: Werewolf Decoction
+  level: 7
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: speed
+        amount: 6
+        duration: 4
+    - restore_resource:
+        resource: mp
+        amount: 8
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; an immediate ward replaces a reactive threshold-triggered Quen shield.
+
+- id: wraith_decoction
+  kind: item
+  name: Wraith Decoction
+  level: 6
+  value: 1050
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - shield:
+        amount: 24
+    - modify_stat:
+        stat: evasion
+        amount: 2
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; fixed mixed offense replaces tracking consecutive hits without taking damage.
+
+- id: wyvern_decoction
+  kind: item
+  name: Wyvern Decoction
+  level: 7
+  value: 1490
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 3
+        duration: 4
+    - modify_stat:
+        stat: agility
+        amount: 2
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+
+
+# Canonical name; general spirit/resistance replace a wraith-only conditional modifier.
+
+- id: relievers_decoction
+  kind: item
+  name: Relievers Decoction
+  level: 8
+  value: 1490
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: spirit
+        amount: 3
+        duration: 4
+    - modify_stat:
+        stat: resistance
+        amount: 3
+        duration: 4
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 4
+

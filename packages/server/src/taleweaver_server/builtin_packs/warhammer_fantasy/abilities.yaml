@@ -1,0 +1,346 @@
+# Abilities. Budget per level: 10 + 4 × level points (MP, slow delay and cooldown refund points).
+
+# --- Level 1: starting abilities -------------------------------------------------------
+- id: firebolt
+  kind: ability
+  name: Firebolt
+  description: A dart of flame that may set the target alight.
+  cost: { mp: 4 }
+  target: one_enemy
+  effects:
+    - damage: { source: fire, power: 12, scales_with: spirit }
+    - apply_status: { status: burn, chance: 20 }
+- id: frost_lance
+  kind: ability
+  name: Frost Lance
+  description: A spear of ice that can numb the target's limbs.
+  cost: { mp: 6, delay: 120 }
+  target: one_enemy
+  effects:
+    - damage: { source: ice, power: 14, scales_with: spirit }
+    - apply_status: { status: slow, chance: 40, duration: 2 }
+- id: spark
+  kind: ability
+  name: Spark
+  description: A quick crackle of lightning; rarely stuns.
+  cost: { mp: 3, delay: 80 }
+  target: one_enemy
+  effects:
+    - damage: { source: lightning, power: 8, scales_with: spirit }
+    - apply_status: { status: stun, chance: 10 }
+- id: heal
+  kind: ability
+  name: Heal
+  description: Mend an ally's wounds.
+  cost: { mp: 4 }
+  target: one_ally
+  effects:
+    - heal: { power: 12, scales_with: spirit }
+- id: power_strike
+  kind: ability
+  name: Power Strike
+  description: A slow, heavy two-handed blow.
+  cost: { mp: 3, delay: 130 }
+  target: one_enemy
+  effects:
+    - damage: { source: slash, power: 14, scales_with: might }
+- id: cleave
+  kind: ability
+  name: Cleave
+  description: A wide swing that catches every foe.
+  cost: { cooldown: 2 }
+  target: all_enemies
+  effects:
+    - damage: { source: slash, power: 7, scales_with: might }
+- id: poison_stab
+  kind: ability
+  name: Poison Stab
+  description: A quick thrust with a venom-coated blade.
+  cost: { mp: 3 }
+  target: one_enemy
+  effects:
+    - damage: { source: pierce, power: 6, scales_with: agility }
+    - apply_status: { status: poison, chance: 50 }
+- id: smite
+  kind: ability
+  name: Smite
+  description: Strike with radiant force.
+  cost: { mp: 4 }
+  target: one_enemy
+  effects:
+    - damage: { source: holy, power: 12, scales_with: spirit }
+- id: bite
+  kind: ability
+  name: Bite
+  description: Snapping jaws.
+  target: one_enemy
+  effects:
+    - damage: { source: pierce, power: 5, scales_with: might }
+- id: shield_bash
+  kind: ability
+  name: Shield Bash
+  description: Slam the foe and knock it back on the timeline.
+  cost: { mp: 2 }
+  target: one_enemy
+  effects:
+    - damage: { source: blunt, power: 6, scales_with: might }
+    - timeline_shift: { amount: 20 }
+- id: crushing_blow
+  kind: ability
+  name: Crushing Blow
+  description: A ponderous overhead smash.
+  cost: { delay: 130 }
+  target: one_enemy
+  effects:
+    - damage: { source: blunt, power: 10, scales_with: might }
+- id: aimed_shot
+  kind: ability
+  name: Aimed Shot
+  description: Take a breath, then loose a precise shot.
+  cost: { delay: 120 }
+  target: one_enemy
+  effects:
+    - damage: { source: pierce, power: 10, scales_with: agility }
+- id: brace
+  kind: ability
+  name: Brace
+  description: Set your feet and absorb the next blows.
+  cost: { delay: 80 }
+  target: self
+  effects:
+    - shield: { amount: 12, scales_with: might }
+- id: sidestep
+  kind: ability
+  name: Sidestep
+  description: Slip into a defensive stance, hard to pin down.
+  cost: { delay: 60 }
+  target: self
+  effects:
+    - modify_stat: { stat: evasion, amount: 4, duration: 2 }
+- id: bless
+  kind: ability
+  name: Bless
+  description: Wrap an ally in protective light.
+  cost: { mp: 3 }
+  target: one_ally
+  effects:
+    - apply_status: { status: protect }
+- id: renew
+  kind: ability
+  name: Renew
+  description: Slow, steady healing over several turns.
+  cost: { mp: 3 }
+  target: one_ally
+  effects:
+    - apply_status: { status: regen }
+- id: hinder
+  kind: ability
+  name: Hinder
+  description: A binding charm that drags at the target's feet.
+  cost: { mp: 3 }
+  target: one_enemy
+  effects:
+    - apply_status: { status: slow }
+- id: meditate
+  kind: ability
+  name: Meditate
+  description: Centre the mind, sharpening spirit and restoring a little MP.
+  cost: { delay: 120 }
+  target: self
+  effects:
+    - apply_status: { status: focus }
+    - restore_resource: { resource: mp, amount: 4 }
+
+# --- Level 2 ---------------------------------------------------------------------------
+- id: venom_spit
+  kind: ability
+  name: Venom Spit
+  description: A gob of caustic venom.
+  level: 2
+  cost: { mp: 3 }
+  target: one_enemy
+  effects:
+    - damage: { source: poison, power: 6 }
+    - apply_status: { status: poison, chance: 50 }
+- id: web
+  kind: ability
+  name: Web
+  description: Sticky strands that bind the target.
+  level: 2
+  cost: { cooldown: 2 }
+  target: one_enemy
+  effects:
+    - apply_status: { status: slow, duration: 3 }
+- id: rend
+  kind: ability
+  name: Rend
+  description: Tearing claws that leave bleeding wounds.
+  level: 2
+  target: one_enemy
+  effects:
+    - damage: { source: slash, power: 6, scales_with: might }
+    - apply_status: { status: bleed, chance: 30 }
+- id: shadow_bolt
+  kind: ability
+  name: Shadow Bolt
+  description: A bolt of darkness that can strip magical defences.
+  level: 2
+  cost: { mp: 6 }
+  target: one_enemy
+  effects:
+    - damage: { source: shadow, power: 14, scales_with: spirit }
+    - apply_status: { status: hex, chance: 30 }
+- id: backstab
+  kind: ability
+  name: Backstab
+  description: Find the gap in the armour.
+  level: 2
+  cost: { cooldown: 2 }
+  target: one_enemy
+  effects:
+    - damage: { source: pierce, power: 16, scales_with: agility }
+- id: sunder
+  kind: ability
+  name: Sunder
+  description: Batter armour until it gives.
+  level: 2
+  cost: { mp: 4 }
+  target: one_enemy
+  effects:
+    - damage: { source: blunt, power: 10, scales_with: might }
+    - apply_status: { status: frail, chance: 50 }
+- id: war_cry
+  kind: ability
+  name: War Cry
+  description: A roar that lends every ally strength.
+  level: 2
+  cost: { mp: 4 }
+  target: all_allies
+  effects:
+    - modify_stat: { stat: might, amount: 2, duration: 3 }
+- id: ward
+  kind: ability
+  name: Ward
+  description: A shimmering shell against spells.
+  level: 2
+  cost: { mp: 3 }
+  target: one_ally
+  effects:
+    - apply_status: { status: barrier }
+- id: purify
+  kind: ability
+  name: Purify
+  description: Cleanse an ally of every affliction.
+  level: 2
+  cost: { mp: 4 }
+  target: one_ally
+  effects:
+    - remove_status: { status: all_negative }
+- id: holy_light
+  kind: ability
+  name: Holy Light
+  description: Radiance that heals the whole party.
+  level: 2
+  cost: { mp: 8 }
+  target: all_allies
+  effects:
+    - heal: { power: 14, scales_with: spirit }
+- id: quicken
+  kind: ability
+  name: Quicken
+  description: Speed an ally's steps.
+  level: 2
+  cost: { mp: 6 }
+  target: one_ally
+  effects:
+    - apply_status: { status: haste }
+
+# --- Level 3 ---------------------------------------------------------------------------
+- id: drain_life
+  kind: ability
+  name: Drain Life
+  description: Siphon the target's vitality into yourself.
+  level: 3
+  cost: { mp: 6 }
+  target: one_enemy
+  effects:
+    - damage: { source: shadow, power: 10, scales_with: spirit }
+    - heal: { power: 8, on: self }
+- id: thunderclap
+  kind: ability
+  name: Thunderclap
+  description: A deafening blast of lightning that can stagger everyone.
+  level: 3
+  cost: { mp: 8, delay: 120 }
+  target: all_enemies
+  effects:
+    - damage: { source: lightning, power: 10, scales_with: spirit }
+    - apply_status: { status: stun, chance: 15 }
+- id: fireball
+  kind: ability
+  name: Fireball
+  description: An exploding sphere of flame.
+  level: 3
+  cost: { mp: 9 }
+  target: all_enemies
+  effects:
+    - damage: { source: fire, power: 12, scales_with: spirit }
+    - apply_status: { status: burn, chance: 30 }
+- id: curse
+  kind: ability
+  name: Curse
+  description: A withering malediction that saps body and ward alike.
+  level: 3
+  cost: { mp: 6 }
+  target: one_enemy
+  effects:
+    - apply_status: { status: hex }
+    - apply_status: { status: weaken }
+- id: regenerate
+  kind: ability
+  name: Regenerate
+  description: Flesh knits itself back together.
+  level: 3
+  target: self
+  effects:
+    - apply_status: { status: regen, duration: 4 }
+
+# --- Level 4+ --------------------------------------------------------------------------
+- id: blizzard
+  kind: ability
+  name: Blizzard
+  description: A howling storm of ice over the whole field.
+  level: 4
+  cost: { mp: 14, delay: 130 }
+  target: all_enemies
+  effects:
+    - damage: { source: ice, power: 18, scales_with: spirit }
+    - apply_status: { status: slow, chance: 50 }
+- id: raise
+  kind: ability
+  name: Raise
+  description: Call a fallen ally back to their feet.
+  level: 4
+  cost: { mp: 12 }
+  target: one_ally
+  effects:
+    - revive: { hp_pct: 30 }
+- id: chain_lightning
+  kind: ability
+  name: Chain Lightning
+  description: Lightning leaps from foe to foe.
+  level: 4
+  cost: { mp: 10 }
+  target: all_enemies
+  effects:
+    - damage: { source: lightning, power: 14, scales_with: spirit }
+- id: judgement
+  kind: ability
+  name: Judgement
+  description: A column of holy fire that leaves the target exposed.
+  level: 5
+  cost: { mp: 12, delay: 120 }
+  target: one_enemy
+  effects:
+    - damage: { source: holy, power: 24, scales_with: spirit }
+    - apply_status: { status: hex, chance: 50 }

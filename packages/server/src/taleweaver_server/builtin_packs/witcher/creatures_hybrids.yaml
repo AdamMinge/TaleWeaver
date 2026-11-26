@@ -1,0 +1,328 @@
+# Hybrids: original InfinityRoll encounter interpretations.
+- id: griffin
+  kind: creature
+  name: Griffin
+  level: 8
+  description: A territorial winged hunter guards a high nesting place and strikes with the
+    weight of both foreclaws.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    pierce: weak
+  abilities:
+  - monster_raking_dive
+  - monster_wing_buffet
+  - monster_heavy_maul
+  attack:
+    source: slash
+    power: 33
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: griffin_feathers
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: archgriffin
+  kind: creature
+  name: Archgriffin
+  level: 12
+  description: A dangerous griffin relative forces prey out of shelter with acid before committing
+    to a heavy diving attack.
+  attributes:
+    might: 8
+    agility: 8
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    silver: weak
+    pierce: weak
+  abilities:
+  - monster_acid_spit
+  - monster_raking_dive
+  - monster_wing_buffet
+  - monster_heavy_maul
+  attack:
+    source: slash
+    power: 50
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: griffin_feathers
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: harpy
+  kind: creature
+  name: Harpy
+  level: 4
+  description: A shrieking scavenger circles a cliffside path and drops toward anyone separated
+    from the travelling company.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 1
+    spirit: 3
+    presence: 2
+  affinities:
+    silver: weak
+    pierce: weak
+  abilities:
+  - monster_raking_dive
+  - bite
+  attack:
+    source: slash
+    power: 30
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: celaeno_harpy
+  kind: creature
+  name: Celaeno Harpy
+  level: 9
+  description: A dream-stealing harpy defends a concealed nesting site and leaves unsettling
+    impressions in the minds of nearby travellers.
+  attributes:
+    might: 7
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    pierce: weak
+  abilities:
+  - monster_raking_dive
+  - monster_illusion_trap
+  - monster_wing_buffet
+  attack:
+    source: slash
+    power: 27
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: harpy_queen
+  kind: creature
+  name: Harpy Queen
+  level: 9
+  description: A dominant harpy drives a colony's attacks and descends whenever lesser hunters
+    have forced the prey to look away.
+  attributes:
+    might: 7
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    pierce: weak
+  abilities:
+  - monster_raking_dive
+  - monster_wing_buffet
+  - monster_howl
+  - monster_heavy_maul
+  attack:
+    source: slash
+    power: 35
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: erynia
+  kind: creature
+  name: Erynia
+  level: 7
+  description: A powerful harpy relative commits to low, aggressive passes and rakes the survivors
+    before taking height again.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    pierce: weak
+  abilities:
+  - monster_raking_dive
+  - monster_wing_buffet
+  - monster_feral_rush
+  attack:
+    source: slash
+    power: 25
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: siren
+  kind: creature
+  name: Siren
+  level: 5
+  description: A coastal hunter shifts from a tempting silhouette into a winged assault as
+    its prey approaches the water.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 3
+  affinities:
+    silver: weak
+    pierce: weak
+  abilities:
+  - monster_raking_dive
+  - monster_wraith_scream
+  - monster_drowning_grip
+  attack:
+    source: slash
+    power: 21
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: siren_vocal_cords
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: ekhidna
+  kind: creature
+  name: Ekhidna
+  level: 8
+  description: A venomous sea-hunter circles above the surf and dives when an exposed boat
+    gives its victim little room to move.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    pierce: weak
+  abilities:
+  - monster_raking_dive
+  - monster_numbing_venom
+  - monster_wraith_scream
+  attack:
+    source: slash
+    power: 31
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: succubus
+  kind: creature
+  name: Succubus
+  level: 7
+  description: A horned, intelligent outsider fights with magical force when persuasion fails
+    or an intruder refuses to leave.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 6
+    spirit: 6
+    presence: 6
+  affinities:
+    silver: weak
+  abilities:
+  - monster_false_shape
+  - monster_mage_bolt
+  - monster_horn_charge
+  attack:
+    source: shadow
+    power: 14
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: melusine
+  kind: creature
+  name: Melusine
+  level: 11
+  description: An ancient sea-hunter commands a cavern's narrow approaches with a punishing
+    cry and sudden, close wingbeats.
+  attributes:
+    might: 7
+    agility: 8
+    wits: 4
+    spirit: 6
+    presence: 5
+  affinities:
+    silver: weak
+    pierce: weak
+  abilities:
+  - monster_raking_dive
+  - monster_wraith_scream
+  - monster_crushing_tentacle
+  - monster_haunting
+  attack:
+    source: slash
+    power: 32
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: opinicus
+  kind: creature
+  name: Opinicus
+  level: 12
+  description: A formidable archgriffin dominates a hunting territory near a busy city and
+    attacks from carefully chosen heights.
+  attributes:
+    might: 8
+    agility: 8
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    silver: weak
+    pierce: weak
+  abilities:
+  - monster_acid_spit
+  - monster_raking_dive
+  - monster_wing_buffet
+  - monster_heavy_maul
+  attack:
+    source: slash
+    power: 44
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0

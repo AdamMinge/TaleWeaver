@@ -1,0 +1,369 @@
+# Original mage, druid and devotional actions; local rules are not canonical spell statistics.
+- id: conjured_flame
+  kind: ability
+  name: Conjured Flame
+  description: Conjure a compact flame that clings to dry cloth.
+  level: 1
+  cost: {mp: 4}
+  target: one_enemy
+  effects:
+  - damage: {source: fire, power: 12, scales_with: spirit}
+  - apply_status: {status: burn, chance: 20}
+- id: winter_shard
+  kind: ability
+  name: Winter Shard
+  description: Drive a needle of ice through a gap in the enemy guard.
+  level: 1
+  cost: {mp: 6, delay: 120}
+  target: one_enemy
+  effects:
+  - damage: {source: ice, power: 14, scales_with: spirit}
+  - apply_status: {status: slow, chance: 40, duration: 2}
+- id: static_arc
+  kind: ability
+  name: Static Arc
+  description: Release a quick spark that briefly disrupts muscle and concentration.
+  level: 1
+  cost: {mp: 3, delay: 80}
+  target: one_enemy
+  effects:
+  - damage: {source: lightning, power: 8, scales_with: spirit}
+  - apply_status: {status: stun, chance: 10}
+- id: lesser_mending
+  kind: ability
+  name: Lesser Mending
+  description: Draw torn flesh together with a restrained healing charm.
+  level: 1
+  cost: {mp: 4}
+  target: one_ally
+  effects:
+  - heal: {power: 12, scales_with: spirit}
+- id: force_dart
+  kind: ability
+  name: Force Dart
+  description: Shape raw force into a small, accurate projectile.
+  level: 1
+  cost: {mp: 3}
+  target: one_enemy
+  effects:
+  - damage: {source: shadow, power: 10, scales_with: spirit}
+- id: root_snare
+  kind: ability
+  name: Root Snare
+  description: Twist nearby roots around the target boots and ankles.
+  level: 1
+  cost: {mp: 3}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 3, scales_with: spirit}
+  - apply_status: {status: rooted_feet}
+- id: protective_charm
+  kind: ability
+  name: Protective Charm
+  description: Tie a simple protective charm to an ally movement.
+  level: 1
+  cost: {mp: 3}
+  target: one_ally
+  effects:
+  - shield: {amount: 12, duration: 2, scales_with: spirit}
+- id: calming_touch
+  kind: ability
+  name: Calming Touch
+  description: Ease a frightened pulse and help the injured person breathe.
+  level: 1
+  cost: {mp: 3}
+  target: one_ally
+  effects:
+  - remove_status: {status: fear_struck}
+  - heal: {power: 6}
+- id: elemental_enchantment
+  kind: ability
+  name: Elemental Enchantment
+  description: Lend an ally a measured reserve of elemental force.
+  level: 2
+  cost: {mp: 4}
+  target: one_ally
+  effects:
+  - modify_stat: {stat: spirit, amount: 2, duration: 3}
+  - shield: {amount: 6, duration: 2}
+- id: ice_shackles
+  kind: ability
+  name: Ice Shackles
+  description: Freeze a narrow crust around the enemy legs.
+  level: 2
+  cost: {mp: 4}
+  target: one_enemy
+  effects:
+  - damage: {source: ice, power: 10, scales_with: spirit}
+  - apply_status: {status: yrden_bound, chance: 50}
+- id: storm_lash
+  kind: ability
+  name: Storm Lash
+  description: A whip of lightning snaps the target out of its intended rhythm.
+  level: 3
+  cost: {mp: 7}
+  target: one_enemy
+  effects:
+  - damage: {source: lightning, power: 18, scales_with: spirit}
+  - timeline_shift: {amount: 50}
+- id: ember_burst
+  kind: ability
+  name: Ember Burst
+  description: Shatter a glowing ember into a scatter of burning fragments.
+  level: 3
+  cost: {mp: 8}
+  target: all_enemies
+  effects:
+  - damage: {source: fire, power: 14, scales_with: spirit}
+  - apply_status: {status: burn, chance: 25}
+- id: arcane_bulwark
+  kind: ability
+  name: Arcane Bulwark
+  description: Raise a broad screen against missiles and hostile magic.
+  level: 4
+  cost: {mp: 7}
+  target: all_allies
+  effects:
+  - shield: {amount: 18, duration: 2, scales_with: spirit}
+  - modify_stat: {stat: resistance, amount: 1, duration: 2}
+- id: winter_crown
+  kind: ability
+  name: Winter Crown
+  description: Spread a heavy rim of frost through the enemy formation.
+  level: 5
+  cost: {mp: 12}
+  target: all_enemies
+  effects:
+  - damage: {source: ice, power: 19, scales_with: spirit}
+  - apply_status: {status: slow, chance: 50}
+- id: lightning_lattice
+  kind: ability
+  name: Lightning Lattice
+  description: Linked arcs catch a group and scatter its timing.
+  level: 6
+  cost: {mp: 10}
+  target: all_enemies
+  effects:
+  - damage: {source: lightning, power: 22, scales_with: spirit}
+  - timeline_shift: {amount: 40}
+- id: conflagration
+  kind: ability
+  name: Conflagration
+  description: Drive a controlled wall of burning air through the hostile line.
+  level: 7
+  cost: {mp: 14}
+  target: all_enemies
+  effects:
+  - damage: {source: fire, power: 27, scales_with: spirit}
+  - apply_status: {status: igni_scorched, chance: 50}
+- id: meteor_splinters
+  kind: ability
+  name: Meteor Splinters
+  description: Crash conjured heated fragments across the battlefield.
+  level: 8
+  cost: {mp: 14, cooldown: 2}
+  target: all_enemies
+  effects:
+  - damage: {source: fire, power: 28, scales_with: spirit}
+  - damage: {source: blunt, power: 8}
+- id: storm_of_chaos
+  kind: ability
+  name: Storm Of Chaos
+  description: Release a dangerous storm only after securing the pattern of its discharge.
+  level: 10
+  cost: {mp: 20, cooldown: 3, delay: 140}
+  target: all_enemies
+  effects:
+  - damage: {source: lightning, power: 40, scales_with: spirit}
+  - damage: {source: shadow, power: 8}
+- id: lesser_portal
+  kind: ability
+  name: Lesser Portal
+  description: Open a narrow retreating passage behind a momentary force screen.
+  level: 3
+  cost: {mp: 6}
+  target: self
+  effects:
+  - shield: {amount: 16, duration: 2}
+  - escape: {}
+- id: portal_rescue
+  kind: ability
+  name: Portal Rescue
+  description: Pull an endangered ally through a short fold into safer footing.
+  level: 5
+  cost: {mp: 8}
+  target: one_ally
+  effects:
+  - shield: {amount: 30, duration: 2, scales_with: spirit}
+  - timeline_shift: {amount: -70}
+- id: mass_transposition
+  kind: ability
+  name: Mass Transposition
+  description: Fold a prepared stretch of space to reposition the entire company.
+  level: 8
+  cost: {mp: 12}
+  target: all_allies
+  effects:
+  - shield: {amount: 25, duration: 2, scales_with: spirit}
+  - timeline_shift: {amount: -120}
+- id: glamour_veil
+  kind: ability
+  name: Glamour Veil
+  description: Blur an ally outline behind a plausible, distracting image.
+  level: 2
+  cost: {mp: 4}
+  target: one_ally
+  effects:
+  - apply_status: {status: stalking_cover}
+  - modify_stat: {stat: presence, amount: 1, duration: 2}
+- id: dispel_malice
+  kind: ability
+  name: Dispel Malice
+  description: Unravel hostile residue and return a little strength to its bearer.
+  level: 3
+  cost: {mp: 6}
+  target: one_ally
+  effects:
+  - remove_status: {status: all_negative}
+  - restore_resource: {resource: mp, amount: 8}
+- id: break_enchantment
+  kind: ability
+  name: Break Enchantment
+  description: Tear through simple barriers with a discordant wave of force.
+  level: 6
+  cost: {mp: 12, cooldown: 2}
+  target: all_enemies
+  effects:
+  - remove_status: {status: barrier}
+  - damage: {source: shadow, power: 18, scales_with: spirit}
+  - apply_status: {status: moon_dust_exposed}
+- id: mind_needle
+  kind: ability
+  name: Mind Needle
+  description: A precise mental intrusion interrupts a hostile intention.
+  level: 4
+  cost: {mp: 7}
+  target: one_enemy
+  effects:
+  - damage: {source: shadow, power: 22, scales_with: spirit}
+  - apply_status: {status: axii_dazed}
+- id: binding_hex
+  kind: ability
+  name: Binding Hex
+  description: Tie a painful knot of misfortune around an exposed enemy.
+  level: 5
+  cost: {mp: 12}
+  target: one_enemy
+  effects:
+  - damage: {source: shadow, power: 22, scales_with: spirit}
+  - apply_status: {status: curse_mark}
+- id: mirror_agony
+  kind: ability
+  name: Mirror Agony
+  description: Turn an enemy suffering into a dangerous reserve of vitality.
+  level: 7
+  cost: {mp: 14}
+  target: one_enemy
+  effects:
+  - damage: {source: shadow, power: 35, scales_with: spirit}
+  - heal: {power: 15, 'on': self}
+- id: unravel_curse
+  kind: ability
+  name: Unravel Curse
+  description: Patiently unpick a curse and mend the harm it left behind.
+  level: 9
+  cost: {mp: 14}
+  target: one_ally
+  effects:
+  - remove_status: {status: all_negative}
+  - heal: {power: 55, scales_with: spirit}
+- id: druid_thorns
+  kind: ability
+  name: Druid Thorns
+  description: Whip a length of thorned growth across a pursuing foe.
+  level: 2
+  cost: {mp: 4}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 12, scales_with: spirit}
+  - apply_status: {status: bleed, chance: 20, duration: 2}
+- id: oakskin
+  kind: ability
+  name: Oakskin
+  description: Wrap a willing ally in a flexible lattice of protective bark.
+  level: 4
+  cost: {mp: 6}
+  target: one_ally
+  effects:
+  - shield: {amount: 24, duration: 2, scales_with: spirit}
+  - modify_stat: {stat: defense, amount: 3, duration: 2}
+- id: circle_of_life
+  kind: ability
+  name: Circle Of Life
+  description: Draw a living circle that helps the wounded recover together.
+  level: 6
+  cost: {mp: 12}
+  target: all_allies
+  effects:
+  - heal: {power: 28, scales_with: spirit}
+  - apply_status: {status: field_dressing}
+- id: thorn_vortex
+  kind: ability
+  name: Thorn Vortex
+  description: Spin a lattice of thorned branches through the hostile front.
+  level: 8
+  cost: {mp: 14, cooldown: 2}
+  target: all_enemies
+  effects:
+  - damage: {source: pierce, power: 26, scales_with: spirit}
+  - apply_status: {status: rooted_feet}
+- id: melitele_blessing
+  kind: ability
+  name: Melitele Blessing
+  description: Offer a healing prayer while drawing poison from a wound.
+  level: 3
+  cost: {mp: 5}
+  target: one_ally
+  effects:
+  - heal: {power: 20, scales_with: spirit}
+  - remove_status: {status: poison}
+- id: sacred_refuge
+  kind: ability
+  name: Sacred Refuge
+  description: Consecrate a small refuge against the horrors pressing inward.
+  level: 5
+  cost: {mp: 10}
+  target: all_allies
+  effects:
+  - shield: {amount: 22, duration: 2, scales_with: spirit}
+  - modify_stat: {stat: resistance, amount: 2, duration: 2}
+- id: eternal_flame
+  kind: ability
+  name: Eternal Flame
+  description: Shape devotional fire into a disciplined attack against a hostile group.
+  level: 4
+  cost: {mp: 8}
+  target: all_enemies
+  effects:
+  - damage: {source: fire, power: 18, scales_with: spirit}
+  - apply_status: {status: burn, chance: 20}
+- id: rekindle_life
+  kind: ability
+  name: Rekindle Life
+  description: Make one desperate attempt to restore a fallen companion.
+  level: 9
+  cost: {mp: 12}
+  target: one_ally
+  effects:
+  - revive: {hp_pct: 65}
+  - heal: {power: 30, scales_with: spirit}
+- id: celestial_respite
+  kind: ability
+  name: Celestial Respite
+  description: Hold an exhausting healing working over the whole company.
+  level: 10
+  cost: {mp: 20, cooldown: 2, delay: 140}
+  target: all_allies
+  effects:
+  - heal: {power: 46, scales_with: spirit}
+  - remove_status: {status: all_negative}

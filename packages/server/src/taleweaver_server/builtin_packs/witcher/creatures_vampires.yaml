@@ -1,0 +1,412 @@
+# Vampires: original InfinityRoll encounter interpretations.
+- id: ekimmara
+  kind: creature
+  name: Ekimmara
+  level: 8
+  description: A low-slung vampire slips from shadow and tears into the first victim whose
+    guard turns away.
+  attributes:
+    might: 6
+    agility: 7
+    wits: 5
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_blood_drain
+  - monster_vanishing_strike
+  - monster_feral_rush
+  attack:
+    source: slash
+    power: 18
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: ekimmara_hide
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: katakan
+  kind: creature
+  name: Katakan
+  level: 10
+  description: A cunning vampire waits close to settled streets and uses sudden concealment
+    to control the exchange of blows.
+  attributes:
+    might: 7
+    agility: 8
+    wits: 6
+    spirit: 6
+    presence: 6
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_blood_drain
+  - monster_vanishing_strike
+  - monster_vampiric_recovery
+  - monster_heavy_maul
+  attack:
+    source: slash
+    power: 8
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: katakan_mutagen
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: fleder
+  kind: creature
+  name: Fleder
+  level: 7
+  description: A heavy, batlike vampire drops into close fighting and relies on explosive
+    strength rather than a patient disguise.
+  attributes:
+    might: 6
+    agility: 7
+    wits: 5
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_feral_rush
+  - monster_heavy_maul
+  - monster_blood_drain
+  attack:
+    source: slash
+    power: 4
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: garkain
+  kind: creature
+  name: Garkain
+  level: 9
+  description: A powerful vampire disrupts its prey with a concentrated cry before closing
+    for a forceful bite.
+  attributes:
+    might: 7
+    agility: 8
+    wits: 6
+    spirit: 6
+    presence: 6
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_vampire_screech
+  - monster_blood_drain
+  - monster_feral_rush
+  attack:
+    source: slash
+    power: 12
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: alpha_garkain
+  kind: creature
+  name: Alpha Garkain
+  level: 12
+  description: A dominant garkain follows its stunning cry with a brutal rush that leaves
+    little room for a measured reply.
+  attributes:
+    might: 8
+    agility: 9
+    wits: 7
+    spirit: 7
+    presence: 7
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_vampire_screech
+  - monster_blood_drain
+  - monster_vampiric_recovery
+  - monster_heavy_maul
+  attack:
+    source: slash
+    power: 16
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: protofleder
+  kind: creature
+  name: Protofleder
+  level: 12
+  description: An unusually formidable vampire meets opposition with repeated, ground-pounding
+    lunges and relentless bodily recovery.
+  attributes:
+    might: 8
+    agility: 9
+    wits: 7
+    spirit: 7
+    presence: 7
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_heavy_maul
+  - monster_feral_rush
+  - monster_vampiric_recovery
+  - monster_ground_shock
+  attack:
+    source: slash
+    power: 32
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: alp
+  kind: creature
+  name: Alp
+  level: 10
+  description: A swift, intelligent vampire closes beneath a misleading silhouette and tears
+    away before the victim can pin it down.
+  attributes:
+    might: 7
+    agility: 8
+    wits: 6
+    spirit: 6
+    presence: 6
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_blood_drain
+  - monster_vanishing_strike
+  - monster_vampire_screech
+  - monster_false_shape
+  attack:
+    source: slash
+    power: 13
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: bruxa
+  kind: creature
+  name: Bruxa
+  level: 12
+  description: A graceful vampire becomes a blur of claws and piercing sound when the appearance
+    of an ordinary traveller falls away.
+  attributes:
+    might: 8
+    agility: 9
+    wits: 7
+    spirit: 7
+    presence: 7
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_vampire_screech
+  - monster_vanishing_strike
+  - monster_blood_drain
+  - monster_vampiric_recovery
+  attack:
+    source: slash
+    power: 23
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: vampire_fang
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: higher_vampire
+  kind: creature
+  name: Higher Vampire
+  level: 18
+  description: An immensely powerful vampire chooses when to abandon a human appearance and
+    overwhelms opponents with precise, rapidly changing attacks.
+  attributes:
+    might: 10
+    agility: 10
+    wits: 9
+    spirit: 10
+    presence: 9
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_blood_swarm
+  - monster_vanishing_strike
+  - monster_vampiric_recovery
+  - monster_vampire_screech
+  - monster_portal_step
+  attack:
+    source: slash
+    power: 48
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: sarasti
+  kind: creature
+  name: Sarasti
+  level: 12
+  description: An old ekimmara hunts a dark ruin and uses concealed approaches to drain anyone
+    who enters its feeding ground.
+  attributes:
+    might: 8
+    agility: 9
+    wits: 7
+    spirit: 7
+    presence: 7
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_blood_drain
+  - monster_vanishing_strike
+  - monster_vampiric_recovery
+  - monster_heavy_maul
+  attack:
+    source: slash
+    power: 21
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: gael
+  kind: creature
+  name: Gael
+  level: 13
+  description: A dangerous katakan has settled near abundant prey and fights to preserve the
+    comfortable secrecy of its lair.
+  attributes:
+    might: 8
+    agility: 10
+    wits: 7
+    spirit: 8
+    presence: 7
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_blood_drain
+  - monster_vanishing_strike
+  - monster_vampiric_recovery
+  - monster_vampire_screech
+  attack:
+    source: slash
+    power: 29
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: bruxa_of_corvo_bianco
+  kind: creature
+  name: Bruxa of Corvo Bianco
+  level: 14
+  description: A formidable bruxa guards a concealed feeding place and punishes a mistaken
+    approach with a rapid, disorienting assault.
+  attributes:
+    might: 9
+    agility: 10
+    wits: 8
+    spirit: 8
+    presence: 8
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_vampire_screech
+  - monster_vanishing_strike
+  - monster_blood_drain
+  - monster_illusion_trap
+  attack:
+    source: slash
+    power: 28
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: vampire_fang
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: dettlaff_van_der_eretein
+  kind: creature
+  name: Dettlaff van der Eretein
+  level: 20
+  description: A powerful higher vampire abandons restraint and brings alternating waves of
+    speed, monstrous strength, and blood-shaped attacks.
+  attributes:
+    might: 10
+    agility: 10
+    wits: 10
+    spirit: 10
+    presence: 10
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_blood_swarm
+  - monster_vanishing_strike
+  - monster_vampiric_recovery
+  - monster_vampire_screech
+  - monster_heavy_maul
+  - monster_ground_shock
+  attack:
+    source: slash
+    power: 37
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0

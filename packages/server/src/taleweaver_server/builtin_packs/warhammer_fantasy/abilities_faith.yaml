@@ -1,0 +1,962 @@
+# Original InfinityRoll effects; Fantasy names and themes span multiple editions.
+- id: hammer_of_faith
+  kind: ability
+  name: Hammer of Faith
+  level: 1
+  description: Sigmar devotion expressed as a brief battlefield forceful sacred blow.
+  cost:
+    mp: 1
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: holy
+      power: 10
+      scales_with: spirit
+- id: soulfire
+  kind: ability
+  name: Soulfire
+  level: 2
+  description: Sigmar devotion expressed as a brief battlefield surge against the enemy line.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: all_enemies
+  effects:
+  - damage:
+      source: holy
+      power: 13
+      scales_with: spirit
+- id: shield_of_sigmar
+  kind: ability
+  name: Shield of Sigmar
+  level: 3
+  description: Sigmar devotion expressed as a brief battlefield protective shield.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - shield:
+      amount: 16
+      scales_with: spirit
+      duration: 3
+- id: twin_tailed_resolve
+  kind: ability
+  name: Twin-Tailed Resolve
+  level: 4
+  description: Sigmar devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: unbreakable
+      chance: 100
+- id: comet_born_courage
+  kind: ability
+  name: Comet-Born Courage
+  level: 6
+  description: Sigmar devotion expressed as a brief battlefield blessing over the party. A temporary
+    shield also cushions incoming blows.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_allies
+  effects:
+  - apply_status:
+      status: inspired
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 16
+      duration: 2
+      scales_with: spirit
+- id: wrath_of_the_heldenhammer
+  kind: ability
+  name: Wrath of the Heldenhammer
+  level: 9
+  description: Sigmar devotion expressed as a brief battlefield surge against the enemy line.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: holy
+      power: 34
+      scales_with: spirit
+- id: winter_wolf_s_bite
+  kind: ability
+  name: Winter Wolf's Bite
+  level: 1
+  description: Ulric devotion expressed as a brief battlefield forceful sacred blow.
+  cost:
+    mp: 1
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: ice
+      power: 10
+      scales_with: spirit
+- id: howl_of_defiance
+  kind: ability
+  name: Howl of Defiance
+  level: 2
+  description: Ulric devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: hatred
+      chance: 100
+- id: wolfhide_blessing
+  kind: ability
+  name: Wolfhide Blessing
+  level: 3
+  description: Ulric devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: stone_skin
+      chance: 100
+- id: courage_of_the_pack
+  kind: ability
+  name: Courage of the Pack
+  level: 4
+  description: Ulric devotion expressed as a brief battlefield blessing over the party.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_allies
+  effects:
+  - apply_status:
+      status: unbreakable
+      chance: 100
+      duration: 2
+- id: rime_of_the_north
+  kind: ability
+  name: Rime of the North
+  level: 6
+  description: Ulric devotion expressed as a brief battlefield disruption across the enemy line.
+    The curse also inflicts a pulse of shadow damage.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: chilled
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 16
+      scales_with: spirit
+- id: ulric_s_battle_fury
+  kind: ability
+  name: Ulric's Battle Fury
+  level: 9
+  description: Ulric devotion expressed as a brief battlefield blessing over the party. A temporary
+    shield also cushions incoming blows.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - apply_status:
+      status: frenzy
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 29
+      duration: 2
+      scales_with: spirit
+- id: merciful_hands
+  kind: ability
+  name: Merciful Hands
+  level: 1
+  description: Shallya devotion expressed as a brief battlefield restoration of vitality.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - heal:
+      power: 10
+      scales_with: spirit
+- id: soothe_the_suffering
+  kind: ability
+  name: Soothe the Suffering
+  level: 2
+  description: Shallya devotion expressed as a brief battlefield relief from a harmful condition.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - remove_status:
+      status: poison
+- id: shelter_the_helpless
+  kind: ability
+  name: Shelter the Helpless
+  level: 3
+  description: Shallya devotion expressed as a brief battlefield protective shield.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - shield:
+      amount: 16
+      scales_with: spirit
+      duration: 3
+- id: purge_affliction
+  kind: ability
+  name: Purge Affliction
+  level: 4
+  description: Shallya devotion expressed as a brief battlefield relief from a harmful condition.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_ally
+  effects:
+  - remove_status:
+      status: all_negative
+  - heal:
+      power: 9
+- id: dove_s_consolation
+  kind: ability
+  name: Dove's Consolation
+  level: 6
+  description: Shallya devotion expressed as a brief battlefield restoration for the party.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_allies
+  effects:
+  - heal:
+      power: 31
+      scales_with: spirit
+- id: stay_the_final_breath
+  kind: ability
+  name: Stay the Final Breath
+  level: 9
+  description: Shallya devotion expressed as a brief battlefield return of a fallen ally. A
+    temporary
+    shield also cushions incoming blows.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: one_ally
+  effects:
+  - revive:
+      hp_pct: 30
+  - shield:
+      amount: 44
+      duration: 2
+      scales_with: spirit
+- id: raven_s_warning
+  kind: ability
+  name: Raven's Warning
+  level: 1
+  description: Morr devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: second_sight
+      chance: 100
+- id: quiet_the_restless
+  kind: ability
+  name: Quiet the Restless
+  level: 2
+  description: Morr devotion expressed as a brief battlefield strike against a foe.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: holy
+      power: 13
+      scales_with: spirit
+- id: gatekeeper_s_ward
+  kind: ability
+  name: Gatekeeper's Ward
+  level: 3
+  description: Morr devotion expressed as a brief battlefield protective shield.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - shield:
+      amount: 16
+      scales_with: spirit
+      duration: 3
+- id: restful_silence
+  kind: ability
+  name: Restful Silence
+  level: 4
+  description: Morr devotion expressed as a brief battlefield disruption of an opponent.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: soul_drain
+      chance: 100
+- id: black_rose_benediction
+  kind: ability
+  name: Black Rose Benediction
+  level: 6
+  description: Morr devotion expressed as a brief battlefield blessing over the party. A temporary
+    shield also cushions incoming blows.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_allies
+  effects:
+  - apply_status:
+      status: warding_light
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 16
+      duration: 2
+      scales_with: spirit
+- id: threshold_of_dreams
+  kind: ability
+  name: Threshold of Dreams
+  level: 9
+  description: Morr devotion expressed as a brief battlefield disruption across the enemy line. The
+    curse also inflicts a pulse of shadow damage.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: fear
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 28
+      scales_with: spirit
+- id: hunter_s_blessing
+  kind: ability
+  name: Hunter's Blessing
+  level: 1
+  description: Taal devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: celestial_aim
+      chance: 100
+- id: briar_snare
+  kind: ability
+  name: Briar Snare
+  level: 2
+  description: Taal devotion expressed as a brief battlefield disruption of an opponent.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: entangled
+      chance: 100
+- id: stag_s_endurance
+  kind: ability
+  name: Stag's Endurance
+  level: 3
+  description: Taal devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: gut_fortitude
+      chance: 100
+- id: wildwood_shelter
+  kind: ability
+  name: Wildwood Shelter
+  level: 4
+  description: Taal devotion expressed as a brief battlefield protective shield.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_ally
+  effects:
+  - shield:
+      amount: 19
+      scales_with: spirit
+      duration: 3
+- id: forest_s_renewal
+  kind: ability
+  name: Forest's Renewal
+  level: 6
+  description: Taal devotion expressed as a brief battlefield restoration for the party.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_allies
+  effects:
+  - heal:
+      power: 31
+      scales_with: spirit
+- id: antlers_of_wrath
+  kind: ability
+  name: Antlers of Wrath
+  level: 9
+  description: Taal devotion expressed as a brief battlefield surge against the enemy line.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 34
+      scales_with: spirit
+- id: mother_s_kindness
+  kind: ability
+  name: Mother's Kindness
+  level: 1
+  description: Rhya devotion expressed as a brief battlefield restoration of vitality.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - heal:
+      power: 10
+      scales_with: spirit
+- id: ease_weariness
+  kind: ability
+  name: Ease Weariness
+  level: 2
+  description: Rhya devotion expressed as a brief battlefield relief from a harmful condition.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - remove_status:
+      status: fatigued
+- id: harvest_strength
+  kind: ability
+  name: Harvest Strength
+  level: 3
+  description: Rhya devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: gut_fortitude
+      chance: 100
+- id: green_sanctuary
+  kind: ability
+  name: Green Sanctuary
+  level: 4
+  description: Rhya devotion expressed as a brief battlefield protective shield over the party.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_allies
+  effects:
+  - shield:
+      amount: 19
+      scales_with: spirit
+      duration: 2
+- id: return_of_spring
+  kind: ability
+  name: Return of Spring
+  level: 6
+  description: Rhya devotion expressed as a brief battlefield restoration for the party.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_allies
+  effects:
+  - heal:
+      power: 31
+      scales_with: spirit
+- id: living_earth_s_embrace
+  kind: ability
+  name: Living Earth's Embrace
+  level: 9
+  description: Rhya devotion expressed as a brief battlefield blessing over the party. A temporary
+    shield also cushions incoming blows.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - apply_status:
+      status: healing_grace
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 31
+      duration: 2
+      scales_with: spirit
+- id: unclouded_judgement
+  kind: ability
+  name: Unclouded Judgement
+  level: 1
+  description: Verena devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: second_sight
+      chance: 100
+- id: expose_falsehood
+  kind: ability
+  name: Expose Falsehood
+  level: 2
+  description: Verena devotion expressed as a brief battlefield disruption of an opponent.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: beguiled
+      chance: 100
+- id: balance_the_scales
+  kind: ability
+  name: Balance the Scales
+  level: 3
+  description: Verena devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: celestial_aim
+      chance: 100
+- id: sword_of_judgement
+  kind: ability
+  name: Sword of Judgement
+  level: 4
+  description: Verena devotion expressed as a brief battlefield strike against a foe.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: holy
+      power: 19
+      scales_with: spirit
+- id: wisdom_of_the_owl
+  kind: ability
+  name: Wisdom of the Owl
+  level: 6
+  description: Verena devotion expressed as a brief battlefield blessing over the party. A temporary
+    shield also cushions incoming blows.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_allies
+  effects:
+  - apply_status:
+      status: inspired
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 16
+      duration: 2
+      scales_with: spirit
+- id: verdict_of_light
+  kind: ability
+  name: Verdict of Light
+  level: 9
+  description: Verena devotion expressed as a brief battlefield surge against the enemy line.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: holy
+      power: 34
+      scales_with: spirit
+- id: fortunate_footwork
+  kind: ability
+  name: Fortunate Footwork
+  level: 1
+  description: Ranald devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: fleet_footed
+      chance: 100
+- id: a_convenient_distraction
+  kind: ability
+  name: A Convenient Distraction
+  level: 2
+  description: Ranald devotion expressed as a brief battlefield disruption of an opponent.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: surprised
+      chance: 100
+- id: lucky_escape
+  kind: ability
+  name: Lucky Escape
+  level: 3
+  description: Ranald devotion expressed as a brief battlefield chance to leave the fight.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: self
+  effects:
+  - escape: {}
+- id: borrowed_luck
+  kind: ability
+  name: Borrowed Luck
+  level: 4
+  description: Ranald devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: veil_of_shadows
+      chance: 100
+- id: confound_the_pursuer
+  kind: ability
+  name: Confound the Pursuer
+  level: 6
+  description: Ranald devotion expressed as a brief battlefield disruption across the enemy line.
+    The curse also inflicts a pulse of shadow damage.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: beguiled
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 16
+      scales_with: spirit
+- id: the_last_laugh
+  kind: ability
+  name: The Last Laugh
+  level: 9
+  description: Ranald devotion expressed as a brief battlefield blessing over the party. A temporary
+    shield also cushions incoming blows.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_allies
+  effects:
+  - apply_status:
+      status: celestial_aim
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 28
+      duration: 2
+      scales_with: spirit
+- id: sailor_s_resolve
+  kind: ability
+  name: Sailor's Resolve
+  level: 1
+  description: Manann devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: blessed
+      chance: 100
+- id: saltwater_lash
+  kind: ability
+  name: Saltwater Lash
+  level: 2
+  description: Manann devotion expressed as a brief battlefield strike against a foe.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_enemy
+  effects:
+  - damage:
+      source: ice
+      power: 13
+      scales_with: spirit
+- id: tide_s_reprieve
+  kind: ability
+  name: Tide's Reprieve
+  level: 3
+  description: Manann devotion expressed as a brief battlefield restoration of vitality.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - heal:
+      power: 16
+      scales_with: spirit
+- id: breakwater_ward
+  kind: ability
+  name: Breakwater Ward
+  level: 4
+  description: Manann devotion expressed as a brief battlefield protective shield over the party.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_allies
+  effects:
+  - shield:
+      amount: 19
+      scales_with: spirit
+      duration: 2
+- id: undertow
+  kind: ability
+  name: Undertow
+  level: 6
+  description: Manann devotion expressed as a brief battlefield disruption across the enemy line.
+    The curse also inflicts a pulse of shadow damage.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: entangled
+      chance: 80
+      duration: 2
+  - damage:
+      source: shadow
+      power: 12
+      scales_with: spirit
+- id: wrath_of_the_sea
+  kind: ability
+  name: Wrath of the Sea
+  level: 9
+  description: Manann devotion expressed as a brief battlefield surge against the enemy line.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: ice
+      power: 34
+      scales_with: spirit
+- id: grailward_blessing
+  kind: ability
+  name: Grailward Blessing
+  level: 1
+  description: Lady devotion expressed as a brief battlefield protective shield.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - shield:
+      amount: 10
+      scales_with: spirit
+      duration: 3
+- id: chivalric_courage
+  kind: ability
+  name: Chivalric Courage
+  level: 2
+  description: Lady devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: unbreakable
+      chance: 100
+- id: mist_of_the_lake
+  kind: ability
+  name: Mist of the Lake
+  level: 3
+  description: Lady devotion expressed as a brief battlefield blessing over the party.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: all_allies
+  effects:
+  - apply_status:
+      status: veil_of_shadows
+      chance: 100
+      duration: 2
+- id: grail_s_consolation
+  kind: ability
+  name: Grail's Consolation
+  level: 4
+  description: Lady devotion expressed as a brief battlefield restoration of vitality.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: one_ally
+  effects:
+  - heal:
+      power: 19
+      scales_with: spirit
+- id: silverwater_purity
+  kind: ability
+  name: Silverwater Purity
+  level: 6
+  description: Lady devotion expressed as a brief battlefield relief from a harmful condition.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: one_ally
+  effects:
+  - remove_status:
+      status: all_negative
+  - heal:
+      power: 37
+- id: radiance_of_the_grail
+  kind: ability
+  name: Radiance of the Grail
+  level: 9
+  description: Lady devotion expressed as a brief battlefield surge against the enemy line.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: holy
+      power: 34
+      scales_with: spirit
+- id: grungni_s_shelter
+  kind: ability
+  name: Grungni's Shelter
+  level: 1
+  description: Ancestor devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 3
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: gromril_resolve
+      chance: 100
+- id: grimnir_s_defiance
+  kind: ability
+  name: Grimnir's Defiance
+  level: 2
+  description: Ancestor devotion expressed as a brief battlefield blessing on an ally.
+  cost:
+    mp: 4
+    cooldown: 1
+  target: one_ally
+  effects:
+  - apply_status:
+      status: hatred
+      chance: 100
+- id: valaya_s_comfort
+  kind: ability
+  name: Valaya's Comfort
+  level: 3
+  description: Ancestor devotion expressed as a brief battlefield restoration of vitality.
+  cost:
+    mp: 5
+    cooldown: 1
+  target: one_ally
+  effects:
+  - heal:
+      power: 16
+      scales_with: spirit
+- id: oathstone_resolve
+  kind: ability
+  name: Oathstone Resolve
+  level: 4
+  description: Ancestor devotion expressed as a brief battlefield blessing over the party.
+  cost:
+    mp: 6
+    cooldown: 1
+  target: all_allies
+  effects:
+  - apply_status:
+      status: unbreakable
+      chance: 100
+      duration: 2
+- id: forgefire_benediction
+  kind: ability
+  name: Forgefire Benediction
+  level: 6
+  description: Ancestor devotion expressed as a brief battlefield blessing over the party. A
+    temporary
+    shield also cushions incoming blows.
+  cost:
+    mp: 8
+    cooldown: 2
+  target: all_allies
+  effects:
+  - apply_status:
+      status: rune_ward
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 20
+      duration: 2
+      scales_with: spirit
+- id: ancestors_reckoning
+  kind: ability
+  name: Ancestors' Reckoning
+  level: 9
+  description: Ancestor devotion expressed as a brief battlefield surge against the enemy line.
+  cost:
+    mp: 11
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: holy
+      power: 34
+      scales_with: spirit

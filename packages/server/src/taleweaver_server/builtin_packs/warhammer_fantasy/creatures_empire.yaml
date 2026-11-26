@@ -1,0 +1,1077 @@
+# Empire encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: empire_militiaman
+  kind: creature
+  name: Empire Militiaman
+  level: 1
+  description: An armed townsman guards a barricade with a salvaged blade and more
+    determination than training.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - power_strike
+  attack:
+    source: slash
+    power: 10
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 2
+  - 7
+- id: empire_spearman
+  kind: creature
+  name: Empire Spearman
+  level: 2
+  description: A provincial soldier keeps a long spear level and waits for an enemy
+    to overreach.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - brace
+  attack:
+    source: pierce
+    power: 17
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: empire_swordsman
+  kind: creature
+  name: Empire Swordsman
+  level: 2
+  description: A drilled state soldier uses sword and shield to hold a crowded street
+    or narrow bridge.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - shield_bash
+  - sidestep
+  attack:
+    source: slash
+    power: 17
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: empire_halberdier
+  kind: creature
+  name: Empire Halberdier
+  level: 3
+  description: A heavy halberd hooks shields aside before its point drives into exposed
+    armour.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - sunder
+  attack:
+    source: pierce
+    power: 29
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: empire_crossbowman
+  kind: creature
+  name: Empire Crossbowman
+  level: 2
+  description: A soldier kneels behind cover, winding a crossbow while companions
+    keep the enemy occupied.
+  attributes:
+    might: 1
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - aimed_shot
+  attack:
+    source: pierce
+    power: 21
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: empire_handgunner
+  kind: creature
+  name: Empire Handgunner
+  level: 4
+  description: A powder-blackened marksman braces a handgun and searches for a clear
+    lane through the fighting.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 4
+    spirit: 2
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - monster_long_shot
+  - aimed_shot
+  attack:
+    source: pierce
+    power: 28
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: empire_greatsword
+  kind: creature
+  name: Empire Greatsword
+  level: 5
+  description: An armoured household veteran swings a great blade with careful discipline
+    and refuses to abandon the line.
+  attributes:
+    might: 4
+    agility: 3
+    wits: 2
+    spirit: 2
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - cleave
+  - power_strike
+  - monster_elven_discipline
+  attack:
+    source: slash
+    power: 34
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: empire_captain
+  kind: creature
+  name: Empire Captain
+  level: 6
+  description: A scarred officer coordinates nearby soldiers while personally contesting
+    the most dangerous breach.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 4
+    spirit: 4
+    presence: 5
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_shieldwall
+  - monster_duelist
+  attack:
+    source: slash
+    power: 32
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: empire_general
+  kind: creature
+  name: Empire General
+  level: 9
+  description: An experienced commander combines battlefield signals, mounted shock
+    tactics, and a practiced sword arm.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 5
+    spirit: 5
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_shieldwall
+  - monster_blackpowder
+  - monster_lance_charge
+  attack:
+    source: slash
+    power: 45
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: empire_knight
+  kind: creature
+  name: Empire Knight
+  level: 4
+  description: A fully armoured rider lowers a heavy lance and trusts the charge to
+    settle the fight.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 1
+    spirit: 2
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - brace
+  attack:
+    source: pierce
+    power: 29
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: reiksguard_knight
+  kind: creature
+  name: Reiksguard Knight
+  level: 6
+  description: A royal cavalry veteran protects the approach to a commander and countercharges
+    anyone who breaks through.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_shieldwall
+  - monster_command
+  attack:
+    source: pierce
+    power: 37
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: knight_of_the_blazing_sun
+  kind: creature
+  name: Knight of the Blazing Sun
+  level: 7
+  description: A sun-emblazoned knight brings a shining blade and carefully timed
+    cavalry charges to a sacred duty.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - judgement
+  - monster_command
+  attack:
+    source: pierce
+    power: 35
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: knight_of_the_white_wolf
+  kind: creature
+  name: Knight of the White Wolf
+  level: 6
+  description: A hammer-bearing rider invokes Ulric while striking through the press
+    of armoured enemies.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - crushing_blow
+  - monster_lance_charge
+  - monster_ulric_howl
+  attack:
+    source: pierce
+    power: 41
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: demigryph_knight
+  kind: creature
+  name: Demigryph Knight
+  level: 9
+  description: A disciplined knight rides a muscular beaked predator that claws down
+    survivors of the lance charge.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_pounce
+  - monster_maul
+  attack:
+    source: pierce
+    power: 55
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: empire_pistolier
+  kind: creature
+  name: Empire Pistolier
+  level: 4
+  description: A young cavalryman wheels close to fire a pistol, then turns away before
+    the enemy can answer.
+  attributes:
+    might: 2
+    agility: 5
+    wits: 2
+    spirit: 2
+    presence: 1
+  affinities:
+    ice: weak
+  abilities:
+  - monster_pistol_shot
+  - sidestep
+  attack:
+    source: pierce
+    power: 30
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: empire_outrider
+  kind: creature
+  name: Empire Outrider
+  level: 6
+  description: A veteran mounted scout steadies a repeating firearm and punishes exposed
+    flanks with concentrated fire.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 5
+    spirit: 3
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_blackpowder
+  - monster_pistol_shot
+  - monster_ambush
+  attack:
+    source: pierce
+    power: 17
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: empire_huntsman
+  kind: creature
+  name: Empire Huntsman
+  level: 3
+  description: A forest scout chooses concealed firing positions and lays snares across
+    the paths of pursuers.
+  attributes:
+    might: 1
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - aimed_shot
+  - web
+  attack:
+    source: pierce
+    power: 24
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: witch_hunter
+  kind: creature
+  name: Witch Hunter
+  level: 7
+  description: An investigator armed with pistols and conviction singles out suspected
+    corruption in the confusion of battle.
+  attributes:
+    might: 4
+    agility: 7
+    wits: 5
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_pistol_shot
+  - smite
+  - purify
+  - monster_duelist
+  attack:
+    source: pierce
+    power: 36
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: flagellant
+  kind: creature
+  name: Flagellant
+  level: 3
+  description: A ragged penitent swings a brutal flail and meets danger with an unnerving
+    eagerness.
+  attributes:
+    might: 5
+    agility: 1
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_fanatic
+  - war_cry
+  attack:
+    source: blunt
+    power: 15
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: warrior_priest_of_sigmar
+  kind: creature
+  name: Warrior Priest of Sigmar
+  level: 6
+  description: An armoured priest blesses the line between hammer blows and keeps
+    wounded soldiers fighting.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 4
+    spirit: 6
+    presence: 4
+  affinities:
+    shadow: weak
+  abilities:
+  - monster_sigmar_prayer
+  - bless
+  - heal
+  - monster_command
+  attack:
+    source: holy
+    power: 22
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 12
+  - 42
+- id: warrior_priest_of_ulric
+  kind: creature
+  name: Warrior Priest of Ulric
+  level: 6
+  description: A wolf-cloaked priest answers sorcery with winter prayers and an uncompromising
+    hammer.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 4
+    spirit: 6
+    presence: 4
+  affinities:
+    shadow: weak
+  abilities:
+  - monster_ulric_howl
+  - crushing_blow
+  - ward
+  attack:
+    source: holy
+    power: 37
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 12
+  - 42
+- id: bright_wizard
+  kind: creature
+  name: Bright Wizard
+  level: 7
+  description: A soot-stained battle wizard gathers flame into precise bolts and sudden
+    spreading bursts.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - fireball
+  - firebolt
+  - monster_alchemical_fire
+  - meditate
+  attack:
+    source: shadow
+    power: 22
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 14
+  - 49
+- id: celestial_wizard
+  kind: creature
+  name: Celestial Wizard
+  level: 8
+  description: An astrologer reads the turning heavens while directing lightning toward
+    the enemy advance.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_storm_call
+  - chain_lightning
+  - quicken
+  - ward
+  attack:
+    source: shadow
+    power: 27
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: amethyst_wizard
+  kind: creature
+  name: Amethyst Wizard
+  level: 8
+  description: A quiet death-mage unravels vitality with deliberate gestures and leaves
+    survivors chilled and uncertain.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_soul_theft
+  - shadow_bolt
+  - curse
+  - ward
+  attack:
+    source: shadow
+    power: 22
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: jade_wizard
+  kind: creature
+  name: Jade Wizard
+  level: 7
+  description: A life-mage draws strength from nearby roots and repairs wounds while
+    the ground hinders attackers.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_forest_roots
+  - heal
+  - renew
+  - purify
+  attack:
+    source: shadow
+    power: 31
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 14
+  - 49
+- id: gold_wizard
+  kind: creature
+  name: Gold Wizard
+  level: 8
+  description: A masked alchemist heats metal, weakens hostile armour, and clothes
+    allies in transmuted protection.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_alchemical_fire
+  - sunder
+  - ward
+  - monster_metal_ward
+  attack:
+    source: shadow
+    power: 30
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: grey_wizard
+  kind: creature
+  name: Grey Wizard
+  level: 7
+  description: A hooded illusionist blurs the route of attack and strikes from a misleading
+    bank of mist.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - shadow_bolt
+  - monster_ambush
+  - monster_mist_walk
+  - hinder
+  attack:
+    source: shadow
+    power: 16
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 14
+  - 49
+- id: light_wizard
+  kind: creature
+  name: Light Wizard
+  level: 8
+  description: A pale-robed adept reinforces the company with ordered light and burns
+    away hostile enchantments.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    shadow: weak
+  abilities:
+  - judgement
+  - holy_light
+  - purify
+  - ward
+  attack:
+    source: holy
+    power: 45
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: amber_wizard
+  kind: creature
+  name: Amber Wizard
+  level: 7
+  description: A wild-eyed mage channels animal instincts and turns a hunting ground
+    against its intruders.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_devolve
+  - monster_primal_fury
+  - bite
+  - renew
+  attack:
+    source: shadow
+    power: 24
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 14
+  - 49
+- id: empire_master_engineer
+  kind: creature
+  name: Empire Master Engineer
+  level: 7
+  description: An exacting engineer corrects powder charges and firing angles while
+    defending the battery with a handgun.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 6
+    spirit: 3
+    presence: 3
+  affinities:
+    slash: weak
+  abilities:
+  - monster_blackpowder
+  - monster_pistol_shot
+  - monster_command
+  attack:
+    source: pierce
+    power: 33
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: empire_great_cannon
+  kind: creature
+  name: Empire Great Cannon
+  level: 8
+  description: A small crew serves a heavy cannon whose solid shot breaks ranks and
+    splinters field defenses.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 6
+    spirit: 3
+    presence: 3
+  affinities:
+    slash: weak
+  abilities:
+  - monster_solid_shot
+  - monster_blackpowder
+  attack:
+    source: pierce
+    power: 43
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: helblaster_volley_gun
+  kind: creature
+  name: Helblaster Volley Gun
+  level: 9
+  description: A wheeled bank of gun barrels trades careful aim for a devastating
+    storm of close-range shot.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 6
+    spirit: 4
+    presence: 3
+  affinities:
+    slash: weak
+  abilities:
+  - monster_blackpowder
+  - monster_repeating_salvo
+  attack:
+    source: pierce
+    power: 50
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: helstorm_rocket_battery
+  kind: creature
+  name: Helstorm Rocket Battery
+  level: 10
+  description: A nervous artillery crew launches unstable rockets that burst across
+    a wide and unpredictable patch of ground.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 7
+    spirit: 4
+    presence: 4
+  affinities:
+    slash: weak
+  abilities:
+  - monster_hellfire
+  - monster_mortar_bomb
+  attack:
+    source: pierce
+    power: 50
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: steam_tank
+  kind: creature
+  name: Steam Tank
+  level: 12
+  description: An armoured steam engine rolls over barricades while its crew alternates
+    cannon fire with scalding pressure.
+  attributes:
+    might: 9
+    agility: 5
+    wits: 6
+    spirit: 7
+    presence: 5
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_trample
+  - monster_solid_shot
+  - monster_flame_thrower
+  - monster_shieldwall
+  attack:
+    source: blunt
+    power: 33
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 24
+  - 84
+- id: luminark_of_hysh
+  kind: creature
+  name: Luminark of Hysh
+  level: 11
+  description: A wheeled optical shrine focuses gathered light through enormous lenses
+    into an intensely destructive ray.
+  attributes:
+    might: 8
+    agility: 5
+    wits: 5
+    spirit: 7
+    presence: 4
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_solar_beam
+  - ward
+  - holy_light
+  attack:
+    source: blunt
+    power: 54
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 22
+  - 77
+- id: celestial_hurricanum
+  kind: creature
+  name: Celestial Hurricanum
+  level: 11
+  description: An arcane carriage turns brass spheres above its crew as unnatural
+    winds and lightning gather around it.
+  attributes:
+    might: 8
+    agility: 5
+    wits: 5
+    spirit: 7
+    presence: 4
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_storm_call
+  - monster_yin_yang
+  - chain_lightning
+  attack:
+    source: blunt
+    power: 41
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 22
+  - 77

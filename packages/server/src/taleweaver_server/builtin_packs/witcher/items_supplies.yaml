@@ -1,0 +1,282 @@
+# Canonical ammunition/provision names unless marked ORIGINAL; all effects are original.
+# Prepared ammunition is a consumed action: the engine cannot require an equipped crossbow.
+# Food and alcohol have short combat-scale effects; no nutrition or meditation refill subsystem.
+# Prices use the pack currency. No official descriptions, formulas or stat blocks are copied.
+
+- id: broadhead_bolt
+  kind: item
+  name: Broadhead Bolt
+  level: 1
+  value: 25
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 80
+    effects:
+    - damage:
+        source: pierce
+        power: 9
+        scales_with: agility
+    - apply_status:
+        status: bleed
+        chance: 25
+        duration: 1
+
+
+- id: precision_bolt
+  kind: item
+  name: Precision Bolt
+  level: 2
+  value: 55
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 100
+    effects:
+    - damage:
+        source: pierce
+        power: 17
+        scales_with: wits
+        ignore_defense: true
+
+
+- id: exploding_bolt
+  kind: item
+  name: Exploding Bolt
+  level: 2
+  value: 65
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: fire
+        power: 12
+    - apply_status:
+        status: burn
+        chance: 20
+        duration: 1
+
+
+# A temporary evasion penalty replaces map tracking; crossbow possession is not required by the engine.
+
+- id: tracking_bolt
+  kind: item
+  name: Tracking Bolt
+  level: 1
+  value: 30
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 80
+    effects:
+    - damage:
+        source: pierce
+        power: 6
+        scales_with: agility
+    - modify_stat:
+        stat: evasion
+        amount: -3
+        duration: 2
+
+
+- id: split_bolt
+  kind: item
+  name: Split Bolt
+  level: 2
+  value: 60
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: pierce
+        power: 12
+
+
+- id: blunt_crossbow_bolt
+  kind: item
+  name: Blunt Crossbow Bolt
+  level: 1
+  value: 25
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 80
+    effects:
+    - damage:
+        source: blunt
+        power: 8
+        scales_with: agility
+    - timeline_shift:
+        amount: 20
+
+
+- id: dried_fruit_and_nuts
+  kind: item
+  name: Dried Fruit and Nuts
+  level: 1
+  value: 12
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 12
+    - restore_resource:
+        resource: mp
+        amount: 3
+
+
+- id: smoked_fish
+  kind: item
+  name: Smoked Fish
+  level: 1
+  value: 14
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 14
+    - shield:
+        amount: 3
+
+
+- id: baked_potato
+  kind: item
+  name: Baked Potato
+  level: 1
+  value: 10
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 16
+
+
+- id: goats_milk
+  kind: item
+  name: Goats Milk
+  level: 1
+  value: 12
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 10
+    - remove_status:
+        status: weaken
+
+
+- id: redanian_lager
+  kind: item
+  name: Redanian Lager
+  level: 1
+  value: 15
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - heal:
+        power: 10
+    - modify_stat:
+        stat: presence
+        amount: 1
+        duration: 2
+    - modify_stat:
+        stat: evasion
+        amount: -1
+        duration: 2
+
+
+# Canonical alchemy-base name; direct drinking and its combat effects are an original optional use, not a crafting recipe.
+
+- id: dwarven_spirit
+  kind: item
+  name: Dwarven Spirit
+  level: 1
+  value: 25
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - restore_resource:
+        resource: mp
+        amount: 8
+    - modify_stat:
+        stat: evasion
+        amount: -2
+        duration: 2
+
+
+# Canonical base; modeled as a finite consumable rather than automatic meditation refills.
+
+- id: alcohest
+  kind: item
+  name: Alcohest
+  level: 1
+  value: 30
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - restore_resource:
+        resource: mp
+        amount: 6
+    - modify_stat:
+        stat: resistance
+        amount: 2
+        duration: 2
+    - modify_stat:
+        stat: evasion
+        amount: -2
+        duration: 2
+
+
+# Original practical medical supply, not a canonical named item.
+
+- id: clean_linen_dressing
+  kind: item
+  name: Clean Linen Dressing
+  level: 1
+  value: 20
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - remove_status:
+        status: bleed
+    - shield:
+        amount: 8
+
+
+# Original medical supply; cannot revive a defeated ally.
+
+- id: healers_stimulant
+  kind: item
+  name: Healers Stimulant
+  level: 1
+  value: 25
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - remove_status:
+        status: stun
+    - timeline_shift:
+        amount: -20
+

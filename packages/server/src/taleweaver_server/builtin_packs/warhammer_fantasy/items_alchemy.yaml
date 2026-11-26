@@ -1,0 +1,952 @@
+# Single-use food, medicine, potions, alchemy and prepared munitions.
+# Each use consumes the entry; no reusable ammunition economy or firearm requirement is implied.
+# All numerical rules below are original InfinityRoll adaptations.
+
+- id: healing_draught
+  kind: item
+  name: Healing Draught
+  level: 2
+  value: 60
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - heal:
+        power: 28
+- id: superior_healing_draught
+  kind: item
+  name: Superior Healing Draught
+  level: 4
+  value: 180
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 48
+    - remove_status:
+        status: bleed
+- id: surgeons_compress
+  kind: item
+  name: Surgeons Compress
+  level: 1
+  value: 20
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - heal:
+        power: 10
+    - remove_status:
+        status: bleed
+- id: burn_salve
+  kind: item
+  name: Burn Salve
+  level: 1
+  value: 20
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - heal:
+        power: 8
+    - remove_status:
+        status: burn
+- id: antivenom_draught
+  kind: item
+  name: Antivenom Draught
+  level: 1
+  value: 25
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - heal:
+        power: 6
+    - remove_status:
+        status: poison
+- id: restorative_tonic
+  kind: item
+  name: Restorative Tonic
+  level: 2
+  value: 75
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - heal:
+        power: 14
+    - restore_resource:
+        resource: mp
+        amount: 10
+- id: wizards_cordial
+  kind: item
+  name: Wizards Cordial
+  level: 2
+  value: 85
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - restore_resource:
+        resource: mp
+        amount: 24
+- id: aetheric_distillate
+  kind: item
+  name: Aetheric Distillate
+  level: 4
+  value: 170
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - restore_resource:
+        resource: mp
+        amount: 34
+    - apply_status:
+        status: focus
+        chance: 100
+        duration: 2
+- id: potion_of_strength
+  kind: item
+  name: Potion of Strength
+  level: 2
+  value: 90
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 3
+        duration: 3
+- id: potion_of_speed
+  kind: item
+  name: Potion of Speed
+  level: 2
+  value: 100
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - apply_status:
+        status: haste
+        chance: 100
+    - timeline_shift:
+        amount: -20
+- id: potion_of_toughness
+  kind: item
+  name: Potion of Toughness
+  level: 2
+  value: 90
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: defense
+        amount: 4
+        duration: 3
+    - shield:
+        amount: 8
+- id: potion_of_foolhardiness
+  kind: item
+  name: Potion of Foolhardiness
+  level: 1
+  value: 45
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 2
+    - modify_stat:
+        stat: evasion
+        amount: -2
+        duration: 2
+- id: potion_of_healing
+  kind: item
+  name: Potion of Healing
+  level: 3
+  value: 110
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - heal:
+        power: 34
+    - remove_status:
+        status: poison
+- id: potion_of_clarity
+  kind: item
+  name: Potion of Clarity
+  level: 2
+  value: 95
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - remove_status:
+        status: hex
+    - restore_resource:
+        resource: mp
+        amount: 16
+- id: potion_of_night_sight
+  kind: item
+  name: Potion of Night Sight
+  level: 1
+  value: 50
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: wits
+        amount: 2
+        duration: 2
+    - modify_stat:
+        stat: evasion
+        amount: 2
+        duration: 2
+- id: liquid_courage
+  kind: item
+  name: Liquid Courage
+  level: 1
+  value: 35
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - remove_status:
+        status: weaken
+    - modify_stat:
+        stat: presence
+        amount: 2
+        duration: 2
+- id: halfling_mootland_pie
+  kind: item
+  name: Halfling Mootland Pie
+  level: 1
+  value: 18
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 12
+    - shield:
+        amount: 4
+- id: bugmans_ale
+  kind: item
+  name: Bugmans Ale
+  level: 2
+  value: 70
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 14
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 2
+- id: kislevite_kvas
+  kind: item
+  name: Kislevite Kvas
+  level: 1
+  value: 30
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - remove_status:
+        status: slow
+    - shield:
+        amount: 8
+- id: cathayan_jade_tea
+  kind: item
+  name: Cathayan Jade Tea
+  level: 2
+  value: 75
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - restore_resource:
+        resource: mp
+        amount: 12
+    - remove_status:
+        status: hex
+    - remove_status:
+        status: slow
+- id: elven_waybread
+  kind: item
+  name: Elven Waybread
+  level: 2
+  value: 65
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 18
+    - restore_resource:
+        resource: mp
+        amount: 8
+- id: dwarf_trail_ration
+  kind: item
+  name: Dwarf Trail Ration
+  level: 1
+  value: 25
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 12
+    - remove_status:
+        status: weaken
+- id: blessed_bandages
+  kind: item
+  name: Blessed Bandages
+  level: 2
+  value: 70
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - heal:
+        power: 18
+    - remove_status:
+        status: bleed
+    - remove_status:
+        status: poison
+- id: shallyan_mercy_phial
+  kind: item
+  name: Shallyan Mercy Phial
+  level: 3
+  value: 125
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - remove_status:
+        status: all_negative
+    - heal:
+        power: 20
+- id: temple_incense
+  kind: item
+  name: Temple Incense
+  level: 2
+  value: 80
+  slot: consumable
+  use:
+    target: all_allies
+    delay: 100
+    effects:
+    - apply_status:
+        status: barrier
+        chance: 100
+        duration: 1
+- id: sigmarite_consecrated_oil
+  kind: item
+  name: Sigmarite Consecrated Oil
+  level: 2
+  value: 85
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - apply_status:
+        status: protect
+        chance: 100
+        duration: 2
+    - modify_stat:
+        stat: might
+        amount: 1
+        duration: 2
+- id: ulrican_winter_tonic
+  kind: item
+  name: Ulrican Winter Tonic
+  level: 2
+  value: 80
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - remove_status:
+        status: slow
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 3
+- id: morrs_quieting_incense
+  kind: item
+  name: Morrs Quieting Incense
+  level: 2
+  value: 90
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - apply_status:
+        status: weaken
+        chance: 60
+        duration: 2
+- id: flash_powder
+  kind: item
+  name: Flash Powder
+  level: 1
+  value: 30
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: evasion
+        amount: -2
+        duration: 2
+- id: choking_powder
+  kind: item
+  name: Choking Powder
+  level: 2
+  value: 70
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 80
+    effects:
+    - apply_status:
+        status: slow
+        chance: 60
+        duration: 2
+    - damage:
+        source: poison
+        power: 3
+- id: firepot
+  kind: item
+  name: Firepot
+  level: 2
+  value: 85
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: fire
+        power: 14
+    - apply_status:
+        status: burn
+        chance: 25
+        duration: 1
+- id: blackpowder_grenade
+  kind: item
+  name: Blackpowder Grenade
+  level: 3
+  value: 130
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: blunt
+        power: 18
+    - timeline_shift:
+        amount: 20
+- id: incendiary_grenade
+  kind: item
+  name: Incendiary Grenade
+  level: 3
+  value: 145
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: fire
+        power: 14
+    - apply_status:
+        status: burn
+        chance: 60
+        duration: 2
+- id: thunderflash_grenade
+  kind: item
+  name: Thunderflash Grenade
+  level: 2
+  value: 90
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 80
+    effects:
+    - damage:
+        source: lightning
+        power: 5
+    - apply_status:
+        status: stun
+        chance: 40
+- id: acid_flask
+  kind: item
+  name: Acid Flask
+  level: 2
+  value: 80
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 80
+    effects:
+    - damage:
+        source: poison
+        power: 14
+    - apply_status:
+        status: frail
+        chance: 70
+        duration: 2
+- id: alchemists_fire
+  kind: item
+  name: Alchemists Fire
+  level: 3
+  value: 110
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 80
+    effects:
+    - damage:
+        source: fire
+        power: 20
+    - apply_status:
+        status: burn
+        chance: 100
+- id: frostglass_vial
+  kind: item
+  name: Frostglass Vial
+  level: 2
+  value: 100
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 80
+    effects:
+    - damage:
+        source: ice
+        power: 12
+    - apply_status:
+        status: slow
+        chance: 100
+        duration: 2
+- id: stormglass_vial
+  kind: item
+  name: Stormglass Vial
+  level: 3
+  value: 120
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 80
+    effects:
+    - damage:
+        source: lightning
+        power: 20
+    - apply_status:
+        status: stun
+        chance: 35
+- id: silvered_shot_cartridge
+  kind: item
+  name: Silvered Shot Cartridge
+  level: 2
+  value: 75
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 80
+    effects:
+    - damage:
+        source: holy
+        power: 16
+        scales_with: wits
+- id: armour_piercing_cartridge
+  kind: item
+  name: Armour Piercing Cartridge
+  level: 2
+  value: 85
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 100
+    effects:
+    - damage:
+        source: pierce
+        power: 18
+        scales_with: wits
+        ignore_defense: true
+- id: grapeshot_cartridge
+  kind: item
+  name: Grapeshot Cartridge
+  level: 2
+  value: 95
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: pierce
+        power: 13
+- id: barbed_hunting_dart
+  kind: item
+  name: Barbed Hunting Dart
+  level: 1
+  value: 30
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 80
+    effects:
+    - damage:
+        source: pierce
+        power: 8
+    - apply_status:
+        status: bleed
+        chance: 30
+        duration: 1
+- id: sleepweed_dart
+  kind: item
+  name: Sleepweed Dart
+  level: 2
+  value: 70
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 80
+    effects:
+    - damage:
+        source: pierce
+        power: 4
+    - apply_status:
+        status: stun
+        chance: 70
+    - apply_status:
+        status: slow
+        chance: 100
+        duration: 1
+- id: spider_venom_dart
+  kind: item
+  name: Spider Venom Dart
+  level: 2
+  value: 65
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 80
+    effects:
+    - damage:
+        source: pierce
+        power: 6
+    - apply_status:
+        status: poison
+        chance: 100
+        duration: 2
+- id: skaven_poisoned_wind_globe
+  kind: item
+  name: Skaven Poisoned Wind Globe
+  level: 4
+  value: 200
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: poison
+        power: 16
+    - apply_status:
+        status: poison
+        chance: 80
+        duration: 2
+- id: skaven_warpstone_snuff
+  kind: item
+  name: Skaven Warpstone Snuff
+  level: 4
+  value: 160
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - restore_resource:
+        resource: mp
+        amount: 20
+    - modify_stat:
+        stat: spirit
+        amount: 2
+        duration: 2
+    - damage:
+        source: poison
+        power: 8
+        ignore_defense: true
+- id: skaven_death_globe
+  kind: item
+  name: Skaven Death Globe
+  level: 6
+  value: 350
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: poison
+        power: 24
+        ignore_defense: true
+    - apply_status:
+        status: poison
+        chance: 100
+        duration: 2
+- id: lizardmen_venom_gourd
+  kind: item
+  name: Lizardmen Venom Gourd
+  level: 3
+  value: 130
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 80
+    effects:
+    - damage:
+        source: poison
+        power: 12
+    - apply_status:
+        status: poison
+        chance: 100
+        duration: 3
+- id: ogre_bloodgruel
+  kind: item
+  name: Ogre Bloodgruel
+  level: 2
+  value: 60
+  slot: consumable
+  use:
+    target: self
+    delay: 100
+    effects:
+    - heal:
+        power: 30
+    - modify_stat:
+        stat: evasion
+        amount: -2
+        duration: 2
+- id: ogre_firebelly_brew
+  kind: item
+  name: Ogre Firebelly Brew
+  level: 3
+  value: 125
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 3
+        duration: 2
+    - shield:
+        amount: 18
+    - damage:
+        source: fire
+        power: 4
+- id: khemrian_embalming_salts
+  kind: item
+  name: Khemrian Embalming Salts
+  level: 2
+  value: 80
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - remove_status:
+        status: bleed
+    - remove_status:
+        status: poison
+    - shield:
+        amount: 14
+- id: vampire_grave_elixir
+  kind: item
+  name: Vampire Grave Elixir
+  level: 4
+  value: 190
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 40
+    - apply_status:
+        status: regen
+        chance: 100
+        duration: 2
+- id: bretonnian_grail_water
+  kind: item
+  name: Bretonnian Grail Water
+  level: 4
+  value: 220
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 80
+    effects:
+    - remove_status:
+        status: all_negative
+    - heal:
+        power: 28
+    - apply_status:
+        status: protect
+        chance: 100
+        duration: 2
+- id: cathayan_dragon_fire_bomb
+  kind: item
+  name: Cathayan Dragon Fire Bomb
+  level: 4
+  value: 220
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: fire
+        power: 20
+    - apply_status:
+        status: burn
+        chance: 60
+        duration: 2
+- id: ice_court_frost_phial
+  kind: item
+  name: Ice Court Frost Phial
+  level: 4
+  value: 220
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: ice
+        power: 18
+    - apply_status:
+        status: slow
+        chance: 80
+        duration: 2
+- id: runesmiths_dispel_dust
+  kind: item
+  name: Runesmiths Dispel Dust
+  level: 3
+  value: 140
+  slot: consumable
+  use:
+    target: all_allies
+    delay: 80
+    effects:
+    - remove_status:
+        status: hex
+    - apply_status:
+        status: barrier
+        chance: 100
+        duration: 2
+- id: phoenix_ash_poultice
+  kind: item
+  name: Phoenix Ash Poultice
+  level: 5
+  value: 350
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - revive:
+        hp_pct: 50
+    - heal:
+        power: 18
+    - remove_status:
+        status: burn
+- id: shadowstep_dust
+  kind: item
+  name: Shadowstep Dust
+  level: 3
+  value: 150
+  slot: consumable
+  use:
+    target: self
+    delay: 60
+    effects:
+    - modify_stat:
+        stat: evasion
+        amount: 6
+        duration: 3
+    - timeline_shift:
+        amount: -30
+- id: reikland_field_dressing
+  kind: item
+  name: Reikland Field Dressing
+  level: 1
+  value: 25
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 14
+    - remove_status:
+        status: bleed
+- id: emergency_powder_charge
+  kind: item
+  name: Emergency Powder Charge
+  level: 1
+  value: 35
+  slot: consumable
+  use:
+    target: one_enemy
+    delay: 100
+    effects:
+    - damage:
+        source: fire
+        power: 10
+    - timeline_shift:
+        amount: 15

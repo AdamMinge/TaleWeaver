@@ -1,0 +1,897 @@
+# Daemons encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: bloodletter
+  kind: creature
+  name: Bloodletter
+  level: 6
+  description: A lean, red daemon runs a long blade along its tongue before bounding
+    into the fight.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 3
+    spirit: 5
+    presence: 4
+  affinities:
+    holy: weak
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_bloodletting
+  - monster_headbutt
+  attack:
+    source: slash
+    power: 12
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 12
+  - 42
+- id: bloodreaper
+  kind: creature
+  name: Bloodreaper
+  level: 7
+  description: A particularly vicious blade-daemon drives its fellows toward the most
+    heavily defended prey.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    holy: weak
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_bloodletting
+  - monster_blood_frenzy
+  - monster_command
+  attack:
+    source: slash
+    power: 12
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 14
+  - 49
+- id: flesh_hound
+  kind: creature
+  name: Flesh Hound
+  level: 7
+  description: A scaled hunting daemon follows magical scent and leaps for the throat
+    of an exposed caster.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    holy: weak
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_brass_hunt
+  - monster_pounce
+  - monster_maul
+  attack:
+    source: slash
+    power: 13
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 14
+  - 49
+- id: juggernaut
+  kind: creature
+  name: Juggernaut
+  level: 9
+  description: A brass-plated beast snorts furnace heat and smashes aside obstacles
+    with its armoured head.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 4
+    spirit: 6
+    presence: 5
+  affinities:
+    holy: weak
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_skull_crush
+  - monster_lance_charge
+  - monster_maul
+  attack:
+    source: slash
+    power: 25
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 18
+  - 63
+- id: bloodcrusher
+  kind: creature
+  name: Bloodcrusher
+  level: 10
+  description: A blade-daemon rides a living brass engine and hacks down survivors
+    of its crushing charge.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    holy: weak
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_skull_crush
+  - monster_bloodletting
+  - monster_lance_charge
+  - monster_blood_frenzy
+  attack:
+    source: slash
+    power: 14
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 20
+  - 70
+- id: herald_of_khorne
+  kind: creature
+  name: Herald of Khorne
+  level: 10
+  description: A blood-caked herald directs the slaughter through violent example
+    and a blade too large for mortal hands.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    holy: weak
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_bloodletting
+  - monster_skull_crush
+  - monster_command
+  - monster_blood_frenzy
+  attack:
+    source: slash
+    power: 14
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 20
+  - 70
+- id: bloodthirster
+  kind: creature
+  name: Bloodthirster
+  level: 16
+  description: A vast winged executioner descends with axe and whip, breaking the
+    line through overwhelming physical violence.
+  attributes:
+    might: 9
+    agility: 9
+    wits: 7
+    spirit: 9
+    presence: 8
+  affinities:
+    holy: weak
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_bloodstorm
+  - monster_skull_crush
+  - monster_wing_buffet
+  - monster_blood_frenzy
+  - monster_terror
+  attack:
+    source: slash
+    power: 38
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 32
+  - 112
+- id: blue_horror
+  kind: creature
+  name: Blue Horror
+  level: 3
+  description: A spiteful blue daemon skitters across cover and throws small knots
+    of mutating flame.
+  attributes:
+    might: 1
+    agility: 3
+    wits: 4
+    spirit: 5
+    presence: 3
+  affinities:
+    holy: weak
+    ice: weak
+    fire: resist
+  abilities:
+  - monster_blue_fire
+  - spark
+  attack:
+    source: fire
+    power: 11
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 6
+  - 21
+- id: pink_horror
+  kind: creature
+  name: Pink Horror
+  level: 5
+  description: A chattering mass of pink limbs shapes unstable fire between hands
+    that never quite keep their form.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 5
+    spirit: 6
+    presence: 4
+  affinities:
+    holy: weak
+    ice: weak
+    fire: resist
+  abilities:
+  - monster_blue_fire
+  - monster_chaos_bolt
+  - meditate
+  attack:
+    source: fire
+    power: 9
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 10
+  - 35
+- id: iridescent_horror
+  kind: creature
+  name: Iridescent Horror
+  level: 7
+  description: A bright, changing daemon leads a chorus of spell-cackling kin beneath
+    misleading afterimages.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 6
+    spirit: 7
+    presence: 5
+  affinities:
+    holy: weak
+    ice: weak
+    fire: resist
+  abilities:
+  - monster_pink_fire
+  - monster_warp_glamour
+  - monster_chaos_bolt
+  attack:
+    source: fire
+    power: 7
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 14
+  - 49
+- id: flamer_of_tzeentch
+  kind: creature
+  name: Flamer of Tzeentch
+  level: 8
+  description: A hopping, many-mouthed creature sprays changing flame from hollow,
+    twisting limbs.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 6
+    spirit: 7
+    presence: 5
+  affinities:
+    holy: weak
+    ice: weak
+    fire: resist
+  abilities:
+  - monster_pink_fire
+  - monster_warp_glamour
+  - monster_blue_fire
+  attack:
+    source: fire
+    power: 26
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: screamer_of_tzeentch
+  kind: creature
+  name: Screamer of Tzeentch
+  level: 7
+  description: A ray-shaped daemon glides through empty air and slices exposed targets
+    with a passing sweep.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 6
+    spirit: 7
+    presence: 5
+  affinities:
+    holy: weak
+    ice: weak
+    fire: resist
+  abilities:
+  - monster_ambush
+  - monster_wing_buffet
+  - monster_alluring_cut
+  attack:
+    source: fire
+    power: 11
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 14
+  - 49
+- id: disc_of_tzeentch
+  kind: creature
+  name: Disc of Tzeentch
+  level: 6
+  description: A hovering, toothed daemon whirls through the air beneath a rider or
+    with an appetite of its own.
+  attributes:
+    might: 2
+    agility: 5
+    wits: 5
+    spirit: 7
+    presence: 4
+  affinities:
+    holy: weak
+    ice: weak
+    fire: resist
+  abilities:
+  - monster_wing_buffet
+  - monster_blue_fire
+  - monster_ambush
+  attack:
+    source: fire
+    power: 11
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 12
+  - 42
+- id: herald_of_tzeentch
+  kind: creature
+  name: Herald of Tzeentch
+  level: 10
+  description: A capering spell-daemon turns feints and borrowed magic into a complicated
+    trap for enemy casters.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 7
+    spirit: 8
+    presence: 6
+  affinities:
+    holy: weak
+    ice: weak
+    fire: resist
+  abilities:
+  - monster_pink_fire
+  - monster_warp_glamour
+  - monster_chaos_bolt
+  - monster_storm_call
+  attack:
+    source: fire
+    power: 14
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 20
+  - 70
+- id: lord_of_change
+  kind: creature
+  name: Lord of Change
+  level: 16
+  description: A towering avian schemer watches several possible battles at once and
+    selects a devastating moment to act.
+  attributes:
+    might: 6
+    agility: 9
+    wits: 9
+    spirit: 10
+    presence: 8
+  affinities:
+    holy: weak
+    ice: weak
+    fire: resist
+  abilities:
+  - monster_change_storm
+  - monster_warp_glamour
+  - monster_soul_theft
+  - monster_storm_call
+  - monster_wing_buffet
+  attack:
+    source: fire
+    power: 33
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 32
+  - 112
+- id: nurgling_swarm
+  kind: creature
+  name: Nurgling Swarm
+  level: 2
+  description: A giggling heap of tiny plague-daemons crawls through boots and baggage,
+    leaving sores wherever it bites.
+  attributes:
+    might: 5
+    agility: 1
+    wits: 2
+    spirit: 4
+    presence: 3
+  affinities:
+    holy: weak
+    fire: weak
+    poison: immune
+  abilities:
+  - bite
+  - venom_spit
+  attack:
+    source: poison
+    power: 3
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 4
+  - 14
+- id: plaguebearer
+  kind: creature
+  name: Plaguebearer
+  level: 5
+  description: A one-eyed daemon counts under its breath while advancing behind a
+    rusted, filth-coated blade.
+  attributes:
+    might: 6
+    agility: 2
+    wits: 3
+    spirit: 5
+    presence: 4
+  affinities:
+    holy: weak
+    fire: weak
+    poison: immune
+  abilities:
+  - monster_plague_touch
+  - poison_stab
+  attack:
+    source: poison
+    power: 17
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 10
+  - 35
+- id: plagueridden
+  kind: creature
+  name: Plagueridden
+  level: 7
+  description: A disease-marked daemon shepherds slower companions forward and seals
+    their wounds with foul blessings.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 4
+    spirit: 6
+    presence: 5
+  affinities:
+    holy: weak
+    fire: weak
+    poison: immune
+  abilities:
+  - monster_plague_touch
+  - monster_festering_gift
+  - monster_command
+  attack:
+    source: poison
+    power: 15
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 14
+  - 49
+- id: beast_of_nurgle
+  kind: creature
+  name: Beast of Nurgle
+  level: 9
+  description: A cheerful, slime-coated horror bounds toward new companions and accidentally
+    crushes them in its affection.
+  attributes:
+    might: 7
+    agility: 4
+    wits: 4
+    spirit: 7
+    presence: 5
+  affinities:
+    holy: weak
+    fire: weak
+    poison: immune
+  abilities:
+  - monster_tongue_lash
+  - monster_regrowth
+  - monster_pox_swarm
+  - monster_constrict
+  attack:
+    source: poison
+    power: 8
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 18
+  - 63
+- id: plague_drone
+  kind: creature
+  name: Plague Drone
+  level: 10
+  description: A plague-daemon rides an immense bloated fly and scatters infected
+    matter over the fighting below.
+  attributes:
+    might: 8
+    agility: 4
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    holy: weak
+    fire: weak
+    poison: immune
+  abilities:
+  - monster_pox_swarm
+  - monster_wing_buffet
+  - monster_tongue_lash
+  - monster_plague_touch
+  attack:
+    source: poison
+    power: 15
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 20
+  - 70
+- id: herald_of_nurgle
+  kind: creature
+  name: Herald of Nurgle
+  level: 10
+  description: A swollen herald bellows tallying chants and spreads a revolting resilience
+    through the daemonic line.
+  attributes:
+    might: 8
+    agility: 4
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    holy: weak
+    fire: weak
+    poison: immune
+  abilities:
+  - monster_festering_gift
+  - monster_pox_swarm
+  - monster_plague_touch
+  - monster_command
+  attack:
+    source: poison
+    power: 18
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 20
+  - 70
+- id: great_unclean_one
+  kind: creature
+  name: Great Unclean One
+  level: 16
+  description: A vast plague-lord wades forward through clouds of flies, greeting
+    the battlefield with a wet and booming laugh.
+  attributes:
+    might: 10
+    agility: 7
+    wits: 7
+    spirit: 10
+    presence: 8
+  affinities:
+    holy: weak
+    fire: weak
+    poison: immune
+  abilities:
+  - monster_rot_tide
+  - monster_festering_gift
+  - monster_regrowth
+  - monster_trample
+  - monster_terror
+  attack:
+    source: poison
+    power: 43
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 32
+  - 112
+- id: daemonette
+  kind: creature
+  name: Daemonette
+  level: 5
+  description: A swift, unsettling daemon feints with one claw and opens the victim's
+    guard with the other.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 4
+    spirit: 4
+    presence: 5
+  affinities:
+    holy: weak
+    ice: weak
+    shadow: resist
+  abilities:
+  - monster_alluring_cut
+  - monster_witch_blades
+  attack:
+    source: slash
+    power: 4
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 10
+  - 35
+- id: alluress
+  kind: creature
+  name: Alluress
+  level: 7
+  description: A daemon champion leads a precise cutting dance and surrounds its opponents
+    with a numbing perfume.
+  attributes:
+    might: 5
+    agility: 7
+    wits: 5
+    spirit: 5
+    presence: 6
+  affinities:
+    holy: weak
+    ice: weak
+    shadow: resist
+  abilities:
+  - monster_alluring_cut
+  - monster_soporific_musk
+  - monster_command
+  attack:
+    source: slash
+    power: 13
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 14
+  - 49
+- id: seeker_of_slaanesh
+  kind: creature
+  name: Seeker of Slaanesh
+  level: 8
+  description: A graceful daemon rides a sinuous mount, wheeling past the flank before
+    the defender can turn.
+  attributes:
+    might: 5
+    agility: 7
+    wits: 5
+    spirit: 5
+    presence: 6
+  affinities:
+    holy: weak
+    ice: weak
+    shadow: resist
+  abilities:
+  - monster_lance_charge
+  - monster_soporific_musk
+  - monster_alluring_cut
+  attack:
+    source: slash
+    power: 23
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 16
+  - 56
+- id: fiend_of_slaanesh
+  kind: creature
+  name: Fiend of Slaanesh
+  level: 10
+  description: A many-limbed hunting horror runs with unnatural speed and leaves a
+    sweet, confusing scent in its wake.
+  attributes:
+    might: 6
+    agility: 8
+    wits: 6
+    spirit: 6
+    presence: 7
+  affinities:
+    holy: weak
+    ice: weak
+    shadow: resist
+  abilities:
+  - monster_soporific_musk
+  - monster_constrict
+  - monster_razor_dance
+  - monster_ambush
+  attack:
+    source: slash
+    power: 10
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 20
+  - 70
+- id: herald_of_slaanesh
+  kind: creature
+  name: Herald of Slaanesh
+  level: 10
+  description: A seductive herald sets a deadly rhythm that nearby daemons follow
+    with impossible coordination.
+  attributes:
+    might: 6
+    agility: 8
+    wits: 6
+    spirit: 6
+    presence: 7
+  affinities:
+    holy: weak
+    ice: weak
+    shadow: resist
+  abilities:
+  - monster_razor_dance
+  - monster_soporific_musk
+  - monster_command
+  - monster_alluring_cut
+  attack:
+    source: slash
+    power: 19
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 20
+  - 70
+- id: keeper_of_secrets
+  kind: creature
+  name: Keeper of Secrets
+  level: 16
+  description: A towering, poised daemon studies each hesitation before choosing the
+    cut that will end the contest.
+  attributes:
+    might: 8
+    agility: 10
+    wits: 8
+    spirit: 9
+    presence: 9
+  affinities:
+    holy: weak
+    ice: weak
+    shadow: resist
+  abilities:
+  - monster_exquisite_agony
+  - monster_razor_dance
+  - monster_soporific_musk
+  - monster_soul_theft
+  - monster_terror
+  attack:
+    source: slash
+    power: 26
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 32
+  - 112
+- id: chaos_fury
+  kind: creature
+  name: Chaos Fury
+  level: 4
+  description: A ragged winged daemon circles the fight and dives on the first isolated
+    or wounded opponent.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 1
+    spirit: 3
+    presence: 2
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_pounce
+  - rend
+  - shadow_bolt
+  attack:
+    source: slash
+    power: 15
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0

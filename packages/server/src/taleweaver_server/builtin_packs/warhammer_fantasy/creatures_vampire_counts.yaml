@@ -1,0 +1,829 @@
+# Vampire Counts encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: zombie
+  kind: creature
+  name: Zombie
+  level: 1
+  description: A newly raised corpse shambles after movement and claws with whatever
+    limbs remain attached.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - bite
+  attack:
+    source: slash
+    power: 8
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 2
+  - 7
+- id: skeleton_spearman
+  kind: creature
+  name: Skeleton Spearman
+  level: 2
+  description: An animated soldier presents a rusted spear with a patience no living
+    sentry could sustain.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_spearwall
+  attack:
+    source: slash
+    power: 20
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 4
+  - 14
+- id: dire_wolf
+  kind: creature
+  name: Dire Wolf
+  level: 3
+  description: A decaying wolf runs without tiring and drags slower prey down by the
+    legs.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_pounce
+  - rend
+  attack:
+    source: slash
+    power: 21
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 6
+  - 21
+- id: fell_bat
+  kind: creature
+  name: Fell Bat
+  level: 4
+  description: A swollen carrion bat drops from a ruined tower and buffets its victim
+    with leathery wings.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 1
+    spirit: 3
+    presence: 1
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_pounce
+  - monster_wing_buffet
+  attack:
+    source: slash
+    power: 25
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 8
+  - 28
+- id: crypt_ghoul
+  kind: creature
+  name: Crypt Ghoul
+  level: 3
+  description: A grave-fed scavenger hunts among tombstones and scratches with nails
+    blackened by corpse poison.
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - monster_venom_fangs
+  - rend
+  attack:
+    source: pierce
+    power: 16
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: crypt_horror
+  kind: creature
+  name: Crypt Horror
+  level: 7
+  description: A giant, corpse-eating ghoul lumbers out of the dark, its thick flesh
+    closing over fresh wounds.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_plague_touch
+  - monster_regrowth
+  - monster_maul
+  attack:
+    source: blunt
+    power: 28
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: grave_guard
+  kind: creature
+  name: Grave Guard
+  level: 6
+  description: An ancient household soldier retains its burial armour and a remnant
+    of deadly martial discipline.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 2
+    spirit: 4
+    presence: 2
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_shieldwall
+  - power_strike
+  - sunder
+  attack:
+    source: slash
+    power: 40
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 12
+  - 42
+- id: black_knight
+  kind: creature
+  name: Black Knight
+  level: 7
+  description: An armoured dead rider guides a skeletal horse through mist and uneven
+    ground without slowing.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_lance_charge
+  - monster_terror
+  - monster_shieldwall
+  attack:
+    source: slash
+    power: 41
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 14
+  - 49
+- id: blood_knight
+  kind: creature
+  name: Blood Knight
+  level: 10
+  description: A vampire cavalry veteran treats the battlefield as a series of duels
+    punctuated by sudden, overwhelming charges.
+  attributes:
+    might: 7
+    agility: 7
+    wits: 6
+    spirit: 7
+    presence: 7
+  affinities:
+    holy: weak
+    poison: resist
+  abilities:
+  - monster_lance_charge
+  - monster_vampire_bite
+  - monster_blood_frenzy
+  - monster_duelist
+  attack:
+    source: pierce
+    power: 19
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: vargheist
+  kind: creature
+  name: Vargheist
+  level: 9
+  description: A starved winged vampire crashes from above and abandons caution at
+    the scent of fresh blood.
+  attributes:
+    might: 6
+    agility: 7
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    holy: weak
+    poison: resist
+  abilities:
+  - monster_wing_buffet
+  - monster_vampire_bite
+  - monster_blood_frenzy
+  - monster_maul
+  attack:
+    source: pierce
+    power: 12
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: varghulf
+  kind: creature
+  name: Varghulf
+  level: 11
+  description: A vampire lost to bestial hunger clambers over ruins and tears through
+    prey with immense claws.
+  attributes:
+    might: 7
+    agility: 8
+    wits: 6
+    spirit: 8
+    presence: 7
+  affinities:
+    holy: weak
+    poison: resist
+  abilities:
+  - monster_regrowth
+  - monster_vampire_bite
+  - monster_maul
+  - monster_terror
+  attack:
+    source: pierce
+    power: 31
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 22
+  - 77
+- id: corpse_cart
+  kind: creature
+  name: Corpse Cart
+  level: 7
+  description: A creaking wagon of bodies follows its keeper, spreading corpse vapour
+    and a pulse of sustaining necromancy.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_corpse_miasma
+  - monster_invocation
+  - monster_grave_grasp
+  attack:
+    source: slash
+    power: 34
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 14
+  - 49
+- id: black_coach
+  kind: creature
+  name: Black Coach
+  level: 11
+  description: A sealed funeral carriage gathers stolen vitality as spectral horses
+    pull it straight through the fighting.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 4
+    spirit: 6
+    presence: 4
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_lance_charge
+  - monster_soul_theft
+  - monster_terror
+  - monster_spectral_scythe
+  attack:
+    source: slash
+    power: 35
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 22
+  - 77
+- id: spirit_host
+  kind: creature
+  name: Spirit Host
+  level: 7
+  description: A knot of restless shades sweeps through cover, reaching for warmth
+    with transparent hands.
+  attributes:
+    might: 3
+    agility: 6
+    wits: 5
+    spirit: 7
+    presence: 4
+  affinities:
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_grave_grasp
+  - monster_terror
+  - drain_life
+  attack:
+    source: shadow
+    power: 14
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 14
+  - 49
+- id: cairn_wraith
+  kind: creature
+  name: Cairn Wraith
+  level: 8
+  description: A cowled ghost swings an insubstantial farming blade that passes through
+    armour and chills the soul.
+  attributes:
+    might: 3
+    agility: 6
+    wits: 5
+    spirit: 7
+    presence: 4
+  affinities:
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_spectral_scythe
+  - monster_terror
+  - drain_life
+  attack:
+    source: shadow
+    power: 15
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 16
+  - 56
+- id: tomb_banshee
+  kind: creature
+  name: Tomb Banshee
+  level: 8
+  description: A grieving apparition answers the sound of living voices with a devastating,
+    sustained wail.
+  attributes:
+    might: 3
+    agility: 6
+    wits: 5
+    spirit: 7
+    presence: 4
+  affinities:
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_death_shriek
+  - monster_terror
+  - hinder
+  attack:
+    source: shadow
+    power: 18
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 16
+  - 56
+- id: hexwraith
+  kind: creature
+  name: Hexwraith
+  level: 9
+  description: A burning spectral rider cuts through the enemy line and leaves numbed
+    survivors stumbling in its wake.
+  attributes:
+    might: 3
+    agility: 7
+    wits: 5
+    spirit: 8
+    presence: 4
+  affinities:
+    holy: weak
+    slash: resist
+    pierce: resist
+    poison: immune
+  abilities:
+  - monster_spectral_scythe
+  - monster_lance_charge
+  - monster_terror
+  attack:
+    source: shadow
+    power: 23
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 18
+  - 63
+- id: terrorgheist
+  kind: creature
+  name: Terrorgheist
+  level: 13
+  description: An enormous skeletal bat unfolds above a corpse-strewn roost and shatters
+    courage with its impossible scream.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_death_shriek
+  - monster_wing_buffet
+  - monster_swallow
+  - monster_regrowth
+  attack:
+    source: slash
+    power: 52
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 26
+  - 91
+- id: necromancer
+  kind: creature
+  name: Necromancer
+  level: 6
+  description: A living practitioner directs dead servants with clipped commands while
+    repairing the damage done to them.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 5
+    spirit: 7
+    presence: 3
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_raise_dead
+  - monster_invocation
+  - monster_grave_grasp
+  - shadow_bolt
+  attack:
+    source: shadow
+    power: 20
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 12
+  - 42
+- id: master_necromancer
+  kind: creature
+  name: Master Necromancer
+  level: 11
+  description: A senior death-mage sustains a growing host and draws fresh strength
+    from nearby living opponents.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 7
+    spirit: 9
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_raise_dead
+  - monster_invocation
+  - monster_soul_theft
+  - monster_terror
+  - ward
+  attack:
+    source: shadow
+    power: 43
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 22
+  - 77
+- id: wight_king
+  kind: creature
+  name: Wight King
+  level: 10
+  description: An ancient ruler leads burial warriors with a voice that sounds like
+    stone shifting beneath the earth.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_command
+  - monster_shieldwall
+  - monster_slayer_oath
+  - monster_terror
+  attack:
+    source: slash
+    power: 48
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 20
+  - 70
+- id: von_carstein_vampire
+  kind: creature
+  name: Von Carstein Vampire
+  level: 11
+  description: A courtly vampire blends personal swordcraft with commanding gestures
+    that keep dead retainers moving.
+  attributes:
+    might: 7
+    agility: 8
+    wits: 6
+    spirit: 8
+    presence: 7
+  affinities:
+    holy: weak
+    poison: resist
+  abilities:
+  - monster_vampire_bite
+  - monster_command
+  - monster_raise_dead
+  - monster_duelist
+  attack:
+    source: pierce
+    power: 35
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 22
+  - 77
+- id: blood_dragon_vampire
+  kind: creature
+  name: Blood Dragon Vampire
+  level: 12
+  description: A martial vampire seeks a skilled opponent and presses the duel with
+    centuries of disciplined aggression.
+  attributes:
+    might: 8
+    agility: 8
+    wits: 7
+    spirit: 8
+    presence: 8
+  affinities:
+    holy: weak
+    poison: resist
+  abilities:
+  - monster_vampire_bite
+  - monster_duelist
+  - monster_lance_charge
+  - monster_slayer_oath
+  attack:
+    source: pierce
+    power: 26
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 84
+- id: lahmian_vampire
+  kind: creature
+  name: Lahmian Vampire
+  level: 11
+  description: A poised court infiltrator turns distraction into a perfect opening
+    and leaves the victim strangely reluctant to resist.
+  attributes:
+    might: 7
+    agility: 8
+    wits: 6
+    spirit: 8
+    presence: 7
+  affinities:
+    holy: weak
+    poison: resist
+  abilities:
+  - monster_vampire_bite
+  - monster_soporific_musk
+  - monster_ambush
+  - monster_soul_theft
+  attack:
+    source: pierce
+    power: 3
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 22
+  - 77
+- id: necrarch_vampire
+  kind: creature
+  name: Necrarch Vampire
+  level: 12
+  description: A withered vampire scholar directs a ritual of stolen vitality and
+    treats the battle as another experiment.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 8
+    spirit: 9
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_soul_theft
+  - monster_raise_dead
+  - monster_invocation
+  - monster_death_breath
+  - curse
+  attack:
+    source: shadow
+    power: 24
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 24
+  - 84
+- id: strigoi_ghoul_king
+  kind: creature
+  name: Strigoi Ghoul King
+  level: 12
+  description: A feral vampire king leaps among the ruins while ghouls gather beneath
+    its guttural commands.
+  attributes:
+    might: 8
+    agility: 8
+    wits: 7
+    spirit: 8
+    presence: 8
+  affinities:
+    holy: weak
+    poison: resist
+  abilities:
+  - monster_vampire_bite
+  - monster_regrowth
+  - monster_maul
+  - monster_terror
+  - monster_blood_frenzy
+  attack:
+    source: pierce
+    power: 23
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 84

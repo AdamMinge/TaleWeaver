@@ -1,0 +1,612 @@
+# Tomb Kings encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: nehekharan_skeleton_warrior
+  kind: creature
+  name: Nehekharan Skeleton Warrior
+  level: 2
+  description: A long-buried soldier rises in dry burial wrappings and takes its place
+    in an ancient formation.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - shield_bash
+  attack:
+    source: slash
+    power: 19
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 4
+  - 14
+- id: nehekharan_skeleton_archer
+  kind: creature
+  name: Nehekharan Skeleton Archer
+  level: 4
+  description: A dead archer repeats a practiced draw while a distant chant guides
+    arrows through the desert glare.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 1
+    spirit: 3
+    presence: 1
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_desert_arrows
+  - aimed_shot
+  attack:
+    source: slash
+    power: 26
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 8
+  - 28
+- id: nehekharan_horseman
+  kind: creature
+  name: Nehekharan Horseman
+  level: 4
+  description: A skeletal rider follows commands older than the ruins around it and
+    charges with a level spear.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 1
+    spirit: 3
+    presence: 1
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_lance_charge
+  - monster_spearwall
+  attack:
+    source: slash
+    power: 33
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 8
+  - 28
+- id: skeleton_chariot
+  kind: creature
+  name: Skeleton Chariot
+  level: 6
+  description: An ancient war chariot rattles across the sand, its skeletal crew striking
+    without pause or fear.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 2
+    spirit: 4
+    presence: 2
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_lance_charge
+  - monster_trample
+  attack:
+    source: slash
+    power: 32
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 12
+  - 42
+- id: tomb_guard
+  kind: creature
+  name: Tomb Guard
+  level: 7
+  description: A royal guardian raises a curved blade beside its burial shield and
+    blocks the approach to the tomb.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_shieldwall
+  - power_strike
+  - monster_desert_arrows
+  attack:
+    source: slash
+    power: 39
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 14
+  - 49
+- id: necropolis_knight
+  kind: creature
+  name: Necropolis Knight
+  level: 10
+  description: A tomb warrior rides a great stone serpent whose fangs strike between
+    the turns of its armoured coils.
+  attributes:
+    might: 8
+    agility: 4
+    wits: 5
+    spirit: 6
+    presence: 4
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_lance_charge
+  - monster_tomb_venom
+  - monster_constrict
+  - monster_shieldwall
+  attack:
+    source: blunt
+    power: 36
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 20
+  - 70
+- id: sepulchral_stalker
+  kind: creature
+  name: Sepulchral Stalker
+  level: 9
+  description: A buried serpent-construct rises from beneath the sand and fixes its
+    prey with a killing stare.
+  attributes:
+    might: 7
+    agility: 4
+    wits: 4
+    spirit: 6
+    presence: 3
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_stone_gaze
+  - monster_tomb_venom
+  - monster_ambush
+  attack:
+    source: blunt
+    power: 26
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 18
+  - 63
+- id: ushabti
+  kind: creature
+  name: Ushabti
+  level: 9
+  description: A towering statue in a sacred form steps from its plinth and brings
+    an enormous ceremonial weapon to bear.
+  attributes:
+    might: 7
+    agility: 4
+    wits: 4
+    spirit: 6
+    presence: 3
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_maul
+  - monster_slayer_oath
+  - monster_desert_arrows
+  attack:
+    source: blunt
+    power: 32
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 18
+  - 63
+- id: tomb_scorpion
+  kind: creature
+  name: Tomb Scorpion
+  level: 9
+  description: A carved scorpion erupts from the sand, closing stone claws while its
+    venomous tail searches for an opening.
+  attributes:
+    might: 7
+    agility: 4
+    wits: 4
+    spirit: 6
+    presence: 3
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_tomb_venom
+  - monster_constrict
+  - monster_ambush
+  attack:
+    source: blunt
+    power: 29
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 18
+  - 63
+- id: carrion
+  kind: creature
+  name: Carrion
+  level: 4
+  description: A desiccated carrion bird rides hot air above the dunes and dives at
+    the weakest moving shape.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 1
+    spirit: 3
+    presence: 1
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_pounce
+  - monster_wing_buffet
+  attack:
+    source: slash
+    power: 24
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 8
+  - 28
+- id: bone_giant
+  kind: creature
+  name: Bone Giant
+  level: 11
+  description: A giant made of animated bone strides across the battlefield with an
+    oversized blade or enormous bow.
+  attributes:
+    might: 8
+    agility: 5
+    wits: 5
+    spirit: 7
+    presence: 4
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_trample
+  - monster_boulder
+  - monster_slayer_oath
+  attack:
+    source: blunt
+    power: 31
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 22
+  - 77
+- id: khemrian_warsphinx
+  kind: creature
+  name: Khemrian Warsphinx
+  level: 12
+  description: A monumental stone beast carries tomb guardians across the battlefield
+    and exhales searing furnace heat.
+  attributes:
+    might: 9
+    agility: 5
+    wits: 6
+    spirit: 7
+    presence: 5
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_trample
+  - monster_maul
+  - monster_dragon_breath
+  attack:
+    source: blunt
+    power: 43
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 24
+  - 84
+- id: necrosphinx
+  kind: creature
+  name: Necrosphinx
+  level: 14
+  description: A winged executioner of carved stone descends on large foes and swings
+    a blade built to sever monsters.
+  attributes:
+    might: 10
+    agility: 6
+    wits: 7
+    spirit: 8
+    presence: 6
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_wing_buffet
+  - monster_slayer_oath
+  - monster_terror
+  - monster_stone_gaze
+  attack:
+    source: blunt
+    power: 50
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 28
+  - 98
+- id: hierotitan
+  kind: creature
+  name: Hierotitan
+  level: 13
+  description: A towering funerary statue strides beside the priesthood, focusing
+    ritual power through an ancient sacred frame.
+  attributes:
+    might: 9
+    agility: 5
+    wits: 6
+    spirit: 7
+    presence: 5
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_soul_casket
+  - monster_solar_beam
+  - monster_royal_edict
+  - ward
+  attack:
+    source: blunt
+    power: 36
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 26
+  - 91
+- id: liche_priest
+  kind: creature
+  name: Liche Priest
+  level: 7
+  description: An undying priest recites measured invocations that bind the buried
+    host to its sovereign's will.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_invocation
+  - monster_desert_arrows
+  - monster_raise_dead
+  - ward
+  attack:
+    source: shadow
+    power: 26
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 14
+  - 49
+- id: liche_high_priest
+  kind: creature
+  name: Liche High Priest
+  level: 12
+  description: A master of funeral rites sustains ancient servants while a storm of
+    burning sand shrouds the living.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 8
+    spirit: 9
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_invocation
+  - monster_raise_dead
+  - monster_sandstorm
+  - monster_soul_casket
+  - ward
+  attack:
+    source: shadow
+    power: 31
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 24
+  - 84
+- id: tomb_prince
+  kind: creature
+  name: Tomb Prince
+  level: 9
+  description: A lesser royal commands burial soldiers with absolute expectation and
+    fights beneath a battered golden crown.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 3
+    spirit: 5
+    presence: 3
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_royal_edict
+  - monster_command
+  - monster_shieldwall
+  - monster_headbutt
+  attack:
+    source: slash
+    power: 42
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 18
+  - 63
+- id: tomb_king
+  kind: creature
+  name: Tomb King
+  level: 13
+  description: An awakened monarch leads the ancient army as if neither kingdom nor
+    command had ever fallen silent.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_royal_edict
+  - monster_command
+  - monster_slayer_oath
+  - monster_shieldwall
+  - monster_terror
+  attack:
+    source: slash
+    power: 67
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 26
+  - 91
+- id: casket_of_souls
+  kind: creature
+  name: Casket of Souls
+  level: 12
+  description: Priestly attendants tend a heavy reliquary whose loosened lid releases
+    the attention of the imprisoned dead.
+  attributes:
+    might: 9
+    agility: 5
+    wits: 6
+    spirit: 7
+    presence: 5
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_soul_casket
+  - monster_death_shriek
+  - ward
+  attack:
+    source: blunt
+    power: 38
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 24
+  - 84
+- id: screaming_skull_catapult
+  kind: creature
+  name: Screaming Skull Catapult
+  level: 10
+  description: A skeletal crew loads enchanted skulls that shriek over the desert
+    before shattering among the foe.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 7
+    spirit: 4
+    presence: 4
+  affinities:
+    slash: weak
+  abilities:
+  - monster_boulder
+  - monster_death_shriek
+  - monster_terror
+  attack:
+    source: pierce
+    power: 44
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70

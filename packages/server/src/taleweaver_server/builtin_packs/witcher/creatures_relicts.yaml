@@ -1,0 +1,561 @@
+# Relicts: original InfinityRoll encounter interpretations.
+- id: chort
+  kind: creature
+  name: Chort
+  level: 9
+  description: A broad, horned forest predator lowers its head and drives a straight path
+    through anything between it and its prey.
+  attributes:
+    might: 8
+    agility: 5
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_horn_charge
+  - monster_heavy_maul
+  - monster_howl
+  attack:
+    source: blunt
+    power: 37
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: chort_hide
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: fiend
+  kind: creature
+  name: Fiend
+  level: 11
+  description: A towering antlered hunter fixes its prey with an unsettling eye before striking
+    from the resulting hesitation.
+  attributes:
+    might: 8
+    agility: 6
+    wits: 5
+    spirit: 8
+    presence: 6
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_horn_charge
+  - monster_hypnotic_eye
+  - monster_heavy_maul
+  - monster_howl
+  attack:
+    source: blunt
+    power: 45
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: fiend_eye
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: leshen
+  kind: creature
+  name: Leshen
+  level: 12
+  description: A skeletal woodland intelligence moves between old trees and punishes intruders
+    through roots, birds, and hostile magic.
+  attributes:
+    might: 9
+    agility: 6
+    wits: 6
+    spirit: 8
+    presence: 7
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_root_snare
+  - monster_crow_swarm
+  - monster_forest_curse
+  - monster_false_shape
+  attack:
+    source: blunt
+    power: 23
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: leshen_resin
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: ancient_leshen
+  kind: creature
+  name: Ancient Leshen
+  level: 16
+  description: An old forest guardian works through a broad territory and repeatedly reforms
+    its presence among the trees it commands.
+  attributes:
+    might: 10
+    agility: 8
+    wits: 8
+    spirit: 10
+    presence: 9
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_forest_curse
+  - monster_crow_swarm
+  - monster_root_snare
+  - monster_illusion_trap
+  - monster_desperate_regrowth
+  attack:
+    source: blunt
+    power: 19
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: leshen_resin
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: spriggan
+  kind: creature
+  name: Spriggan
+  level: 11
+  description: A wooden guardian tears its roots free and attacks anyone who enters the patch
+    of forest it has claimed.
+  attributes:
+    might: 7
+    agility: 5
+    wits: 4
+    spirit: 7
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+    poison: immune
+  abilities:
+  - monster_root_snare
+  - monster_thorn_burst
+  - monster_heavy_maul
+  - monster_beast_regrowth
+  attack:
+    source: pierce
+    power: 41
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: shaelmaar
+  kind: creature
+  name: Shaelmaar
+  level: 12
+  description: An armoured burrower follows sound through the ground and rolls toward the
+    strongest disturbance.
+  attributes:
+    might: 9
+    agility: 6
+    wits: 6
+    spirit: 8
+    presence: 7
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_rolling_charge
+  - monster_carapace
+  - monster_ground_shock
+  - monster_heavy_maul
+  attack:
+    source: blunt
+    power: 26
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: doppler
+  kind: creature
+  name: Doppler
+  level: 9
+  description: A shapechanging person borrows a convincing face and fights defensively when
+    the disguise no longer provides an escape.
+  attributes:
+    might: 5
+    agility: 7
+    wits: 7
+    spirit: 7
+    presence: 7
+  affinities:
+    silver: weak
+  abilities:
+  - monster_false_shape
+  - monster_warrior_feint
+  - monster_illusion_trap
+  attack:
+    source: shadow
+    power: 17
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: godling
+  kind: creature
+  name: Godling
+  level: 3
+  description: A small household spirit uses tricks and familiar hiding places to drive unwelcome
+    visitors away from its shelter.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 4
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+  abilities:
+  - hinder
+  - sidestep
+  - bless
+  attack:
+    source: shadow
+    power: 3
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: sylvan
+  kind: creature
+  name: Sylvan
+  level: 6
+  description: A goat-legged trickster argues, bargains, and throws whatever is at hand when
+    unwelcome visitors press too close.
+  attributes:
+    might: 6
+    agility: 4
+    wits: 3
+    spirit: 6
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_horn_charge
+  - monster_mud_cast
+  - war_cry
+  attack:
+    source: blunt
+    power: 13
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: brewess
+  kind: creature
+  name: Brewess
+  level: 14
+  description: A huge bog crone advances through foul vapour and punishes intruders with crushing
+    strength and a malignant curse.
+  attributes:
+    might: 10
+    agility: 7
+    wits: 7
+    spirit: 9
+    presence: 8
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_curse_pulse
+  - monster_plague_cloud
+  - monster_heavy_maul
+  - monster_crushing_tentacle
+  attack:
+    source: blunt
+    power: 27
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: weavess
+  kind: creature
+  name: Weavess
+  level: 14
+  description: A ritual-working crone turns the surrounding marsh into a web of misleading
+    paths and carefully placed curses.
+  attributes:
+    might: 10
+    agility: 7
+    wits: 7
+    spirit: 9
+    presence: 8
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_forest_curse
+  - monster_illusion_trap
+  - monster_root_snare
+  - monster_curse_pulse
+  attack:
+    source: blunt
+    power: 22
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: whispess
+  kind: creature
+  name: Whispess
+  level: 14
+  description: A whispering crone attacks certainty itself, surrounding the company with misleading
+    voices and hostile shapes.
+  attributes:
+    might: 10
+    agility: 7
+    wits: 7
+    spirit: 9
+    presence: 8
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_haunting
+  - monster_curse_pulse
+  - monster_crow_swarm
+  - monster_phantom_dance
+  attack:
+    source: blunt
+    power: 36
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: fugas
+  kind: creature
+  name: Fugas
+  level: 11
+  description: A corpulent guardian blocks a narrow approach and alternates crushing strikes
+    with a foul, searing discharge.
+  attributes:
+    might: 8
+    agility: 6
+    wits: 5
+    spirit: 8
+    presence: 6
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_burning_core
+  - monster_heavy_maul
+  - monster_bile_spray
+  - monster_horn_charge
+  attack:
+    source: blunt
+    power: 30
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: caretaker
+  kind: creature
+  name: Caretaker
+  level: 14
+  description: A silent, unnatural servant works a burial ground and turns each heavy swing
+    into a chance to recover stolen strength.
+  attributes:
+    might: 10
+    agility: 7
+    wits: 7
+    spirit: 9
+    presence: 8
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_blood_drain
+  - monster_heavy_maul
+  - monster_desperate_regrowth
+  - monster_ground_shock
+  attack:
+    source: blunt
+    power: 32
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: grottore
+  kind: creature
+  name: Grottore
+  level: 13
+  description: A formidable spriggan controls a dark, root-filled refuge and strikes from
+    the tangle around its wooden body.
+  attributes:
+    might: 8
+    agility: 6
+    wits: 5
+    spirit: 8
+    presence: 5
+  affinities:
+    silver: weak
+    fire: weak
+    poison: immune
+  abilities:
+  - monster_root_snare
+  - monster_thorn_burst
+  - monster_heavy_maul
+  - monster_forest_curse
+  attack:
+    source: pierce
+    power: 41
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: morvudd
+  kind: creature
+  name: Morvudd
+  level: 14
+  description: A formidable fiend holds a secluded feeding ground and uses its uncanny stare
+    to prepare a devastating charge.
+  attributes:
+    might: 10
+    agility: 7
+    wits: 7
+    spirit: 9
+    presence: 8
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_hypnotic_eye
+  - monster_horn_charge
+  - monster_heavy_maul
+  - monster_howl
+  - monster_beast_regrowth
+  attack:
+    source: blunt
+    power: 48
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: kernun
+  kind: creature
+  name: Kernun
+  level: 14
+  description: A powerful leshen makes a claimed woodland turn against anyone who follows
+    its trail too carelessly.
+  attributes:
+    might: 10
+    agility: 7
+    wits: 7
+    spirit: 9
+    presence: 8
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_forest_curse
+  - monster_crow_swarm
+  - monster_root_snare
+  - monster_false_shape
+  attack:
+    source: blunt
+    power: 35
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: howler
+  kind: creature
+  name: Howler
+  level: 12
+  description: A dangerous chort controls a remote patch of wild ground and commits to repeated,
+    earth-shaking charges.
+  attributes:
+    might: 9
+    agility: 6
+    wits: 6
+    spirit: 8
+    presence: 7
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_horn_charge
+  - monster_heavy_maul
+  - monster_howl
+  - monster_ground_shock
+  attack:
+    source: blunt
+    power: 35
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0

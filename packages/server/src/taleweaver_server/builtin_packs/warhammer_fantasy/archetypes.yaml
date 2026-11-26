@@ -1,0 +1,5054 @@
+# Level-one career interpretations with learnable milestones through level ten.
+- id: imperial_soldier
+  kind: archetype
+  name: Imperial Soldier
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    melee_basic: 2
+    command: 1
+    endurance: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: apprentice_wizard
+  kind: archetype
+  name: Apprentice Wizard
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    language_magick: 2
+    channelling_aqshy: 1
+    lore_witchcraft: 1
+  abilities:
+  - firebolt
+  - frost_lance
+  - spark
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - meditate
+    3:
+    - fireball
+    4:
+    - shadow_bolt
+    5:
+    - chain_lightning
+    6:
+    - regrowth
+    7:
+    - banishment
+    8:
+    - flame_storm
+    9:
+    - pit_of_shades
+    10:
+    - purple_sun_of_xereus
+- id: rat_catcher
+  kind: archetype
+  name: Rat Catcher
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    set_trap: 2
+    animal_training: 1
+    stealth_urban: 1
+  abilities:
+  - poison_stab
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: initiate_of_sigmar
+  kind: archetype
+  name: Initiate of Sigmar
+  attributes:
+    might: 2
+    agility: 2
+    wits: 2
+    spirit: 4
+    presence: 2
+  skills:
+    pray: 2
+    lore_religion: 1
+    cool: 1
+  abilities:
+  - heal
+  - smite
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - hammer_of_faith
+    3:
+    - soulfire
+    4:
+    - shield_of_sigmar
+    5:
+    - twin_tailed_resolve
+    6:
+    - comet_born_courage
+    7:
+    - iron_discipline
+    8:
+    - righteous_fury
+    9:
+    - wrath_of_the_heldenhammer
+    10:
+    - veteran_s_onslaught
+- id: apothecary
+  kind: archetype
+  name: Apothecary
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 3
+    presence: 2
+  skills:
+    trade_apothecary: 2
+    lore_herbs: 1
+    heal: 1
+  abilities:
+  - first_aid
+  - rally
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - renew
+    3:
+    - battlefield_medicine
+    4:
+    - purify
+    5:
+    - holy_light
+    6:
+    - regrowth
+    7:
+    - iron_discipline
+    8:
+    - field_surgeon
+    9:
+    - last_reserves
+    10:
+    - veteran_s_onslaught
+- id: engineer
+  kind: archetype
+  name: Engineer
+  attributes:
+    might: 3
+    agility: 2
+    wits: 4
+    spirit: 2
+    presence: 1
+  skills:
+    trade_engineer: 2
+    ranged_engineering: 1
+    evaluate: 1
+  abilities:
+  - power_strike
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - brace
+    3:
+    - battlefield_medicine
+    4:
+    - rapid_reload
+    5:
+    - superior_position
+    6:
+    - powder_volley
+    7:
+    - demolition_charge
+    8:
+    - field_surgeon
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: lawyer
+  kind: archetype
+  name: Lawyer
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    lore_law: 2
+    language_classical: 1
+    research: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: nun
+  kind: archetype
+  name: Nun
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 3
+    presence: 2
+  skills:
+    pray: 2
+    heal: 1
+    lore_religion: 1
+  abilities:
+  - first_aid
+  - rally
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - renew
+    3:
+    - battlefield_medicine
+    4:
+    - purify
+    5:
+    - holy_light
+    6:
+    - regrowth
+    7:
+    - iron_discipline
+    8:
+    - field_surgeon
+    9:
+    - last_reserves
+    10:
+    - veteran_s_onslaught
+- id: physician
+  kind: archetype
+  name: Physician
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 3
+    presence: 2
+  skills:
+    heal: 2
+    lore_medicine: 1
+    research: 1
+  abilities:
+  - first_aid
+  - rally
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - renew
+    3:
+    - battlefield_medicine
+    4:
+    - purify
+    5:
+    - holy_light
+    6:
+    - regrowth
+    7:
+    - iron_discipline
+    8:
+    - field_surgeon
+    9:
+    - last_reserves
+    10:
+    - veteran_s_onslaught
+- id: priest_of_shallya
+  kind: archetype
+  name: Priest of Shallya
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 3
+    presence: 2
+  skills:
+    pray: 2
+    heal: 1
+    cool: 1
+  abilities:
+  - merciful_hands
+  - first_aid
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - soothe_the_suffering
+    3:
+    - shelter_the_helpless
+    4:
+    - purge_affliction
+    5:
+    - holy_light
+    6:
+    - dove_s_consolation
+    7:
+    - iron_discipline
+    8:
+    - field_surgeon
+    9:
+    - stay_the_final_breath
+    10:
+    - veteran_s_onslaught
+- id: scholar
+  kind: archetype
+  name: Scholar
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    research: 2
+    language_classical: 1
+    lore_history: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: witch_hunter
+  kind: archetype
+  name: Witch Hunter
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    lore_witchcraft: 2
+    ranged_blackpowder: 1
+    intuition: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: agitator
+  kind: archetype
+  name: Agitator
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    public_speaking: 2
+    gossip: 1
+    charm: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: artisan
+  kind: archetype
+  name: Artisan
+  attributes:
+    might: 3
+    agility: 2
+    wits: 4
+    spirit: 2
+    presence: 1
+  skills:
+    trade_smith: 2
+    evaluate: 1
+    haggle: 1
+  abilities:
+  - power_strike
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - brace
+    3:
+    - battlefield_medicine
+    4:
+    - rapid_reload
+    5:
+    - superior_position
+    6:
+    - powder_volley
+    7:
+    - demolition_charge
+    8:
+    - field_surgeon
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: beggar
+  kind: archetype
+  name: Beggar
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    gossip: 2
+    charm: 1
+    stealth_urban: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: investigator
+  kind: archetype
+  name: Investigator
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    intuition: 2
+    research: 1
+    lore_law: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: merchant
+  kind: archetype
+  name: Merchant
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    haggle: 2
+    evaluate: 1
+    bribery: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: watchman
+  kind: archetype
+  name: Watchman
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    melee_basic: 2
+    lore_local: 1
+    intuition: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: bailiff
+  kind: archetype
+  name: Bailiff
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    lore_law: 2
+    command: 1
+    bribery: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: barber_surgeon
+  kind: archetype
+  name: Barber-Surgeon
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 3
+    presence: 2
+  skills:
+    heal: 2
+    trade_apothecary: 1
+    sleight_of_hand: 1
+  abilities:
+  - first_aid
+  - rally
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - renew
+    3:
+    - battlefield_medicine
+    4:
+    - purify
+    5:
+    - holy_light
+    6:
+    - regrowth
+    7:
+    - iron_discipline
+    8:
+    - field_surgeon
+    9:
+    - last_reserves
+    10:
+    - veteran_s_onslaught
+- id: entertainer
+  kind: archetype
+  name: Entertainer
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    entertain_comedy: 2
+    perform_music: 1
+    charm: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: courtier
+  kind: archetype
+  name: Courtier
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    etiquette_nobles: 2
+    gossip: 1
+    bribery: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: duelist
+  kind: archetype
+  name: Duelist
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    melee_fencing: 2
+    dodge: 1
+    etiquette_nobles: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: envoy
+  kind: archetype
+  name: Envoy
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    language_bretonnian: 2
+    haggle: 1
+    etiquette_nobles: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: noble
+  kind: archetype
+  name: Noble
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    leadership: 2
+    etiquette_nobles: 1
+    ride_horse: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: servant
+  kind: archetype
+  name: Servant
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    etiquette_servants: 2
+    gossip: 1
+    stealth_urban: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: spy
+  kind: archetype
+  name: Spy
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    secret_language_thieves: 2
+    intuition: 1
+    language_tilean: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: warden
+  kind: archetype
+  name: Warden
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    lore_law: 2
+    command: 1
+    melee_basic: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: advisor
+  kind: archetype
+  name: Advisor
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    research: 2
+    lore_noble: 1
+    etiquette_nobles: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: bounty_hunter
+  kind: archetype
+  name: Bounty Hunter
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    track: 2
+    ranged_crossbow: 1
+    intuition: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: coachman
+  kind: archetype
+  name: Coachman
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    drive: 2
+    ranged_blackpowder: 1
+    animal_care: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: hedge_witch
+  kind: archetype
+  name: Hedge Witch
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_ghyran: 2
+    lore_herbs: 1
+    outdoor_survival: 1
+  abilities:
+  - earth_blood
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - awakening_of_the_wood
+    3:
+    - flesh_to_stone
+    4:
+    - throne_of_vines
+    5:
+    - shield_of_thorns
+    6:
+    - regrowth
+    7:
+    - banishment
+    8:
+    - flame_storm
+    9:
+    - the_dwellers_below
+    10:
+    - purple_sun_of_xereus
+- id: herbalist
+  kind: archetype
+  name: Herbalist
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 3
+    presence: 2
+  skills:
+    trade_herbalist: 2
+    lore_herbs: 1
+    outdoor_survival: 1
+  abilities:
+  - first_aid
+  - rally
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - renew
+    3:
+    - battlefield_medicine
+    4:
+    - purify
+    5:
+    - holy_light
+    6:
+    - regrowth
+    7:
+    - iron_discipline
+    8:
+    - field_surgeon
+    9:
+    - last_reserves
+    10:
+    - veteran_s_onslaught
+- id: hunter
+  kind: archetype
+  name: Hunter
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    ranged_bow: 2
+    track: 1
+    outdoor_survival: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: miner
+  kind: archetype
+  name: Miner
+  attributes:
+    might: 3
+    agility: 2
+    wits: 4
+    spirit: 2
+    presence: 1
+  skills:
+    trade_miner: 2
+    endurance: 1
+    evaluate: 1
+  abilities:
+  - power_strike
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - brace
+    3:
+    - battlefield_medicine
+    4:
+    - rapid_reload
+    5:
+    - superior_position
+    6:
+    - powder_volley
+    7:
+    - demolition_charge
+    8:
+    - field_surgeon
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: mystic
+  kind: archetype
+  name: Mystic
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_shyish: 2
+    intuition: 1
+    lore_local: 1
+  abilities:
+  - firebolt
+  - frost_lance
+  - spark
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - meditate
+    3:
+    - fireball
+    4:
+    - shadow_bolt
+    5:
+    - chain_lightning
+    6:
+    - regrowth
+    7:
+    - banishment
+    8:
+    - flame_storm
+    9:
+    - pit_of_shades
+    10:
+    - purple_sun_of_xereus
+- id: scout
+  kind: archetype
+  name: Scout
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    track: 2
+    stealth_rural: 1
+    navigation: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: villager
+  kind: archetype
+  name: Villager
+  attributes:
+    might: 3
+    agility: 2
+    wits: 4
+    spirit: 2
+    presence: 1
+  skills:
+    endurance: 2
+    animal_care: 1
+    trade_cook: 1
+  abilities:
+  - power_strike
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - brace
+    3:
+    - battlefield_medicine
+    4:
+    - rapid_reload
+    5:
+    - superior_position
+    6:
+    - powder_volley
+    7:
+    - demolition_charge
+    8:
+    - field_surgeon
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: road_warden
+  kind: archetype
+  name: Road Warden
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    ride_horse: 2
+    ranged_blackpowder: 1
+    lore_law: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: flagellant
+  kind: archetype
+  name: Flagellant
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 1
+  skills:
+    endurance: 2
+    pray: 1
+    melee_flail: 1
+  abilities:
+  - power_strike
+  - slayer_s_oath
+  equipment:
+    main_hand: hand_axe
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - pummel
+    3:
+    - stand_firm
+    4:
+    - strike_mighty_blow
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - combat_reflexes
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: messenger
+  kind: archetype
+  name: Messenger
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    ride_horse: 2
+    navigation: 1
+    endurance: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: pedlar
+  kind: archetype
+  name: Pedlar
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    haggle: 2
+    drive: 1
+    lore_local: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: pilgrim
+  kind: archetype
+  name: Pilgrim
+  attributes:
+    might: 2
+    agility: 2
+    wits: 2
+    spirit: 4
+    presence: 2
+  skills:
+    pray: 2
+    outdoor_survival: 1
+    lore_religion: 1
+  abilities:
+  - heal
+  - smite
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - bless
+    3:
+    - purify
+    4:
+    - ward
+    5:
+    - judgement
+    6:
+    - combat_reflexes
+    7:
+    - iron_discipline
+    8:
+    - righteous_fury
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: riverwarden
+  kind: archetype
+  name: Riverwarden
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    row: 2
+    ranged_blackpowder: 1
+    lore_riverways: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: boatman
+  kind: archetype
+  name: Boatman
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    row: 2
+    swim: 1
+    navigation: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: huffer
+  kind: archetype
+  name: Huffer
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    navigation: 2
+    lore_riverways: 1
+    sail: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: riverwoman
+  kind: archetype
+  name: Riverwoman
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    row: 2
+    swim: 1
+    outdoor_survival: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: seaman
+  kind: archetype
+  name: Seaman
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    sail: 2
+    swim: 1
+    climb: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: smuggler
+  kind: archetype
+  name: Smuggler
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    row: 2
+    bribery: 1
+    stealth_urban: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: stevedore
+  kind: archetype
+  name: Stevedore
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    porter: 2
+    endurance: 1
+    consume_alcohol: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: wrecker
+  kind: archetype
+  name: Wrecker
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    swim: 2
+    stealth_rural: 1
+    sail: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: bawd
+  kind: archetype
+  name: Bawd
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    gossip: 2
+    bribery: 1
+    charm: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: charlatan
+  kind: archetype
+  name: Charlatan
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    charm: 2
+    sleight_of_hand: 1
+    entertain_acting: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: fence
+  kind: archetype
+  name: Fence
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    evaluate: 2
+    haggle: 1
+    secret_language_thieves: 1
+  abilities:
+  - distracting_patter
+  - rally
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - feint
+    3:
+    - stand_firm
+    4:
+    - hunter_s_mark
+    5:
+    - inspiring_presence
+    6:
+    - duelist_s_challenge
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: grave_robber
+  kind: archetype
+  name: Grave Robber
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    digging: 2
+    lore_undead: 1
+    stealth_urban: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: outlaw
+  kind: archetype
+  name: Outlaw
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    ranged_bow: 2
+    stealth_rural: 1
+    outdoor_survival: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: racketeer
+  kind: archetype
+  name: Racketeer
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    melee_brawling: 2
+    bribery: 1
+    command: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: thief
+  kind: archetype
+  name: Thief
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    pick_lock: 2
+    sleight_of_hand: 1
+    secret_signs_thief: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: witch
+  kind: archetype
+  name: Witch
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_dhar: 2
+    lore_witchcraft: 1
+    intuition: 1
+  abilities:
+  - power_of_darkness
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - chillwind
+    3:
+    - word_of_pain
+    4:
+    - bladewind
+    5:
+    - shroud_of_despair
+    6:
+    - regrowth
+    7:
+    - soul_stealer
+    8:
+    - flame_storm
+    9:
+    - pit_of_shades
+    10:
+    - arnzipal_s_black_horror
+- id: cavalryman
+  kind: archetype
+  name: Cavalryman
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    ride_horse: 2
+    melee_cavalry: 1
+    animal_care: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: guard
+  kind: archetype
+  name: Guard
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    melee_parry: 2
+    endurance: 1
+    intuition: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: knight
+  kind: archetype
+  name: Knight
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    melee_lance: 2
+    ride_horse: 1
+    etiquette_nobles: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: pit_fighter
+  kind: archetype
+  name: Pit Fighter
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 1
+  skills:
+    melee_brawling: 2
+    dodge: 1
+    endurance: 1
+  abilities:
+  - power_strike
+  - slayer_s_oath
+  equipment:
+    main_hand: hand_axe
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - pummel
+    3:
+    - stand_firm
+    4:
+    - strike_mighty_blow
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - combat_reflexes
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: protagonist
+  kind: archetype
+  name: Protagonist
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    melee_fencing: 2
+    dodge: 1
+    gossip: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: slayer
+  kind: archetype
+  name: Slayer
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 1
+  skills:
+    endurance: 2
+    melee_two_handed: 1
+    lore_beasts: 1
+  abilities:
+  - power_strike
+  - slayer_s_oath
+  equipment:
+    main_hand: hand_axe
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - pummel
+    3:
+    - stand_firm
+    4:
+    - strike_mighty_blow
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - combat_reflexes
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: warrior_priest
+  kind: archetype
+  name: Warrior Priest
+  attributes:
+    might: 2
+    agility: 2
+    wits: 2
+    spirit: 4
+    presence: 2
+  skills:
+    pray: 2
+    melee_basic: 1
+    command: 1
+  abilities:
+  - hammer_of_faith
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - soulfire
+    3:
+    - shield_of_sigmar
+    4:
+    - twin_tailed_resolve
+    5:
+    - judgement
+    6:
+    - comet_born_courage
+    7:
+    - iron_discipline
+    8:
+    - righteous_fury
+    9:
+    - wrath_of_the_heldenhammer
+    10:
+    - veteran_s_onslaught
+- id: mercenary
+  kind: archetype
+  name: Mercenary
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    melee_polearm: 2
+    consume_alcohol: 1
+    lore_warfare: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: greatsword
+  kind: archetype
+  name: Greatsword
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    melee_two_handed: 2
+    endurance: 1
+    command: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: reiksguard_squire
+  kind: archetype
+  name: Reiksguard Squire
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    ride_horse: 2
+    melee_lance: 1
+    etiquette_soldiers: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: pistolier
+  kind: archetype
+  name: Pistolier
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    ride_horse: 2
+    ranged_blackpowder: 1
+    dodge: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: outrider
+  kind: archetype
+  name: Outrider
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    ride_horse: 2
+    ranged_blackpowder: 1
+    track: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: sewer_jack
+  kind: archetype
+  name: Sewer Jack
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    melee_polearm: 2
+    lore_skaven: 1
+    endurance: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: kislevite_kossar
+  kind: archetype
+  name: Kislevite Kossar
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    ranged_bow: 2
+    melee_two_handed: 1
+    outdoor_survival: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: winged_lancer
+  kind: archetype
+  name: Winged Lancer
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    ride_horse: 2
+    melee_lance: 1
+    command: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: ice_witch_apprentice
+  kind: archetype
+  name: Ice Witch Apprentice
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_azyr: 2
+    language_kislevarin: 1
+    cool: 1
+  abilities:
+  - frost_blades
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - ice_maiden_s_kiss
+    3:
+    - ice_sheet
+    4:
+    - heart_of_winter
+    5:
+    - death_frost
+    6:
+    - regrowth
+    7:
+    - crystal_sanctuary
+    8:
+    - flame_storm
+    9:
+    - pit_of_shades
+    10:
+    - kislevite_blizzard
+- id: bretonnian_knight_errant
+  kind: archetype
+  name: Bretonnian Knight Errant
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    ride_horse: 2
+    melee_lance: 1
+    etiquette_nobles: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: grail_pilgrim
+  kind: archetype
+  name: Grail Pilgrim
+  attributes:
+    might: 2
+    agility: 2
+    wits: 2
+    spirit: 4
+    presence: 2
+  skills:
+    pray: 2
+    endurance: 1
+    lore_religion: 1
+  abilities:
+  - grailward_blessing
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - chivalric_courage
+    3:
+    - mist_of_the_lake
+    4:
+    - grail_s_consolation
+    5:
+    - judgement
+    6:
+    - silverwater_purity
+    7:
+    - iron_discipline
+    8:
+    - righteous_fury
+    9:
+    - radiance_of_the_grail
+    10:
+    - veteran_s_onslaught
+- id: damsel_apprentice
+  kind: archetype
+  name: Damsel Apprentice
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 3
+    presence: 2
+  skills:
+    channelling_ghyran: 2
+    pray: 1
+    lore_herbs: 1
+  abilities:
+  - grailward_blessing
+  - first_aid
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - chivalric_courage
+    3:
+    - mist_of_the_lake
+    4:
+    - grail_s_consolation
+    5:
+    - holy_light
+    6:
+    - silverwater_purity
+    7:
+    - iron_discipline
+    8:
+    - field_surgeon
+    9:
+    - radiance_of_the_grail
+    10:
+    - veteran_s_onslaught
+- id: peasant_bowman
+  kind: archetype
+  name: Peasant Bowman
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    ranged_bow: 2
+    outdoor_survival: 1
+    trade_cook: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: dwarf_shieldbearer
+  kind: archetype
+  name: Dwarf Shieldbearer
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    melee_parry: 2
+    language_khazalid: 1
+    endurance: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: dwarf_ranger
+  kind: archetype
+  name: Dwarf Ranger
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    ranged_crossbow: 2
+    language_khazalid: 1
+    navigation: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: runesmith_apprentice
+  kind: archetype
+  name: Runesmith Apprentice
+  attributes:
+    might: 3
+    agility: 2
+    wits: 4
+    spirit: 2
+    presence: 1
+  skills:
+    runecraft: 2
+    trade_smith: 1
+    language_khazalid: 1
+  abilities:
+  - power_strike
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - rune_of_shielding
+    3:
+    - rune_of_cleaving
+    4:
+    - rune_of_hearth_and_home
+    5:
+    - rune_of_wrath_and_ruin
+    6:
+    - rune_of_oathkeeping
+    7:
+    - rune_of_the_forge
+    8:
+    - rune_of_reckoning
+    9:
+    - heroic_stand
+    10:
+    - master_rune_invocation
+- id: dwarf_ironbreaker
+  kind: archetype
+  name: Dwarf Ironbreaker
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    melee_basic: 2
+    language_khazalid: 1
+    endurance: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: dwarf_thunderer
+  kind: archetype
+  name: Dwarf Thunderer
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    ranged_blackpowder: 2
+    trade_engineer: 1
+    language_khazalid: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: high_elf_spearman
+  kind: archetype
+  name: High Elf Spearman
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    melee_polearm: 2
+    language_eltharin: 1
+    dodge: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: swordmaster_aspirant
+  kind: archetype
+  name: Swordmaster Aspirant
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    melee_two_handed: 2
+    language_eltharin: 1
+    cool: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: shadow_warrior
+  kind: archetype
+  name: Shadow Warrior
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    stealth_rural: 2
+    ranged_bow: 1
+    language_eltharin: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: high_elf_mage_apprentice
+  kind: archetype
+  name: High Elf Mage Apprentice
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_qhaysh: 2
+    language_eltharin: 1
+    language_magick: 1
+  abilities:
+  - soul_quench
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - apotheosis
+    3:
+    - hand_of_glory
+    4:
+    - walk_between_worlds
+    5:
+    - tempest
+    6:
+    - regrowth
+    7:
+    - arcane_unforging
+    8:
+    - flame_storm
+    9:
+    - pit_of_shades
+    10:
+    - fiery_convocation
+- id: white_lion_hunter
+  kind: archetype
+  name: White Lion Hunter
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 1
+  skills:
+    melee_two_handed: 2
+    track: 1
+    language_eltharin: 1
+  abilities:
+  - power_strike
+  - slayer_s_oath
+  equipment:
+    main_hand: hand_axe
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - pummel
+    3:
+    - stand_firm
+    4:
+    - strike_mighty_blow
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - combat_reflexes
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: wood_elf_waywatcher
+  kind: archetype
+  name: Wood Elf Waywatcher
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    ranged_bow: 2
+    stealth_rural: 1
+    track: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: wardancer
+  kind: archetype
+  name: Wardancer
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    perform_dance: 2
+    melee_fencing: 1
+    dodge: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: spellsinger_apprentice
+  kind: archetype
+  name: Spellsinger Apprentice
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 3
+    presence: 2
+  skills:
+    channelling_ghyran: 2
+    language_eltharin: 1
+    lore_beasts: 1
+  abilities:
+  - tree_singing
+  - first_aid
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - fury_of_the_forest
+    3:
+    - the_hidden_path
+    4:
+    - ariel_s_blessing
+    5:
+    - the_call_of_the_hunt
+    6:
+    - regrowth
+    7:
+    - wrath_of_the_wood
+    8:
+    - field_surgeon
+    9:
+    - last_reserves
+    10:
+    - ancient_forest_s_renewal
+- id: wildwood_ranger
+  kind: archetype
+  name: Wildwood Ranger
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    melee_two_handed: 2
+    stealth_rural: 1
+    outdoor_survival: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: halfling_fieldwarden
+  kind: archetype
+  name: Halfling Fieldwarden
+  attributes:
+    might: 3
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    ranged_sling: 2
+    language_halfling: 1
+    outdoor_survival: 1
+  abilities:
+  - quick_shot
+  - first_aid
+  equipment:
+    main_hand: shortbow
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quicken
+    3:
+    - precise_shot
+    4:
+    - hunter_s_mark
+    5:
+    - deadeye_shot
+    6:
+    - powder_volley
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - last_reserves
+    10:
+    - master_marksman
+- id: halfling_chef
+  kind: archetype
+  name: Halfling Chef
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 3
+    presence: 2
+  skills:
+    trade_cook: 2
+    language_halfling: 1
+    haggle: 1
+  abilities:
+  - first_aid
+  - rally
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - renew
+    3:
+    - battlefield_medicine
+    4:
+    - purify
+    5:
+    - holy_light
+    6:
+    - regrowth
+    7:
+    - iron_discipline
+    8:
+    - field_surgeon
+    9:
+    - last_reserves
+    10:
+    - veteran_s_onslaught
+- id: ogre_mercenary
+  kind: archetype
+  name: Ogre Mercenary
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 1
+  skills:
+    endurance: 2
+    melee_brawling: 1
+    consume_alcohol: 1
+  abilities:
+  - power_strike
+  - slayer_s_oath
+  equipment:
+    main_hand: hand_axe
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - pummel
+    3:
+    - stand_firm
+    4:
+    - strike_mighty_blow
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - combat_reflexes
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: ogre_butcher_apprentice
+  kind: archetype
+  name: Ogre Butcher Apprentice
+  attributes:
+    might: 2
+    agility: 2
+    wits: 2
+    spirit: 4
+    presence: 2
+  skills:
+    lore_ogres: 2
+    trade_cook: 1
+    pray: 1
+  abilities:
+  - spinemarrow
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - bullgorger
+    3:
+    - toothcracker
+    4:
+    - braingobbler
+    5:
+    - trollguts
+    6:
+    - combat_reflexes
+    7:
+    - bonecrusher
+    8:
+    - righteous_fury
+    9:
+    - heroic_stand
+    10:
+    - the_maw
+- id: cathayan_caravan_guard
+  kind: archetype
+  name: Cathayan Caravan Guard
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    language_cathayan: 2
+    melee_polearm: 1
+    navigation: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    3:
+    - war_cry
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: cathayan_alchemist
+  kind: archetype
+  name: Cathayan Alchemist
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    trade_alchemist: 2
+    language_cathayan: 1
+    channelling_chamon: 1
+  abilities:
+  - searing_doom
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - plague_of_rust
+    3:
+    - enchanted_blades_of_aiban
+    4:
+    - glittering_robe
+    5:
+    - gehenna_s_golden_hounds
+    6:
+    - transmutation_of_lead
+    7:
+    - banishment
+    8:
+    - flame_storm
+    9:
+    - final_transmutation
+    10:
+    - purple_sun_of_xereus
+- id: cathayan_astromancer
+  kind: archetype
+  name: Cathayan Astromancer
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_azyr: 2
+    language_cathayan: 1
+    research: 1
+  abilities:
+  - iceshard_blizzard
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - harmonic_convergence
+    3:
+    - wind_blast
+    4:
+    - curse_of_the_midnight_wind
+    5:
+    - urannon_s_thunderbolt
+    6:
+    - portent_of_far
+    7:
+    - banishment
+    8:
+    - comet_of_casandora
+    9:
+    - pit_of_shades
+    10:
+    - purple_sun_of_xereus
+- id: tilean_duelist
+  kind: archetype
+  name: Tilean Duelist
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    melee_fencing: 2
+    language_tilean: 1
+    dodge: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: estalian_diestro
+  kind: archetype
+  name: Estalian Diestro
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    melee_fencing: 2
+    language_estalian: 1
+    etiquette_nobles: 1
+  abilities:
+  - dirty_fighting
+  - careful_footwork
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - backstab
+    3:
+    - aimed_shot
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: norscan_marauder
+  kind: archetype
+  name: Norscan Marauder
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 1
+  skills:
+    melee_two_handed: 2
+    sail: 1
+    outdoor_survival: 1
+  abilities:
+  - power_strike
+  - slayer_s_oath
+  equipment:
+    main_hand: hand_axe
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - pummel
+    3:
+    - stand_firm
+    4:
+    - strike_mighty_blow
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - combat_reflexes
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: priest_of_ulric
+  kind: archetype
+  name: Priest of Ulric
+  attributes:
+    might: 2
+    agility: 2
+    wits: 2
+    spirit: 4
+    presence: 2
+  skills:
+    pray: 2
+    melee_basic: 1
+    outdoor_survival: 1
+  abilities:
+  - winter_wolf_s_bite
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - howl_of_defiance
+    3:
+    - wolfhide_blessing
+    4:
+    - courage_of_the_pack
+    5:
+    - judgement
+    6:
+    - rime_of_the_north
+    7:
+    - iron_discipline
+    8:
+    - righteous_fury
+    9:
+    - ulric_s_battle_fury
+    10:
+    - veteran_s_onslaught
+- id: priest_of_morr
+  kind: archetype
+  name: Priest of Morr
+  attributes:
+    might: 2
+    agility: 2
+    wits: 2
+    spirit: 4
+    presence: 2
+  skills:
+    pray: 2
+    lore_undead: 1
+    intuition: 1
+  abilities:
+  - raven_s_warning
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - quiet_the_restless
+    3:
+    - gatekeeper_s_ward
+    4:
+    - restful_silence
+    5:
+    - judgement
+    6:
+    - black_rose_benediction
+    7:
+    - iron_discipline
+    8:
+    - righteous_fury
+    9:
+    - threshold_of_dreams
+    10:
+    - veteran_s_onslaught
+- id: priest_of_taal
+  kind: archetype
+  name: Priest of Taal
+  attributes:
+    might: 2
+    agility: 2
+    wits: 2
+    spirit: 4
+    presence: 2
+  skills:
+    pray: 2
+    outdoor_survival: 1
+    animal_care: 1
+  abilities:
+  - hunter_s_blessing
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - briar_snare
+    3:
+    - stag_s_endurance
+    4:
+    - wildwood_shelter
+    5:
+    - judgement
+    6:
+    - forest_s_renewal
+    7:
+    - iron_discipline
+    8:
+    - righteous_fury
+    9:
+    - antlers_of_wrath
+    10:
+    - veteran_s_onslaught
+- id: priest_of_rhya
+  kind: archetype
+  name: Priest of Rhya
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 3
+    presence: 2
+  skills:
+    pray: 2
+    heal: 1
+    trade_herbalist: 1
+  abilities:
+  - mother_s_kindness
+  - first_aid
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - ease_weariness
+    3:
+    - harvest_strength
+    4:
+    - green_sanctuary
+    5:
+    - holy_light
+    6:
+    - return_of_spring
+    7:
+    - iron_discipline
+    8:
+    - field_surgeon
+    9:
+    - living_earth_s_embrace
+    10:
+    - veteran_s_onslaught
+- id: priest_of_verena
+  kind: archetype
+  name: Priest of Verena
+  attributes:
+    might: 2
+    agility: 2
+    wits: 2
+    spirit: 4
+    presence: 2
+  skills:
+    pray: 2
+    lore_law: 1
+    research: 1
+  abilities:
+  - unclouded_judgement
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - expose_falsehood
+    3:
+    - balance_the_scales
+    4:
+    - sword_of_judgement
+    5:
+    - judgement
+    6:
+    - wisdom_of_the_owl
+    7:
+    - iron_discipline
+    8:
+    - righteous_fury
+    9:
+    - verdict_of_light
+    10:
+    - veteran_s_onslaught
+- id: priest_of_ranald
+  kind: archetype
+  name: Priest of Ranald
+  attributes:
+    might: 2
+    agility: 2
+    wits: 3
+    spirit: 2
+    presence: 3
+  skills:
+    pray: 2
+    sleight_of_hand: 1
+    secret_signs_thief: 1
+  abilities:
+  - fortunate_footwork
+  - first_aid
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - a_convenient_distraction
+    3:
+    - lucky_escape
+    4:
+    - borrowed_luck
+    5:
+    - inspiring_presence
+    6:
+    - confound_the_pursuer
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - the_last_laugh
+    10:
+    - veteran_s_onslaught
+- id: priest_of_manann
+  kind: archetype
+  name: Priest of Manann
+  attributes:
+    might: 2
+    agility: 2
+    wits: 2
+    spirit: 4
+    presence: 2
+  skills:
+    pray: 2
+    sail: 1
+    swim: 1
+  abilities:
+  - sailor_s_resolve
+  - first_aid
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - saltwater_lash
+    3:
+    - tide_s_reprieve
+    4:
+    - breakwater_ward
+    5:
+    - judgement
+    6:
+    - undertow
+    7:
+    - iron_discipline
+    8:
+    - righteous_fury
+    9:
+    - wrath_of_the_sea
+    10:
+    - veteran_s_onslaught
+- id: bright_wizard
+  kind: archetype
+  name: Bright Wizard
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_aqshy: 2
+    language_magick: 1
+    research: 1
+  abilities:
+  - firebolt
+  - frost_lance
+  - spark
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - cascading_fire_cloak
+    3:
+    - flaming_sword_of_rhuin
+    4:
+    - burning_head
+    5:
+    - piercing_bolts_of_burning
+    6:
+    - fulminating_flame_cage
+    7:
+    - banishment
+    8:
+    - flame_storm
+    9:
+    - crown_of_flame
+    10:
+    - purple_sun_of_xereus
+- id: gold_wizard
+  kind: archetype
+  name: Gold Wizard
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_chamon: 2
+    language_magick: 1
+    research: 1
+  abilities:
+  - searing_doom
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - plague_of_rust
+    3:
+    - enchanted_blades_of_aiban
+    4:
+    - glittering_robe
+    5:
+    - gehenna_s_golden_hounds
+    6:
+    - transmutation_of_lead
+    7:
+    - banishment
+    8:
+    - flame_storm
+    9:
+    - final_transmutation
+    10:
+    - purple_sun_of_xereus
+- id: jade_wizard
+  kind: archetype
+  name: Jade Wizard
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_ghyran: 2
+    language_magick: 1
+    research: 1
+  abilities:
+  - earth_blood
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - awakening_of_the_wood
+    3:
+    - flesh_to_stone
+    4:
+    - throne_of_vines
+    5:
+    - shield_of_thorns
+    6:
+    - regrowth
+    7:
+    - banishment
+    8:
+    - flame_storm
+    9:
+    - the_dwellers_below
+    10:
+    - purple_sun_of_xereus
+- id: amber_wizard
+  kind: archetype
+  name: Amber Wizard
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_ghur: 2
+    language_magick: 1
+    research: 1
+  abilities:
+  - flock_of_doom
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - wyssan_s_wildform
+    3:
+    - pann_s_impenetrable_pelt
+    4:
+    - the_amber_spear
+    5:
+    - the_curse_of_anraheir
+    6:
+    - the_savage_beast_of_horros
+    7:
+    - banishment
+    8:
+    - flame_storm
+    9:
+    - transformation_of_kadon
+    10:
+    - purple_sun_of_xereus
+- id: celestial_wizard
+  kind: archetype
+  name: Celestial Wizard
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_azyr: 2
+    language_magick: 1
+    research: 1
+  abilities:
+  - iceshard_blizzard
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - harmonic_convergence
+    3:
+    - wind_blast
+    4:
+    - curse_of_the_midnight_wind
+    5:
+    - urannon_s_thunderbolt
+    6:
+    - portent_of_far
+    7:
+    - banishment
+    8:
+    - comet_of_casandora
+    9:
+    - pit_of_shades
+    10:
+    - purple_sun_of_xereus
+- id: grey_wizard
+  kind: archetype
+  name: Grey Wizard
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_ulgu: 2
+    language_magick: 1
+    research: 1
+  abilities:
+  - melkoth_s_mystifying_miasma
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - steed_of_shadows
+    3:
+    - the_enfeebling_foe
+    4:
+    - the_withering
+    5:
+    - penumbral_pendulum
+    6:
+    - regrowth
+    7:
+    - banishment
+    8:
+    - pit_of_shades
+    9:
+    - okkam_s_mindrazor
+    10:
+    - purple_sun_of_xereus
+- id: amethyst_wizard
+  kind: archetype
+  name: Amethyst Wizard
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_shyish: 2
+    language_magick: 1
+    research: 1
+  abilities:
+  - spirit_leech
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - aspect_of_the_dreadknight
+    3:
+    - caress_of_laniph
+    4:
+    - soulblight
+    5:
+    - doom_and_darkness
+    6:
+    - fate_of_bjuna
+    7:
+    - banishment
+    8:
+    - flame_storm
+    9:
+    - pit_of_shades
+    10:
+    - purple_sun_of_xereus
+- id: light_wizard
+  kind: archetype
+  name: Light Wizard
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    channelling_hysh: 2
+    language_magick: 1
+    research: 1
+  abilities:
+  - shem_s_burning_gaze
+  - careful_footwork
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - pha_s_protection
+    3:
+    - speed_of_light
+    4:
+    - light_of_battle
+    5:
+    - net_of_amyntok
+    6:
+    - regrowth
+    7:
+    - banishment
+    8:
+    - flame_storm
+    9:
+    - birona_s_timewarp
+    10:
+    - purple_sun_of_xereus
+- id: warrior
+  kind: archetype
+  name: Warrior
+  attributes:
+    might: 4
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  skills:
+    athletics: 2
+    intimidate: 1
+    survival: 1
+  abilities:
+  - power_strike
+  - cleave
+  equipment:
+    main_hand: iron_sword
+    armor: chain_mail
+    off_hand: buckler
+  inventory:
+  - potion
+  - potion
+  progression:
+    2:
+    - shield_bash
+    - brace
+    3:
+    - war_cry
+    - crushing_blow
+    4:
+    - sunder
+    5:
+    - strike_to_injure
+    6:
+    - relentless_assault
+    7:
+    - iron_discipline
+    8:
+    - hold_the_bridge
+    9:
+    - heroic_stand
+    10:
+    - veteran_s_onslaught
+- id: mage
+  kind: archetype
+  name: Mage
+  attributes:
+    might: 1
+    agility: 2
+    wits: 4
+    spirit: 4
+    presence: 1
+  skills:
+    arcana: 2
+    lore: 2
+  abilities:
+  - firebolt
+  - frost_lance
+  - spark
+  equipment:
+    main_hand: staff
+    armor: robes
+  inventory:
+  - potion
+  - ether
+  progression:
+    2:
+    - meditate
+    - quicken
+    3:
+    - fireball
+    4:
+    - shadow_bolt
+    - thunderclap
+    5:
+    - chain_lightning
+    - blizzard
+    6:
+    - regrowth
+    7:
+    - banishment
+    8:
+    - flame_storm
+    9:
+    - pit_of_shades
+    10:
+    - purple_sun_of_xereus
+- id: rogue
+  kind: archetype
+  name: Rogue
+  attributes:
+    might: 2
+    agility: 5
+    wits: 3
+    spirit: 1
+    presence: 1
+  skills:
+    stealth: 2
+    acrobatics: 1
+    perception: 1
+    deceive: 1
+  abilities:
+  - poison_stab
+  equipment:
+    main_hand: dagger
+    armor: leather_armor
+  inventory:
+  - potion
+  - smoke_bomb
+  - antidote
+  progression:
+    2:
+    - backstab
+    - sidestep
+    3:
+    - aimed_shot
+    - hinder
+    4:
+    - curse
+    5:
+    - drain_life
+    6:
+    - duelist_s_challenge
+    7:
+    - prepared_ambush
+    8:
+    - killing_strike
+    9:
+    - heroic_stand
+    10:
+    - master_marksman
+- id: cleric
+  kind: archetype
+  name: Cleric
+  attributes:
+    might: 2
+    agility: 2
+    wits: 2
+    spirit: 4
+    presence: 2
+  skills:
+    willpower: 2
+    persuade: 1
+    lore: 1
+  abilities:
+  - heal
+  - smite
+  equipment:
+    main_hand: mace
+    armor: leather_armor
+    off_hand: buckler
+  inventory:
+  - potion
+  - smelling_salts
+  progression:
+    2:
+    - bless
+    - renew
+    - hammer_of_faith
+    3:
+    - purify
+    - ward
+    - soulfire
+    4:
+    - holy_light
+    - raise
+    - shield_of_sigmar
+    5:
+    - judgement
+    - twin_tailed_resolve
+    6:
+    - comet_born_courage
+    7:
+    - iron_discipline
+    8:
+    - righteous_fury
+    9:
+    - wrath_of_the_heldenhammer
+    10:
+    - veteran_s_onslaught

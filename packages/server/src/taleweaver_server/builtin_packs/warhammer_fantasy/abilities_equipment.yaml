@@ -1,0 +1,336 @@
+# Equipment actions; original InfinityRoll mechanics, not transcribed tabletop rules.
+
+- id: gear_repeating_volley
+  kind: ability
+  name: Repeating Volley
+  level: 3
+  description: Work the mechanism through a short burst; a recovery interval follows.
+  cost:
+    cooldown: 2
+    delay: 110
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 9
+      scales_with: agility
+- id: gear_scatter_shot
+  kind: ability
+  name: Scatter Shot
+  level: 2
+  description: Discharge a prepared spread that scatters a cluster of foes.
+  cost:
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: pierce
+      power: 8
+      scales_with: wits
+  - timeline_shift:
+      amount: 10
+- id: gear_precision_shot
+  kind: ability
+  name: Precision Shot
+  level: 2
+  description: Steady the weapon and place a shot through a narrow opening.
+  cost:
+    cooldown: 2
+    delay: 120
+  target: one_enemy
+  effects:
+  - damage:
+      source: pierce
+      power: 16
+      scales_with: wits
+      ignore_defense: true
+- id: gear_grenade_barrage
+  kind: ability
+  name: Grenade Barrage
+  level: 5
+  description: Lob a prepared explosive round into the opposing line.
+  cost:
+    cooldown: 3
+    delay: 130
+  target: all_enemies
+  effects:
+  - damage:
+      source: fire
+      power: 17
+      scales_with: wits
+  - apply_status:
+      status: burn
+      chance: 30
+      duration: 1
+- id: gear_gunaxe_cleave
+  kind: ability
+  name: Gunaxe Cleave
+  level: 2
+  description: Turn the heavy stock aside and sweep with the mounted axe.
+  cost:
+    cooldown: 2
+    delay: 110
+  target: all_enemies
+  effects:
+  - damage:
+      source: slash
+      power: 8
+      scales_with: might
+- id: gear_martyrs_resolve
+  kind: ability
+  name: Martyrs Resolve
+  level: 1
+  description: Set pain aside long enough to recover a guarded footing.
+  cost:
+    cooldown: 2
+    delay: 110
+  target: self
+  effects:
+  - shield:
+      amount: 8
+  - remove_status:
+      status: weaken
+- id: gear_field_treatment
+  kind: ability
+  name: Field Treatment
+  level: 1
+  description: Spend a few careful moments binding a comrade with the prepared kit.
+  cost:
+    cooldown: 3
+    delay: 120
+  target: one_ally
+  effects:
+  - heal:
+      power: 10
+  - remove_status:
+      status: bleed
+- id: gear_staunch_bleeding
+  kind: ability
+  name: Staunch Bleeding
+  level: 1
+  description: Press a clean dressing to the wound.
+  cost:
+    cooldown: 2
+    delay: 100
+  target: one_ally
+  effects:
+  - remove_status:
+      status: bleed
+  - shield:
+      amount: 4
+- id: gear_neutralise_venom
+  kind: ability
+  name: Neutralise Venom
+  level: 2
+  description: Administer the case's prepared neutralising compound.
+  cost:
+    cooldown: 3
+    delay: 100
+  target: one_ally
+  effects:
+  - remove_status:
+      status: poison
+  - heal:
+      power: 8
+- id: gear_dazzling_lantern
+  kind: ability
+  name: Dazzling Lantern
+  level: 2
+  description: Throw a bright beam into an opponent's eyes.
+  cost:
+    cooldown: 2
+    delay: 100
+  target: one_enemy
+  effects:
+  - modify_stat:
+      stat: evasion
+      amount: -4
+      duration: 2
+  - apply_status:
+      status: slow
+      chance: 60
+      duration: 1
+- id: gear_stand_firm
+  kind: ability
+  name: Stand Firm
+  level: 1
+  description: Offer a steady call and a moment of cover.
+  cost:
+    cooldown: 2
+    delay: 100
+  target: one_ally
+  effects:
+  - shield:
+      amount: 8
+  - remove_status:
+      status: weaken
+- id: gear_shackling_throw
+  kind: ability
+  name: Shackling Throw
+  level: 1
+  description: Cast a loop or clamp to obstruct a foe's feet.
+  cost:
+    cooldown: 2
+    delay: 110
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: slow
+      chance: 100
+      duration: 1
+  - timeline_shift:
+      amount: 20
+- id: gear_rallying_tune
+  kind: ability
+  name: Rallying Tune
+  level: 1
+  description: Play a familiar phrase that helps companions regain their rhythm.
+  cost:
+    cooldown: 3
+    delay: 110
+  target: all_allies
+  effects:
+  - heal:
+      power: 4
+  - modify_stat:
+      stat: presence
+      amount: 1
+      duration: 1
+- id: gear_marching_cadence
+  kind: ability
+  name: Marching Cadence
+  level: 2
+  description: Set a pace the whole company can follow.
+  cost:
+    cooldown: 3
+    delay: 100
+  target: all_allies
+  effects:
+  - modify_stat:
+      stat: speed
+      amount: 3
+      duration: 2
+  - timeline_shift:
+      amount: -10
+- id: gear_exploit_opening
+  kind: ability
+  name: Exploit Opening
+  level: 2
+  description: Recall a weakness and point out the moment to exploit it.
+  cost:
+    cooldown: 2
+    delay: 110
+  target: one_enemy
+  effects:
+  - apply_status:
+      status: frail
+      chance: 100
+      duration: 2
+  - apply_status:
+      status: hex
+      chance: 100
+      duration: 1
+- id: gear_distracting_call
+  kind: ability
+  name: Distracting Call
+  level: 1
+  description: A sharp call draws the foe's attention away from its footing.
+  cost:
+    cooldown: 2
+    delay: 80
+  target: one_enemy
+  effects:
+  - modify_stat:
+      stat: evasion
+      amount: -3
+      duration: 2
+  - timeline_shift:
+      amount: 20
+- id: gear_grudge_strike
+  kind: ability
+  name: Grudge Strike
+  level: 4
+  description: Deliver the measured blow promised when the grudge was sworn.
+  cost:
+    cooldown: 2
+    delay: 120
+  target: one_enemy
+  effects:
+  - damage:
+      source: blunt
+      power: 22
+      scales_with: might
+  - apply_status:
+      status: frail
+      chance: 50
+      duration: 2
+- id: gear_returning_throw
+  kind: ability
+  name: Returning Throw
+  level: 6
+  description: Cast the rune weapon in a broad curve before it returns to the hand.
+  cost:
+    cooldown: 3
+    delay: 110
+  target: all_enemies
+  effects:
+  - damage:
+      source: slash
+      power: 19
+      scales_with: agility
+- id: gear_ironbreaker_strike
+  kind: ability
+  name: Ironbreaker Strike
+  level: 8
+  description: Focus the weapon's inscribed edge into an armour-breaking stroke.
+  cost:
+    cooldown: 3
+    delay: 120
+  target: one_enemy
+  effects:
+  - damage:
+      source: slash
+      power: 35
+      scales_with: might
+      ignore_defense: true
+  - apply_status:
+      status: frail
+      chance: 100
+      duration: 2
+- id: gear_grudge_challenge
+  kind: ability
+  name: Grudge Challenge
+  level: 5
+  description: Issue a challenge that unsettles the enemy line while bracing yourself.
+  cost:
+    cooldown: 3
+    delay: 110
+  target: all_enemies
+  effects:
+  - apply_status:
+      status: weaken
+      chance: 100
+      duration: 2
+  - shield:
+      amount: 10
+      'on': self
+- id: gear_grave_wail
+  kind: ability
+  name: Grave Wail
+  level: 4
+  description: Release the lingering echo bound within the grave relic.
+  cost:
+    mp: 4
+    cooldown: 2
+    delay: 120
+  target: all_enemies
+  effects:
+  - damage:
+      source: shadow
+      power: 10
+      scales_with: spirit
+  - apply_status:
+      status: weaken
+      chance: 40
+      duration: 1

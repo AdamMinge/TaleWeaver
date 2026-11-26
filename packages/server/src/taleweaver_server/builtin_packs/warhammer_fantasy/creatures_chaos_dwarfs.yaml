@@ -1,0 +1,546 @@
+# Chaos Dwarfs encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: chaos_dwarf_warrior
+  kind: creature
+  name: Chaos Dwarf Warrior
+  level: 4
+  description: A grim armoured dwarf guards a foundry approach with an axe sharpened
+    for both battle and discipline.
+  attributes:
+    might: 4
+    agility: 2
+    wits: 3
+    spirit: 4
+    presence: 2
+  affinities:
+    lightning: weak
+    poison: resist
+  abilities:
+  - shield_bash
+  - sunder
+  attack:
+    source: slash
+    power: 26
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: infernal_guard
+  kind: creature
+  name: Infernal Guard
+  level: 7
+  description: A masked veteran seals the approach behind heavy plate and the muzzle
+    of a carefully tended firearm.
+  attributes:
+    might: 6
+    agility: 3
+    wits: 5
+    spirit: 5
+    presence: 4
+  affinities:
+    lightning: weak
+    poison: resist
+  abilities:
+  - monster_shieldwall
+  - monster_blackpowder
+  - monster_chaos_armour
+  attack:
+    source: slash
+    power: 20
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: infernal_ironsworn
+  kind: creature
+  name: Infernal Ironsworn
+  level: 9
+  description: An elite guard carries a burning weapon and stands firm beneath armour
+    blackened by infernal heat.
+  attributes:
+    might: 6
+    agility: 4
+    wits: 5
+    spirit: 6
+    presence: 4
+  affinities:
+    lightning: weak
+    poison: resist
+  abilities:
+  - monster_chaos_armour
+  - sunder
+  - monster_shieldwall
+  - monster_headbutt
+  attack:
+    source: slash
+    power: 34
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: fireglaive_guard
+  kind: creature
+  name: Fireglaive Guard
+  level: 8
+  description: A specialist alternates long-barrelled shooting with the wicked blade
+    attached beneath the gun.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 6
+    spirit: 3
+    presence: 3
+  affinities:
+    slash: weak
+  abilities:
+  - monster_blackpowder
+  - monster_spearwall
+  - monster_flame_thrower
+  attack:
+    source: pierce
+    power: 38
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: hobgoblin_cutthroat
+  kind: creature
+  name: Hobgoblin Cutthroat
+  level: 2
+  description: A treacherous auxiliary watches for a distracted target and keeps a
+    poisoned knife beneath a ragged cloak.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    ice: weak
+  abilities:
+  - backstab
+  - poison_stab
+  attack:
+    source: pierce
+    power: 13
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: hobgoblin_wolf_raider
+  kind: creature
+  name: Hobgoblin Wolf Raider
+  level: 5
+  description: A wolf-mounted scout circles the fighting and attacks anyone separated
+    from dependable allies.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 3
+    spirit: 2
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_ambush
+  - monster_lance_charge
+  - aimed_shot
+  attack:
+    source: pierce
+    power: 23
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: hobgoblin_khan
+  kind: creature
+  name: Hobgoblin Khan
+  level: 6
+  description: A mounted hobgoblin chief relies on speed, careful betrayals, and a
+    small circle of wary followers.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 4
+    spirit: 4
+    presence: 5
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_ambush
+  - monster_duelist
+  - monster_lance_charge
+  attack:
+    source: slash
+    power: 14
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: bull_centaur_renders
+  kind: creature
+  name: Bull Centaur Renders
+  level: 10
+  description: A broad, bull-bodied guardian drives a heavy weapon into the space
+    opened by its thunderous charge.
+  attributes:
+    might: 9
+    agility: 4
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_lance_charge
+  - monster_maul
+  - monster_trample
+  - monster_headbutt
+  attack:
+    source: blunt
+    power: 30
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: bull_centaur_tauruk
+  kind: creature
+  name: Bull Centaur Tauruk
+  level: 12
+  description: A veteran bull centaur commands its kin and crashes directly into the
+    enemy's strongest defenders.
+  attributes:
+    might: 10
+    agility: 5
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_command
+  - monster_lance_charge
+  - monster_slayer_oath
+  - monster_trample
+  attack:
+    source: blunt
+    power: 53
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: daemonsmith
+  kind: creature
+  name: Daemonsmith
+  level: 8
+  description: A sorcerous engineer tends binding runes while forcing unstable heat
+    into an enemy's armour.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_alchemical_fire
+  - monster_ash_storm
+  - monster_chaos_armour
+  - ward
+  attack:
+    source: shadow
+    power: 10
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: sorcerer_prophet
+  kind: creature
+  name: Sorcerer-Prophet
+  level: 13
+  description: A master of furnace rites commands the battlefield from behind a veil
+    of hot ash and dark bargains.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 8
+    spirit: 9
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_hashut_curse
+  - monster_ash_storm
+  - monster_hellfire
+  - monster_chaos_armour
+  - ward
+  attack:
+    source: shadow
+    power: 18
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 26
+  - 91
+- id: great_taurus
+  kind: creature
+  name: Great Taurus
+  level: 11
+  description: A winged bull burns with unnatural heat and dives through the enemy
+    line in a shower of sparks.
+  attributes:
+    might: 9
+    agility: 7
+    wits: 6
+    spirit: 8
+    presence: 7
+  affinities:
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_dragon_breath
+  - monster_lance_charge
+  - monster_wing_buffet
+  attack:
+    source: pierce
+    power: 25
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: lammasu
+  kind: creature
+  name: Lammasu
+  level: 12
+  description: A winged, bearded monster surrounds itself with sorcerous interference
+    and watches enemy casters with unsettling intelligence.
+  attributes:
+    might: 8
+    agility: 8
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_soul_theft
+  - monster_ash_storm
+  - monster_wing_buffet
+  - ward
+  attack:
+    source: slash
+    power: 41
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: k_daai_fireborn
+  kind: creature
+  name: K'daai Fireborn
+  level: 10
+  description: A bound fire-spirit strains inside an iron shape and turns every close
+    exchange into a furnace blast.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    holy: weak
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_infernal_furnace
+  - monster_bloodletting
+  - monster_chaos_armour
+  attack:
+    source: slash
+    power: 16
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 20
+  - 70
+- id: k_daai_destroyer
+  kind: creature
+  name: K'daai Destroyer
+  level: 15
+  description: A colossal iron prison of living fire smashes forward while incandescent
+    heat escapes through every joint.
+  attributes:
+    might: 9
+    agility: 8
+    wits: 7
+    spirit: 8
+    presence: 8
+  affinities:
+    holy: weak
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_infernal_furnace
+  - monster_trample
+  - monster_dragon_breath
+  - monster_terror
+  attack:
+    source: slash
+    power: 42
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 30
+  - 105
+- id: magma_cannon
+  kind: creature
+  name: Magma Cannon
+  level: 10
+  description: A foundry crew launches molten ammunition that bursts across the ground
+    in spreading pools of fire.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 7
+    spirit: 4
+    presence: 4
+  affinities:
+    slash: weak
+  abilities:
+  - monster_flame_thrower
+  - monster_hellfire
+  attack:
+    source: pierce
+    power: 48
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: deathshrieker_rocket_launcher
+  kind: creature
+  name: Deathshrieker Rocket Launcher
+  level: 11
+  description: A cruel rocket engine sends a screaming payload above the enemy before
+    the infernal charge breaks apart.
+  attributes:
+    might: 5
+    agility: 7
+    wits: 7
+    spirit: 5
+    presence: 4
+  affinities:
+    slash: weak
+  abilities:
+  - monster_hellfire
+  - monster_death_shriek
+  - monster_mortar_bomb
+  attack:
+    source: pierce
+    power: 41
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 22
+  - 77
+- id: dreadquake_mortar
+  kind: creature
+  name: Dreadquake Mortar
+  level: 14
+  description: An enormous mortar hurls a shell whose impact turns the ground itself
+    into a weapon.
+  attributes:
+    might: 10
+    agility: 6
+    wits: 7
+    spirit: 8
+    presence: 6
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_mortar_bomb
+  - monster_boulder
+  - monster_hellfire
+  - monster_trample
+  attack:
+    source: blunt
+    power: 32
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 28
+  - 98

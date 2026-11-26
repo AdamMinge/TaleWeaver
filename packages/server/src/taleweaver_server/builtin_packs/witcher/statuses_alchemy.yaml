@@ -1,0 +1,22 @@
+# ORIGINAL approximation of witcher potion/decoction toxicity in combat turns.
+# Intensity stacks magnify vulnerability and poison damage, capped at five stacks.
+# Applying another dose refreshes the shared status duration and adds one stack.
+# Potion doses normally last two turns; decoctions apply four. The latest application
+# controls shared duration even if it is shorter. No threshold, overdose meter or immunity.
+# White Honey, gear_detoxify or all_negative cleansing removes the whole status.
+
+- id: alchemy_toxicity
+  kind: status
+  name: Alchemical Toxicity
+  negative: true
+  stacking: intensity
+  max_stacks: 5
+  duration: 2
+  tick: turn_start
+  modifiers:
+    damage_taken_pct: 5
+  effects:
+  - damage:
+      source: poison
+      power_per_stack: 1
+      ignore_defense: true

@@ -1,0 +1,427 @@
+# Norsca encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: norscan_raider
+  kind: creature
+  name: Norscan Raider
+  level: 2
+  description: A northern seafarer carries a scarred shield and an axe suited to boarding
+    actions and coastal raids.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - power_strike
+  - shield_bash
+  attack:
+    source: slash
+    power: 20
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: norscan_berserker
+  kind: creature
+  name: Norscan Berserker
+  level: 6
+  description: A lightly armoured raider works into a killing rage before throwing
+    itself at the enemy line.
+  attributes:
+    might: 6
+    agility: 3
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_blood_frenzy
+  - cleave
+  - monster_headbutt
+  attack:
+    source: blunt
+    power: 25
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: norscan_javelin_rider
+  kind: creature
+  name: Norscan Javelin Rider
+  level: 4
+  description: A horseman skirts the battle and throws heavy javelins into distracted
+    opponents.
+  attributes:
+    might: 2
+    agility: 5
+    wits: 2
+    spirit: 2
+    presence: 1
+  affinities:
+    ice: weak
+  abilities:
+  - monster_volley
+  - monster_lance_charge
+  - sidestep
+  attack:
+    source: pierce
+    power: 22
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: norscan_chieftain
+  kind: creature
+  name: Norscan Chieftain
+  level: 9
+  description: A longship leader holds followers together through personal strength,
+    rich spoils, and decisive charges.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 5
+    spirit: 5
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_lance_charge
+  - monster_headbutt
+  - monster_blood_frenzy
+  attack:
+    source: slash
+    power: 33
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: norscan_shaman
+  kind: creature
+  name: Norscan Shaman
+  level: 8
+  description: A tribal mystic invokes storm and ruin over a staff hung with carved
+    bones.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_chaos_bolt
+  - monster_storm_call
+  - curse
+  - ward
+  attack:
+    source: shadow
+    power: 20
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: skin_wolf
+  kind: creature
+  name: Skin Wolf
+  level: 8
+  description: A shapechanged warrior runs on powerful wolf-like limbs and tears into
+    the line with rapid, healing savagery.
+  attributes:
+    might: 7
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    fire: weak
+  abilities:
+  - monster_regrowth
+  - monster_pounce
+  - monster_maul
+  - monster_blood_frenzy
+  attack:
+    source: pierce
+    power: 35
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: skin_wolf_pack_leader
+  kind: creature
+  name: Skin Wolf Pack Leader
+  level: 11
+  description: A dominant shapechanger drives the hunt toward isolated prey and answers
+    wounds with renewed aggression.
+  attributes:
+    might: 8
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    fire: weak
+  abilities:
+  - monster_regrowth
+  - monster_maul
+  - monster_blood_frenzy
+  - monster_command
+  - monster_terror
+  attack:
+    source: pierce
+    power: 44
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: fimir_warrior
+  kind: creature
+  name: Fimir Warrior
+  level: 8
+  description: A one-eyed bog warrior advances through cold mist, swinging a heavy
+    weapon above its muscular tail.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_mist_walk
+  - monster_maul
+  - sunder
+  attack:
+    source: blunt
+    power: 44
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: fimir_balefiend
+  kind: creature
+  name: Fimir Balefiend
+  level: 11
+  description: A one-eyed marsh sorcerer hides its working in thick fog and sends
+    a curse toward an exposed enemy.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 7
+    spirit: 9
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_mist_walk
+  - monster_hag_hex
+  - monster_storm_call
+  - curse
+  attack:
+    source: shadow
+    power: 25
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 22
+  - 77
+- id: mammoth
+  kind: creature
+  name: Mammoth
+  level: 12
+  description: A vast, shaggy beast sweeps the ground with its tusks and crushes anything
+    caught beneath its feet.
+  attributes:
+    might: 10
+    agility: 5
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_trample
+  - monster_lance_charge
+  - monster_boulder
+  - monster_maul
+  attack:
+    source: blunt
+    power: 42
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: norscan_war_mammoth
+  kind: creature
+  name: Norscan War Mammoth
+  level: 15
+  description: A war-trained mammoth carries a raiding platform above its shoulders
+    and smashes a route for the warriors below.
+  attributes:
+    might: 10
+    agility: 6
+    wits: 6
+    spirit: 7
+    presence: 7
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_trample
+  - monster_lance_charge
+  - monster_volley
+  - monster_terror
+  - monster_maul
+  attack:
+    source: blunt
+    power: 78
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: frost_wyrm
+  kind: creature
+  name: Frost Wyrm
+  level: 13
+  description: A pale winged predator drifts through a snowstorm before descending
+    in a cone of bitter cold.
+  attributes:
+    might: 9
+    agility: 7
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    fire: weak
+    ice: immune
+  abilities:
+  - monster_frost_breath
+  - monster_wing_buffet
+  - monster_maul
+  - monster_terror
+  attack:
+    source: pierce
+    power: 40
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: frost_troll
+  kind: creature
+  name: Frost Troll
+  level: 9
+  description: A shaggy troll ambushes prey along frozen passes and repairs its wounds
+    beneath a crust of rime.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 3
+    spirit: 6
+    presence: 4
+  affinities:
+    fire: weak
+    ice: immune
+  abilities:
+  - monster_regrowth
+  - monster_ice_aura
+  - monster_maul
+  - monster_acid_bile
+  attack:
+    source: pierce
+    power: 7
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: curs_d_ettin
+  kind: creature
+  name: Curs'd Ettin
+  level: 13
+  description: A two-headed northern giant argues with itself between enormous blows
+    and boulder-hurling outbursts.
+  attributes:
+    might: 10
+    agility: 5
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_boulder
+  - monster_trample
+  - monster_maul
+  - monster_terror
+  - monster_regrowth
+  attack:
+    source: blunt
+    power: 44
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0

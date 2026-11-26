@@ -1,0 +1,298 @@
+# Cursed Ones: original InfinityRoll encounter interpretations.
+- id: werewolf
+  kind: creature
+  name: Werewolf
+  level: 7
+  description: A cursed hunter runs on wolf-like limbs and repairs fresh wounds while circling
+    toward another opening.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 4
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_feral_rush
+  - monster_beast_regrowth
+  - monster_howl
+  - rend
+  attack:
+    source: slash
+    power: 24
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot:
+  - item: werewolf_hide
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: ulfhedinn
+  kind: creature
+  name: Ulfhedinn
+  level: 11
+  description: A hardened northern werewolf fights with the patient aggression of a hunter
+    accustomed to deep snow and scarce prey.
+  attributes:
+    might: 8
+    agility: 8
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_feral_rush
+  - monster_beast_regrowth
+  - monster_howl
+  - monster_heavy_maul
+  attack:
+    source: slash
+    power: 53
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: berserker
+  kind: creature
+  name: Berserker
+  level: 8
+  description: A warrior transformed into a bear crashes through the nearest defenders with
+    little trace of ordinary restraint.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 4
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_horn_charge
+  - monster_heavy_maul
+  - monster_beast_regrowth
+  - monster_carrion_frenzy
+  attack:
+    source: slash
+    power: 28
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: botchling
+  kind: creature
+  name: Botchling
+  level: 7
+  description: A small curse-born creature swells into a dangerous shape when handled without
+    the rites its restless existence demands.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 4
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_curse_pulse
+  - monster_claw_swipe
+  - monster_blood_drain
+  attack:
+    source: slash
+    power: 20
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: lubberkin
+  kind: creature
+  name: Lubberkin
+  level: 3
+  description: A household spirit follows the bonds of its former family and resists intruders
+    with subtle, distracting interference.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 4
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+  abilities:
+  - hinder
+  - bless
+  attack:
+    source: shadow
+    power: 10
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: striga
+  kind: creature
+  name: Striga
+  level: 10
+  description: A powerful, long-clawed curse victim bursts from its resting place and presses
+    the attack without a human rhythm.
+  attributes:
+    might: 8
+    agility: 7
+    wits: 5
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_feral_rush
+  - monster_heavy_maul
+  - monster_beast_regrowth
+  - monster_curse_pulse
+  attack:
+    source: slash
+    power: 27
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: archespore
+  kind: creature
+  name: Archespore
+  level: 6
+  description: A poisonous growth hides among damp vegetation and punishes movement through
+    its patch with sudden thorny eruptions.
+  attributes:
+    might: 5
+    agility: 3
+    wits: 2
+    spirit: 5
+    presence: 2
+  affinities:
+    silver: weak
+    fire: weak
+    poison: immune
+  abilities:
+  - monster_thorn_burst
+  - monster_venom_glob
+  - monster_root_snare
+  attack:
+    source: pierce
+    power: 15
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: echinops
+  kind: creature
+  name: Echinops
+  level: 4
+  description: A rooted carnivorous plant turns a bristling crown toward approaching movement
+    and fires sharp, poisoned growths.
+  attributes:
+    might: 4
+    agility: 2
+    wits: 1
+    spirit: 4
+    presence: 1
+  affinities:
+    silver: weak
+    fire: weak
+    poison: immune
+  abilities:
+  - monster_thorn_burst
+  - monster_venom_glob
+  attack:
+    source: pierce
+    power: 14
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: toad_prince
+  kind: creature
+  name: Toad Prince
+  level: 12
+  description: An enormous cursed toad guards a sewer chamber with a dragging tongue, crushing
+    leaps, and spreading poison.
+  attributes:
+    might: 9
+    agility: 8
+    wits: 6
+    spirit: 6
+    presence: 6
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_tongue_lash
+  - monster_numbing_venom
+  - monster_bile_spray
+  - monster_horn_charge
+  attack:
+    source: slash
+    power: 43
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: morkvarg
+  kind: creature
+  name: Morkvarg
+  level: 12
+  description: A curse-bound raider roams a ruined sacred garden, repeatedly rebuilding a
+    hungry body that offers no lasting satisfaction.
+  attributes:
+    might: 9
+    agility: 8
+    wits: 6
+    spirit: 6
+    presence: 6
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_feral_rush
+  - monster_desperate_regrowth
+  - monster_howl
+  - monster_curse_pulse
+  attack:
+    source: slash
+    power: 38
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0

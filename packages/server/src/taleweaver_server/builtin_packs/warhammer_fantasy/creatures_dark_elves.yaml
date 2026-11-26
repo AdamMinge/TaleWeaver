@@ -1,0 +1,626 @@
+# Dark Elves encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: dark_elf_dreadspear
+  kind: creature
+  name: Dark Elf Dreadspear
+  level: 3
+  description: A grim levy warrior holds a serrated spear behind an overlapping wall
+    of dark shields.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - shield_bash
+  attack:
+    source: pierce
+    power: 33
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: dark_elf_bleaksword
+  kind: creature
+  name: Dark Elf Bleaksword
+  level: 4
+  description: A city fighter uses a hooked blade to pull an opponent's guard apart.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 1
+    spirit: 2
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_duelist
+  - shield_bash
+  attack:
+    source: slash
+    power: 35
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: dark_elf_darkshard
+  kind: creature
+  name: Dark Elf Darkshard
+  level: 4
+  description: A repeater crossbowman saturates a narrow approach with bolts before
+    the front ranks meet.
+  attributes:
+    might: 1
+    agility: 5
+    wits: 3
+    spirit: 2
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - monster_volley
+  - aimed_shot
+  attack:
+    source: pierce
+    power: 34
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 28
+- id: black_ark_corsair
+  kind: creature
+  name: Black Ark Corsair
+  level: 5
+  description: A sea raider fights under a scaled cloak with a blade in either hand.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 3
+    spirit: 2
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_duelist
+  - monster_ambush
+  attack:
+    source: pierce
+    power: 27
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: dark_rider
+  kind: creature
+  name: Dark Rider
+  level: 5
+  description: A mounted raider circles the battle, shooting at exposed targets and
+    cutting down stragglers.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 3
+    spirit: 2
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_volley
+  - sidestep
+  attack:
+    source: pierce
+    power: 27
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: witch_elf
+  kind: creature
+  name: Witch Elf
+  level: 6
+  description: A frenzied devotee rushes into close combat with twin blades slicked
+    in dangerous toxins.
+  attributes:
+    might: 3
+    agility: 7
+    wits: 4
+    spirit: 3
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_witch_blades
+  - monster_blood_frenzy
+  attack:
+    source: pierce
+    power: 27
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: sister_of_slaughter
+  kind: creature
+  name: Sister of Slaughter
+  level: 7
+  description: An arena veteran turns a supple whip into openings for a second, sharper
+    weapon.
+  attributes:
+    might: 4
+    agility: 7
+    wits: 5
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_witch_blades
+  - monster_duelist
+  - monster_alluring_cut
+  attack:
+    source: pierce
+    power: 25
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: har_ganeth_executioner
+  kind: creature
+  name: Har Ganeth Executioner
+  level: 8
+  description: A masked executioner raises a long blade with the unhurried certainty
+    of a practiced killing stroke.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_slayer_oath
+  - power_strike
+  - monster_elven_discipline
+  attack:
+    source: slash
+    power: 46
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: black_guard_of_naggarond
+  kind: creature
+  name: Black Guard of Naggarond
+  level: 9
+  description: A palace veteran holds a halberd across the approach and treats every
+    advance as a personal insult.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 4
+    spirit: 4
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - monster_elven_discipline
+  - monster_command
+  - monster_shieldwall
+  attack:
+    source: pierce
+    power: 65
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: cold_one_knight
+  kind: creature
+  name: Cold One Knight
+  level: 8
+  description: An armoured noble controls an ill-tempered reptile long enough to drive
+    a lance into the enemy.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_predatory_bite
+  - monster_elven_discipline
+  attack:
+    source: pierce
+    power: 38
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: cold_one_chariot
+  kind: creature
+  name: Cold One Chariot
+  level: 9
+  description: A heavy chariot follows snapping reptilian mounts into the gap opened
+    by its first impact.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_trample
+  - monster_predatory_bite
+  attack:
+    source: pierce
+    power: 42
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: scourgerunner_chariot
+  kind: creature
+  name: Scourgerunner Chariot
+  level: 8
+  description: A light hunting chariot carries a powerful harpoon weapon for bringing
+    down large quarry.
+  attributes:
+    might: 4
+    agility: 6
+    wits: 4
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_ambush
+  - monster_heavy_bolt
+  - monster_lance_charge
+  attack:
+    source: pierce
+    power: 38
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: dark_elf_harpy
+  kind: creature
+  name: Dark Elf Harpy
+  level: 4
+  description: A winged scavenger drops from a rooftop and tears at the face of an
+    isolated victim.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 1
+    spirit: 3
+    presence: 2
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_pounce
+  - rend
+  attack:
+    source: slash
+    power: 25
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: dark_elf_assassin
+  kind: creature
+  name: Dark Elf Assassin
+  level: 9
+  description: A silent killer studies the target's habits before striking with poisoned
+    steel and a concealed missile.
+  attributes:
+    might: 4
+    agility: 8
+    wits: 5
+    spirit: 4
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_assassin_star
+  - monster_ambush
+  - monster_witch_blades
+  - monster_duelist
+  attack:
+    source: pierce
+    power: 24
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: dark_elf_master
+  kind: creature
+  name: Dark Elf Master
+  level: 9
+  description: An ambitious officer imposes order with impeccable swordcraft and an
+    obvious willingness to punish failure.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 5
+    spirit: 5
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_duelist
+  - monster_witch_blades
+  - monster_elven_discipline
+  attack:
+    source: slash
+    power: 32
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: dark_elf_dreadlord
+  kind: creature
+  name: Dark Elf Dreadlord
+  level: 12
+  description: A ruthless noble brings a personal guard and an arsenal of practiced
+    methods for breaking resistance.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 7
+    spirit: 6
+    presence: 8
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_duelist
+  - monster_soul_theft
+  - monster_elven_discipline
+  - monster_lance_charge
+  attack:
+    source: slash
+    power: 42
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 84
+- id: dark_elf_sorceress
+  kind: creature
+  name: Dark Elf Sorceress
+  level: 8
+  description: A sorceress trades protective caution for a concentrated attempt to
+    drain an enemy's life.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - shadow_bolt
+  - monster_soul_theft
+  - curse
+  - meditate
+  attack:
+    source: shadow
+    power: 24
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: dark_elf_supreme_sorceress
+  kind: creature
+  name: Dark Elf Supreme Sorceress
+  level: 13
+  description: An experienced dark mage draws stolen vitality into a carefully controlled
+    storm of destructive power.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 8
+    spirit: 9
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_soul_theft
+  - monster_change_storm
+  - curse
+  - ward
+  attack:
+    source: shadow
+    power: 37
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 26
+  - 91
+- id: war_hydra
+  kind: creature
+  name: War Hydra
+  level: 11
+  description: A many-headed reptile bites from several angles while torn necks writhe
+    toward fresh growth.
+  attributes:
+    might: 8
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    fire: weak
+  abilities:
+  - monster_regrowth
+  - monster_venom_breath
+  - monster_swallow
+  - monster_maul
+  attack:
+    source: pierce
+    power: 33
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: kharibdyss
+  kind: creature
+  name: Kharibdyss
+  level: 12
+  description: A deep-sea horror drags itself ashore and catches prey among grasping
+    heads and tentacles.
+  attributes:
+    might: 9
+    agility: 7
+    wits: 5
+    spirit: 5
+    presence: 5
+  affinities:
+    fire: weak
+  abilities:
+  - monster_constrict
+  - monster_swallow
+  - monster_terror
+  - monster_tongue_lash
+  attack:
+    source: pierce
+    power: 40
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: reaper_bolt_thrower
+  kind: creature
+  name: Reaper Bolt Thrower
+  level: 8
+  description: A cruelly barbed siege bow pins targets with heavy bolts or a spreading
+    fan of smaller shafts.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 6
+    spirit: 3
+    presence: 3
+  affinities:
+    slash: weak
+  abilities:
+  - monster_volley
+  - monster_heavy_bolt
+  attack:
+    source: pierce
+    power: 56
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56

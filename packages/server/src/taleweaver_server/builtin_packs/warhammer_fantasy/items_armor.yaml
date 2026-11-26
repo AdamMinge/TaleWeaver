@@ -1,0 +1,482 @@
+# Mundane, military and culturally distinctive armour and shields.
+# Engine slots represent complete ensembles rather than separately layered armour pieces.
+# All numerical rules below are original InfinityRoll adaptations.
+
+- id: padded_jack
+  kind: item
+  name: Padded Jack
+  level: 1
+  value: 25
+  slot: armor
+  modifiers:
+    defense: 2
+    max_hp: 8
+- id: boiled_leather_coat
+  kind: item
+  name: Boiled Leather Coat
+  level: 1
+  value: 55
+  slot: armor
+  modifiers:
+    defense: 3
+    speed: 1
+- id: studded_leather
+  kind: item
+  name: Studded Leather
+  level: 1
+  value: 65
+  slot: armor
+  modifiers:
+    defense: 3
+    evasion: 1
+- id: mail_shirt
+  kind: item
+  name: Mail Shirt
+  level: 1
+  value: 80
+  slot: armor
+  modifiers:
+    defense: 4
+    speed: -1
+- id: scale_armour
+  kind: item
+  name: Scale Armour
+  level: 2
+  value: 150
+  slot: armor
+  modifiers:
+    defense: 6
+    resistance: 1
+    speed: -1
+- id: brigandine
+  kind: item
+  name: Brigandine
+  level: 2
+  value: 145
+  slot: armor
+  modifiers:
+    defense: 5
+    evasion: 1
+    max_hp: 8
+- id: half_plate
+  kind: item
+  name: Half Plate
+  level: 2
+  value: 210
+  slot: armor
+  modifiers:
+    defense: 7
+    speed: -2
+- id: full_plate_armour
+  kind: item
+  name: Full Plate Armour
+  level: 3
+  value: 350
+  slot: armor
+  modifiers:
+    defense: 9
+    speed: -2
+- id: knightly_barding_harness
+  kind: item
+  name: Knightly Barding Harness
+  level: 3
+  value: 340
+  slot: armor
+  modifiers:
+    defense: 7
+    max_hp: 16
+    speed: -1
+- id: gromril_armour
+  kind: item
+  name: Gromril Armour
+  level: 4
+  value: 660
+  slot: armor
+  modifiers:
+    defense: 10
+    resistance: 2
+    max_hp: 8
+- id: ithilmar_armour
+  kind: item
+  name: Ithilmar Armour
+  level: 4
+  value: 640
+  slot: armor
+  modifiers:
+    defense: 6
+    resistance: 3
+    evasion: 3
+    speed: 2
+- id: dragon_armour
+  kind: item
+  name: Dragon Armour
+  level: 5
+  value: 900
+  slot: armor
+  modifiers:
+    defense: 7
+    resistance: 6
+  grants:
+  - ward
+- id: sea_dragon_cloak
+  kind: item
+  name: Sea Dragon Cloak
+  level: 3
+  value: 300
+  slot: armor
+  modifiers:
+    defense: 5
+    resistance: 3
+    evasion: 2
+- id: waywatcher_cloak
+  kind: item
+  name: Waywatcher Cloak
+  level: 3
+  value: 350
+  slot: armor
+  modifiers:
+    defense: 2
+    evasion: 6
+    speed: 2
+  grants:
+  - sidestep
+- id: witch_hunter_coat
+  kind: item
+  name: Witch Hunter Coat
+  level: 2
+  value: 170
+  slot: armor
+  modifiers:
+    defense: 3
+    resistance: 3
+    presence: 1
+- id: flagellant_hairshirt
+  kind: item
+  name: Flagellant Hairshirt
+  level: 2
+  value: 45
+  slot: armor
+  modifiers:
+    max_hp: 24
+    resistance: 2
+  grants:
+  - gear_martyrs_resolve
+- id: warrior_priest_vestments
+  kind: item
+  name: Warrior Priest Vestments
+  level: 3
+  value: 260
+  slot: armor
+  modifiers:
+    defense: 4
+    spirit: 2
+    max_mp: 8
+  grants:
+  - bless
+- id: damsel_riding_robes
+  kind: item
+  name: Damsel Riding Robes
+  level: 2
+  value: 190
+  slot: armor
+  modifiers:
+    resistance: 3
+    spirit: 1
+    max_mp: 10
+- id: runesmith_forge_apron
+  kind: item
+  name: Runesmith Forge Apron
+  level: 2
+  value: 175
+  slot: armor
+  modifiers:
+    defense: 3
+    resistance: 3
+    max_hp: 12
+- id: plague_doctor_leathers
+  kind: item
+  name: Plague Doctor Leathers
+  level: 2
+  value: 180
+  slot: armor
+  modifiers:
+    defense: 3
+    resistance: 2
+    wits: 1
+  grants:
+  - gear_field_treatment
+- id: kislevite_lamellar
+  kind: item
+  name: Kislevite Lamellar
+  level: 3
+  value: 260
+  slot: armor
+  modifiers:
+    defense: 6
+    resistance: 3
+    max_hp: 8
+- id: ice_court_raiment
+  kind: item
+  name: Ice Court Raiment
+  level: 4
+  value: 600
+  slot: armor
+  modifiers:
+    resistance: 5
+    spirit: 2
+    max_mp: 15
+  grants:
+  - frost_lance
+- id: jade_warrior_lamellar
+  kind: item
+  name: Jade Warrior Lamellar
+  level: 3
+  value: 280
+  slot: armor
+  modifiers:
+    defense: 5
+    resistance: 2
+    max_hp: 6
+  grants:
+  - brace
+- id: celestial_dragon_guard_armour
+  kind: item
+  name: Celestial Dragon Guard Armour
+  level: 5
+  value: 800
+  slot: armor
+  modifiers:
+    defense: 9
+    resistance: 4
+    presence: 2
+- id: ogre_gutplate
+  kind: item
+  name: Ogre Gutplate
+  level: 3
+  value: 190
+  slot: armor
+  modifiers:
+    defense: 6
+    max_hp: 24
+    speed: -1
+- id: chaos_plate
+  kind: item
+  name: Chaos Plate
+  level: 5
+  value: 850
+  slot: armor
+  modifiers:
+    defense: 10
+    resistance: 5
+    might: 1
+- id: grave_guard_mail
+  kind: item
+  name: Grave Guard Mail
+  level: 3
+  value: 240
+  slot: armor
+  modifiers:
+    defense: 7
+    resistance: 2
+    speed: -1
+- id: tomb_guard_bronze
+  kind: item
+  name: Tomb Guard Bronze
+  level: 3
+  value: 260
+  slot: armor
+  modifiers:
+    defense: 6
+    resistance: 3
+    max_hp: 10
+- id: saurus_temple_armour
+  kind: item
+  name: Saurus Temple Armour
+  level: 4
+  value: 450
+  slot: armor
+  modifiers:
+    defense: 8
+    resistance: 3
+    max_hp: 16
+- id: black_orc_plate
+  kind: item
+  name: Black Orc Plate
+  level: 3
+  value: 210
+  slot: armor
+  modifiers:
+    defense: 8
+    might: 1
+    speed: -2
+- id: round_shield
+  kind: item
+  name: Round Shield
+  level: 1
+  value: 45
+  slot: off_hand
+  modifiers:
+    defense: 3
+    max_hp: 4
+- id: heater_shield
+  kind: item
+  name: Heater Shield
+  level: 1
+  value: 55
+  slot: off_hand
+  modifiers:
+    defense: 4
+    speed: -1
+- id: kite_shield
+  kind: item
+  name: Kite Shield
+  level: 2
+  value: 120
+  slot: off_hand
+  modifiers:
+    defense: 5
+    evasion: 1
+  grants:
+  - shield_bash
+- id: pavise
+  kind: item
+  name: Pavise
+  level: 2
+  value: 130
+  slot: off_hand
+  modifiers:
+    defense: 6
+    speed: -2
+- id: lantern_shield
+  kind: item
+  name: Lantern Shield
+  level: 2
+  value: 150
+  slot: off_hand
+  modifiers:
+    defense: 3
+    wits: 1
+  grants:
+  - gear_dazzling_lantern
+- id: swordbreaker
+  kind: item
+  name: Swordbreaker
+  level: 2
+  value: 135
+  slot: off_hand
+  modifiers:
+    defense: 2
+    evasion: 2
+  triggers:
+  - on_struck:
+      apply_status:
+        status: frail
+        chance: 25
+        duration: 1
+- id: dwarf_roundshield
+  kind: item
+  name: Dwarf Roundshield
+  level: 2
+  value: 145
+  slot: off_hand
+  modifiers:
+    defense: 5
+    resistance: 2
+- id: elven_leaf_shield
+  kind: item
+  name: Elven Leaf Shield
+  level: 2
+  value: 170
+  slot: off_hand
+  modifiers:
+    defense: 3
+    evasion: 3
+    speed: 1
+- id: bretonnian_heraldic_shield
+  kind: item
+  name: Bretonnian Heraldic Shield
+  level: 2
+  value: 150
+  slot: off_hand
+  modifiers:
+    defense: 4
+    presence: 1
+  grants:
+  - brace
+- id: kislevite_shield
+  kind: item
+  name: Kislevite Shield
+  level: 2
+  value: 130
+  slot: off_hand
+  modifiers:
+    defense: 4
+    max_hp: 12
+  grants:
+  - gear_stand_firm
+- id: skaven_scrap_shield
+  kind: item
+  name: Skaven Scrap Shield
+  level: 1
+  value: 20
+  slot: off_hand
+  modifiers:
+    defense: 2
+    evasion: 1
+  triggers:
+  - on_struck:
+      timeline_shift:
+        amount: 10
+- id: saurus_sun_shield
+  kind: item
+  name: Saurus Sun Shield
+  level: 3
+  value: 245
+  slot: off_hand
+  modifiers:
+    defense: 5
+    resistance: 3
+  triggers:
+  - on_struck:
+      damage:
+        source: holy
+        power: 2
+- id: chaos_spiked_shield
+  kind: item
+  name: Chaos Spiked Shield
+  level: 3
+  value: 220
+  slot: off_hand
+  modifiers:
+    defense: 5
+    resistance: 1
+  triggers:
+  - on_struck:
+      damage:
+        source: pierce
+        power: 3
+- id: tomb_kings_tomb_shield
+  kind: item
+  name: Tomb Kings Tomb Shield
+  level: 3
+  value: 240
+  slot: off_hand
+  modifiers:
+    defense: 5
+    resistance: 2
+  triggers:
+  - on_struck:
+      apply_status:
+        status: weaken
+        chance: 20
+        duration: 1
+- id: jade_warrior_shield
+  kind: item
+  name: Jade Warrior Shield
+  level: 2
+  value: 150
+  slot: off_hand
+  modifiers:
+    defense: 4
+    resistance: 2
+    max_hp: 4

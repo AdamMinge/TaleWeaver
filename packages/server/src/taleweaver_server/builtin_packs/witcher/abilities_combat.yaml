@@ -1,0 +1,956 @@
+# Original martial, medical, bardic and alchemical techniques; MP can represent focus.
+- id: wolf_strong_attack
+  kind: ability
+  name: Wolf Strong Attack
+  description: Commit weight to a deliberate cut through a monster guard.
+  level: 1
+  cost: {mp: 3, delay: 130}
+  target: one_enemy
+  effects:
+  - damage: {source: slash, power: 14, scales_with: might}
+- id: wolf_fast_sweep
+  kind: ability
+  name: Wolf Fast Sweep
+  description: Keep circling enemies back with a broad, economical sword sweep.
+  level: 1
+  cost: {cooldown: 2}
+  target: all_enemies
+  effects:
+  - damage: {source: slash, power: 7, scales_with: might}
+- id: hunters_nick
+  kind: ability
+  name: Hunters Nick
+  description: Place an envenomed edge against a vulnerable seam.
+  level: 1
+  cost: {mp: 3}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 6, scales_with: agility}
+  - apply_status: {status: poison, chance: 50}
+- id: field_mending
+  kind: ability
+  name: Field Mending
+  description: Use dressings and steady hands to close a dangerous wound.
+  level: 1
+  cost: {mp: 4}
+  target: one_ally
+  effects:
+  - heal: {power: 12, scales_with: spirit}
+- id: anatomical_strike
+  kind: ability
+  name: Anatomical Strike
+  description: A calm, measured thrust finds a vulnerable point in the anatomy.
+  level: 1
+  cost: {mp: 4}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 12, scales_with: spirit}
+- id: steady_cut
+  kind: ability
+  name: Steady Cut
+  description: A reliable cut keeps the weapon between you and the enemy.
+  level: 1
+  cost: {delay: 110}
+  target: one_enemy
+  effects:
+  - damage: {source: slash, power: 10, scales_with: might}
+- id: disarming_feint
+  kind: ability
+  name: Disarming Feint
+  description: Tap the weapon aside before the opponent can recover the line.
+  level: 1
+  cost: {mp: 2}
+  target: one_enemy
+  effects:
+  - damage: {source: blunt, power: 5, scales_with: agility}
+  - modify_stat: {stat: defense, amount: -1, duration: 2}
+  - timeline_shift: {amount: 20}
+- id: sure_shot
+  kind: ability
+  name: Sure Shot
+  description: Settle the sight on an exposed gap before releasing the shot.
+  level: 1
+  cost: {delay: 120}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 10, scales_with: agility}
+- id: shield_charge
+  kind: ability
+  name: Shield Charge
+  description: Drive a shield into the foe to make room for the next step.
+  level: 1
+  cost: {mp: 2}
+  target: one_enemy
+  effects:
+  - damage: {source: blunt, power: 6, scales_with: might}
+  - timeline_shift: {amount: 20}
+- id: swinging_blow
+  kind: ability
+  name: Swinging Blow
+  description: Bring a tool or cudgel around in a committed arc.
+  level: 1
+  cost: {delay: 120}
+  target: one_enemy
+  effects:
+  - damage: {source: blunt, power: 12, scales_with: might}
+- id: mounted_lunge
+  kind: ability
+  name: Mounted Lunge
+  description: Use the momentum of an advancing lunge to reach a weak seam.
+  level: 1
+  cost: {mp: 2, delay: 120}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 12, scales_with: agility}
+- id: witcher_precision
+  kind: ability
+  name: Witcher Precision
+  description: Measure an unfamiliar creature reach before cutting inside its guard.
+  level: 2
+  cost: {mp: 3}
+  target: one_enemy
+  effects:
+  - damage: {source: slash, power: 14, scales_with: agility}
+  - modify_stat: {stat: defense, amount: -1, duration: 2}
+- id: witcher_riposte
+  kind: ability
+  name: Witcher Riposte
+  description: Parry a committed attack and recover in a balanced stance.
+  level: 3
+  cost: {cooldown: 2}
+  target: one_enemy
+  effects:
+  - damage: {source: slash, power: 18, scales_with: agility}
+  - apply_status: {status: duelist_measure, duration: 1, 'on': self}
+- id: witcher_whirl
+  kind: ability
+  name: Witcher Whirl
+  description: Turn a continuous sword arc through the gaps between several enemies.
+  level: 4
+  cost: {mp: 6, cooldown: 2}
+  target: all_enemies
+  effects:
+  - damage: {source: slash, power: 18, scales_with: agility}
+  - timeline_shift: {amount: -20, 'on': self}
+- id: witcher_rend
+  kind: ability
+  name: Witcher Rend
+  description: Commit to a deep cut placed through the weakest point of a hard shell.
+  level: 5
+  cost: {cooldown: 2, delay: 130}
+  target: one_enemy
+  effects:
+  - damage: {source: slash, power: 32, scales_with: might, ignore_defense: true}
+- id: witcher_adrenaline
+  kind: ability
+  name: Witcher Adrenaline
+  description: Regain control of breathing and channel the pressure of a hard fight.
+  level: 6
+  cost: {cooldown: 2, delay: 130}
+  target: self
+  effects:
+  - apply_status: {status: decoction_fervor, duration: 3}
+  - modify_stat: {stat: agility, amount: 2, duration: 3}
+  - restore_resource: {resource: mp, amount: 10}
+- id: witcher_counterhunt
+  kind: ability
+  name: Witcher Counterhunt
+  description: Exploit a monster failed charge with a precise silver finishing sequence.
+  level: 7
+  cost: {mp: 8, cooldown: 2}
+  target: one_enemy
+  effects:
+  - damage: {source: silver, power: 38, scales_with: agility}
+  - apply_status: {status: moon_dust_exposed}
+- id: witcher_deadly_dance
+  kind: ability
+  name: Witcher Deadly Dance
+  description: Chain measured cuts through the enemy line without surrendering footwork.
+  level: 8
+  cost: {mp: 10, cooldown: 2}
+  target: all_enemies
+  effects:
+  - damage: {source: slash, power: 27, scales_with: agility}
+  - modify_stat: {stat: defense, amount: -2, duration: 2}
+- id: witcher_final_contract
+  kind: ability
+  name: Witcher Final Contract
+  description: Put every lesson of the hunt into one carefully chosen opening.
+  level: 10
+  cost: {mp: 12, cooldown: 3}
+  target: one_enemy
+  effects:
+  - damage: {source: slash, power: 52, scales_with: might}
+  - apply_status: {status: blood_loss, chance: 50}
+- id: silver_draw
+  kind: ability
+  name: Silver Draw
+  description: Draw silver across the quarry exposed supernatural form.
+  level: 2
+  cost: {mp: 4}
+  target: one_enemy
+  effects:
+  - damage: {source: silver, power: 12, scales_with: agility}
+  - modify_stat: {stat: resistance, amount: -1, duration: 2}
+- id: silver_crosscut
+  kind: ability
+  name: Silver Crosscut
+  description: Intersect two silver cuts across the line of a monster advance.
+  level: 4
+  cost: {mp: 6}
+  target: one_enemy
+  effects:
+  - damage: {source: silver, power: 24, scales_with: might}
+  - timeline_shift: {amount: 30}
+- id: silver_finish
+  kind: ability
+  name: Silver Finish
+  description: Keep a wounded supernatural foe from recovering its rhythm.
+  level: 6
+  cost: {mp: 8, cooldown: 1}
+  target: one_enemy
+  effects:
+  - damage: {source: silver, power: 36, scales_with: agility}
+  - timeline_shift: {amount: 40}
+- id: mutation_control
+  kind: ability
+  name: Mutation Control
+  description: Settle heightened senses before they become a source of distraction.
+  level: 3
+  cost: {cooldown: 1, delay: 120}
+  target: self
+  effects:
+  - remove_status: {status: fear_struck}
+  - apply_status: {status: witcher_focus, duration: 2}
+  - restore_resource: {resource: mp, amount: 8}
+- id: witcher_senses
+  kind: ability
+  name: Witcher Senses
+  description: Sort blood, breath and movement into a usable picture of the fight.
+  level: 2
+  cost: {mp: 3}
+  target: self
+  effects:
+  - apply_status: {status: witcher_focus, duration: 3}
+  - modify_stat: {stat: wits, amount: 1, duration: 2}
+- id: witcher_breath
+  kind: ability
+  name: Witcher Breath
+  description: Recover a measured breath while judging whether the hunt can continue.
+  level: 7
+  cost: {cooldown: 2, delay: 130}
+  target: self
+  effects:
+  - heal: {power: 30}
+  - restore_resource: {resource: mp, amount: 14}
+  - remove_status: {status: pain_shock}
+- id: measured_thrust
+  kind: ability
+  name: Measured Thrust
+  description: Keep the point on line and make the opponent yield ground.
+  level: 2
+  cost: {cooldown: 1}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 16, scales_with: agility}
+  - timeline_shift: {amount: 20}
+- id: duelist_riposte
+  kind: ability
+  name: Duelist Riposte
+  description: Return a narrow thrust while retaining a guarded shoulder.
+  level: 3
+  cost: {cooldown: 2}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 20, scales_with: agility}
+  - modify_stat: {stat: defense, amount: 1, duration: 1, 'on': self}
+- id: crossbow_pin
+  kind: ability
+  name: Crossbow Pin
+  description: Pin clothing or strike near a moving foot to break the target stride.
+  level: 2
+  cost: {delay: 120}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 12, scales_with: agility}
+  - timeline_shift: {amount: 50}
+- id: formation_drill
+  kind: ability
+  name: Formation Drill
+  description: Call the familiar drill that closes dangerous gaps between companions.
+  level: 3
+  cost: {cooldown: 2}
+  target: all_allies
+  effects:
+  - modify_stat: {stat: defense, amount: 2, duration: 2}
+  - modify_stat: {stat: evasion, amount: 1, duration: 2}
+- id: armor_breaker
+  kind: ability
+  name: Armor Breaker
+  description: Hammer a buckle or joint until the enemy protection shifts.
+  level: 4
+  cost: {cooldown: 2, delay: 120}
+  target: one_enemy
+  effects:
+  - damage: {source: blunt, power: 24, scales_with: might}
+  - modify_stat: {stat: defense, amount: -2, duration: 2}
+- id: relentless_assault
+  kind: ability
+  name: Relentless Assault
+  description: Press a sequence of cuts that denies the defender time to reset.
+  level: 5
+  cost: {mp: 6, cooldown: 1}
+  target: one_enemy
+  effects:
+  - damage: {source: slash, power: 31, scales_with: might}
+  - timeline_shift: {amount: 50}
+- id: shield_wall
+  kind: ability
+  name: Shield Wall
+  description: Lock the company into overlapping cover and absorb the incoming rush.
+  level: 6
+  cost: {cooldown: 3, delay: 130}
+  target: all_allies
+  effects:
+  - shield: {amount: 28, duration: 2, scales_with: might}
+  - modify_stat: {stat: defense, amount: 1, duration: 2}
+- id: veterans_cleave
+  kind: ability
+  name: Veterans Cleave
+  description: Read the whole formation before driving a sweeping cut through it.
+  level: 7
+  cost: {mp: 8, cooldown: 3, delay: 130}
+  target: all_enemies
+  effects:
+  - damage: {source: slash, power: 29, scales_with: might}
+  - timeline_shift: {amount: 30}
+- id: perfect_counter
+  kind: ability
+  name: Perfect Counter
+  description: Catch an opening at the exact instant the enemy commits its weight.
+  level: 8
+  cost: {cooldown: 3, delay: 120}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 42, scales_with: agility}
+  - apply_status: {status: riposte_ready, 'on': self}
+- id: unyielding_stand
+  kind: ability
+  name: Unyielding Stand
+  description: Refuse the retreat until the wounded have passed behind your guard.
+  level: 9
+  cost: {cooldown: 4, delay: 150}
+  target: self
+  effects:
+  - shield: {amount: 45, duration: 2, scales_with: might}
+  - heal: {power: 22}
+  - remove_status: {status: fear_struck}
+- id: battlefield_mastery
+  kind: ability
+  name: Battlefield Mastery
+  description: Turn a collapsing enemy line into a decisive, ordered advance.
+  level: 10
+  cost: {mp: 12, cooldown: 3, delay: 130}
+  target: all_enemies
+  effects:
+  - damage: {source: slash, power: 38, scales_with: might}
+  - modify_stat: {stat: defense, amount: -1, duration: 2}
+- id: volley_cover
+  kind: ability
+  name: Volley Cover
+  description: Place a disciplined pattern of shots across the enemy approach.
+  level: 4
+  cost: {cooldown: 2, delay: 130}
+  target: all_enemies
+  effects:
+  - damage: {source: pierce, power: 16, scales_with: agility}
+  - timeline_shift: {amount: 30}
+- id: sniper_focus
+  kind: ability
+  name: Sniper Focus
+  description: Study a distant seam and commit the shot only when it opens.
+  level: 5
+  cost: {cooldown: 2, delay: 130}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 31, scales_with: wits, ignore_defense: true}
+- id: harrying_volley
+  kind: ability
+  name: Harrying Volley
+  description: Keep a hostile group moving under repeated, carefully timed shots.
+  level: 6
+  cost: {mp: 6, cooldown: 2, delay: 130}
+  target: all_enemies
+  effects:
+  - damage: {source: pierce, power: 24, scales_with: agility}
+  - timeline_shift: {amount: 40}
+- id: kill_lane
+  kind: ability
+  name: Kill Lane
+  description: Use the ground to channel several opponents into a prepared line of fire.
+  level: 7
+  cost: {mp: 8, cooldown: 2, delay: 130}
+  target: all_enemies
+  effects:
+  - damage: {source: pierce, power: 29, scales_with: wits}
+  - modify_stat: {stat: evasion, amount: -1, duration: 2}
+- id: eagle_eye_shot
+  kind: ability
+  name: Eagle Eye Shot
+  description: Loose a difficult shot at the smallest visible break in protection.
+  level: 8
+  cost: {cooldown: 3, delay: 120}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 45, scales_with: agility}
+  - modify_stat: {stat: defense, amount: -1, duration: 2}
+- id: hunter_ambush
+  kind: ability
+  name: Hunter Ambush
+  description: Coordinate the instant when a prepared ambush closes on its quarry.
+  level: 9
+  cost: {mp: 8, cooldown: 3, delay: 130}
+  target: all_enemies
+  effects:
+  - damage: {source: pierce, power: 33, scales_with: agility}
+  - timeline_shift: {amount: 40}
+- id: master_archer
+  kind: ability
+  name: Master Archer
+  description: Send a single exact shot through the quarry last line of defence.
+  level: 10
+  cost: {cooldown: 4, delay: 150}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 54, scales_with: agility, ignore_defense: true}
+  - timeline_shift: {amount: 40}
+- id: pocket_sand
+  kind: ability
+  name: Pocket Sand
+  description: Throw dust across the enemy sight line and move before it clears.
+  level: 1
+  cost: {cooldown: 1}
+  target: one_enemy
+  effects:
+  - modify_stat: {stat: evasion, amount: -3, duration: 2}
+  - timeline_shift: {amount: 30}
+- id: disengaging_step
+  kind: ability
+  name: Disengaging Step
+  description: Withdraw one pace under a guarded weapon and recover room to move.
+  level: 2
+  cost: {cooldown: 1}
+  target: self
+  effects:
+  - apply_status: {status: fleet_step}
+  - shield: {amount: 8, duration: 2}
+- id: tripwire
+  kind: ability
+  name: Tripwire
+  description: Draw a prepared cord tight across the enemy path.
+  level: 3
+  cost: {cooldown: 2}
+  target: one_enemy
+  effects:
+  - damage: {source: blunt, power: 10, scales_with: wits}
+  - apply_status: {status: rooted_feet}
+  - timeline_shift: {amount: 30}
+- id: smoke_screen
+  kind: ability
+  name: Smoke Screen
+  description: Use a low smoke screen to conceal the company movements.
+  level: 4
+  cost: {cooldown: 2, delay: 120}
+  target: all_allies
+  effects:
+  - apply_status: {status: stalking_cover}
+  - shield: {amount: 12, duration: 2}
+- id: hamstring_cut
+  kind: ability
+  name: Hamstring Cut
+  description: Cut at a pursuing leg and stay outside the returning weapon.
+  level: 5
+  cost: {mp: 4, cooldown: 2, delay: 120}
+  target: one_enemy
+  effects:
+  - damage: {source: slash, power: 26, scales_with: agility}
+  - apply_status: {status: slow, duration: 2}
+- id: flanking_pass
+  kind: ability
+  name: Flanking Pass
+  description: Pass the guard at an angle and strike before it can turn.
+  level: 6
+  cost: {mp: 4, cooldown: 2, delay: 120}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 32, scales_with: agility}
+  - modify_stat: {stat: defense, amount: -2, duration: 2}
+  - timeline_shift: {amount: -30, 'on': self}
+- id: silent_takedown
+  kind: ability
+  name: Silent Takedown
+  description: Control the target balance and finish with a sharp, close strike.
+  level: 7
+  cost: {cooldown: 3, delay: 120}
+  target: one_enemy
+  effects:
+  - damage: {source: blunt, power: 34, scales_with: agility}
+  - apply_status: {status: stun, chance: 65}
+- id: vanishing_cut
+  kind: ability
+  name: Vanishing Cut
+  description: Cut across the enemy flank and leave its line of sight immediately.
+  level: 8
+  cost: {cooldown: 3, delay: 120}
+  target: one_enemy
+  effects:
+  - damage: {source: slash, power: 38, scales_with: agility}
+  - apply_status: {status: stalking_cover, 'on': self}
+  - timeline_shift: {amount: -40, 'on': self}
+- id: false_opening
+  kind: ability
+  name: False Opening
+  description: Offer a plausible mistake and strike through the response it provokes.
+  level: 9
+  cost: {cooldown: 4, delay: 140}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 43, scales_with: wits}
+  - modify_stat: {stat: defense, amount: -3, duration: 2}
+  - timeline_shift: {amount: 50}
+- id: assassin_precision
+  kind: ability
+  name: Assassin Precision
+  description: Place a decisive close strike using anatomy, timing and a clear retreat.
+  level: 10
+  cost: {cooldown: 4, delay: 150}
+  target: one_enemy
+  effects:
+  - damage: {source: pierce, power: 53, scales_with: agility, ignore_defense: true}
+  - apply_status: {status: blood_loss, chance: 40}
+- id: first_aid
+  kind: ability
+  name: First Aid
+  description: Clean and bind a fresh injury before further blood is lost.
+  level: 1
+  cost: {mp: 3}
+  target: one_ally
+  effects:
+  - heal: {power: 12, scales_with: wits}
+- id: herbal_poultice
+  kind: ability
+  name: Herbal Poultice
+  description: Press a prepared poultice into place and secure a clean dressing.
+  level: 1
+  cost: {mp: 3}
+  target: one_ally
+  effects:
+  - heal: {power: 10, scales_with: wits}
+  - apply_status: {status: field_dressing, duration: 1}
+- id: stop_bleeding
+  kind: ability
+  name: Stop Bleeding
+  description: Apply firm pressure and bind the source of a dangerous bleed.
+  level: 2
+  cost: {mp: 3}
+  target: one_ally
+  effects:
+  - remove_status: {status: bleed}
+  - remove_status: {status: blood_loss}
+  - heal: {power: 10, scales_with: wits}
+- id: treat_poison
+  kind: ability
+  name: Treat Poison
+  description: Identify the likely toxin and begin an appropriate supportive treatment.
+  level: 3
+  cost: {mp: 4}
+  target: one_ally
+  effects:
+  - remove_status: {status: poison}
+  - remove_status: {status: necrophage_rot}
+  - heal: {power: 16, scales_with: wits}
+- id: combat_surgery
+  kind: ability
+  name: Combat Surgery
+  description: Work quickly behind cover to stabilise a badly damaged limb.
+  level: 4
+  cost: {mp: 5, delay: 120}
+  target: one_ally
+  effects:
+  - heal: {power: 30, scales_with: wits}
+  - remove_status: {status: pain_shock}
+- id: triage
+  kind: ability
+  name: Triage
+  description: Prioritise the wounded and share the available dressings efficiently.
+  level: 5
+  cost: {mp: 8, delay: 120}
+  target: all_allies
+  effects:
+  - heal: {power: 24, scales_with: wits}
+  - apply_status: {status: field_dressing, duration: 1}
+- id: resuscitate
+  kind: ability
+  name: Resuscitate
+  description: Restore breathing and circulation to a collapsed companion.
+  level: 6
+  cost: {mp: 8, delay: 140}
+  target: one_ally
+  effects:
+  - revive: {hp_pct: 35}
+  - heal: {power: 24, scales_with: wits}
+  - remove_status: {status: pain_shock}
+- id: battlefield_dressings
+  kind: ability
+  name: Battlefield Dressings
+  description: Get the whole company bandaged while the line still holds.
+  level: 7
+  cost: {mp: 10, delay: 130}
+  target: all_allies
+  effects:
+  - heal: {power: 30, scales_with: wits}
+  - remove_status: {status: bleed}
+- id: expert_reconstruction
+  kind: ability
+  name: Expert Reconstruction
+  description: Carry out difficult emergency treatment with practised, steady hands.
+  level: 8
+  cost: {mp: 12, delay: 140}
+  target: one_ally
+  effects:
+  - heal: {power: 54, scales_with: wits}
+  - remove_status: {status: all_negative}
+- id: lifesaving_intervention
+  kind: ability
+  name: Lifesaving Intervention
+  description: Use every prepared measure to recover a companion at the edge of death.
+  level: 9
+  cost: {mp: 12, delay: 150}
+  target: one_ally
+  effects:
+  - revive: {hp_pct: 60}
+  - heal: {power: 35, scales_with: wits}
+  - remove_status: {status: all_negative}
+- id: master_physician
+  kind: ability
+  name: Master Physician
+  description: Direct an exhausting round of critical care for the entire company.
+  level: 10
+  cost: {mp: 16, cooldown: 2, delay: 150}
+  target: all_allies
+  effects:
+  - heal: {power: 43, scales_with: wits}
+  - remove_status: {status: all_negative}
+- id: encouraging_verse
+  kind: ability
+  name: Encouraging Verse
+  description: A familiar verse gives an ally a little courage and breathing room.
+  level: 1
+  cost: {mp: 1}
+  target: one_ally
+  effects:
+  - restore_resource: {resource: mp, amount: 5}
+  - shield: {amount: 5, duration: 2, scales_with: presence}
+- id: calming_refrain
+  kind: ability
+  name: Calming Refrain
+  description: Set a frightened companion breathing to a familiar rhythm.
+  level: 1
+  cost: {mp: 2}
+  target: one_ally
+  effects:
+  - heal: {power: 8, scales_with: presence}
+  - remove_status: {status: fear_struck}
+- id: rallying_ballad
+  kind: ability
+  name: Rallying Ballad
+  description: Recall a stubborn victory in a tune the whole company knows.
+  level: 2
+  cost: {mp: 4}
+  target: all_allies
+  effects:
+  - apply_status: {status: inspired_song, duration: 2}
+  - restore_resource: {resource: mp, amount: 3}
+- id: taunting_couplet
+  kind: ability
+  name: Taunting Couplet
+  description: Provoke an imprudent response with an expertly timed insult.
+  level: 3
+  cost: {cooldown: 2}
+  target: one_enemy
+  effects:
+  - modify_stat: {stat: evasion, amount: -3, duration: 2}
+  - apply_status: {status: blind_rage, chance: 60}
+  - timeline_shift: {amount: 30}
+- id: marching_rhythm
+  kind: ability
+  name: Marching Rhythm
+  description: Give tired companions a shared rhythm for their next advance.
+  level: 4
+  cost: {mp: 6}
+  target: all_allies
+  effects:
+  - modify_stat: {stat: speed, amount: 4, duration: 2}
+  - restore_resource: {resource: mp, amount: 5}
+- id: courageous_chorus
+  kind: ability
+  name: Courageous Chorus
+  description: Raise a chorus strong enough to steady the whole line.
+  level: 5
+  cost: {mp: 8, cooldown: 1}
+  target: all_allies
+  effects:
+  - remove_status: {status: fear_struck}
+  - shield: {amount: 21, duration: 2, scales_with: presence}
+  - restore_resource: {resource: mp, amount: 4}
+- id: skalds_defiance
+  kind: ability
+  name: Skalds Defiance
+  description: Answer a threat with a defiant account of those who stood before.
+  level: 6
+  cost: {mp: 8}
+  target: all_allies
+  effects:
+  - modify_stat: {stat: might, amount: 2, duration: 2}
+  - modify_stat: {stat: resistance, amount: 2, duration: 2}
+  - remove_status: {status: fear_struck}
+- id: lullaby_of_doubt
+  kind: ability
+  name: Lullaby Of Doubt
+  description: Use a needling, repetitive refrain to unsettle an enemy formation.
+  level: 7
+  cost: {mp: 8, cooldown: 2}
+  target: all_enemies
+  effects:
+  - modify_stat: {stat: might, amount: -2, duration: 3}
+  - modify_stat: {stat: speed, amount: -3, duration: 2}
+- id: epic_of_endurance
+  kind: ability
+  name: Epic Of Endurance
+  description: Remind the wounded why their companions are still fighting beside them.
+  level: 8
+  cost: {mp: 10, cooldown: 1}
+  target: all_allies
+  effects:
+  - heal: {power: 27, scales_with: presence}
+  - shield: {amount: 13, duration: 2, scales_with: presence}
+- id: heroes_return
+  kind: ability
+  name: Heroes Return
+  description: Mark the company return to the struggle with a rising final verse.
+  level: 9
+  cost: {mp: 12, cooldown: 2}
+  target: all_allies
+  effects:
+  - heal: {power: 32, scales_with: presence}
+  - remove_status: {status: fear_struck}
+  - restore_resource: {resource: mp, amount: 6}
+- id: legendary_performance
+  kind: ability
+  name: Legendary Performance
+  description: Sustain an unforgettable performance through the company hardest moments.
+  level: 10
+  cost: {mp: 15, cooldown: 3, delay: 130}
+  target: all_allies
+  effects:
+  - shield: {amount: 30, duration: 2, scales_with: presence}
+  - modify_stat: {stat: might, amount: 2, duration: 2}
+  - restore_resource: {resource: mp, amount: 8}
+- id: quicksilver_blend
+  kind: ability
+  name: Quicksilver Blend
+  description: Settle a carefully prepared dose before returning to the fight.
+  level: 1
+  cost: {mp: 2}
+  target: self
+  effects:
+  - apply_status: {status: silvered_edge, duration: 1}
+  - restore_resource: {resource: mp, amount: 4}
+- id: antitoxin_dose
+  kind: ability
+  name: Antitoxin Dose
+  description: Measure an antitoxin and support the weakened person through its effects.
+  level: 2
+  cost: {mp: 4}
+  target: one_ally
+  effects:
+  - remove_status: {status: poison}
+  - heal: {power: 10, scales_with: wits}
+  - apply_status: {status: golden_oriole, duration: 1}
+- id: volatile_flask
+  kind: ability
+  name: Volatile Flask
+  description: Break a prepared flask so the burning mixture reaches an exposed surface.
+  level: 3
+  cost: {mp: 4, cooldown: 1}
+  target: one_enemy
+  effects:
+  - damage: {source: fire, power: 18, scales_with: wits}
+  - apply_status: {status: alchemical_burn, chance: 30}
+- id: oil_preparation
+  kind: ability
+  name: Oil Preparation
+  description: Prepare a measured blade treatment and brief its user on the quarry.
+  level: 4
+  cost: {mp: 6}
+  target: one_ally
+  effects:
+  - modify_stat: {stat: might, amount: 2, duration: 3}
+  - apply_status: {status: battle_readiness}
+- id: stimulant_injection
+  kind: ability
+  name: Stimulant Injection
+  description: Administer a controlled stimulant to an exhausted companion.
+  level: 5
+  cost: {mp: 6}
+  target: one_ally
+  effects:
+  - heal: {power: 22, scales_with: wits}
+  - restore_resource: {resource: mp, amount: 10}
+  - apply_status: {status: fleet_step, duration: 1}
+- id: flash_powder
+  kind: ability
+  name: Flash Powder
+  description: Scatter a bright powder charge across the hostile approach.
+  level: 6
+  cost: {mp: 6, cooldown: 2, delay: 120}
+  target: all_enemies
+  effects:
+  - damage: {source: fire, power: 15, scales_with: wits}
+  - modify_stat: {stat: evasion, amount: -3, duration: 2}
+  - timeline_shift: {amount: 40}
+- id: purging_tonic
+  kind: ability
+  name: Purging Tonic
+  description: Use a demanding restorative dose to support a badly afflicted ally.
+  level: 7
+  cost: {mp: 8, delay: 120}
+  target: one_ally
+  effects:
+  - remove_status: {status: all_negative}
+  - heal: {power: 34, scales_with: wits}
+  - restore_resource: {resource: mp, amount: 8}
+- id: mutagenic_reserve
+  kind: ability
+  name: Mutagenic Reserve
+  description: Carefully draw on a prepared alchemical reserve without losing control.
+  level: 8
+  cost: {mp: 6, cooldown: 3, delay: 140}
+  target: self
+  effects:
+  - heal: {power: 35}
+  - restore_resource: {resource: mp, amount: 18}
+  - apply_status: {status: decoction_fervor}
+- id: alchemical_recovery
+  kind: ability
+  name: Alchemical Recovery
+  description: Distribute individually measured restorative mixtures across the company.
+  level: 9
+  cost: {mp: 12, cooldown: 2, delay: 120}
+  target: all_allies
+  effects:
+  - heal: {power: 29, scales_with: wits}
+  - remove_status: {status: poison}
+  - restore_resource: {resource: mp, amount: 6}
+- id: masterful_distillation
+  kind: ability
+  name: Masterful Distillation
+  description: Bring a complete travelling dispensary to bear on a desperate emergency.
+  level: 10
+  cost: {mp: 18, cooldown: 2, delay: 130}
+  target: all_allies
+  effects:
+  - heal: {power: 32, scales_with: wits}
+  - shield: {amount: 14, duration: 2}
+  - remove_status: {status: pain_shock}
+  - restore_resource: {resource: mp, amount: 5}
+- id: contract_planning
+  kind: ability
+  name: Contract Planning
+  description: Agree on a clear withdrawal route and responsibilities before the next rush.
+  level: 2
+  cost: {mp: 2}
+  target: all_allies
+  effects:
+  - shield: {amount: 10, duration: 2, scales_with: presence}
+- id: read_the_room
+  kind: ability
+  name: Read The Room
+  description: Read an opponent hesitation and expose it with a precisely timed warning.
+  level: 3
+  cost: {cooldown: 1}
+  target: one_enemy
+  effects:
+  - modify_stat: {stat: defense, amount: -3, duration: 3}
+  - timeline_shift: {amount: 50}
+- id: calculated_offer
+  kind: ability
+  name: Calculated Offer
+  description: Give an ally a clear plan and the confidence to act on it.
+  level: 4
+  cost: {mp: 5}
+  target: one_ally
+  effects:
+  - restore_resource: {resource: mp, amount: 10}
+  - shield: {amount: 20, duration: 2, scales_with: presence}
+- id: rally_the_company
+  kind: ability
+  name: Rally The Company
+  description: Bring frightened companions back into a coherent, supporting formation.
+  level: 5
+  cost: {mp: 8}
+  target: all_allies
+  effects:
+  - heal: {power: 18, scales_with: presence}
+  - shield: {amount: 10, duration: 2, scales_with: presence}
+- id: contingency_plan
+  kind: ability
+  name: Contingency Plan
+  description: Put a carefully prepared reserve plan into motion before panic spreads.
+  level: 6
+  cost: {mp: 8}
+  target: all_allies
+  effects:
+  - shield: {amount: 22, duration: 2, scales_with: wits}
+  - restore_resource: {resource: mp, amount: 7}
+- id: exploit_division
+  kind: ability
+  name: Exploit Division
+  description: Expose disagreements in the enemy line with calm, destabilising instructions.
+  level: 7
+  cost: {mp: 4}
+  target: all_enemies
+  effects:
+  - modify_stat: {stat: defense, amount: -2, duration: 3}
+  - modify_stat: {stat: spirit, amount: -2, duration: 3}
+- id: decisive_command
+  kind: ability
+  name: Decisive Command
+  description: Give a clear command that turns shared preparation into a coordinated advance.
+  level: 8
+  cost: {mp: 5}
+  target: all_allies
+  effects:
+  - modify_stat: {stat: might, amount: 2, duration: 3}
+  - modify_stat: {stat: agility, amount: 1, duration: 3}
+  - restore_resource: {resource: mp, amount: 10}
+- id: last_reserve
+  kind: ability
+  name: Last Reserve
+  description: Commit the final reserve of supplies and resolve at the moment it is needed.
+  level: 9
+  cost: {mp: 14}
+  target: all_allies
+  effects:
+  - shield: {amount: 35, duration: 2, scales_with: presence}
+  - restore_resource: {resource: mp, amount: 8}
+- id: company_of_survivors
+  kind: ability
+  name: Company Of Survivors
+  description: Hold the company together through an exhausting, disciplined recovery.
+  level: 10
+  cost: {mp: 14, cooldown: 2, delay: 130}
+  target: all_allies
+  effects:
+  - heal: {power: 38, scales_with: presence}
+  - shield: {amount: 14, duration: 2, scales_with: presence}

@@ -1,0 +1,714 @@
+# Lizardmen encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: skink
+  kind: creature
+  name: Skink
+  level: 2
+  description: A small reptilian hunter uses poisoned darts and quick movement to
+    keep a stronger enemy at a distance.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    ice: weak
+  abilities:
+  - monster_blowpipe
+  - poison_stab
+  attack:
+    source: pierce
+    power: 9
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: skink_cohort_warrior
+  kind: creature
+  name: Skink Cohort Warrior
+  level: 3
+  description: A skink soldier advances with javelin and shield, leaving gaps for
+    larger reptilian companions to charge through.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - monster_blowpipe
+  attack:
+    source: pierce
+    power: 27
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: chameleon_skink
+  kind: creature
+  name: Chameleon Skink
+  level: 6
+  description: A colour-shifting scout waits against bark or stone before placing
+    a poisoned dart into the victim's unguarded side.
+  attributes:
+    might: 3
+    agility: 7
+    wits: 4
+    spirit: 3
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_blowpipe
+  - monster_ambush
+  - monster_assassin_star
+  attack:
+    source: pierce
+    power: 13
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: skink_chief
+  kind: creature
+  name: Skink Chief
+  level: 7
+  description: A keen-eyed leader steers hunting bands through jungle cover and marks
+    a target with a precise missile.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 5
+    spirit: 4
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_blowpipe
+  - monster_ambush
+  - monster_volley
+  attack:
+    source: slash
+    power: 20
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: skink_priest
+  kind: creature
+  name: Skink Priest
+  level: 8
+  description: A small priest reads signs in the sky and conducts protective rites
+    beside an ancient stepped shrine.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_storm_call
+  - ward
+  - heal
+  - spark
+  attack:
+    source: shadow
+    power: 34
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 16
+  - 56
+- id: saurus_warrior
+  kind: creature
+  name: Saurus Warrior
+  level: 5
+  description: A muscular reptilian soldier fights with a heavy weapon and closes
+    the distance with snapping jaws.
+  attributes:
+    might: 5
+    agility: 3
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_predatory_bite
+  - power_strike
+  attack:
+    source: pierce
+    power: 29
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: saurus_spear_warrior
+  kind: creature
+  name: Saurus Spear Warrior
+  level: 5
+  description: A scaled infantry fighter braces a long spear and guards the space
+    beside its clutchmates.
+  attributes:
+    might: 5
+    agility: 3
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_spearwall
+  - monster_predatory_bite
+  - monster_shieldwall
+  attack:
+    source: pierce
+    power: 23
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: temple_guard
+  kind: creature
+  name: Temple Guard
+  level: 8
+  description: An elite saurus holds a heavy ceremonial weapon and defends its sacred
+    charge without visible hesitation.
+  attributes:
+    might: 6
+    agility: 4
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_shieldwall
+  - monster_predatory_bite
+  - monster_elven_discipline
+  - monster_headbutt
+  attack:
+    source: pierce
+    power: 29
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: saurus_scar_veteran
+  kind: creature
+  name: Saurus Scar-Veteran
+  level: 9
+  description: A battle-scarred reptilian officer directs its formation with a short
+    roar and a decisive charge.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 5
+    presence: 3
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_command
+  - monster_predatory_bite
+  - monster_maul
+  - monster_shieldwall
+  attack:
+    source: pierce
+    power: 46
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: saurus_oldblood
+  kind: creature
+  name: Saurus Oldblood
+  level: 13
+  description: An ancient saurus champion carries the scars of innumerable campaigns
+    and applies overwhelming strength with calm precision.
+  attributes:
+    might: 8
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_command
+  - monster_predatory_bite
+  - monster_slayer_oath
+  - monster_maul
+  - monster_blood_frenzy
+  attack:
+    source: pierce
+    power: 44
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 26
+  - 91
+- id: slann_mage_priest
+  kind: creature
+  name: Slann Mage-Priest
+  level: 16
+  description: An immense, contemplative mage floats above the field and adjusts the
+    battle with almost imperceptible gestures.
+  attributes:
+    might: 6
+    agility: 8
+    wits: 9
+    spirit: 10
+    presence: 7
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_ancient_will
+  - monster_comet
+  - monster_storm_call
+  - monster_royal_edict
+  - ward
+  attack:
+    source: shadow
+    power: 37
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 32
+  - 112
+- id: kroxigor
+  kind: creature
+  name: Kroxigor
+  level: 8
+  description: A huge reptilian worker shoulders into the fighting and brings a stone-headed
+    weapon down with both hands.
+  attributes:
+    might: 6
+    agility: 4
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_belly_charge
+  - monster_maul
+  - sunder
+  attack:
+    source: pierce
+    power: 44
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: saurus_cold_one_rider
+  kind: creature
+  name: Saurus Cold One Rider
+  level: 8
+  description: A saurian rider guides a snapping mount through the enemy line, attacking
+    from above its powerful neck.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_predatory_bite
+  - monster_maul
+  attack:
+    source: pierce
+    power: 39
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: terradon
+  kind: creature
+  name: Terradon
+  level: 7
+  description: A crested flying reptile circles above the jungle canopy and drops
+    stones before diving into a weaker flank.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_wing_buffet
+  - monster_boulder
+  - monster_pounce
+  attack:
+    source: slash
+    power: 22
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: ripperdactyl
+  kind: creature
+  name: Ripperdactyl
+  level: 8
+  description: A vicious flying reptile fixes on marked prey and batters through intervening
+    bodies with claws and jaws.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_pounce
+  - monster_blood_frenzy
+  - monster_maul
+  - monster_wing_buffet
+  attack:
+    source: slash
+    power: 27
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: salamander
+  kind: creature
+  name: Salamander
+  level: 7
+  description: A low-slung hunting reptile spits a burning chemical spray and snaps
+    at anyone who closes with its handlers.
+  attributes:
+    might: 6
+    agility: 4
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_flame_thrower
+  - monster_maul
+  - monster_acid_bile
+  attack:
+    source: pierce
+    power: 15
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: razordon
+  kind: creature
+  name: Razordon
+  level: 7
+  description: A spined reptile shivers loose a burst of sharp projectiles when the
+    approaching enemy comes too close.
+  attributes:
+    might: 6
+    agility: 4
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_volley
+  - monster_venom_fangs
+  - monster_headbutt
+  attack:
+    source: pierce
+    power: 31
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: bastiladon
+  kind: creature
+  name: Bastiladon
+  level: 10
+  description: A heavily plated jungle beast supports a sacred engine above its broad
+    back and clubbed tail.
+  attributes:
+    might: 7
+    agility: 5
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_solar_beam
+  - monster_trample
+  - monster_tomb_venom
+  attack:
+    source: pierce
+    power: 31
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: stegadon
+  kind: creature
+  name: Stegadon
+  level: 11
+  description: A horned jungle giant carries skink fighters on a platform and smashes
+    obstacles with its armoured head.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 4
+    spirit: 6
+    presence: 4
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_trample
+  - monster_lance_charge
+  - monster_volley
+  - monster_maul
+  attack:
+    source: pierce
+    power: 54
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 22
+  - 77
+- id: ancient_stegadon
+  kind: creature
+  name: Ancient Stegadon
+  level: 13
+  description: An old, heavily scarred stegadon bears a powerful shrine and advances
+    with ponderous, irresistible determination.
+  attributes:
+    might: 8
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_trample
+  - monster_lance_charge
+  - monster_solar_beam
+  - monster_ancient_will
+  attack:
+    source: pierce
+    power: 42
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 26
+  - 91
+- id: carnosaur
+  kind: creature
+  name: Carnosaur
+  level: 13
+  description: A huge bipedal predator lowers its head to seize large prey and shakes
+    the struggling body between its jaws.
+  attributes:
+    might: 8
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_swallow
+  - monster_maul
+  - monster_blood_frenzy
+  - monster_trample
+  attack:
+    source: pierce
+    power: 55
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 26
+  - 91
+- id: troglodon
+  kind: creature
+  name: Troglodon
+  level: 12
+  description: A pale cave predator follows scent and vibration, bathing its chosen
+    prey in a corrosive exhalation.
+  attributes:
+    might: 8
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_venom_breath
+  - monster_acid_bile
+  - monster_terror
+  - monster_constrict
+  attack:
+    source: pierce
+    power: 43
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 84
+- id: dread_saurian
+  kind: creature
+  name: Dread Saurian
+  level: 16
+  description: A primordial jungle colossus pushes trees aside and treats lesser warbeasts
+    as a challenging meal.
+  attributes:
+    might: 9
+    agility: 8
+    wits: 6
+    spirit: 8
+    presence: 6
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_swallow
+  - monster_trample
+  - monster_maul
+  - monster_terror
+  - monster_regrowth
+  attack:
+    source: pierce
+    power: 70
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 32
+  - 112

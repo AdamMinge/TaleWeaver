@@ -1,0 +1,455 @@
+# Dwarfen equipment bearing fixed, pre-inscribed runes.
+# Rune names identify completed items; this catalog does not implement rune combination or crafting.
+# Source context: see docs/warhammer-fantasy-pack.md.
+# All numerical rules below are original InfinityRoll adaptations.
+
+- id: axe_with_rune_of_cleaving
+  kind: item
+  name: Axe with Rune of Cleaving
+  level: 4
+  value: 780
+  slot: main_hand
+  attack:
+    source: slash
+    power: 16
+    scales_with: might
+  modifiers:
+    might: 1
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 25
+        duration: 1
+- id: hammer_with_rune_of_might
+  kind: item
+  name: Hammer with Rune of Might
+  level: 5
+  value: 1100
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 17
+    scales_with: might
+  modifiers:
+    might: 3
+- id: sword_with_rune_of_fury
+  kind: item
+  name: Sword with Rune of Fury
+  level: 5
+  value: 1100
+  slot: main_hand
+  attack:
+    source: slash
+    power: 14
+    scales_with: might
+  modifiers:
+    speed: 3
+  grants:
+  - cleave
+- id: axe_with_rune_of_speed
+  kind: item
+  name: Axe with Rune of Speed
+  level: 4
+  value: 760
+  slot: main_hand
+  attack:
+    source: slash
+    power: 12
+    scales_with: might
+  modifiers:
+    speed: 6
+    agility: 1
+- id: hammer_with_rune_of_striking
+  kind: item
+  name: Hammer with Rune of Striking
+  level: 4
+  value: 780
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 13
+    scales_with: might
+  modifiers:
+    wits: 2
+  triggers:
+  - on_hit:
+      timeline_shift:
+        amount: 20
+- id: axe_with_rune_of_fire
+  kind: item
+  name: Axe with Rune of Fire
+  level: 4
+  value: 790
+  slot: main_hand
+  attack:
+    source: fire
+    power: 12
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: burn
+        chance: 50
+        duration: 2
+- id: hammer_with_rune_of_breaking
+  kind: item
+  name: Hammer with Rune of Breaking
+  level: 5
+  value: 1200
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 15
+    scales_with: might
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 75
+        duration: 2
+- id: axe_with_rune_of_grudges
+  kind: item
+  name: Axe with Rune of Grudges
+  level: 5
+  value: 1200
+  slot: main_hand
+  attack:
+    source: slash
+    power: 13
+    scales_with: might
+  modifiers:
+    max_hp: 8
+  grants:
+  - gear_grudge_strike
+- id: hammer_with_rune_of_parrying
+  kind: item
+  name: Hammer with Rune of Parrying
+  level: 5
+  value: 1150
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 12
+    scales_with: might
+  modifiers:
+    defense: 4
+    evasion: 3
+- id: axe_with_master_rune_of_flight
+  kind: item
+  name: Axe with Master Rune of Flight
+  level: 7
+  value: 2400
+  slot: main_hand
+  attack:
+    source: slash
+    power: 20
+    scales_with: agility
+  grants:
+  - gear_returning_throw
+- id: hammer_with_master_rune_of_smiting
+  kind: item
+  name: Hammer with Master Rune of Smiting
+  level: 9
+  value: 3800
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 29
+    scales_with: might
+  grants:
+  - gear_grudge_strike
+- id: axe_with_master_rune_of_alaric_the_mad
+  kind: item
+  name: Axe with Master Rune of Alaric the Mad
+  level: 10
+  value: 4800
+  slot: main_hand
+  attack:
+    source: slash
+    power: 26
+    scales_with: might
+  grants:
+  - gear_ironbreaker_strike
+- id: gromril_coat_with_rune_of_stone
+  kind: item
+  name: Gromril Coat with Rune of Stone
+  level: 4
+  value: 780
+  slot: armor
+  modifiers:
+    defense: 12
+    max_hp: 8
+- id: mail_with_rune_of_iron
+  kind: item
+  name: Mail with Rune of Iron
+  level: 5
+  value: 1150
+  slot: armor
+  modifiers:
+    defense: 9
+    max_hp: 32
+- id: armour_with_rune_of_fortitude
+  kind: item
+  name: Armour with Rune of Fortitude
+  level: 6
+  value: 1650
+  slot: armor
+  modifiers:
+    defense: 8
+    might: 3
+    max_hp: 24
+- id: armour_with_rune_of_preservation
+  kind: item
+  name: Armour with Rune of Preservation
+  level: 6
+  value: 1750
+  slot: armor
+  modifiers:
+    defense: 9
+    resistance: 5
+  triggers:
+  - turn_start:
+      remove_status:
+        status: bleed
+- id: armour_with_rune_of_resistance
+  kind: item
+  name: Armour with Rune of Resistance
+  level: 5
+  value: 1250
+  slot: armor
+  modifiers:
+    defense: 8
+    resistance: 7
+- id: armour_with_rune_of_warding
+  kind: item
+  name: Armour with Rune of Warding
+  level: 5
+  value: 1200
+  slot: armor
+  modifiers:
+    defense: 7
+    resistance: 6
+    max_mp: 10
+- id: armour_with_rune_of_shielding
+  kind: item
+  name: Armour with Rune of Shielding
+  level: 6
+  value: 1800
+  slot: armor
+  modifiers:
+    defense: 9
+    resistance: 3
+  triggers:
+  - on_struck:
+      shield:
+        amount: 8
+        'on': self
+- id: armour_with_master_rune_of_gromril
+  kind: item
+  name: Armour with Master Rune of Gromril
+  level: 8
+  value: 3300
+  slot: armor
+  modifiers:
+    defense: 18
+    resistance: 5
+- id: talisman_with_rune_of_spellbreaking
+  kind: item
+  name: Talisman with Rune of Spellbreaking
+  level: 5
+  value: 1200
+  slot: accessory
+  modifiers:
+    resistance: 6
+  grants:
+  - purify
+- id: talisman_with_rune_of_luck
+  kind: item
+  name: Talisman with Rune of Luck
+  level: 3
+  value: 500
+  slot: accessory
+  modifiers:
+    evasion: 5
+    max_hp: 12
+  grants:
+  - sidestep
+- id: talisman_with_rune_of_the_furnace
+  kind: item
+  name: Talisman with Rune of the Furnace
+  level: 4
+  value: 800
+  slot: accessory
+  modifiers:
+    resistance: 4
+    max_hp: 16
+  triggers:
+  - turn_start:
+      remove_status:
+        status: burn
+- id: talisman_with_rune_of_brotherhood
+  kind: item
+  name: Talisman with Rune of Brotherhood
+  level: 4
+  value: 780
+  slot: accessory
+  modifiers:
+    presence: 2
+    max_hp: 16
+  grants:
+  - gear_stand_firm
+- id: talisman_with_rune_of_balance
+  kind: item
+  name: Talisman with Rune of Balance
+  level: 6
+  value: 1700
+  slot: accessory
+  modifiers:
+    spirit: 3
+    resistance: 4
+  triggers:
+  - turn_start:
+      restore_resource:
+        resource: mp
+        amount: 2
+- id: talisman_with_master_rune_of_spite
+  kind: item
+  name: Talisman with Master Rune of Spite
+  level: 7
+  value: 2600
+  slot: accessory
+  modifiers:
+    resistance: 7
+    defense: 3
+  triggers:
+  - on_struck:
+      damage:
+        source: holy
+        power: 6
+- id: talisman_with_master_rune_of_challenge
+  kind: item
+  name: Talisman with Master Rune of Challenge
+  level: 6
+  value: 1800
+  slot: accessory
+  modifiers:
+    presence: 3
+    defense: 3
+  grants:
+  - gear_grudge_challenge
+- id: standard_with_rune_of_courage
+  kind: item
+  name: Standard with Rune of Courage
+  level: 5
+  value: 1250
+  slot: off_hand
+  modifiers:
+    presence: 3
+    max_hp: 20
+  grants:
+  - war_cry
+  - gear_stand_firm
+- id: standard_with_rune_of_slowness
+  kind: item
+  name: Standard with Rune of Slowness
+  level: 6
+  value: 1800
+  slot: off_hand
+  modifiers:
+    defense: 4
+    resistance: 3
+  grants:
+  - hinder
+  triggers:
+  - on_struck:
+      apply_status:
+        status: slow
+        chance: 50
+        duration: 2
+- id: standard_with_master_rune_of_valaya
+  kind: item
+  name: Standard with Master Rune of Valaya
+  level: 8
+  value: 3500
+  slot: off_hand
+  modifiers:
+    resistance: 8
+    presence: 3
+  grants:
+  - purify
+  - holy_light
+- id: handgun_with_rune_of_accuracy
+  kind: item
+  name: Handgun with Rune of Accuracy
+  level: 5
+  value: 1300
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 16
+    scales_with: wits
+  modifiers:
+    wits: 2
+  grants:
+  - aimed_shot
+- id: crossbow_with_rune_of_penetrating
+  kind: item
+  name: Crossbow with Rune of Penetrating
+  level: 5
+  value: 1250
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 17
+    scales_with: wits
+  triggers:
+  - on_hit:
+      apply_status:
+        status: frail
+        chance: 50
+        duration: 2
+- id: handgun_with_rune_of_burning
+  kind: item
+  name: Handgun with Rune of Burning
+  level: 5
+  value: 1300
+  slot: main_hand
+  attack:
+    source: fire
+    power: 16
+    scales_with: wits
+  triggers:
+  - on_hit:
+      apply_status:
+        status: burn
+        chance: 60
+        duration: 2
+- id: handgun_with_rune_of_rapid_fire
+  kind: item
+  name: Handgun with Rune of Rapid Fire
+  level: 6
+  value: 1850
+  slot: main_hand
+  attack:
+    source: pierce
+    power: 14
+    scales_with: wits
+  modifiers:
+    speed: 4
+  grants:
+  - gear_repeating_volley
+- id: hammer_with_rune_of_snorri_spangelhelm
+  kind: item
+  name: Hammer with Rune of Snorri Spangelhelm
+  level: 6
+  value: 1900
+  slot: main_hand
+  attack:
+    source: blunt
+    power: 18
+    scales_with: might
+  modifiers:
+    agility: 2
+  grants:
+  - power_strike

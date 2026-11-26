@@ -1,0 +1,164 @@
+# Beasts: original InfinityRoll encounter interpretations.
+# Ordinary wildlife; no automatic silver vulnerability.
+- id: wild_dog
+  kind: creature
+  name: Wild Dog
+  level: 1
+  description: A hungry dog shadows the roadside and attacks when its companions have drawn
+    the traveller's attention elsewhere.
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - bite
+  attack:
+    source: pierce
+    power: 8
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: bear
+  kind: creature
+  name: Bear
+  level: 5
+  description: A powerful forest bear warns intruders away from its feeding ground before
+    striking with both weight and claws.
+  attributes:
+    might: 6
+    agility: 4
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    fire: weak
+  abilities:
+  - monster_heavy_maul
+  - bite
+  attack:
+    source: pierce
+    power: 32
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: wild_boar
+  kind: creature
+  name: Wild Boar
+  level: 5
+  description: A cornered boar lowers its tusks and commits to a short, dangerous charge through
+    the nearest opening.
+  attributes:
+    might: 6
+    agility: 4
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    fire: weak
+  abilities:
+  - monster_horn_charge
+  - bite
+  attack:
+    source: pierce
+    power: 33
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: panther
+  kind: creature
+  name: Panther
+  level: 5
+  description: A spotted forest cat stays low beneath cover and explodes into a raking attack
+    from the victim's blind side.
+  attributes:
+    might: 6
+    agility: 4
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    fire: weak
+  abilities:
+  - monster_feral_rush
+  - rend
+  - monster_pack_lunge
+  attack:
+    source: pierce
+    power: 26
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: warg
+  kind: creature
+  name: Warg
+  level: 4
+  description: A powerful wolf leads the pack toward the weakest traveller and gives ground
+    only to draw the pursuit apart.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - monster_pack_lunge
+  - monster_feral_rush
+  - war_cry
+  attack:
+    source: pierce
+    power: 23
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: giant_rat
+  kind: creature
+  name: Giant Rat
+  level: 1
+  description: A large sewer rat darts from a broken wall and bites at anyone who blocks the
+    route back to its nest.
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - bite
+  attack:
+    source: pierce
+    power: 8
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0

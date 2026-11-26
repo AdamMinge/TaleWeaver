@@ -1,0 +1,735 @@
+# Warriors Of Chaos encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: chaos_cultist
+  kind: creature
+  name: Chaos Cultist
+  level: 2
+  description: A secret devotee carries a concealed blade and the reckless certainty
+    of a promised reward.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - poison_stab
+  - bless
+  attack:
+    source: slash
+    power: 15
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 14
+- id: chaos_marauder
+  kind: creature
+  name: Chaos Marauder
+  level: 3
+  description: A northern raider closes behind a battered shield and a weapon taken
+    from an earlier victim.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 1
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - power_strike
+  - war_cry
+  attack:
+    source: slash
+    power: 28
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: marauder_horseman
+  kind: creature
+  name: Marauder Horseman
+  level: 5
+  description: A lightly armoured raider gallops around a fixed defense, throwing
+    weapons before pulling away.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 3
+    spirit: 2
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_volley
+  - monster_ambush
+  attack:
+    source: pierce
+    power: 21
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: chaos_warrior
+  kind: creature
+  name: Chaos Warrior
+  level: 6
+  description: A plate-clad champion advances at a steady pace, letting lesser weapons
+    glance from a warped shell.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 2
+    spirit: 3
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_chaos_armour
+  - power_strike
+  - monster_headbutt
+  attack:
+    source: slash
+    power: 26
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: chosen_of_chaos
+  kind: creature
+  name: Chosen of Chaos
+  level: 9
+  description: A veteran marked by dark favour combines immense strength with a dangerous
+    appetite for another challenge.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_chaos_armour
+  - monster_slayer_oath
+  - monster_blood_frenzy
+  - cleave
+  attack:
+    source: slash
+    power: 32
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: chaos_knight
+  kind: creature
+  name: Chaos Knight
+  level: 9
+  description: An armoured rider and monstrous warhorse strike as one mass of steel
+    and violent intent.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_chaos_armour
+  - monster_headbutt
+  - monster_blood_frenzy
+  attack:
+    source: pierce
+    power: 29
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: chaos_chariot
+  kind: creature
+  name: Chaos Chariot
+  level: 8
+  description: Heavy wheels and hooked blades grind through the opening made by a
+    pair of armoured warhorses.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_trample
+  - monster_chaos_armour
+  attack:
+    source: pierce
+    power: 35
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: gorebeast_chariot
+  kind: creature
+  name: Gorebeast Chariot
+  level: 10
+  description: A muscular, ill-tempered beast drags a heavily armoured chariot directly
+    into close fighting.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 4
+    spirit: 4
+    presence: 5
+  affinities:
+    ice: weak
+  abilities:
+  - monster_trample
+  - monster_maul
+  - monster_lance_charge
+  - monster_chaos_armour
+  attack:
+    source: pierce
+    power: 37
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: forsaken
+  kind: creature
+  name: Forsaken
+  level: 6
+  description: A failed aspirant rushes forward on mismatched limbs, striking with
+    mutations it can barely control.
+  attributes:
+    might: 6
+    agility: 3
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_primal_fury
+  - rend
+  - monster_blood_frenzy
+  attack:
+    source: blunt
+    power: 26
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: chaos_spawn
+  kind: creature
+  name: Chaos Spawn
+  level: 8
+  description: A shapeless knot of claws and mouths lurches after movement and reforms
+    around every injury.
+  attributes:
+    might: 7
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    fire: weak
+  abilities:
+  - monster_constrict
+  - monster_acid_bile
+  - monster_regrowth
+  - monster_terror
+  attack:
+    source: pierce
+    power: 26
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: chaos_warhound
+  kind: creature
+  name: Chaos Warhound
+  level: 3
+  description: A scarred, mutated hound runs low through the undergrowth and snaps
+    at exposed legs.
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - monster_pounce
+  - rend
+  attack:
+    source: pierce
+    power: 21
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: chaos_ogre
+  kind: creature
+  name: Chaos Ogre
+  level: 8
+  description: An ogre in warped armour follows the warband for fresh meat and a chance
+    at darker gifts.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_belly_charge
+  - monster_chaos_armour
+  - monster_blood_frenzy
+  attack:
+    source: blunt
+    power: 29
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: dragon_ogre
+  kind: creature
+  name: Dragon Ogre
+  level: 10
+  description: An ancient, scaled centauroid warrior carries a huge weapon and welcomes
+    the crack of a gathering storm.
+  attributes:
+    might: 9
+    agility: 4
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_maul
+  - monster_storm_call
+  - monster_slayer_oath
+  attack:
+    source: blunt
+    power: 31
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: dragon_ogre_shaggoth
+  kind: creature
+  name: Dragon Ogre Shaggoth
+  level: 14
+  description: A colossal storm-dweller strides above younger kin and answers thunder
+    with a sweeping, mountain-shaking blow.
+  attributes:
+    might: 10
+    agility: 6
+    wits: 6
+    spirit: 7
+    presence: 7
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_storm_call
+  - monster_boulder
+  - monster_trample
+  - monster_slayer_oath
+  - monster_regrowth
+  attack:
+    source: blunt
+    power: 25
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: chaos_sorcerer
+  kind: creature
+  name: Chaos Sorcerer
+  level: 7
+  description: A hooded sorcerer draws changing symbols in the air and drives unstable
+    magic into a chosen victim.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_chaos_bolt
+  - curse
+  - ward
+  - meditate
+  attack:
+    source: shadow
+    power: 22
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 14
+  - 49
+- id: chaos_sorcerer_lord
+  kind: creature
+  name: Chaos Sorcerer Lord
+  level: 13
+  description: A powerful spellcaster commands a warband with dangerous promises and
+    destructive currents from beyond the world.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 8
+    spirit: 9
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_chaos_bolt
+  - monster_hellfire
+  - monster_change_storm
+  - monster_chaos_armour
+  - ward
+  attack:
+    source: shadow
+    power: 22
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 26
+  - 91
+- id: exalted_hero
+  kind: creature
+  name: Exalted Hero
+  level: 10
+  description: A rising champion seeks worthy opponents while ensuring every follower
+    witnesses the result.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 6
+    spirit: 5
+    presence: 7
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_chaos_armour
+  - monster_slayer_oath
+  - monster_headbutt
+  attack:
+    source: slash
+    power: 28
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: chaos_lord
+  kind: creature
+  name: Chaos Lord
+  level: 14
+  description: A warlord in living plate leads a veteran host and measures every battlefield
+    by the challengers it offers.
+  attributes:
+    might: 8
+    agility: 7
+    wits: 8
+    spirit: 7
+    presence: 9
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_chaos_armour
+  - monster_slayer_oath
+  - monster_blood_frenzy
+  - monster_lance_charge
+  attack:
+    source: slash
+    power: 42
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 28
+  - 98
+- id: khorne_berserker
+  kind: creature
+  name: Khorne Berserker
+  level: 8
+  description: A red-armoured devotee rejects caution and tries to settle every contest
+    with an immediate killing stroke.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_bloodletting
+  - monster_blood_frenzy
+  - monster_slayer_oath
+  attack:
+    source: blunt
+    power: 25
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: tzeentch_chosen
+  kind: creature
+  name: Tzeentch Chosen
+  level: 10
+  description: A marked warrior moves beneath shifting reflections and mixes a precise
+    weapon stroke with sudden warpflame.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 4
+    spirit: 4
+    presence: 5
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_chaos_armour
+  - monster_blue_fire
+  - monster_warp_glamour
+  - monster_duelist
+  attack:
+    source: slash
+    power: 40
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: nurgle_chosen
+  kind: creature
+  name: Nurgle Chosen
+  level: 10
+  description: A bloated champion trudges through wounds that would fell an ordinary
+    warrior and spreads fever with every contact.
+  attributes:
+    might: 8
+    agility: 4
+    wits: 4
+    spirit: 4
+    presence: 4
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_plague_touch
+  - monster_chaos_armour
+  - monster_regrowth
+  - monster_toxic_cloud
+  attack:
+    source: blunt
+    power: 33
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: slaanesh_chosen
+  kind: creature
+  name: Slaanesh Chosen
+  level: 10
+  description: A graceful armoured killer pursues ever more exacting duels with a
+    frightening disregard for pain.
+  attributes:
+    might: 5
+    agility: 8
+    wits: 6
+    spirit: 4
+    presence: 4
+  affinities:
+    ice: weak
+  abilities:
+  - monster_alluring_cut
+  - monster_razor_dance
+  - monster_chaos_armour
+  - monster_blood_frenzy
+  attack:
+    source: pierce
+    power: 18
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: hellcannon
+  kind: creature
+  name: Hellcannon
+  level: 13
+  description: A chained daemon engine gnaws at its restraints while its attendants
+    force another infernal round into the barrel.
+  attributes:
+    might: 9
+    agility: 5
+    wits: 6
+    spirit: 7
+    presence: 5
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_hellfire
+  - monster_boulder
+  - monster_terror
+  - monster_infernal_furnace
+  attack:
+    source: blunt
+    power: 26
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 26
+  - 91
+- id: daemon_prince
+  kind: creature
+  name: Daemon Prince
+  level: 16
+  description: A once-mortal champion towers over former followers, combining practiced
+    ambition with newly monstrous power.
+  attributes:
+    might: 9
+    agility: 10
+    wits: 8
+    spirit: 10
+    presence: 9
+  affinities:
+    holy: weak
+    poison: resist
+  abilities:
+  - monster_chaos_bolt
+  - monster_chaos_armour
+  - monster_wing_buffet
+  - monster_soul_theft
+  - monster_terror
+  attack:
+    source: pierce
+    power: 46
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 32
+  - 112

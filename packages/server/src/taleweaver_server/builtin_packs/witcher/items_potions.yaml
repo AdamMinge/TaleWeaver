@@ -1,0 +1,594 @@
+# Canonical named potions except entries explicitly marked ORIGINAL; all mechanics are original.
+# Name reference: https://witcher.fandom.com/wiki/The_Witcher_3_potions
+# Each item is one finite dose. Meditation does not refill it. All careers can use these engine items.
+# Toxicity adds up to five intensity stacks, true poison ticks and vulnerability, then expires by turns.
+# This is combat strain, not the games' numeric toxicity meter or a persistent addiction system.
+# White Honey clears toxicity only: timed stat changes expire naturally because selective cancellation
+# is unavailable. Do not claim it cancels every potion or decoction effect.
+# Prices use the pack currency. No official descriptions, formulas or stat blocks are copied.
+
+- id: swallow
+  kind: item
+  name: Swallow
+  level: 2
+  value: 65
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - apply_status:
+        status: regen
+        chance: 100
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+# MP substitutes for stamina; restoration is immediate rather than regenerating stamina every second.
+
+- id: tawny_owl
+  kind: item
+  name: Tawny Owl
+  level: 3
+  value: 65
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - restore_resource:
+        resource: mp
+        amount: 10
+    - modify_stat:
+        stat: max_mp
+        amount: 8
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+- id: thunderbolt
+  kind: item
+  name: Thunderbolt
+  level: 2
+  value: 70
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 3
+        duration: 2
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+# Perception/evasion approximate vision; there is no darkness or underwater-vision subsystem.
+
+- id: cat
+  kind: item
+  name: Cat
+  level: 3
+  value: 60
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: wits
+        amount: 2
+        duration: 3
+    - modify_stat:
+        stat: evasion
+        amount: 2
+        duration: 2
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+# Immediate tempo boost; no enemy-kill or time-dilation condition is implemented.
+
+- id: blizzard
+  kind: item
+  name: Blizzard
+  level: 4
+  value: 120
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: speed
+        amount: 7
+        duration: 3
+    - timeline_shift:
+        amount: -20
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+# Protective buffer approximates deterrence to feeding; the engine cannot identify blood-drinking attacks or retaliate from a status.
+
+- id: black_blood
+  kind: item
+  name: Black Blood
+  level: 4
+  value: 120
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: resistance
+        amount: 4
+        duration: 3
+    - shield:
+        amount: 10
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+# Removes current poison and improves resistance. It does not confer source immunity or cancel this pack's distinct toxicity status.
+
+- id: golden_oriole
+  kind: item
+  name: Golden Oriole
+  level: 4
+  value: 110
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - remove_status:
+        status: poison
+    - modify_stat:
+        stat: resistance
+        amount: 4
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+# Detoxification only: the engine cannot selectively clear timed modify_stat potion buffs, so those expire naturally.
+
+- id: white_honey
+  kind: item
+  name: White Honey
+  level: 1
+  value: 35
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - remove_status:
+        status: alchemy_toxicity
+
+
+# Canonical potion despite its name; it receives short potion toxicity rather than the longer mutagen-decoction strain.
+
+- id: white_raffards_decoction
+  kind: item
+  name: White Raffards Decoction
+  level: 4
+  value: 125
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - heal:
+        power: 32
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+# A shield approximates temporary vitality; it does not permanently increase maximum HP.
+
+- id: full_moon
+  kind: item
+  name: Full Moon
+  level: 4
+  value: 120
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - shield:
+        amount: 20
+    - modify_stat:
+        stat: might
+        amount: 1
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+# MP and a temporary might bonus approximate adrenaline; no new adrenaline meter is added.
+
+- id: maribor_forest
+  kind: item
+  name: Maribor Forest
+  level: 4
+  value: 120
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - restore_resource:
+        resource: mp
+        amount: 12
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+- id: petris_philter
+  kind: item
+  name: Petris Philter
+  level: 3
+  value: 125
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: spirit
+        amount: 3
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+# A preparedness buffer and perception bonus approximate its diving use; no breath timer is added.
+
+- id: killer_whale
+  kind: item
+  name: Killer Whale
+  level: 3
+  value: 70
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: wits
+        amount: 2
+        duration: 2
+    - shield:
+        amount: 10
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+- id: reinalds_philter
+  kind: item
+  name: Reinalds Philter
+  level: 5
+  value: 190
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: spirit
+        amount: 3
+        duration: 3
+    - restore_resource:
+        resource: mp
+        amount: 16
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 2
+
+
+- id: superior_swallow
+  kind: item
+  name: Superior Swallow
+  level: 5
+  value: 210
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - apply_status:
+        status: regen
+        chance: 100
+        duration: 5
+    - heal:
+        power: 8
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 3
+
+
+- id: superior_tawny_owl
+  kind: item
+  name: Superior Tawny Owl
+  level: 6
+  value: 210
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - restore_resource:
+        resource: mp
+        amount: 24
+    - modify_stat:
+        stat: max_mp
+        amount: 12
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 3
+
+
+# The added exposure is an original tradeoff, not an official potion statistic.
+
+- id: superior_thunderbolt
+  kind: item
+  name: Superior Thunderbolt
+  level: 6
+  value: 220
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: might
+        amount: 4
+        duration: 3
+    - modify_stat:
+        stat: evasion
+        amount: -2
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 3
+
+
+# No poison-to-healing affinity change is possible; recovery plus resistance is the explicit approximation.
+
+- id: superior_golden_oriole
+  kind: item
+  name: Superior Golden Oriole
+  level: 7
+  value: 290
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - remove_status:
+        status: poison
+    - modify_stat:
+        stat: resistance
+        amount: 5
+        duration: 4
+    - heal:
+        power: 8
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 3
+
+
+- id: superior_white_raffards_decoction
+  kind: item
+  name: Superior White Raffards Decoction
+  level: 8
+  value: 300
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - heal:
+        power: 48
+    - shield:
+        amount: 12
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 3
+
+
+- id: superior_full_moon
+  kind: item
+  name: Superior Full Moon
+  level: 7
+  value: 300
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - shield:
+        amount: 32
+    - modify_stat:
+        stat: might
+        amount: 2
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 3
+
+
+- id: superior_petris_philter
+  kind: item
+  name: Superior Petris Philter
+  level: 6
+  value: 300
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: spirit
+        amount: 4
+        duration: 3
+    - restore_resource:
+        resource: mp
+        amount: 8
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 3
+
+
+- id: superior_blizzard
+  kind: item
+  name: Superior Blizzard
+  level: 7
+  value: 300
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: speed
+        amount: 9
+        duration: 3
+    - modify_stat:
+        stat: agility
+        amount: 2
+        duration: 2
+    - timeline_shift:
+        amount: -30
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 3
+
+
+# A larger defensive buffer, not automatic damage to vampires.
+
+- id: superior_black_blood
+  kind: item
+  name: Superior Black Blood
+  level: 8
+  value: 300
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - modify_stat:
+        stat: resistance
+        amount: 5
+        duration: 4
+    - shield:
+        amount: 20
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 3
+
+
+- id: superior_maribor_forest
+  kind: item
+  name: Superior Maribor Forest
+  level: 7
+  value: 300
+  slot: consumable
+  use:
+    target: self
+    delay: 80
+    effects:
+    - restore_resource:
+        resource: mp
+        amount: 20
+    - modify_stat:
+        stat: might
+        amount: 3
+        duration: 3
+    - apply_status:
+        status: alchemy_toxicity
+        chance: 100
+        duration: 3
+
+
+# Original medical mixture based on a canonical herb, with no witcher toxicity.
+
+- id: celandine_wound_draught
+  kind: item
+  name: Celandine Wound Draught
+  level: 1
+  value: 35
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 14
+    - remove_status:
+        status: bleed
+
+
+# Original common medical mixture, not a canonical named potion.
+
+- id: temple_fever_remedy
+  kind: item
+  name: Temple Fever Remedy
+  level: 1
+  value: 30
+  slot: consumable
+  use:
+    target: one_ally
+    delay: 100
+    effects:
+    - heal:
+        power: 8
+    - remove_status:
+        status: poison
+

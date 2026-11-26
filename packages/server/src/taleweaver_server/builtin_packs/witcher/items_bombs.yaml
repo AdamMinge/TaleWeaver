@@ -1,0 +1,343 @@
+# Canonical game bomb names; all damage, chances and durations are original InfinityRoll rules.
+# Reference: https://witcher.fandom.com/wiki/The_Witcher_3_bombs
+# Each entry is one finite bomb; no automatic refill, ground cloud, ignition chain or monster-nest
+# subsystem is added. Area effects hit the enemy side, with only explicit self effects hitting the user.
+# Prices use the pack currency. No official descriptions, formulas or stat blocks are copied.
+
+- id: samum
+  kind: item
+  name: Samum
+  level: 2
+  value: 75
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 80
+    effects:
+    - apply_status:
+        status: stun
+        chance: 55
+    - modify_stat:
+        stat: evasion
+        amount: -2
+        duration: 2
+
+
+- id: grapeshot
+  kind: item
+  name: Grapeshot
+  level: 2
+  value: 80
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: pierce
+        power: 13
+    - apply_status:
+        status: bleed
+        chance: 25
+        duration: 1
+
+
+- id: dancing_star
+  kind: item
+  name: Dancing Star
+  level: 3
+  value: 120
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: fire
+        power: 15
+    - apply_status:
+        status: burn
+        chance: 50
+        duration: 2
+
+
+- id: devils_puffball
+  kind: item
+  name: Devils Puffball
+  level: 3
+  value: 115
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: poison
+        power: 8
+    - apply_status:
+        status: poison
+        chance: 80
+        duration: 2
+
+
+# Magic suppression is approximated by spirit reduction, including a smaller penalty to the thrower; no complete spell silence is implemented.
+
+- id: dimeritium_bomb
+  kind: item
+  name: Dimeritium Bomb
+  level: 4
+  value: 130
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: spirit
+        amount: -3
+        duration: 3
+    - modify_stat:
+        stat: resistance
+        amount: -2
+        duration: 2
+    - modify_stat:
+        stat: spirit
+        amount: -1
+        duration: 2
+        'on': self
+
+
+# The volatile preparation creates an immediate small ignition and exposure; the engine cannot wait for a separate fire source to detonate a cloud.
+
+- id: dragons_dream
+  kind: item
+  name: Dragons Dream
+  level: 3
+  value: 120
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - apply_status:
+        status: frail
+        chance: 100
+        duration: 2
+    - damage:
+        source: fire
+        power: 5
+
+
+# Silver damage and resistance exposure replace cancellation of transformation and invisibility, which are not engine conditions.
+
+- id: moon_dust
+  kind: item
+  name: Moon Dust
+  level: 3
+  value: 125
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: silver
+        power: 10
+    - apply_status:
+        status: hex
+        chance: 75
+        duration: 2
+
+
+- id: northern_wind
+  kind: item
+  name: Northern Wind
+  level: 3
+  value: 130
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: ice
+        power: 9
+    - apply_status:
+        status: slow
+        chance: 100
+        duration: 2
+    - apply_status:
+        status: stun
+        chance: 25
+
+
+- id: superior_samum
+  kind: item
+  name: Superior Samum
+  level: 5
+  value: 250
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - apply_status:
+        status: stun
+        chance: 90
+    - modify_stat:
+        stat: evasion
+        amount: -4
+        duration: 3
+
+
+- id: superior_grapeshot
+  kind: item
+  name: Superior Grapeshot
+  level: 5
+  value: 250
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: pierce
+        power: 23
+    - apply_status:
+        status: bleed
+        chance: 45
+        duration: 1
+
+
+- id: superior_dancing_star
+  kind: item
+  name: Superior Dancing Star
+  level: 5
+  value: 260
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: fire
+        power: 22
+    - apply_status:
+        status: burn
+        chance: 80
+        duration: 2
+
+
+- id: superior_devils_puffball
+  kind: item
+  name: Superior Devils Puffball
+  level: 6
+  value: 260
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: poison
+        power: 17
+    - apply_status:
+        status: poison
+        chance: 100
+        duration: 3
+
+
+# A stronger spirit-suppression field with a bearer drawback; no immunity, spell lock, or portal-closing rule is implied.
+
+- id: superior_dimeritium_bomb
+  kind: item
+  name: Superior Dimeritium Bomb
+  level: 7
+  value: 270
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - modify_stat:
+        stat: spirit
+        amount: -4
+        duration: 3
+    - modify_stat:
+        stat: resistance
+        amount: -3
+        duration: 3
+    - modify_stat:
+        stat: spirit
+        amount: -2
+        duration: 2
+        'on': self
+
+
+# Instant ignition/exposure, not a persistent cloud awaiting another action.
+
+- id: superior_dragons_dream
+  kind: item
+  name: Superior Dragons Dream
+  level: 5
+  value: 260
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - apply_status:
+        status: frail
+        chance: 100
+        duration: 3
+    - damage:
+        source: fire
+        power: 14
+    - apply_status:
+        status: burn
+        chance: 30
+        duration: 1
+
+
+# A stronger immediate spectral assault; no true transformation lock is implemented.
+
+- id: superior_moon_dust
+  kind: item
+  name: Superior Moon Dust
+  level: 5
+  value: 270
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: silver
+        power: 19
+    - apply_status:
+        status: hex
+        chance: 100
+        duration: 3
+
+
+- id: superior_northern_wind
+  kind: item
+  name: Superior Northern Wind
+  level: 6
+  value: 270
+  slot: consumable
+  use:
+    target: all_enemies
+    delay: 100
+    effects:
+    - damage:
+        source: ice
+        power: 16
+    - apply_status:
+        status: slow
+        chance: 100
+        duration: 3
+    - apply_status:
+        status: stun
+        chance: 50
+

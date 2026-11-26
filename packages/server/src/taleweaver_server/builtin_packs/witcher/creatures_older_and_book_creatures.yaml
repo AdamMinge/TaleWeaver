@@ -1,0 +1,307 @@
+# Older And Book Creatures: original InfinityRoll encounter interpretations.
+# Book and earlier-game creatures; classifications here are encounter groupings, not a universal canon taxonomy.
+- id: bloedzuiger
+  kind: creature
+  name: Bloedzuiger
+  level: 6
+  description: A swollen marsh leech hauls itself from the mire and fixes its feeding mouth
+    on anything warm enough to bleed.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_blood_drain
+  - monster_bile_spray
+  - monster_corpse_burst
+  attack:
+    source: slash
+    power: 15
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: skullhead
+  kind: creature
+  name: Skullhead
+  level: 10
+  description: An ominous, hard-headed creature attacks in a vision-warped landscape with
+    forceful claws and a brutally direct advance.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 4
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_heavy_maul
+  - monster_spine_eruption
+  - monster_feral_rush
+  attack:
+    source: slash
+    power: 54
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: zeugl
+  kind: creature
+  name: Zeugl
+  level: 15
+  description: A huge sewer-dweller drags tentacles through the waste around its lair and
+    catches intruders against the broken masonry.
+  attributes:
+    might: 10
+    agility: 7
+    wits: 7
+    spirit: 9
+    presence: 8
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_crushing_tentacle
+  - monster_tidal_sweep
+  - monster_bile_spray
+  - monster_heavy_maul
+  attack:
+    source: blunt
+    power: 49
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: kayran
+  kind: creature
+  name: Kayran
+  level: 15
+  description: A colossal river monster blocks a waterway and hammers the bank with limbs
+    large enough to break a boat apart.
+  attributes:
+    might: 10
+    agility: 7
+    wits: 7
+    spirit: 9
+    presence: 8
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_crushing_tentacle
+  - monster_tidal_sweep
+  - monster_numbing_venom
+  - monster_carapace
+  attack:
+    source: blunt
+    power: 38
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: dagon
+  kind: creature
+  name: Dagon
+  level: 16
+  description: An immense water-cult manifestation rises beside its shrine while the air and
+    shallows pulse with hostile magic.
+  attributes:
+    might: 10
+    agility: 8
+    wits: 8
+    spirit: 10
+    presence: 9
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_crushing_tentacle
+  - monster_tidal_sweep
+  - monster_curse_pulse
+  - monster_magic_shell
+  attack:
+    source: blunt
+    power: 50
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: aeschna
+  kind: creature
+  name: Aeschna
+  level: 12
+  description: A large river predator strikes a passing vessel from below and pulls itself
+    close enough for a venomous attack.
+  attributes:
+    might: 8
+    agility: 7
+    wits: 5
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    fire: weak
+    poison: resist
+  abilities:
+  - monster_crushing_tentacle
+  - monster_venom_sting
+  - monster_heavy_maul
+  - monster_burrow_strike
+  attack:
+    source: pierce
+    power: 40
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: aguara
+  kind: creature
+  name: Aguara
+  level: 14
+  description: A fox-shaped illusionist covers the surrounding terrain in convincing falsehoods
+    and reserves its fiercest magic for a threatened child.
+  attributes:
+    might: 7
+    agility: 9
+    wits: 9
+    spirit: 9
+    presence: 9
+  affinities:
+    silver: weak
+  abilities:
+  - monster_illusion_trap
+  - monster_false_shape
+  - monster_haunting
+  - monster_portal_step
+  attack:
+    source: shadow
+    power: 38
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: manticore
+  kind: creature
+  name: Manticore
+  level: 14
+  description: A large winged predator combines heavy foreclaws with a venomous tail that
+    reaches around a raised guard.
+  attributes:
+    might: 9
+    agility: 9
+    wits: 6
+    spirit: 7
+    presence: 7
+  affinities:
+    silver: weak
+    pierce: weak
+  abilities:
+  - monster_swooping_sting
+  - monster_raking_dive
+  - monster_wing_buffet
+  - monster_numbing_venom
+  attack:
+    source: slash
+    power: 57
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: dragon
+  kind: creature
+  name: Dragon
+  level: 17
+  description: An intelligent winged reptile weighs a challenge before answering with fire,
+    powerful talons, and a carefully chosen landing.
+  attributes:
+    might: 10
+    agility: 9
+    wits: 10
+    spirit: 10
+    presence: 10
+  affinities:
+    pierce: weak
+    fire: immune
+  abilities:
+  - monster_fire_breath
+  - monster_wing_buffet
+  - monster_heavy_maul
+  - monster_howl
+  - monster_magic_shell
+  attack:
+    source: pierce
+    power: 39
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: golden_dragon
+  kind: creature
+  name: Golden Dragon
+  level: 20
+  description: An extraordinarily rare, intelligent dragon can abandon a convincing disguise
+    and confront an enemy with both magic and immense physical power.
+  attributes:
+    might: 10
+    agility: 10
+    wits: 10
+    spirit: 10
+    presence: 10
+  affinities:
+    pierce: weak
+    fire: immune
+  abilities:
+  - monster_fire_breath
+  - monster_false_shape
+  - monster_wing_buffet
+  - monster_illusion_trap
+  - monster_heavy_maul
+  attack:
+    source: pierce
+    power: 63
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0

@@ -1,0 +1,603 @@
+# High Elves encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: high_elf_spearman
+  kind: creature
+  name: High Elf Spearman
+  level: 3
+  description: A disciplined citizen soldier keeps a precise spearpoint in a tightly
+    ordered defensive line.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 1
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - shield_bash
+  attack:
+    source: pierce
+    power: 32
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: high_elf_archer
+  kind: creature
+  name: High Elf Archer
+  level: 3
+  description: An elven archer chooses measured shots and shifts position before enemy
+    missiles can find the firing line.
+  attributes:
+    might: 1
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - aimed_shot
+  - sidestep
+  attack:
+    source: pierce
+    power: 25
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 21
+- id: lothern_sea_guard
+  kind: creature
+  name: Lothern Sea Guard
+  level: 5
+  description: A marine changes from bow to spear as the enemy closes on the ship
+    or shoreline.
+  attributes:
+    might: 4
+    agility: 3
+    wits: 3
+    spirit: 2
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - monster_volley
+  - monster_shieldwall
+  attack:
+    source: pierce
+    power: 38
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: silver_helm
+  kind: creature
+  name: Silver Helm
+  level: 6
+  description: A noble rider uses a controlled lance charge to open gaps for the infantry
+    behind.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_elven_discipline
+  - monster_shieldwall
+  attack:
+    source: pierce
+    power: 32
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 42
+- id: ellyrian_reaver
+  kind: creature
+  name: Ellyrian Reaver
+  level: 5
+  description: A swift scout shoots from the saddle and draws pursuers away from the
+    elven battle line.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 3
+    spirit: 2
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_ambush
+  - aimed_shot
+  - monster_lance_charge
+  attack:
+    source: pierce
+    power: 22
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 35
+- id: swordmaster_of_hoeth
+  kind: creature
+  name: Swordmaster of Hoeth
+  level: 8
+  description: A greatsword adept reads an opponent's movement and delivers a fluid
+    answer through the guard.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_duelist
+  - cleave
+  - monster_elven_discipline
+  attack:
+    source: slash
+    power: 53
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: white_lion_of_chrace
+  kind: creature
+  name: White Lion of Chrace
+  level: 8
+  description: A woodsman's champion wears a lion pelt and strikes through heavy armour
+    with a broad axe.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 3
+    spirit: 3
+    presence: 4
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_maul
+  - power_strike
+  - monster_elven_discipline
+  attack:
+    source: slash
+    power: 50
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: phoenix_guard
+  kind: creature
+  name: Phoenix Guard
+  level: 9
+  description: A silent guardian advances through flame and fear with a halberd held
+    perfectly steady.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 4
+    spirit: 4
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_spearwall
+  - ward
+  - monster_elven_discipline
+  - monster_headbutt
+  attack:
+    source: pierce
+    power: 55
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: dragon_prince_of_caledor
+  kind: creature
+  name: Dragon Prince of Caledor
+  level: 10
+  description: A proud heavy cavalry veteran rides under dragon heraldry and expects
+    the enemy line to break.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 4
+    spirit: 4
+    presence: 5
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_elven_discipline
+  - monster_slayer_oath
+  - monster_command
+  attack:
+    source: pierce
+    power: 49
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 20
+  - 70
+- id: shadow_warrior
+  kind: creature
+  name: Shadow Warrior
+  level: 7
+  description: A hidden ranger stalks raiders through ruins and releases an arrow
+    before fading into cover.
+  attributes:
+    might: 4
+    agility: 7
+    wits: 5
+    spirit: 3
+    presence: 3
+  affinities:
+    ice: weak
+  abilities:
+  - monster_ambush
+  - aimed_shot
+  - monster_thorn_shot
+  attack:
+    source: pierce
+    power: 29
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49
+- id: sister_of_avelorn
+  kind: creature
+  name: Sister of Avelorn
+  level: 8
+  description: A guardian archer looses magically burning shafts while protecting
+    a secluded woodland sanctuary.
+  attributes:
+    might: 3
+    agility: 6
+    wits: 5
+    spirit: 3
+    presence: 3
+  affinities:
+    slash: weak
+  abilities:
+  - monster_star_arrow
+  - monster_thorn_shot
+  - monster_elven_discipline
+  attack:
+    source: pierce
+    power: 34
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: high_elf_noble
+  kind: creature
+  name: High Elf Noble
+  level: 8
+  description: An aristocratic officer joins graceful swordcraft to clear signals
+    that coordinate a disciplined host.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 5
+    spirit: 4
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_duelist
+  - monster_elven_discipline
+  - monster_shieldwall
+  attack:
+    source: slash
+    power: 41
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 16
+  - 56
+- id: high_elf_prince
+  kind: creature
+  name: High Elf Prince
+  level: 12
+  description: A senior lord brings centuries of martial practice to the point where
+    the battle will turn.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 7
+    spirit: 6
+    presence: 8
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_command
+  - monster_lance_charge
+  - monster_duelist
+  - power_strike
+  - monster_elven_discipline
+  attack:
+    source: slash
+    power: 53
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 84
+- id: high_elf_mage
+  kind: creature
+  name: High Elf Mage
+  level: 7
+  description: An apprentice of a great magical tradition alternates destructive flame
+    with carefully constructed protective spells.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 6
+    spirit: 7
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - fireball
+  - ward
+  - heal
+  - meditate
+  attack:
+    source: shadow
+    power: 34
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 14
+  - 49
+- id: high_elf_archmage
+  kind: creature
+  name: High Elf Archmage
+  level: 13
+  description: A master wizard shapes overlapping currents of magic while maintaining
+    a calm view of the entire field.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 8
+    spirit: 9
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_comet
+  - monster_ancient_will
+  - monster_phoenix_fire
+  - monster_storm_call
+  - ward
+  attack:
+    source: shadow
+    power: 7
+    scales_with: spirit
+  ai:
+    style: caster
+  loot:
+  - item: ether
+    chance: 20
+  coins:
+  - 26
+  - 91
+- id: high_elf_great_eagle
+  kind: creature
+  name: High Elf Great Eagle
+  level: 6
+  description: A keen-eyed eagle dives at isolated enemies and beats away those who
+    gather beneath its flight.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 2
+    spirit: 4
+    presence: 3
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_pounce
+  - monster_wing_buffet
+  - rend
+  attack:
+    source: slash
+    power: 24
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: flamespyre_phoenix
+  kind: creature
+  name: Flamespyre Phoenix
+  level: 10
+  description: A blazing bird wheels overhead, trailing falling embers and rebuilding
+    itself within the heat.
+  attributes:
+    might: 9
+    agility: 6
+    wits: 6
+    spirit: 7
+    presence: 7
+  affinities:
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_phoenix_fire
+  - monster_wing_buffet
+  - monster_regrowth
+  attack:
+    source: pierce
+    power: 21
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: frostheart_phoenix
+  kind: creature
+  name: Frostheart Phoenix
+  level: 11
+  description: An ancient phoenix sheds glittering frost and slows nearby enemies
+    beneath a heavy winter chill.
+  attributes:
+    might: 8
+    agility: 7
+    wits: 4
+    spirit: 7
+    presence: 5
+  affinities:
+    fire: weak
+    ice: immune
+  abilities:
+  - monster_phoenix_frost
+  - monster_wing_buffet
+  - monster_ice_aura
+  attack:
+    source: pierce
+    power: 28
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: high_elf_lion_chariot
+  kind: creature
+  name: High Elf Lion Chariot
+  level: 9
+  description: A crew of axe-bearing elves drives a lion-drawn chariot directly into
+    the thick of the fighting.
+  attributes:
+    might: 6
+    agility: 6
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    ice: weak
+  abilities:
+  - monster_lance_charge
+  - monster_maul
+  - monster_trample
+  attack:
+    source: pierce
+    power: 46
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 18
+  - 63
+- id: eagle_claw_bolt_thrower
+  kind: creature
+  name: Eagle Claw Bolt Thrower
+  level: 7
+  description: An elven crew switches a graceful bolt thrower between a single heavy
+    shaft and a spread of lighter missiles.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 6
+    spirit: 3
+    presence: 3
+  affinities:
+    slash: weak
+  abilities:
+  - monster_volley
+  - monster_heavy_bolt
+  attack:
+    source: pierce
+    power: 42
+    scales_with: wits
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 49

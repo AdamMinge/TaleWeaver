@@ -1,0 +1,366 @@
+# Elementa: original InfinityRoll encounter interpretations.
+- id: golem
+  kind: creature
+  name: Golem
+  level: 7
+  description: An animated stone guardian follows an old command and advances with a heavy,
+    unchanging rhythm.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 3
+    spirit: 5
+    presence: 3
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_stone_fist
+  - monster_ground_shock
+  - monster_magic_shell
+  attack:
+    source: blunt
+    power: 12
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: golem_heart
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: earth_elemental
+  kind: creature
+  name: Earth Elemental
+  level: 10
+  description: A massive shape of soil and mineral binds itself into moving limbs and drives
+    opponents away with ground-shaking blows.
+  attributes:
+    might: 8
+    agility: 4
+    wits: 4
+    spirit: 6
+    presence: 4
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_stone_fist
+  - monster_ground_shock
+  - monster_magic_shell
+  - monster_heavy_maul
+  attack:
+    source: blunt
+    power: 21
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: fire_elemental
+  kind: creature
+  name: Fire Elemental
+  level: 10
+  description: A burning magical body vents gathered heat in sudden flares that punish anyone
+    crowding its reach.
+  attributes:
+    might: 7
+    agility: 5
+    wits: 5
+    spirit: 7
+    presence: 5
+  affinities:
+    ice: weak
+    fire: immune
+    poison: immune
+  abilities:
+  - monster_burning_core
+  - fireball
+  - monster_magic_shell
+  attack:
+    source: fire
+    power: 25
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: ice_elemental
+  kind: creature
+  name: Ice Elemental
+  level: 10
+  description: A walking mass of frost and ice lowers its heavy body into a charge, leaving
+    frozen ground behind.
+  attributes:
+    might: 8
+    agility: 5
+    wits: 4
+    spirit: 6
+    presence: 4
+  affinities:
+    fire: weak
+    ice: immune
+    poison: immune
+  abilities:
+  - monster_frost_charge
+  - monster_frost_storm
+  - monster_stone_fist
+  attack:
+    source: ice
+    power: 16
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: gargoyle
+  kind: creature
+  name: Gargoyle
+  level: 7
+  description: A carved guardian steps from its pedestal and attacks the intrusion with heavy
+    fists and a corrosive discharge.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 3
+    spirit: 5
+    presence: 3
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_stone_fist
+  - monster_ground_shock
+  - monster_acid_spit
+  attack:
+    source: blunt
+    power: 4
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: gargoyle_heart
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: djinn
+  kind: creature
+  name: Djinn
+  level: 15
+  description: A sentient storm strains against the conditions of its binding and answers
+    unwanted commands with violent atmospheric force.
+  attributes:
+    might: 7
+    agility: 9
+    wits: 10
+    spirit: 10
+    presence: 9
+  affinities:
+    silver: weak
+    lightning: immune
+    poison: immune
+  abilities:
+  - monster_storm_will
+  - monster_battle_magic
+  - monster_magic_shell
+  - monster_portal_step
+  attack:
+    source: lightning
+    power: 29
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: hound_of_the_wild_hunt
+  kind: creature
+  name: Hound of the Wild Hunt
+  level: 6
+  description: An ice-armoured hunting creature races ahead of the riders and closes escape
+    routes with a freezing rush.
+  attributes:
+    might: 6
+    agility: 4
+    wits: 2
+    spirit: 5
+    presence: 2
+  affinities:
+    fire: weak
+    ice: immune
+    poison: immune
+  abilities:
+  - monster_frost_charge
+  - monster_feral_rush
+  - monster_pack_lunge
+  attack:
+    source: ice
+    power: 12
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: ifrit
+  kind: creature
+  name: Ifrit
+  level: 12
+  description: A bound fire-being takes a powerful shape and forces defenders away beneath
+    a rolling wave of heat.
+  attributes:
+    might: 8
+    agility: 6
+    wits: 6
+    spirit: 8
+    presence: 6
+  affinities:
+    ice: weak
+    fire: immune
+    poison: immune
+  abilities:
+  - monster_burning_core
+  - monster_fire_breath
+  - monster_magic_shell
+  - monster_ground_shock
+  attack:
+    source: fire
+    power: 8
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: moreau_s_golem
+  kind: creature
+  name: Moreau's Golem
+  level: 12
+  description: A laboratory guardian uses a reinforced body and relentless movement to keep
+    trespassers from its creator's work.
+  attributes:
+    might: 9
+    agility: 5
+    wits: 5
+    spirit: 7
+    presence: 5
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_stone_fist
+  - monster_ground_shock
+  - monster_magic_shell
+  - monster_rolling_charge
+  attack:
+    source: blunt
+    power: 25
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: golem_heart
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: apiarian_phantom
+  kind: creature
+  name: Apiarian Phantom
+  level: 10
+  description: An escaped hunting creature turns a quiet refuge into a freezing lair and charges
+    intruders through the narrow approach.
+  attributes:
+    might: 8
+    agility: 5
+    wits: 4
+    spirit: 6
+    presence: 4
+  affinities:
+    fire: weak
+    ice: immune
+    poison: immune
+  abilities:
+  - monster_frost_charge
+  - monster_frost_storm
+  - monster_stone_fist
+  - monster_magic_shell
+  attack:
+    source: ice
+    power: 8
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: therazane
+  kind: creature
+  name: Therazane
+  level: 13
+  description: A formidable elemental guardian fills its chamber with breaking stone and forces
+    opponents to time every advance carefully.
+  attributes:
+    might: 9
+    agility: 6
+    wits: 5
+    spirit: 8
+    presence: 5
+  affinities:
+    lightning: weak
+    poison: immune
+  abilities:
+  - monster_stone_fist
+  - monster_ground_shock
+  - monster_magic_shell
+  - monster_hurl_stone
+  attack:
+    source: blunt
+    power: 40
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: pixie
+  kind: creature
+  name: Pixie
+  level: 4
+  description: A small conjured figure darts through a magical landscape, firing mischievous
+    bursts before slipping behind cover.
+  attributes:
+    might: 2
+    agility: 5
+    wits: 4
+    spirit: 5
+    presence: 4
+  affinities:
+    silver: weak
+  abilities:
+  - spark
+  - shadow_bolt
+  - sidestep
+  attack:
+    source: shadow
+    power: 13
+    scales_with: spirit
+  ai:
+    style: caster
+  loot: []
+  coins:
+  - 0
+  - 0

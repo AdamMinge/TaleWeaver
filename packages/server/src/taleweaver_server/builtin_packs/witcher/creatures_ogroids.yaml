@@ -1,0 +1,283 @@
+# Ogroids: original InfinityRoll encounter interpretations.
+- id: nekker
+  kind: creature
+  name: Nekker
+  level: 1
+  description: A small, quick burrow-dweller rushes from cover and tries to draw a distracted
+    victim toward its waiting kin.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_pack_lunge
+  attack:
+    source: pierce
+    power: 13
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: nekker_heart
+    chance: 45
+  - item: nekker_claws
+    chance: 25
+  coins:
+  - 0
+  - 0
+- id: nekker_warrior
+  kind: creature
+  name: Nekker Warrior
+  level: 4
+  description: A stronger nekker directs the pack's pressure and strikes whenever its companions
+    have forced an opening.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    silver: weak
+    fire: weak
+  abilities:
+  - monster_warrior_nekkers
+  - monster_feral_rush
+  - rend
+  attack:
+    source: pierce
+    power: 26
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: nekker_heart
+    chance: 45
+  - item: nekker_claws
+    chance: 25
+  coins:
+  - 0
+  - 0
+- id: rock_troll
+  kind: creature
+  name: Rock Troll
+  level: 7
+  description: A stone-backed bridge-dweller argues fiercely about its territory and reaches
+    for a boulder when words stop working.
+  attributes:
+    might: 8
+    agility: 3
+    wits: 3
+    spirit: 4
+    presence: 4
+  affinities:
+    silver: weak
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_hurl_stone
+  - monster_stone_fist
+  - brace
+  attack:
+    source: blunt
+    power: 25
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: troll_liver
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: ice_troll
+  kind: creature
+  name: Ice Troll
+  level: 9
+  description: A shaggy mountain troll defends a frozen shelter with immense arms and whatever
+    loose rocks lie nearby.
+  attributes:
+    might: 9
+    agility: 4
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_hurl_stone
+  - monster_heavy_maul
+  - monster_howl
+  attack:
+    source: blunt
+    power: 37
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: troll_liver
+    chance: 45
+  coins:
+  - 0
+  - 0
+- id: cyclops
+  kind: creature
+  name: Cyclops
+  level: 10
+  description: A one-eyed giant guards a rough shelter and swings an improvised club through
+    anyone who crowds the doorway.
+  attributes:
+    might: 9
+    agility: 4
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_giant_sweep
+  - monster_hurl_stone
+  - monster_heavy_maul
+  attack:
+    source: blunt
+    power: 28
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: ice_giant
+  kind: creature
+  name: Ice Giant
+  level: 13
+  description: An enormous northern giant haunts an abandoned refuge and uses its reach to
+    dominate the ground before it.
+  attributes:
+    might: 10
+    agility: 6
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    silver: weak
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_giant_sweep
+  - monster_hurl_stone
+  - monster_horn_charge
+  - monster_howl
+  attack:
+    source: blunt
+    power: 49
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: cloud_giant
+  kind: creature
+  name: Cloud Giant
+  level: 14
+  description: A storybook giant walks above an impossible landscape and makes the platform
+    shake with every deliberate strike.
+  attributes:
+    might: 10
+    agility: 6
+    wits: 6
+    spirit: 7
+    presence: 7
+  affinities:
+    silver: weak
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_giant_sweep
+  - monster_ground_shock
+  - monster_hurl_stone
+  - monster_magic_shell
+  attack:
+    source: blunt
+    power: 48
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: golyat
+  kind: creature
+  name: Golyat
+  level: 13
+  description: A huge, one-eyed raider approaches a settled road carrying a makeshift weapon
+    well suited to sweeping defenders aside.
+  attributes:
+    might: 10
+    agility: 6
+    wits: 5
+    spirit: 7
+    presence: 6
+  affinities:
+    silver: weak
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_giant_sweep
+  - monster_hurl_stone
+  - monster_heavy_maul
+  - monster_howl
+  attack:
+    source: blunt
+    power: 42
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: wham_a_wham
+  kind: creature
+  name: Wham-a-Wham
+  level: 10
+  description: A cave troll fiercely defends its living space and answers the sound of intruders
+    with hurled rocks.
+  attributes:
+    might: 9
+    agility: 4
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    silver: weak
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_hurl_stone
+  - monster_stone_fist
+  - monster_heavy_maul
+  - monster_howl
+  attack:
+    source: blunt
+    power: 39
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0

@@ -1,0 +1,890 @@
+# Beasts And Monsters encounters; each troop entry is one combatant.
+# Original descriptions and engine-specific statistics, not official stat blocks.
+- id: giant_spider
+  kind: creature
+  name: Giant Spider
+  level: 2
+  description: A spider the size of a hunting dog waits beside sticky trip-lines before
+    dragging bound prey into cover.
+  attributes:
+    might: 3
+    agility: 4
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    fire: weak
+    poison: resist
+  abilities:
+  - web
+  - venom_spit
+  attack:
+    source: pierce
+    power: 7
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: giant_bat
+  kind: creature
+  name: Giant Bat
+  level: 1
+  description: A large cave bat follows echoes through the darkness and bites intruders
+    who disturb its roost.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 1
+    spirit: 2
+    presence: 2
+  affinities:
+    pierce: weak
+  abilities:
+  - bite
+  attack:
+    source: slash
+    power: 5
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: wild_boar
+  kind: creature
+  name: Wild Boar
+  level: 3
+  description: A heavy woodland boar lowers sharp tusks and charges when the route
+    to safety closes.
+  attributes:
+    might: 5
+    agility: 3
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - monster_lance_charge
+  attack:
+    source: pierce
+    power: 27
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: brown_bear
+  kind: creature
+  name: Brown Bear
+  level: 4
+  description: A powerful forest bear warns intruders with a roar before using its
+    weight and claws at close range.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - monster_maul
+  - monster_pounce
+  attack:
+    source: pierce
+    power: 23
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: cave_bear
+  kind: creature
+  name: Cave Bear
+  level: 6
+  description: A huge mountain bear emerges from a dark den and attacks anything caught
+    too near the entrance.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    fire: weak
+  abilities:
+  - monster_maul
+  - monster_headbutt
+  - monster_regrowth
+  attack:
+    source: pierce
+    power: 23
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: giant_wolf
+  kind: creature
+  name: Giant Wolf
+  level: 4
+  description: A horse-sized wolf shadows the company from the tree line and attacks
+    the first isolated traveller.
+  attributes:
+    might: 5
+    agility: 4
+    wits: 1
+    spirit: 2
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - monster_pounce
+  - monster_maul
+  - rend
+  attack:
+    source: pierce
+    power: 15
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: great_eagle
+  kind: creature
+  name: Great Eagle
+  level: 5
+  description: An enormous eagle watches from a cliff ledge before dropping its talons
+    toward an exposed opponent.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 2
+    spirit: 3
+    presence: 3
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_wing_buffet
+  - monster_pounce
+  - rend
+  attack:
+    source: slash
+    power: 17
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: pegasus
+  kind: creature
+  name: Pegasus
+  level: 6
+  description: A winged horse wheels above a steep valley and strikes with hard hooves
+    when cornered.
+  attributes:
+    might: 5
+    agility: 6
+    wits: 2
+    spirit: 4
+    presence: 3
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_lance_charge
+  - monster_wing_buffet
+  - monster_pounce
+  attack:
+    source: slash
+    power: 26
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: hippogryph
+  kind: creature
+  name: Hippogryph
+  level: 10
+  description: A proud winged predator defends its rocky nesting ground with beak,
+    talons, and a sudden diving charge.
+  attributes:
+    might: 7
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_maul
+  - monster_wing_buffet
+  - monster_lance_charge
+  - monster_terror
+  attack:
+    source: slash
+    power: 42
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: griffon
+  kind: creature
+  name: Griffon
+  level: 10
+  description: An eagle-headed hunter combines a lion's strength with the reach and
+    speed of a powerful wingbeat.
+  attributes:
+    might: 7
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_maul
+  - monster_wing_buffet
+  - monster_pounce
+  - monster_terror
+  attack:
+    source: slash
+    power: 46
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: demigryph
+  kind: creature
+  name: Demigryph
+  level: 7
+  description: A muscular beaked predator sprints through cover and uses its heavy
+    foreclaws to pin struggling prey.
+  attributes:
+    might: 7
+    agility: 5
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    fire: weak
+  abilities:
+  - monster_pounce
+  - monster_maul
+  - monster_predatory_bite
+  attack:
+    source: pierce
+    power: 32
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: manticore
+  kind: creature
+  name: Manticore
+  level: 12
+  description: A winged, leonine horror descends from a high lair, striking with claws,
+    fangs, and a vicious tail.
+  attributes:
+    might: 8
+    agility: 8
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_venom_fangs
+  - monster_wing_buffet
+  - monster_maul
+  - monster_terror
+  attack:
+    source: slash
+    power: 61
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: chimera
+  kind: creature
+  name: Chimera
+  level: 13
+  description: A mismatched, multi-headed predator attacks from several directions
+    while one throat fills with gathering flame.
+  attributes:
+    might: 10
+    agility: 7
+    wits: 7
+    spirit: 8
+    presence: 8
+  affinities:
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_dragon_breath
+  - monster_venom_fangs
+  - monster_maul
+  - monster_wing_buffet
+  - monster_terror
+  attack:
+    source: pierce
+    power: 23
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: cockatrice
+  kind: creature
+  name: Cockatrice
+  level: 9
+  description: A foul-tempered winged reptile fixes intruders with a petrifying stare
+    before jabbing with its sharp beak.
+  attributes:
+    might: 6
+    agility: 7
+    wits: 3
+    spirit: 5
+    presence: 4
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_stone_gaze
+  - monster_venom_fangs
+  - monster_wing_buffet
+  attack:
+    source: slash
+    power: 38
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: basilisk
+  kind: creature
+  name: Basilisk
+  level: 12
+  description: A heavy, many-legged reptile stalks ruined ground and leaves both poisoned
+    carcasses and stiffened victims behind.
+  attributes:
+    might: 8
+    agility: 6
+    wits: 5
+    spirit: 6
+    presence: 5
+  affinities:
+    ice: weak
+    poison: resist
+  abilities:
+  - monster_stone_gaze
+  - monster_venom_breath
+  - monster_maul
+  - monster_terror
+  attack:
+    source: pierce
+    power: 41
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 84
+- id: preyton
+  kind: creature
+  name: Preyton
+  level: 10
+  description: A corrupted antlered monster dives from the forest canopy and hunts
+    with a cruel, almost deliberate persistence.
+  attributes:
+    might: 7
+    agility: 7
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    pierce: weak
+  abilities:
+  - monster_lance_charge
+  - monster_wing_buffet
+  - monster_terror
+  - monster_maul
+  attack:
+    source: slash
+    power: 45
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: giant
+  kind: creature
+  name: Giant
+  level: 10
+  description: A wandering giant carries an uprooted tree and treats smaller combatants
+    as inconvenient obstacles or easy provisions.
+  attributes:
+    might: 9
+    agility: 4
+    wits: 4
+    spirit: 5
+    presence: 5
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_boulder
+  - monster_trample
+  - monster_swallow
+  - monster_maul
+  attack:
+    source: blunt
+    power: 13
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: chaos_giant
+  kind: creature
+  name: Chaos Giant
+  level: 12
+  description: A deformed giant trails a northern warband and breaks apart whatever
+    structures remain standing before it.
+  attributes:
+    might: 10
+    agility: 5
+    wits: 5
+    spirit: 6
+    presence: 6
+  affinities:
+    pierce: weak
+    blunt: resist
+  abilities:
+  - monster_boulder
+  - monster_trample
+  - monster_swallow
+  - monster_chaos_armour
+  - monster_terror
+  attack:
+    source: blunt
+    power: 13
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: fenbeast
+  kind: creature
+  name: Fenbeast
+  level: 8
+  description: A wet mass of mud, roots, and old bones rises from the marsh under
+    a sorcerer's distant command.
+  attributes:
+    might: 7
+    agility: 3
+    wits: 4
+    spirit: 6
+    presence: 4
+  affinities:
+    fire: weak
+    pierce: resist
+  abilities:
+  - monster_forest_roots
+  - monster_regrowth
+  - monster_constrict
+  - monster_corpse_miasma
+  attack:
+    source: blunt
+    power: 18
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 16
+  - 56
+- id: fimir_noble
+  kind: creature
+  name: Fimir Noble
+  level: 12
+  description: A one-eyed marsh ruler advances beneath concealing fog with a heavy
+    weapon and a circle of wary retainers.
+  attributes:
+    might: 7
+    agility: 6
+    wits: 7
+    spirit: 6
+    presence: 8
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_mist_walk
+  - monster_command
+  - monster_maul
+  - monster_hag_hex
+  attack:
+    source: slash
+    power: 46
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 24
+  - 84
+- id: dragon
+  kind: creature
+  name: Dragon
+  level: 14
+  description: An ancient winged reptile guards its hoard with practiced cunning,
+    heavy claws, and a sweeping breath of flame.
+  attributes:
+    might: 10
+    agility: 8
+    wits: 8
+    spirit: 9
+    presence: 9
+  affinities:
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_dragon_breath
+  - monster_wing_buffet
+  - monster_maul
+  - monster_terror
+  - monster_regrowth
+  attack:
+    source: pierce
+    power: 24
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: sun_dragon
+  kind: creature
+  name: Sun Dragon
+  level: 12
+  description: A younger fire-dragon attacks with impatient bursts of flame and rapid,
+    forceful dives.
+  attributes:
+    might: 10
+    agility: 7
+    wits: 7
+    spirit: 8
+    presence: 8
+  affinities:
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_dragon_breath
+  - monster_wing_buffet
+  - monster_maul
+  - monster_terror
+  attack:
+    source: pierce
+    power: 17
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: moon_dragon
+  kind: creature
+  name: Moon Dragon
+  level: 15
+  description: A mature dragon measures its adversaries before combining a deliberate
+    flame sweep with a crushing close attack.
+  attributes:
+    might: 10
+    agility: 8
+    wits: 8
+    spirit: 9
+    presence: 9
+  affinities:
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_dragon_breath
+  - monster_wing_buffet
+  - monster_swallow
+  - monster_terror
+  - monster_regrowth
+  attack:
+    source: pierce
+    power: 26
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: star_dragon
+  kind: creature
+  name: Star Dragon
+  level: 18
+  description: A truly ancient dragon moves with immense confidence and turns a defended
+    position into burning wreckage.
+  attributes:
+    might: 10
+    agility: 10
+    wits: 9
+    spirit: 10
+    presence: 10
+  affinities:
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_dragon_breath
+  - monster_celestial_breath
+  - monster_wing_buffet
+  - monster_terror
+  - monster_regrowth
+  - monster_swallow
+  attack:
+    source: pierce
+    power: 22
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: black_dragon
+  kind: creature
+  name: Black Dragon
+  level: 16
+  description: A dark-scaled dragon exhales poisonous vapour and snatches at fleeing
+    opponents with long, hooked talons.
+  attributes:
+    might: 10
+    agility: 9
+    wits: 8
+    spirit: 10
+    presence: 9
+  affinities:
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_venom_breath
+  - monster_wing_buffet
+  - monster_swallow
+  - monster_terror
+  - monster_regrowth
+  attack:
+    source: pierce
+    power: 36
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: forest_dragon
+  kind: creature
+  name: Forest Dragon
+  level: 16
+  description: An old woodland dragon sleeps among tangled boughs and exhales a clinging,
+    poisonous mist when awakened.
+  attributes:
+    might: 10
+    agility: 9
+    wits: 8
+    spirit: 10
+    presence: 9
+  affinities:
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_venom_breath
+  - monster_forest_roots
+  - monster_wing_buffet
+  - monster_terror
+  - monster_regrowth
+  attack:
+    source: pierce
+    power: 44
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: zombie_dragon
+  kind: creature
+  name: Zombie Dragon
+  level: 15
+  description: A reanimated dragon hauls ruined wings over the battlefield and breathes
+    grave-cold vapour through a broken jaw.
+  attributes:
+    might: 8
+    agility: 7
+    wits: 6
+    spirit: 7
+    presence: 6
+  affinities:
+    holy: weak
+    blunt: weak
+    poison: immune
+  abilities:
+  - monster_death_breath
+  - monster_wing_buffet
+  - monster_swallow
+  - monster_terror
+  - monster_regrowth
+  attack:
+    source: slash
+    power: 54
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: bone_dust
+    chance: 35
+  coins:
+  - 30
+  - 105
+- id: chaos_dragon
+  kind: creature
+  name: Chaos Dragon
+  level: 18
+  description: A two-headed dragon bears the marks of long corruption and sweeps the
+    field with incompatible, lethal exhalations.
+  attributes:
+    might: 10
+    agility: 10
+    wits: 9
+    spirit: 10
+    presence: 10
+  affinities:
+    ice: weak
+    fire: immune
+  abilities:
+  - monster_dragon_breath
+  - monster_venom_breath
+  - monster_wing_buffet
+  - monster_chaos_armour
+  - monster_terror
+  - monster_regrowth
+  attack:
+    source: pierce
+    power: 33
+    scales_with: might
+  ai:
+    style: brute
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: dread_maw
+  kind: creature
+  name: Dread Maw
+  level: 15
+  description: An enormous burrowing worm follows tremors beneath the ground and erupts
+    under the heaviest concentration of prey.
+  attributes:
+    might: 10
+    agility: 8
+    wits: 6
+    spirit: 6
+    presence: 6
+  affinities:
+    fire: weak
+  abilities:
+  - monster_swallow
+  - monster_constrict
+  - monster_ambush
+  - monster_acid_bile
+  - monster_terror
+  attack:
+    source: pierce
+    power: 60
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0
+- id: merwyrm
+  kind: creature
+  name: Merwyrm
+  level: 15
+  description: A vast sea serpent hauls itself into the shallows and scatters shoreline
+    defenders with crushing coils.
+  attributes:
+    might: 10
+    agility: 8
+    wits: 6
+    spirit: 6
+    presence: 6
+  affinities:
+    fire: weak
+  abilities:
+  - monster_constrict
+  - monster_swallow
+  - monster_venom_breath
+  - monster_regrowth
+  - monster_terror
+  attack:
+    source: pierce
+    power: 51
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot: []
+  coins:
+  - 0
+  - 0

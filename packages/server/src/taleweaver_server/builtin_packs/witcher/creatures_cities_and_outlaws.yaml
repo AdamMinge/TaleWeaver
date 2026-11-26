@@ -1,0 +1,543 @@
+# Cities And Outlaws: original InfinityRoll encounter interpretations.
+# Original civilian and faction combat roles; affiliations do not imply every member is hostile.
+- id: deserter
+  kind: creature
+  name: Deserter
+  level: 2
+  description: A hungry former soldier still remembers the drill but fights mainly for the
+    chance to leave with supplies.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - power_strike
+  - shield_bash
+  attack:
+    source: slash
+    power: 16
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 16
+- id: highway_bowman
+  kind: creature
+  name: Highway Bowman
+  level: 3
+  description: A roadside robber fires from concealment and keeps the route back to the horses
+    clear.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    slash: weak
+  abilities:
+  - aimed_shot
+  - monster_crossbow
+  attack:
+    source: pierce
+    power: 21
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 24
+- id: bandit_shieldbearer
+  kind: creature
+  name: Bandit Shieldbearer
+  level: 4
+  description: A heavily equipped outlaw blocks a narrow track while less armoured companions
+    circle the stalled travellers.
+  attributes:
+    might: 5
+    agility: 2
+    wits: 2
+    spirit: 3
+    presence: 2
+  affinities:
+    lightning: weak
+    slash: resist
+  abilities:
+  - shield_bash
+  - monster_formation
+  - sunder
+  attack:
+    source: blunt
+    power: 16
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 32
+- id: renegade_knight
+  kind: creature
+  name: Renegade Knight
+  level: 7
+  description: A fallen noble uses polished cavalry training to extort tolls from roads no
+    longer protected by a lawful lord.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 5
+    spirit: 4
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_cavalry_charge
+  - monster_warrior_feint
+  - monster_formation
+  attack:
+    source: slash
+    power: 21
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 56
+- id: novigrad_watchman
+  kind: creature
+  name: Novigrad Watchman
+  level: 3
+  description: A city guard tries to pin a suspect against the nearest wall while companions
+    close the surrounding exits.
+  attributes:
+    might: 3
+    agility: 2
+    wits: 2
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - shield_bash
+  - monster_spearwall
+  attack:
+    source: slash
+    power: 31
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 6
+  - 24
+- id: witch_hunter
+  kind: creature
+  name: Witch Hunter
+  level: 6
+  description: An armed persecutor uses prepared weapons and an intimidating display of authority
+    to isolate a chosen target.
+  attributes:
+    might: 3
+    agility: 6
+    wits: 4
+    spirit: 3
+    presence: 2
+  affinities:
+    ice: weak
+  abilities:
+  - monster_crossbow
+  - monster_oil_blade
+  - monster_alchemical_bomb
+  attack:
+    source: pierce
+    power: 18
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 48
+- id: eternal_fire_zealot
+  kind: creature
+  name: Eternal Fire Zealot
+  level: 5
+  description: A fanatical street fighter brings a crude incendiary mixture and a blade to
+    an already volatile confrontation.
+  attributes:
+    might: 4
+    agility: 3
+    wits: 3
+    spirit: 2
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - war_cry
+  - monster_alchemical_bomb
+  - poison_stab
+  attack:
+    source: slash
+    power: 22
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: temple_guard
+  kind: creature
+  name: Temple Guard
+  level: 5
+  description: An armoured temple retainer protects a restricted doorway and gives little
+    ground to a hostile crowd.
+  attributes:
+    might: 6
+    agility: 2
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    lightning: weak
+    slash: resist
+  abilities:
+  - monster_formation
+  - shield_bash
+  - brace
+  attack:
+    source: blunt
+    power: 21
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: novigrad_gang_enforcer
+  kind: creature
+  name: Novigrad Gang Enforcer
+  level: 5
+  description: A broad street fighter uses a heavy weapon and the threat of nearby companions
+    to control a crowded lane.
+  attributes:
+    might: 6
+    agility: 2
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    lightning: weak
+    slash: resist
+  abilities:
+  - monster_heavy_maul
+  - shield_bash
+  - war_cry
+  attack:
+    source: blunt
+    power: 18
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: novigrad_cutpurse
+  kind: creature
+  name: Novigrad Cutpurse
+  level: 2
+  description: A quick-fingered thief attacks only when cornered and keeps watching for a
+    route across the rooftops.
+  attributes:
+    might: 2
+    agility: 4
+    wits: 3
+    spirit: 1
+    presence: 1
+  affinities:
+    ice: weak
+  abilities:
+  - backstab
+  - poison_stab
+  - sidestep
+  attack:
+    source: pierce
+    power: 5
+    scales_with: agility
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 4
+  - 16
+- id: pirate_boarder
+  kind: creature
+  name: Pirate Boarder
+  level: 4
+  description: A coastal raider fights on narrow planks with a hooked blade and a practiced
+    sense of the ship's movement.
+  attributes:
+    might: 3
+    agility: 3
+    wits: 2
+    spirit: 2
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_warrior_feint
+  - poison_stab
+  - shield_bash
+  attack:
+    source: slash
+    power: 23
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 8
+  - 32
+- id: skellige_axeman
+  kind: creature
+  name: Skellige Axeman
+  level: 5
+  description: An island warrior closes with shield and axe, judging the encounter by personal
+    resolve as much as numbers.
+  attributes:
+    might: 4
+    agility: 3
+    wits: 3
+    spirit: 2
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - power_strike
+  - war_cry
+  - monster_warrior_feint
+  attack:
+    source: slash
+    power: 27
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: skellige_shieldmaiden
+  kind: creature
+  name: Skellige Shieldmaiden
+  level: 6
+  description: A veteran island fighter steadies the line with an example of controlled aggression
+    and a firmly planted shield.
+  attributes:
+    might: 5
+    agility: 5
+    wits: 4
+    spirit: 4
+    presence: 5
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_formation
+  - shield_bash
+  - monster_warrior_feint
+  attack:
+    source: slash
+    power: 23
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 48
+- id: skellige_harpooner
+  kind: creature
+  name: Skellige Harpooner
+  level: 5
+  description: A sea hunter braces a heavy throwing shaft and aims for the part of the quarry
+    that presents the clearest target.
+  attributes:
+    might: 3
+    agility: 5
+    wits: 4
+    spirit: 2
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_crossbow
+  - monster_spearwall
+  - aimed_shot
+  attack:
+    source: pierce
+    power: 30
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 10
+  - 40
+- id: toussaint_knight_errant
+  kind: creature
+  name: Toussaint Knight Errant
+  level: 7
+  description: A travelling noble pursues a public deed of courage with a well-maintained
+    lance and an equally polished sense of duty.
+  attributes:
+    might: 6
+    agility: 5
+    wits: 5
+    spirit: 4
+    presence: 6
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_cavalry_charge
+  - monster_warrior_feint
+  - monster_formation
+  attack:
+    source: slash
+    power: 24
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 14
+  - 56
+- id: toussaint_ducal_guard
+  kind: creature
+  name: Toussaint Ducal Guard
+  level: 6
+  description: A household soldier guards the ducal approach with careful drill and the confidence
+    of dependable equipment.
+  attributes:
+    might: 6
+    agility: 3
+    wits: 3
+    spirit: 4
+    presence: 3
+  affinities:
+    lightning: weak
+    slash: resist
+  abilities:
+  - monster_formation
+  - shield_bash
+  - monster_warrior_feint
+  attack:
+    source: blunt
+    power: 27
+    scales_with: might
+  ai:
+    style: brute
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 48
+- id: hanse_swordsman
+  kind: creature
+  name: Hanse Swordsman
+  level: 6
+  description: A fortified outlaw band's veteran uses sound military habits to defend a stronghold
+    built from stolen supplies.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 3
+    spirit: 3
+    presence: 3
+  affinities:
+    lightning: weak
+  abilities:
+  - monster_warrior_feint
+  - monster_oil_blade
+  - monster_formation
+  attack:
+    source: slash
+    power: 24
+    scales_with: might
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 48
+- id: hanse_crossbowman
+  kind: creature
+  name: Hanse Crossbowman
+  level: 6
+  description: A stronghold marksman fires from an elevated platform and drops a prepared
+    explosive on anyone reaching the wall.
+  attributes:
+    might: 3
+    agility: 6
+    wits: 4
+    spirit: 3
+    presence: 2
+  affinities:
+    slash: weak
+  abilities:
+  - monster_crossbow
+  - aimed_shot
+  - monster_alchemical_bomb
+  attack:
+    source: pierce
+    power: 32
+    scales_with: agility
+  ai:
+    style: default
+  loot:
+  - item: potion
+    chance: 15
+  coins:
+  - 12
+  - 48

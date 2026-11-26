@@ -1,0 +1,53 @@
+# Familiar starting encounters, retaining the original project statistics.
+- id: wolf
+  kind: creature
+  name: Wolf
+  level: 1
+  description: A lean grey wolf that hunts in packs.
+  attributes:
+    might: 4
+    agility: 5
+    wits: 1
+    spirit: 1
+    presence: 1
+  affinities:
+    fire: weak
+  abilities:
+  - bite
+  attack:
+    source: pierce
+    power: 8
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot:
+  - item: wolf_pelt
+    chance: 50
+- id: bandit
+  kind: creature
+  name: Bandit
+  level: 2
+  description: A road thug in rusty mail who fights dirty.
+  attributes:
+    might: 4
+    agility: 4
+    wits: 2
+    spirit: 1
+    presence: 2
+  affinities:
+    lightning: weak
+  abilities:
+  - backstab
+  attack:
+    source: slash
+    power: 8
+    scales_with: might
+  ai:
+    style: pack_hunter
+  loot:
+  - item: potion
+    chance: 30
+  - item: smoke_bomb
+    chance: 20
+  - item: hand_axe
+    chance: 10

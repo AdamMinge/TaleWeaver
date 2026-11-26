@@ -1,0 +1,416 @@
+# Canonical material names or normalized descriptive monster-part types; no unique artifacts.
+# Value-only misc entries are barter/contract/crafting hooks for the GM, not active combat gear.
+# No recipes, dismantling, automatic crafting, mutation unlocks, or trophy-slot bonuses are implemented.
+# Material context: https://witcher.fandom.com/wiki/The_Witcher_3_crafting_components
+# and https://witcher.fandom.com/wiki/The_Witcher_3_alchemy_ingredients
+# Prices use the pack currency. No official descriptions, formulas or stat blocks are copied.
+
+- id: drowner_brain
+  kind: item
+  name: Drowner Brain
+  level: 1
+  value: 25
+  slot: misc
+
+
+- id: drowner_tongue
+  kind: item
+  name: Drowner Tongue
+  level: 1
+  value: 20
+  slot: misc
+
+
+- id: ghoul_blood
+  kind: item
+  name: Ghoul Blood
+  level: 1
+  value: 25
+  slot: misc
+
+
+- id: alghoul_bone_marrow
+  kind: item
+  name: Alghoul Bone Marrow
+  level: 1
+  value: 65
+  slot: misc
+
+
+- id: nekker_heart
+  kind: item
+  name: Nekker Heart
+  level: 1
+  value: 30
+  slot: misc
+
+
+- id: nekker_claws
+  kind: item
+  name: Nekker Claws
+  level: 1
+  value: 25
+  slot: misc
+
+
+- id: wraith_essence
+  kind: item
+  name: Wraith Essence
+  level: 1
+  value: 75
+  slot: misc
+
+
+- id: specter_dust
+  kind: item
+  name: Specter Dust
+  level: 1
+  value: 65
+  slot: misc
+
+
+- id: vampire_fang
+  kind: item
+  name: Vampire Fang
+  level: 1
+  value: 90
+  slot: misc
+
+
+- id: ekimmara_hide
+  kind: item
+  name: Ekimmara Hide
+  level: 1
+  value: 120
+  slot: misc
+
+
+- id: werewolf_hide
+  kind: item
+  name: Werewolf Hide
+  level: 1
+  value: 110
+  slot: misc
+
+
+- id: griffin_feathers
+  kind: item
+  name: Griffin Feathers
+  level: 1
+  value: 70
+  slot: misc
+
+
+- id: wyvern_egg
+  kind: item
+  name: Wyvern Egg
+  level: 1
+  value: 100
+  slot: misc
+
+
+- id: basilisk_hide
+  kind: item
+  name: Basilisk Hide
+  level: 1
+  value: 110
+  slot: misc
+
+
+- id: cockatrice_stomach
+  kind: item
+  name: Cockatrice Stomach
+  level: 1
+  value: 80
+  slot: misc
+
+
+- id: forktail_hide
+  kind: item
+  name: Forktail Hide
+  level: 1
+  value: 120
+  slot: misc
+
+
+- id: endrega_embryo
+  kind: item
+  name: Endrega Embryo
+  level: 1
+  value: 40
+  slot: misc
+
+
+- id: arachas_venom
+  kind: item
+  name: Arachas Venom
+  level: 1
+  value: 65
+  slot: misc
+
+
+- id: fiend_eye
+  kind: item
+  name: Fiend Eye
+  level: 1
+  value: 125
+  slot: misc
+
+
+- id: leshen_resin
+  kind: item
+  name: Leshen Resin
+  level: 1
+  value: 140
+  slot: misc
+
+
+- id: troll_liver
+  kind: item
+  name: Troll Liver
+  level: 1
+  value: 90
+  slot: misc
+
+
+- id: golem_heart
+  kind: item
+  name: Golem Heart
+  level: 1
+  value: 120
+  slot: misc
+
+
+- id: gargoyle_heart
+  kind: item
+  name: Gargoyle Heart
+  level: 1
+  value: 110
+  slot: misc
+
+
+- id: foglet_teeth
+  kind: item
+  name: Foglet Teeth
+  level: 1
+  value: 55
+  slot: misc
+
+
+- id: siren_vocal_cords
+  kind: item
+  name: Siren Vocal Cords
+  level: 1
+  value: 75
+  slot: misc
+
+
+- id: chort_hide
+  kind: item
+  name: Chort Hide
+  level: 1
+  value: 95
+  slot: misc
+
+
+- id: rotfiend_blood
+  kind: item
+  name: Rotfiend Blood
+  level: 1
+  value: 30
+  slot: misc
+
+
+- id: water_hag_tooth
+  kind: item
+  name: Water Hag Tooth
+  level: 1
+  value: 45
+  slot: misc
+
+
+- id: grave_hag_tongue
+  kind: item
+  name: Grave Hag Tongue
+  level: 1
+  value: 70
+  slot: misc
+
+
+- id: katakan_mutagen
+  kind: item
+  name: Katakan Mutagen
+  level: 1
+  value: 220
+  slot: misc
+
+
+- id: celandine
+  kind: item
+  name: Celandine
+  level: 1
+  value: 8
+  slot: misc
+
+
+- id: arenaria
+  kind: item
+  name: Arenaria
+  level: 1
+  value: 8
+  slot: misc
+
+
+- id: buckthorn
+  kind: item
+  name: Buckthorn
+  level: 1
+  value: 12
+  slot: misc
+
+
+- id: wolfsbane
+  kind: item
+  name: Wolfsbane
+  level: 1
+  value: 10
+  slot: misc
+
+
+- id: mandrake_root
+  kind: item
+  name: Mandrake Root
+  level: 1
+  value: 15
+  slot: misc
+
+
+- id: white_myrtle_petals
+  kind: item
+  name: White Myrtle Petals
+  level: 1
+  value: 8
+  slot: misc
+
+
+- id: verbena
+  kind: item
+  name: Verbena
+  level: 1
+  value: 10
+  slot: misc
+
+
+- id: dimeritium_ingot
+  kind: item
+  name: Dimeritium Ingot
+  level: 1
+  value: 280
+  slot: misc
+
+
+- id: meteorite_ore
+  kind: item
+  name: Meteorite Ore
+  level: 1
+  value: 130
+  slot: misc
+
+
+- id: silver_ingot
+  kind: item
+  name: Silver Ingot
+  level: 1
+  value: 160
+  slot: misc
+
+
+- id: dark_steel_ingot
+  kind: item
+  name: Dark Steel Ingot
+  level: 1
+  value: 180
+  slot: misc
+
+
+- id: cured_draconid_leather
+  kind: item
+  name: Cured Draconid Leather
+  level: 1
+  value: 160
+  slot: misc
+
+
+- id: powdered_monster_tissue
+  kind: item
+  name: Powdered Monster Tissue
+  level: 1
+  value: 75
+  slot: misc
+
+
+- id: alchemists_powder
+  kind: item
+  name: Alchemists Powder
+  level: 1
+  value: 35
+  slot: misc
+
+
+- id: white_gull
+  kind: item
+  name: White Gull
+  level: 1
+  value: 90
+  slot: misc
+
+
+# Canonical monster-trophy concept; this entry is a finite contract/barter trophy with no mounted trophy slot or global bonus.
+
+- id: griffin_trophy
+  kind: item
+  name: Griffin Trophy
+  level: 3
+  value: 180
+  slot: misc
+
+
+# Canonical monster-trophy concept; this entry is a finite contract/barter trophy with no mounted trophy slot or global bonus.
+
+- id: royal_wyvern_trophy
+  kind: item
+  name: Royal Wyvern Trophy
+  level: 5
+  value: 360
+  slot: misc
+
+
+# Canonical monster-trophy concept; this entry is a finite contract/barter trophy with no mounted trophy slot or global bonus.
+
+- id: leshen_trophy
+  kind: item
+  name: Leshen Trophy
+  level: 7
+  value: 600
+  slot: misc
+
+
+# Canonical monster-trophy concept; this entry is a finite contract/barter trophy with no mounted trophy slot or global bonus.
+
+- id: fiend_trophy
+  kind: item
+  name: Fiend Trophy
+  level: 5
+  value: 350
+  slot: misc
+
+
+# Canonical monster-trophy concept; this entry is a finite contract/barter trophy with no mounted trophy slot or global bonus.
+
+- id: ekimmara_trophy
+  kind: item
+  name: Ekimmara Trophy
+  level: 6
+  value: 460
+  slot: misc
+
