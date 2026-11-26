@@ -204,3 +204,20 @@ def test_load_pack_with_a_broken_manifest_still_reports_entry_problems() -> None
         load_pack("x", {"x": bad})
     assert any(x.startswith("x/pack.yml: ") for x in e.value.errors)
     assert "x/b.yaml: s: attribute: Field required" in e.value.errors
+
+
+ZAP_ICE = "- {kind: ability, id: zap, target: one_enemy, effects: [{damage: {source: ice}}]}"
+
+
+def test_resolve_without_validation_skips_registry_problems() -> None:
+    bad = files(
+        manifest("bad", extends="[base]"),
+        **{"a.yaml": ZAP_ICE},
+    )
+    available = {"base": files(manifest("base"), **{"core.yaml": BASE_ENTRIES}), "bad": bad}
+    with pytest.raises(PackError):
+        load_pack("bad", available)
+    resolved = load_pack("bad", available, validate=False)
+    assert resolved.registry.has("ability", "zap")
+    with pytest.raises(PackError, match="extends cycle"):
+        load_pack("a", {"a": files(manifest("a", extends="[a]"))}, validate=False)

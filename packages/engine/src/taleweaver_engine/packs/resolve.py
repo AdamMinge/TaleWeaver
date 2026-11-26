@@ -56,8 +56,11 @@ def _chain(pack_id: str, available: Mapping[str, ParsedPack]) -> list[ParsedPack
     return order
 
 
-def resolve_pack(pack_id: str, available: Mapping[str, ParsedPack]) -> ResolvedPack:
-    """The pack merged with its ancestors and validated; raises PackError listing every problem."""
+def resolve_pack(
+    pack_id: str, available: Mapping[str, ParsedPack], *, validate: bool = True
+) -> ResolvedPack:
+    """The pack merged with its ancestors and (unless `validate=False`, for content checked
+    when it was published) validated; raises PackError listing every problem."""
     chain = _chain(pack_id, available)
     merged: dict[tuple[str, str], tuple[ContentEntry, str]] = {}
     errors: list[str] = []
@@ -74,7 +77,8 @@ def resolve_pack(pack_id: str, available: Mapping[str, ParsedPack]) -> ResolvedP
     for key, (entry, origin) in merged.items():
         registry.add(entry)
         origins[key] = origin
-    errors += registry_problems(registry, origin=lambda kind, id: f"{origins[(kind, id)]}: ")
+    if validate:
+        errors += registry_problems(registry, origin=lambda kind, id: f"{origins[(kind, id)]}: ")
     if errors:
         raise PackError(errors)
     currency = next(
@@ -91,7 +95,9 @@ def resolve_pack(pack_id: str, available: Mapping[str, ParsedPack]) -> ResolvedP
     )
 
 
-def load_pack(pack_id: str, files_by_id: Mapping[str, PackFiles]) -> ResolvedPack:
+def load_pack(
+    pack_id: str, files_by_id: Mapping[str, PackFiles], *, validate: bool = True
+) -> ResolvedPack:
     """Parse every pack and resolve `pack_id` in one pass, reporting parse and resolve
     problems together (an upload's validation report), each prefixed `{pack}/`."""
     errors: list[str] = []
@@ -102,7 +108,7 @@ def load_pack(pack_id: str, files_by_id: Mapping[str, PackFiles]) -> ResolvedPac
         if pack is not None:
             parsed[id] = pack
     try:
-        resolved = resolve_pack(pack_id, parsed)
+        resolved = resolve_pack(pack_id, parsed, validate=validate)
     except PackError as e:
         errors += [x for x in e.errors if x not in errors]
         raise PackError(errors) from None

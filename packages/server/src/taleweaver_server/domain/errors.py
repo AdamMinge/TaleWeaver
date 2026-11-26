@@ -1,0 +1,12 @@
+"""Domain errors: expected failures, with messages fit for a player or an admin."""
+
+
+class DomainError(Exception):
+    """Something the caller asked for can't be done; the message says why."""
+
+
+class NotFoundError(DomainError):
+    def __init__(self, what: str, id: object) -> None:
+        super().__init__(f"unknown {what}: {id}")
+        self.what = what
+        self.id = id

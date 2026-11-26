@@ -1,0 +1,121 @@
+"""Domain models: users, pack versions, games and their state. Frozen; stored as rows/JSONB."""
+
+from datetime import datetime
+from enum import StrEnum
+from typing import Any
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+from taleweaver_engine.economy.rewards import RewardTables
+from taleweaver_engine.packs import PackFiles
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class UserRole(StrEnum):
+    PLAYER = "player"
+    ADMIN = "admin"
+
+
+class User(_Model):
+    id: UUID
+    username: str
+    role: UserRole
+    password_hash: str | None
+    disabled: bool = False
+    created_at: datetime
+
+
+class PackFilesModel(_Model):
+    """A pack's texts as stored (the engine's PackFiles, as a model)."""
+
+    manifest: str
+    entries: dict[str, str]
+    setting: str = ""
+
+    @classmethod
+    def from_pack_files(cls, files: PackFiles) -> "PackFilesModel":
+        return cls(manifest=files.manifest, entries=dict(files.entries), setting=files.setting)
+
+    def to_pack_files(self) -> PackFiles:
+        return PackFiles(manifest=self.manifest, entries=dict(self.entries), setting=self.setting)
+
+
+class PackVersion(_Model):
+    id: UUID
+    pack_id: str
+    revision: int = Field(ge=1)
+    manifest_version: int
+    name: str
+    description: str
+    checksum: str
+    files: PackFilesModel
+    builtin: bool
+    published: bool
+    created_at: datetime
+
+
+class PackSummary(_Model):
+    pack_id: str
+    name: str
+    description: str
+    builtin: bool
+    latest_revision: int
+
+
+class ChainLink(_Model):
+    pack_id: str
+    revision: int
+
+
+class GameStatus(StrEnum):
+    ACTIVE = "active"
+    ENDED = "ended"
+    ARCHIVED = "archived"
+
+
+class RollFrequency(StrEnum):
+    FEW = "few"
+    NORMAL = "normal"
+    MANY = "many"
+
+
+class GameOptions(_Model):
+    narration_language: str = "English"
+    suggestions: bool = True
+    rolls: RollFrequency = RollFrequency.NORMAL
+    permadeath: bool = False
+
+
+class Game(_Model):
+    id: UUID
+    owner_id: UUID
+    title: str
+    premise: str
+    pack_version_id: UUID
+    chain: tuple[ChainLink, ...]
+    setting: str
+    currency: str
+    rewards: RewardTables
+    options: GameOptions
+    status: GameStatus = GameStatus.ACTIVE
+    created_at: datetime
+    last_played_at: datetime
+
+
+class GameClock(_Model):
+    day: int = Field(ge=1)
+    hour: int = Field(ge=0, le=23)
+
+
+class GameState(_Model):
+    game_id: UUID
+    dice: dict[str, Any]
+    clock: GameClock
+    location_id: str | None = None
+    turn: int = 0
+    coins: int = Field(ge=0)
+    pending_fight: dict[str, Any] | None = None
+    haggles: dict[str, dict[str, int]] = {}
