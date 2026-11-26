@@ -24,6 +24,8 @@ CORE_TABLES = {
     "inventory",
     "auth_tokens",
     "invites",
+    "usage",
+    "story_blocks",
 }
 
 

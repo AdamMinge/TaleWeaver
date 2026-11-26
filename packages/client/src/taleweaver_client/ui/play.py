@@ -91,6 +91,7 @@ class PlayScreen(BaseScreen):
         self._hero = ""
         self._ended = False
         self._end_reason = reason_for(None)
+        self._last_seq = 0  # the newest stored story block shown; sent when reconnecting
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="main"):
@@ -130,7 +131,7 @@ class PlayScreen(BaseScreen):
             return reason_for(CLOSE_UNAUTHORIZED), False
         try:
             conn, welcome = await self.tw.services.connection_factory(
-                creds.server_url, creds.token, self.game_id
+                creds.server_url, creds.token, self.game_id, after_seq=self._last_seq
             )
         except OpenRefusedError as e:
             return e.reason, False
@@ -160,6 +161,10 @@ class PlayScreen(BaseScreen):
 
     def _show(self, message: ServerMessage) -> None:
         if isinstance(message, StoryBlock):
+            if message.seq is not None:
+                if message.seq <= self._last_seq:
+                    return  # already shown (the server replays from our last seq)
+                self._last_seq = message.seq
             self._write(render_block(message))
         elif isinstance(message, TurnDone):
             self._suggestions = list(message.suggestions)

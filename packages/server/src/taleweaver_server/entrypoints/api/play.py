@@ -76,8 +76,8 @@ async def _authorize(ws: WebSocket, services: Services, game_id: UUID) -> GameWo
         return None
 
 
-async def _handshake(ws: WebSocket) -> bool:
-    """The first frame must be a compatible Hello (else 4000 / 4009)."""
+async def _handshake(ws: WebSocket) -> Hello | None:
+    """The first frame must be a compatible Hello (else 4000 / 4009, and None)."""
     try:
         raw = await asyncio.wait_for(_receive_text(ws), HELLO_TIMEOUT_SECONDS)
         first = parse_client_message(raw) if raw is not None else None
@@ -85,12 +85,12 @@ async def _handshake(ws: WebSocket) -> bool:
         first = None
     if not isinstance(first, Hello):
         await ws.close(code=CLOSE_BAD_HANDSHAKE)
-        return False
+        return None
     if not _compatible(first.protocol_version):
         message = f"the server speaks protocol {PROTOCOL_VERSION}; please update taleweaver"
         await _refuse(ws, CLOSE_INCOMPATIBLE, "incompatible_protocol", message)
-        return False
-    return True
+        return None
+    return first
 
 
 async def _answer(ws: WebSocket, commands: PlayCommands, world: GameWorld, raw: str | None) -> None:
@@ -102,7 +102,7 @@ async def _answer(ws: WebSocket, commands: PlayCommands, world: GameWorld, raw: 
         await _send(ws, ErrorMessage(code="bad_message", message="that message isn't valid"))
         return
     if isinstance(message, Action):
-        for reply in commands.placeholder_reply(message.text):
+        for reply in await commands.placeholder_reply(world.game.id, message.text):
             await _send(ws, reply)
     elif isinstance(message, Command):
         try:
@@ -122,7 +122,10 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
     commands: PlayCommands = ws.app.state.play_commands
     await ws.accept()
     world = await _authorize(ws, services, game_id)
-    if world is None or not await _handshake(ws):
+    if world is None:
+        return
+    hello = await _handshake(ws)
+    if hello is None:
         return
     await sessions.attach(game_id, ws)
     try:
@@ -130,6 +133,8 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
             game=game_summary(world.game, world.party[0]), currency=world.game.currency
         )
         await _send(ws, welcome)
+        for block in await commands.backlog(game_id, hello.after_seq):
+            await _send(ws, block)
         while True:
             await _answer(ws, commands, world, await _receive_text(ws))
     except (WebSocketDisconnect, RuntimeError):  # closed by the client, or taken over

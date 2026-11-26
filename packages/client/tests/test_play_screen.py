@@ -199,3 +199,26 @@ async def test_logged_out_mid_game_goes_to_login(tmp_path: Path) -> None:
         await settle(pilot)
         assert isinstance(app.screen, LoginScreen)
         assert "Please log in again." in str(app.screen.query_one("#error", Static).render())
+
+
+async def test_reconnect_sends_last_seq_and_skips_duplicates(tmp_path: Path) -> None:
+    first = FakeConnection(
+        [
+            StoryBlock(seq=1, kind="narration", text="One."),
+            StoryBlock(seq=2, kind="narration", text="Two."),
+            ConnectionLostError(reason_for(None)),
+        ]
+    )
+    second = FakeConnection(
+        [
+            StoryBlock(seq=2, kind="narration", text="Two."),  # a duplicate the server re-sent
+            StoryBlock(seq=3, kind="narration", text="Three."),
+        ]
+    )
+    app, (game, factory) = await play(tmp_path, [first, second])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await settle(pilot)
+        shown = story(app)
+    assert factory.after_seqs == [0, 2]
+    assert shown.count("Two.") == 1 and "Three." in shown

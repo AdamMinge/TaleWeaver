@@ -147,7 +147,7 @@ def fake_services(
     if credentials is not None:
         store.save(credentials)
 
-    async def no_connection(base: str, token: str, game_id: UUID):  # type: ignore[no-untyped-def]
+    async def no_connection(base: str, token: str, game_id: UUID, *, after_seq: int = 0):  # type: ignore[no-untyped-def]
         raise OpenRefusedError(CloseReason(None, "No play connection in this test.", retry=False))
 
     return ClientServices(
@@ -190,12 +190,14 @@ def scripted_factory(game: GameSummary, attempts: list[object]):  # type: ignore
     """Each open takes the next attempt: a FakeConnection, or an exception to raise."""
     opened: list[object] = []
 
-    async def factory(base: str, token: str, game_id: UUID):  # type: ignore[no-untyped-def]
+    async def factory(base: str, token: str, game_id: UUID, *, after_seq: int = 0):  # type: ignore[no-untyped-def]
         attempt = attempts.pop(0)
         opened.append(attempt)
+        factory.after_seqs.append(after_seq)  # type: ignore[attr-defined]
         if isinstance(attempt, BaseException):
             raise attempt
         return attempt, welcome_for(game)
 
     factory.opened = opened  # type: ignore[attr-defined]
+    factory.after_seqs = []  # type: ignore[attr-defined]
     return factory

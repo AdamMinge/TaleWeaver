@@ -1,6 +1,6 @@
 """Ports: what the application needs from storage and the outside world (Protocols)."""
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from datetime import datetime
 from decimal import Decimal
 from types import TracebackType
@@ -17,8 +17,10 @@ from .models import (
     GameState,
     GameStatus,
     Invite,
+    NewBlock,
     PackSummary,
     PackVersion,
+    StoredBlock,
     UsageRecord,
     User,
 )
@@ -104,6 +106,20 @@ class UsageRepository(Protocol):
     async def for_game(self, game_id: UUID) -> Decimal: ...
 
 
+class StoryRepository(Protocol):
+    async def append(
+        self, game_id: UUID, turn: int, blocks: Sequence[NewBlock], at: datetime
+    ) -> list[StoredBlock]:
+        """Numbered from last_seq + 1: the caller holds the game lock."""
+        ...
+
+    async def after(self, game_id: UUID, after_seq: int, limit: int = 200) -> list[StoredBlock]:
+        """The last `limit` blocks with a higher seq, oldest first."""
+        ...
+
+    async def last_seq(self, game_id: UUID) -> int: ...
+
+
 class UnitOfWork(Protocol):
     """A transaction. Leaving the block without `commit()` rolls back what wasn't committed;
     `commit()` starts a new transaction and releases every lock taken so far.
@@ -130,6 +146,8 @@ class UnitOfWork(Protocol):
     def invites(self) -> InviteRepository: ...
     @property
     def usage(self) -> UsageRepository: ...
+    @property
+    def story(self) -> StoryRepository: ...
 
     async def lock_game(self, game_id: UUID) -> None: ...
     async def lock_pack(self, pack_id: str) -> None: ...

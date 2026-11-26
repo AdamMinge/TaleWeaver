@@ -22,7 +22,7 @@ from taleweaver_client.ui.games import GamesScreen
 from taleweaver_client.ui.login import LoginScreen
 from taleweaver_client.ui.new_game import NewGameScreen
 from taleweaver_client.ui.play import PlayScreen
-from taleweaver_protocol import Command, NewGameRequest, Panel
+from taleweaver_protocol import Action, Command, NewGameRequest, Panel
 from taleweaver_server.application.games import NewGame
 from taleweaver_server.domain.models import UserRole
 from textual.widgets import Input, OptionList, RichLog, Static
@@ -198,3 +198,20 @@ async def test_pilot_plays_against_the_real_server(tmp_path: Path) -> None:
             await pilot.press("enter")
             await until(lambda: "game master isn't here yet" in story(), "placeholder reply")
             assert "▸ look around" in story()
+
+
+async def test_reopened_game_shows_the_story_so_far() -> None:
+    m = memory_app()
+    game_id, token = await game_and_token(m)
+    async with serving(m.app) as base:
+        conn, _ = await PlayConnection.open(base, token, game_id)
+        await conn.send(Action(text="I look around"))
+        stream = aiter(conn.messages())
+        first = [await anext(stream) for _ in range(3)]
+        await conn.close()
+        assert [type(x).__name__ for x in first] == ["StoryBlock", "StoryBlock", "TurnDone"]
+        again, _ = await PlayConnection.open(base, token, game_id)
+        replay = aiter(again.messages())
+        blocks = [await anext(replay) for _ in range(2)]
+        await again.close()
+    assert [(b.seq, b.kind) for b in blocks] == [(1, "player"), (2, "system")]  # type: ignore[union-attr]

@@ -9,6 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 from taleweaver_engine.economy.rewards import RewardTables
 from taleweaver_engine.packs import PackFiles
+from taleweaver_protocol import StoryKind
 
 from .llm import LLMUsage
 
@@ -160,4 +161,22 @@ class UsageRecord(_Model):
     model: str
     usage: LLMUsage
     cost_usd: Decimal
+    created_at: datetime
+
+
+class NewBlock(_Model):
+    """A story line about to be stored (it gets its seq when appended)."""
+
+    kind: StoryKind
+    text: str
+    speaker: str | None = None
+
+
+class StoredBlock(_Model):
+    game_id: UUID
+    seq: int  # 1, 2, 3 … per game, in the order things happened
+    turn: int
+    kind: StoryKind
+    text: str
+    speaker: str | None
     created_at: datetime

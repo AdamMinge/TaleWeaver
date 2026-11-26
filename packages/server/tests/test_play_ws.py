@@ -240,3 +240,48 @@ def test_cost_command_shows_the_budget(table: Table) -> None:
         ws.send_text(Command(name="cost").model_dump_json())
         panel = receive(ws)
     assert isinstance(panel, Panel) and panel.rows[0] == ("Today", "$0.00 of $2.00")
+
+
+def story_after(ws, count: int) -> list[StoryBlock]:  # type: ignore[no-untyped-def]
+    blocks = [receive(ws) for _ in range(count)]
+    assert all(isinstance(b, StoryBlock) for b in blocks)
+    return blocks  # type: ignore[return-value]
+
+
+def hello_after(ws, after_seq: int) -> ServerMessage:  # type: ignore[no-untyped-def]
+    ws.send_text(Hello(protocol_version="1.0", after_seq=after_seq).model_dump_json())
+    return receive(ws)
+
+
+def test_backlog_on_hello(table: Table) -> None:
+    with TestClient(table.m.app) as client:
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            hello(ws)
+            for text in ("I look around", "I listen"):
+                ws.send_text(Action(text=text).model_dump_json())
+                blocks = [receive(ws), receive(ws), receive(ws)]
+                assert isinstance(blocks[0], StoryBlock) and blocks[0].seq is not None
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            assert isinstance(hello_after(ws, 0), Welcome)
+            replay = story_after(ws, 4)
+            assert [b.seq for b in replay] == [1, 2, 3, 4]
+            assert replay[0].text == "I look around"
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            assert isinstance(hello_after(ws, 2), Welcome)
+            assert [b.seq for b in story_after(ws, 2)] == [3, 4]
+
+
+def test_resync_edge_cases(table: Table) -> None:
+    with TestClient(table.m.app) as client:
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            hello(ws)
+            ws.send_text(Action(text="I look around").model_dump_json())
+            for _ in range(3):
+                receive(ws)
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            assert isinstance(hello_after(ws, 99), Welcome)
+            ws.send_text(Command(name="party").model_dump_json())
+            assert isinstance(receive(ws), Panel)  # nothing replayed for a future seq
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            assert isinstance(hello_after(ws, -5), Welcome)
+            assert [b.seq for b in story_after(ws, 2)] == [1, 2]

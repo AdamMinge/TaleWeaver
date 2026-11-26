@@ -421,3 +421,34 @@ async def test_usage_spent_since_and_per_game(uow_factory: UnitOfWorkFactory) ->
         assert await uow.usage.spent(owner.id, at(30)) == Decimal("1.250000")
         assert await uow.usage.spent(owner.id, at(0) + timedelta(days=1)) == Decimal("0")
         assert await uow.usage.for_game(g.id) == Decimal("0.350000")
+
+
+async def test_story_append_numbers_per_game_and_after(uow_factory: UnitOfWorkFactory) -> None:
+    from taleweaver_server.domain.models import NewBlock
+
+    _, a = await setup_game(uow_factory, 1)
+    _, b = await setup_game(uow_factory, 2)
+    async with uow_factory() as uow:
+        assert await uow.story.last_seq(a.id) == 0
+        first = await uow.story.append(
+            a.id,
+            0,
+            [NewBlock(kind="player", text="look"), NewBlock(kind="system", text="hi")],
+            at(1),
+        )
+        await uow.story.append(b.id, 0, [NewBlock(kind="narration", text="elsewhere")], at(1))
+        await uow.commit()
+    async with uow_factory() as uow:
+        more = await uow.story.append(
+            a.id, 1, [NewBlock(kind="dialogue", text="Fools.", speaker="Haske")], at(2)
+        )
+        await uow.commit()
+    assert [x.seq for x in first] == [1, 2] and more[0].seq == 3
+    async with uow_factory() as uow:
+        assert await uow.story.last_seq(a.id) == 3
+        assert [x.text for x in await uow.story.after(a.id, 0)] == ["look", "hi", "Fools."]
+        assert [x.seq for x in await uow.story.after(a.id, 1)] == [2, 3]
+        assert [x.seq for x in await uow.story.after(a.id, 0, limit=2)] == [2, 3]
+        assert (await uow.story.after(a.id, 2))[0].speaker == "Haske"
+        assert [x.text for x in await uow.story.after(b.id, 0)] == ["elsewhere"]
+        assert await uow.story.after(a.id, 99) == []

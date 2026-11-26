@@ -193,3 +193,18 @@ usage = Table(
 )
 Index("ix_usage_user_created", usage.c.user_id, usage.c.created_at)
 Index("ix_usage_game", usage.c.game_id)
+
+story_blocks = Table(
+    "story_blocks",
+    metadata,
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("seq", BigInteger, nullable=False),
+    Column("turn", Integer, nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("text", Text, nullable=False),
+    Column("speaker", Text, nullable=True),
+    Column("created_at", TIMESTAMP, nullable=False),
+    PrimaryKeyConstraint("game_id", "seq", name="pk_story_blocks"),
+)

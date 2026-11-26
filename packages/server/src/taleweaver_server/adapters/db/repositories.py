@@ -1,6 +1,6 @@
 """SQL implementations of the storage ports, over one connection (the unit of work's)."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -25,9 +25,11 @@ from taleweaver_server.domain.models import (
     GameState,
     GameStatus,
     Invite,
+    NewBlock,
     PackFilesModel,
     PackSummary,
     PackVersion,
+    StoredBlock,
     UsageRecord,
     User,
 )
@@ -42,6 +44,7 @@ from .tables import (
     pack_versions,
     packs,
     party_members,
+    story_blocks,
     usage,
     users,
 )
@@ -479,3 +482,44 @@ class SqlUsage:
 
     async def for_game(self, game_id: UUID) -> Decimal:
         return await self._sum(usage.c.game_id == game_id)
+
+
+class SqlStory:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+
+    async def last_seq(self, game_id: UUID) -> int:
+        query = select(func.coalesce(func.max(story_blocks.c.seq), 0)).where(
+            story_blocks.c.game_id == game_id
+        )
+        return int((await self.conn.execute(query)).scalar_one())
+
+    async def append(
+        self, game_id: UUID, turn: int, blocks: Sequence[NewBlock], at: datetime
+    ) -> list[StoredBlock]:
+        start = await self.last_seq(game_id)
+        stored = [
+            StoredBlock(
+                game_id=game_id,
+                seq=start + i,
+                turn=turn,
+                kind=b.kind,
+                text=b.text,
+                speaker=b.speaker,
+                created_at=at,
+            )
+            for i, b in enumerate(blocks, 1)
+        ]
+        if stored:
+            await self.conn.execute(insert(story_blocks), [s.model_dump() for s in stored])
+        return stored
+
+    async def after(self, game_id: UUID, after_seq: int, limit: int = 200) -> list[StoredBlock]:
+        newest = (
+            select(story_blocks)
+            .where(story_blocks.c.game_id == game_id, story_blocks.c.seq > after_seq)
+            .order_by(story_blocks.c.seq.desc())
+            .limit(limit)
+        )
+        rows = (await self.conn.execute(newest)).all()
+        return [StoredBlock.model_validate(r._asdict()) for r in reversed(rows)]

@@ -3,9 +3,9 @@
 Close codes become reasons a player can read, and say whether trying again can help.
 """
 
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable
 from dataclasses import dataclass
-from typing import Self
+from typing import Protocol, Self
 from uuid import UUID
 
 from pydantic import ValidationError
@@ -142,4 +142,9 @@ class PlayConnection:
         await self._ws.close()
 
 
-ConnectionFactory = Callable[[str, str, UUID], Awaitable[tuple[PlayConnection, Welcome]]]
+class ConnectionFactory(Protocol):
+    """Opens a game's play connection; `after_seq` asks for the story the client missed."""
+
+    def __call__(
+        self, base_url: str, token: str, game_id: UUID, *, after_seq: int = 0
+    ) -> Awaitable[tuple[PlayConnection, Welcome]]: ...

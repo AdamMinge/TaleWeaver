@@ -4,7 +4,6 @@ from fastapi import FastAPI
 
 from taleweaver_server import __version__
 from taleweaver_server.adapters.db.engine import AsyncEngine
-from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.config import Settings
 from taleweaver_server.entrypoints.wiring import Services
 
@@ -21,7 +20,7 @@ def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> F
     app.state.engine = engine
     app.state.services = services
     app.state.sessions = PlaySessions()
-    app.state.play_commands = PlayCommands(services.load_world, services.cost_report)
+    app.state.play_commands = services.play_commands
     for module in (health, auth, catalog, games, play):
         app.include_router(module.router, prefix=API_PREFIX)
     install_error_handlers(app)

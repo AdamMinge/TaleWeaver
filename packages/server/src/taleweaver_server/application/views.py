@@ -5,9 +5,9 @@ from typing import TYPE_CHECKING
 from taleweaver_engine.character import CharacterSheet, current_hp_mp, sheet_stats
 from taleweaver_engine.content import Item
 from taleweaver_engine.equipment import stat_numbers
-from taleweaver_protocol import GameSummary, Panel, UserInfo
+from taleweaver_protocol import GameSummary, Panel, StoryBlock, UserInfo
 
-from taleweaver_server.domain.models import Game, User
+from taleweaver_server.domain.models import Game, StoredBlock, User
 
 if TYPE_CHECKING:
     from .games import GameWorld
@@ -78,3 +78,7 @@ def cost_panel(report: "SpendReport") -> Panel:
             ("This month", f"${report.month:.2f} of ${report.monthly_limit:.2f}"),
         ],
     )
+
+
+def story_block(block: StoredBlock) -> StoryBlock:
+    return StoryBlock(seq=block.seq, kind=block.kind, text=block.text, speaker=block.speaker)

@@ -1,7 +1,7 @@
 """In-memory implementations of the storage ports, kept honest by the contract tests."""
 
 import asyncio
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
@@ -19,8 +19,10 @@ from taleweaver_server.domain.models import (
     GameState,
     GameStatus,
     Invite,
+    NewBlock,
     PackSummary,
     PackVersion,
+    StoredBlock,
     UsageRecord,
     User,
 )
@@ -39,6 +41,7 @@ class MemoryData:
     tokens: dict[UUID, AuthToken] = field(default_factory=dict)
     invites: dict[UUID, Invite] = field(default_factory=dict)
     usage: dict[UUID, UsageRecord] = field(default_factory=dict)
+    story: dict[UUID, dict[int, StoredBlock]] = field(default_factory=dict)
 
     def clone(self) -> "MemoryData":
         """A copy whose containers are new (the values are immutable models)."""
@@ -53,11 +56,12 @@ class MemoryData:
             tokens=dict(self.tokens),
             invites=dict(self.invites),
             usage=dict(self.usage),
+            story={k: dict(v) for k, v in self.story.items()},
         )
 
 
 FLAT = ("users", "versions", "games", "states", "tokens", "invites", "usage")
-NESTED = ("content", "party", "inventory")
+NESTED = ("content", "party", "inventory", "story")
 
 
 def merge(store: MemoryData, base: MemoryData, work: MemoryData) -> None:
@@ -303,6 +307,42 @@ class MemoryUsage:
         return sum((r.cost_usd for r in self.d.usage.values() if r.game_id == game_id), Decimal(0))
 
 
+class MemoryStory:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def last_seq(self, game_id: UUID) -> int:
+        return max(self.d.story.get(game_id, {}), default=0)
+
+    async def append(
+        self, game_id: UUID, turn: int, blocks: Sequence[NewBlock], at: datetime
+    ) -> list[StoredBlock]:
+        start = await self.last_seq(game_id)
+        stored = [
+            StoredBlock(
+                game_id=game_id,
+                seq=start + i,
+                turn=turn,
+                kind=b.kind,
+                text=b.text,
+                speaker=b.speaker,
+                created_at=at,
+            )
+            for i, b in enumerate(blocks, 1)
+        ]
+        bucket = self.d.story.setdefault(game_id, {})
+        for block in stored:
+            bucket[block.seq] = block
+        return stored
+
+    async def after(self, game_id: UUID, after_seq: int, limit: int = 200) -> list[StoredBlock]:
+        later = sorted(
+            (b for seq, b in self.d.story.get(game_id, {}).items() if seq > after_seq),
+            key=lambda b: b.seq,
+        )
+        return later[-limit:] if limit else []
+
+
 class InMemoryUnitOfWork:
     """Postgres-like: reads see committed data as of the start (or of the last lock taken
     before any write); commit merges only this unit's changes; locks are re-entrant and
@@ -328,6 +368,7 @@ class InMemoryUnitOfWork:
         self.tokens = MemoryTokens(self._data)
         self.invites = MemoryInvites(self._data)
         self.usage = MemoryUsage(self._data)
+        self.story = MemoryStory(self._data)
 
     async def _lock(self, key: str) -> None:
         if key in self._held:
