@@ -60,7 +60,7 @@ TriggerEvent = Literal["on_hit", "on_struck", "turn_start", "turn_end"]
 MIN_DELAY = 50
 
 
-def _check_modifiers(v: dict[str, int]) -> dict[str, int]:
+def _check_modifiers(v: Mapping[str, int]) -> Mapping[str, int]:
     bad = set(v) - MODIFIER_KEYS
     if bad:
         raise ValueError(f"unknown modifier keys: {sorted(bad)}")
@@ -100,8 +100,8 @@ class Status(_Named):
     max_stacks: int = Field(default=1, ge=1)
     duration: int = Field(default=1, ge=1)
     tick: TickTiming = "none"
-    effects: list[Effect] = []
-    modifiers: dict[str, int] = {}
+    effects: tuple[Effect, ...] = ()
+    modifiers: Mapping[str, int] = {}
     skip_turn: bool = False
 
     _mods = field_validator("modifiers")(classmethod(lambda cls, v: _check_modifiers(v)))
@@ -120,7 +120,7 @@ class Ability(_Named):
     description: str = ""
     cost: Cost = Cost()
     target: Targeting
-    effects: list[Effect] = Field(min_length=1)
+    effects: tuple[Effect, ...] = Field(min_length=1)
 
 
 class Attack(_Model):
@@ -145,7 +145,7 @@ class Trigger(_Model):
 
 class UseSpec(_Model):
     target: Targeting
-    effects: list[Effect]
+    effects: tuple[Effect, ...]
     delay: int = Field(default=80, ge=MIN_DELAY)
 
 
@@ -154,9 +154,9 @@ class Item(_Named):
     level: int = Field(default=1, ge=1)
     slot: Slot
     attack: Attack | None = None
-    modifiers: dict[str, int] = {}
-    triggers: list[Trigger] = []
-    grants: list[str] = []
+    modifiers: Mapping[str, int] = {}
+    triggers: tuple[Trigger, ...] = ()
+    grants: tuple[str, ...] = ()
     use: UseSpec | None = None
     value: int | None = Field(default=None, ge=0)  # price in coin
 
@@ -179,11 +179,11 @@ class Creature(_Named):
     level: int = Field(ge=1)
     description: str = ""
     attributes: Attributes
-    affinities: dict[str, Affinity] = {}
-    abilities: list[str] = []
+    affinities: Mapping[str, Affinity] = {}
+    abilities: tuple[str, ...] = ()
     attack: Attack | None = None
     ai: AiStyle = AiStyle.DEFAULT
-    loot: list[LootEntry] = []
+    loot: tuple[LootEntry, ...] = ()
     coins: tuple[int, int] | None = None  # coin dropped (min, max); None: by level
 
     @field_validator("ai", mode="before")
@@ -205,12 +205,12 @@ class Creature(_Named):
 class Archetype(_Named):
     kind: Literal["archetype"] = "archetype"
     attributes: Attributes
-    skills: dict[str, Annotated[int, Field(ge=0, le=5)]] = {}
-    abilities: list[str] = []
-    equipment: dict[Slot, str] = {}
-    inventory: list[str] = []
+    skills: Mapping[str, Annotated[int, Field(ge=0, le=5)]] = {}
+    abilities: tuple[str, ...] = ()
+    equipment: Mapping[Slot, str] = {}
+    inventory: tuple[str, ...] = ()
     # Level → abilities that become learnable at that level (the class's ability list).
-    progression: dict[Annotated[int, Field(ge=2, le=20)], list[str]] = {}
+    progression: Mapping[Annotated[int, Field(ge=2, le=20)], tuple[str, ...]] = {}
 
 
 ContentEntry = Source | Skill | Status | Ability | Item | Creature | Archetype

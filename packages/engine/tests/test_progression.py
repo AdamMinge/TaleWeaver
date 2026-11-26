@@ -81,7 +81,7 @@ def test_learnable_order_and_filters() -> None:
 def test_learn_ability_errors() -> None:
     sheet = hero(level=2, ability_picks=1)
     learned = learn_ability(sheet, "bash", REG)
-    assert (learned.abilities, learned.ability_picks) == (["strike", "bash"], 0)
+    assert (learned.abilities, learned.ability_picks) == (("strike", "bash"), 0)
     with pytest.raises(ProgressionError, match="no ability picks left"):
         learn_ability(learned, "cry", REG)
     with pytest.raises(ProgressionError, match="'strike' is already learned"):
@@ -90,3 +90,18 @@ def test_learn_ability_errors() -> None:
         learn_ability(sheet, "cry", REG)
     with pytest.raises(ProgressionError, match="'ghost' is not a known ability"):
         learn_ability(sheet, "ghost", REG)
+
+
+def test_unknown_attribute_is_a_progression_error() -> None:
+    with pytest.raises(ProgressionError, match="unknown attribute: 'luck'"):
+        spend_attribute_point(hero(attribute_points=1), "luck")
+
+
+def test_returned_sheets_and_content_have_no_mutable_lists() -> None:
+    sheet = hero(level=2, ability_picks=1)
+    learned = learn_ability(sheet, "bash", REG)
+    with pytest.raises(AttributeError):
+        learned.abilities.append("hack")  # type: ignore[attr-defined]
+    with pytest.raises(AttributeError):
+        REG.get(Archetype, "soldier").abilities.append("hack")  # type: ignore[attr-defined]
+    assert sheet.abilities == ("strike",)

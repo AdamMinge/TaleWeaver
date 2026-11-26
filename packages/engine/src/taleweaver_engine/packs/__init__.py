@@ -3,8 +3,8 @@
 from ..economy.prices import DEFAULT_CURRENCY
 from .files import MANIFEST_FILE, SETTING_FILE, PackFiles, pack_fingerprint
 from .manifest import PackManifest
-from .parse import SETTING_CAP, PackError, ParsedPack, parse_pack
-from .resolve import PackRef, ResolvedPack, resolve_pack
+from .parse import SETTING_CAP, PackError, ParsedPack, parse_pack, parse_pack_partial
+from .resolve import PackRef, ResolvedPack, load_pack, resolve_pack
 
 __all__ = [
     "DEFAULT_CURRENCY",
@@ -17,7 +17,9 @@ __all__ = [
     "PackRef",
     "ParsedPack",
     "ResolvedPack",
+    "load_pack",
     "pack_fingerprint",
     "parse_pack",
+    "parse_pack_partial",
     "resolve_pack",
 ]

@@ -12,7 +12,8 @@ from ..economy.prices import DEFAULT_CURRENCY
 from ..economy.rewards import DEFAULT_REWARDS, RewardTables
 from ..registry import Registry
 from ..validation import registry_problems
-from .parse import PackError, ParsedPack
+from .files import PackFiles
+from .parse import PackError, ParsedPack, parse_pack_partial
 
 
 @dataclass(frozen=True)
@@ -88,3 +89,23 @@ def resolve_pack(pack_id: str, available: Mapping[str, ParsedPack]) -> ResolvedP
         currency=currency,
         rewards=rewards or DEFAULT_REWARDS,
     )
+
+
+def load_pack(pack_id: str, files_by_id: Mapping[str, PackFiles]) -> ResolvedPack:
+    """Parse every pack and resolve `pack_id` in one pass, reporting parse and resolve
+    problems together (an upload's validation report), each prefixed `{pack}/`."""
+    errors: list[str] = []
+    parsed: dict[str, ParsedPack] = {}
+    for id, files in files_by_id.items():
+        pack, problems = parse_pack_partial(files)
+        errors += [f"{id}/{problem}" for problem in problems]
+        if pack is not None:
+            parsed[id] = pack
+    try:
+        resolved = resolve_pack(pack_id, parsed)
+    except PackError as e:
+        errors += [x for x in e.errors if x not in errors]
+        raise PackError(errors) from None
+    if errors:
+        raise PackError(errors)
+    return resolved

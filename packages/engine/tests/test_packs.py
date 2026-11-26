@@ -4,6 +4,7 @@ from taleweaver_engine.packs import (
     PackError,
     PackFiles,
     ParsedPack,
+    load_pack,
     pack_fingerprint,
     parse_pack,
     resolve_pack,
@@ -168,3 +169,38 @@ def test_partial_reward_table_is_a_pack_error() -> None:
     partial = REWARDS.replace(", hoard: 5}\n  xp", "}\n  xp")
     with pytest.raises(PackError, match=r"pack\.yml: rewards"):
         parse_pack(files(manifest("child") + partial))
+
+
+def test_load_pack_reports_parse_and_resolve_problems_together() -> None:
+    p = files(
+        manifest("p"),
+        **{
+            "a.yaml": "- [unclosed",
+            "b.yaml": "- {kind: skill, id: s}",
+            "c.yaml": (
+                "- {kind: ability, id: zap, target: one_enemy, effects: [{damage: {source: ice}}]}"
+            ),
+            "core.yaml": BASE_ENTRIES,
+        },
+    )
+    with pytest.raises(PackError) as e:
+        load_pack("p", {"p": p})
+    errs = e.value.errors
+    assert any(x.startswith("p/a.yaml: #0: YAML syntax error") for x in errs)
+    assert "p/b.yaml: s: attribute: Field required" in errs
+    assert "p/c.yaml: zap: unknown source 'ice'" in errs
+
+
+def test_load_pack_resolves_a_clean_chain() -> None:
+    child = files(manifest("child", extends="[base]"))
+    base_files = files(manifest("base"), setting="# Base world", **{"core.yaml": BASE_ENTRIES})
+    r = load_pack("child", {"base": base_files, "child": child})
+    assert [ref.id for ref in r.chain] == ["base", "child"]
+
+
+def test_load_pack_with_a_broken_manifest_still_reports_entry_problems() -> None:
+    bad = files("id: x\n", **{"b.yaml": "- {kind: skill, id: s}"})
+    with pytest.raises(PackError) as e:
+        load_pack("x", {"x": bad})
+    assert any(x.startswith("x/pack.yml: ") for x in e.value.errors)
+    assert "x/b.yaml: s: attribute: Field required" in e.value.errors

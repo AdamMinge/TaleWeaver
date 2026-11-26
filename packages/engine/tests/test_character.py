@@ -16,7 +16,7 @@ SWORD = Item(id="sword", slot="main_hand", value=10, attack={"source": "slash", 
 RING = Item(id="ring", slot="accessory", value=10, modifiers={"speed": 2, "might": 1})
 
 
-def test_from_archetype_copies_and_owns_its_lists() -> None:
+def test_from_archetype_copies_the_class() -> None:
     arch = Archetype(
         id="soldier",
         attributes=SOLDIER,
@@ -27,9 +27,8 @@ def test_from_archetype_copies_and_owns_its_lists() -> None:
     )
     sheet = from_archetype(arch, "hero", "Mira")
     assert (sheet.id, sheet.name, sheet.archetype) == ("hero", "Mira", "soldier")
-    assert sheet.abilities == sheet.known_abilities == ["cleave"]
-    assert sheet.abilities is not arch.abilities
-    assert sheet.skills is not arch.skills
+    assert sheet.abilities == sheet.known_abilities == ("cleave",)
+    assert sheet.skills == {"melee": 2}
     assert starting_inventory([arch, arch]) == {"potion": 4}
 
 

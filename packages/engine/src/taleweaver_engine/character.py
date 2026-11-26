@@ -21,11 +21,11 @@ class CharacterSheet(BaseModel):
     level: int = Field(default=1, ge=1)
     xp: int = 0
     attributes: Attributes
-    skills: dict[str, int] = {}
-    abilities: list[str] = []
-    known_abilities: list[str] = []  # taught or class-given; learnable with a pick
-    equipment: dict[Slot, str] = {}
-    affinities: dict[str, Affinity] = {}
+    skills: Mapping[str, int] = {}
+    abilities: tuple[str, ...] = ()
+    known_abilities: tuple[str, ...] = ()  # taught or class-given; learnable with a pick
+    equipment: Mapping[Slot, str] = {}
+    affinities: Mapping[str, Affinity] = {}
     attack: Attack | None = None  # a natural attack (creatures)
     ai: AiStyle = AiStyle.DEFAULT
     creature_id: str | None = None
@@ -43,8 +43,8 @@ def from_archetype(archetype: Archetype, character_id: str, name: str) -> Charac
         name=name,
         attributes=archetype.attributes,
         skills=dict(archetype.skills),
-        abilities=list(archetype.abilities),
-        known_abilities=list(archetype.abilities),
+        abilities=archetype.abilities,
+        known_abilities=archetype.abilities,
         equipment=dict(archetype.equipment),
         archetype=archetype.id,
     )
@@ -56,7 +56,7 @@ def from_creature(creature: Creature, character_id: str, name: str | None = None
         name=name or creature.name,
         level=creature.level,
         attributes=creature.attributes,
-        abilities=list(creature.abilities),
+        abilities=creature.abilities,
         affinities=dict(creature.affinities),
         attack=creature.attack,
         ai=creature.ai,

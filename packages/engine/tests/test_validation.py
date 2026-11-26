@@ -116,3 +116,13 @@ def test_origin_prefix() -> None:
     )
     problems = registry_problems(reg, origin=lambda kind, id: "core/abilities.yaml: ")
     assert problems == ["core/abilities.yaml: zap: unknown source 'ice'"]
+
+
+def test_single_entry_validation_reports_status_cycles() -> None:
+    reg = make_registry(status("a", applies="b"), status("b", applies="a"))
+    self_loop = status("loop", applies="loop")
+    assert entry_problems(self_loop, make_registry()) == ["status reference cycle loop -> loop"]
+    curse = Ability(id="curse", target="one_enemy", effects=[{"apply_status": {"status": "a"}}])
+    assert entry_problems(curse, reg) == ["status reference cycle a -> b -> a"]
+    # Whole-registry checks still report each cycle once, not per entry.
+    assert registry_problems(reg) == ["status reference cycle a -> b -> a"]

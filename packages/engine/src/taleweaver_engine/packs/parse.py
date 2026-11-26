@@ -97,8 +97,8 @@ def _entries(
     return out
 
 
-def parse_pack(files: PackFiles) -> ParsedPack:
-    """The pack's manifest, entries and setting; raises PackError listing every problem."""
+def parse_pack_partial(files: PackFiles) -> tuple[ParsedPack | None, list[str]]:
+    """What parsed (None when the manifest didn't), and every problem found on the way."""
     errors: list[str] = []
     manifest = _manifest(files.manifest, errors)
     seen: dict[tuple[str, str], str] = {}
@@ -107,6 +107,14 @@ def parse_pack(files: PackFiles) -> ParsedPack:
         entries += _entries(name, files.entries[name], seen, errors)
     if len(files.setting) > SETTING_CAP:
         errors.append(f"{SETTING_FILE}: longer than {SETTING_CAP} characters")
-    if errors or manifest is None:
+    if manifest is None:
+        return None, errors
+    return ParsedPack(manifest, entries, files.setting.strip()), errors
+
+
+def parse_pack(files: PackFiles) -> ParsedPack:
+    """The pack's manifest, entries and setting; raises PackError listing every problem."""
+    parsed, errors = parse_pack_partial(files)
+    if errors or parsed is None:
         raise PackError(errors)
-    return ParsedPack(manifest, entries, files.setting.strip())
+    return parsed

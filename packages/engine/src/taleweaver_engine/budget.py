@@ -4,6 +4,7 @@ Each effect type has one `effect_cost` rule; `cost_of` prices abilities, items a
 creatures; `check_budget` compares that against `budget_for` their level.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import singledispatch
 
@@ -43,7 +44,7 @@ class StatusCycleError(ValueError):
         super().__init__(f"status reference cycle {' -> '.join(path)}")
 
 
-def _modifier_cost(modifiers: dict[str, int]) -> float:
+def _modifier_cost(modifiers: Mapping[str, int]) -> float:
     return sum(MODIFIER_COST[k] * abs(v) for k, v in modifiers.items())
 
 

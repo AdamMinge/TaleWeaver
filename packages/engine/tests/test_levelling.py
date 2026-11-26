@@ -70,9 +70,18 @@ def test_auto_build_spends_everything_it_can() -> None:
     assert built.attributes.might == 6
     assert built.attributes.agility == 4
     assert built.skills == {"melee": 4, "lore": 2}
-    assert built.abilities == ["bash"]
+    assert built.abilities == ("bash",)
 
 
 def test_auto_build_never_raises() -> None:
     sheet = hero(attribute_points=0, skill_points=0, ability_picks=3, level=1)
     assert auto_build(sheet, REG) == sheet
+
+
+def test_level_plan_rejects_unknown_attributes_and_negative_counts() -> None:
+    with pytest.raises(ValueError, match="luck"):
+        LevelPlan(raises={"luck": 1})
+    with pytest.raises(ValueError):
+        LevelPlan(raises={"might": -2})
+    with pytest.raises(ValueError):
+        LevelPlan(ranks={"melee": -1})

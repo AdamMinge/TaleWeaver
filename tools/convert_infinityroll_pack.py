@@ -13,13 +13,7 @@ import sys
 from pathlib import Path
 
 import yaml
-from taleweaver_engine.packs import (
-    MANIFEST_FILE,
-    SETTING_FILE,
-    PackError,
-    parse_pack,
-    resolve_pack,
-)
+from taleweaver_engine.packs import MANIFEST_FILE, SETTING_FILE, PackError, load_pack
 from taleweaver_server.adapters.packs.files import read_pack_dir
 
 SCHEMA_LINE = "schema_version: 1\n"
@@ -46,13 +40,13 @@ def main(argv: list[str]) -> int:
         return 2
     src, dest = Path(argv[0]), Path(argv[1])
     convert(src, dest)
+    pack_id = yaml.safe_load((dest / MANIFEST_FILE).read_text(encoding="utf-8"))["id"]
     try:
-        parsed = parse_pack(read_pack_dir(dest))
-        resolved = resolve_pack(parsed.manifest.id, {parsed.manifest.id: parsed})
+        resolved = load_pack(pack_id, {pack_id: read_pack_dir(dest)})
     except PackError as e:
         print(e, file=sys.stderr)
         return 1
-    print(f"ok: {parsed.manifest.id} ({len(resolved.registry)} entries)")
+    print(f"ok: {pack_id} ({len(resolved.registry)} entries)")
     return 0
 
 

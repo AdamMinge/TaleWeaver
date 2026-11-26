@@ -1,6 +1,6 @@
 """Spending levelling points as one staged plan: all of it, or none of it."""
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, NonNegativeInt
 
 from .character import CharacterSheet, sheet_stats
 from .content import Ability, Skill
@@ -21,9 +21,9 @@ from .stats import Attribute
 class LevelPlan(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    raises: dict[str, int] = {}  # attribute -> points
-    ranks: dict[str, int] = {}  # skill -> ranks
-    learn: list[str] = []  # ability ids
+    raises: dict[Attribute, NonNegativeInt] = {}  # attribute -> points
+    ranks: dict[str, NonNegativeInt] = {}  # skill -> ranks
+    learn: tuple[str, ...] = ()  # ability ids
 
     def is_empty(self) -> bool:
         return not (any(self.raises.values()) or any(self.ranks.values()) or self.learn)
@@ -35,8 +35,7 @@ def apply_plan(
     """The sheet after the whole plan, and what changed; ProgressionError if any step fails."""
     trial = sheet
     changes: list[str] = []
-    for attr_name, n in plan.raises.items():
-        attr = Attribute(attr_name)
+    for attr, n in plan.raises.items():
         old = trial.attributes.get(attr)
         for _ in range(n):
             trial = spend_attribute_point(trial, attr)
@@ -92,6 +91,7 @@ def auto_build(sheet: CharacterSheet, registry: Registry) -> CharacterSheet:
         {a.value: sheet.attributes.get(a) for a in attrs},
         MAX_ATTRIBUTE,
     )
+    attribute_raises = {Attribute(name): n for name, n in raises.items()}
     skills = sorted(
         registry.all_of(Skill),
         key=lambda s: (-sheet.skills.get(s.id, 0), -sheet.attributes.get(s.attribute), s.id),
@@ -104,7 +104,9 @@ def auto_build(sheet: CharacterSheet, registry: Registry) -> CharacterSheet:
     )
     learn = learnable(sheet, registry)[: sheet.ability_picks]
     try:
-        built, _ = apply_plan(sheet, LevelPlan(raises=raises, ranks=ranks, learn=learn), registry)
+        built, _ = apply_plan(
+            sheet, LevelPlan(raises=attribute_raises, ranks=ranks, learn=tuple(learn)), registry
+        )
     except ProgressionError:  # never block creating an NPC
         return sheet
     return built

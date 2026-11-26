@@ -135,18 +135,44 @@ def _progression_problems(entry: Archetype, registry: Registry) -> list[str]:
     return problems
 
 
+def _with(entry: ContentEntry, registry: Registry) -> Registry:
+    """The registry as it would be with this entry in it (it may refer to itself)."""
+    if registry.find(type(entry), entry.id) is entry:
+        return registry
+    scope = registry.copy()
+    scope.put(entry)
+    return scope
+
+
 def entry_problems(
-    entry: ContentEntry, registry: Registry, *, require_value: bool = True
+    entry: ContentEntry,
+    registry: Registry,
+    *,
+    require_value: bool = True,
+    report_cycles: bool = True,
 ) -> list[str]:
-    """Everything wrong with one entry against `registry`; messages carry no id prefix."""
-    problems = _reference_problems(entry, registry)
+    """Everything wrong with one entry against `registry`; messages carry no id prefix.
+
+    `report_cycles` reports status cycles the entry is part of or reaches; whole-registry
+    checks turn it off and report each cycle once instead.
+    """
+    scope = _with(entry, registry)
+    problems = _reference_problems(entry, scope)
     if isinstance(entry, Item) and require_value and entry.value is None:
         problems.append("missing value")
+    if report_cycles and isinstance(entry, Status):
+        problems += [
+            f"status reference cycle {' -> '.join(c)}"
+            for c in status_cycles(scope)
+            if entry.id in c
+        ]
     if isinstance(entry, Ability | Item | Creature) and not problems:
         try:
-            budget = over_budget(entry, registry)
-        except (UnknownContentError, StatusCycleError):
-            budget = None  # reported as a reference problem or a status cycle
+            budget = over_budget(entry, scope)
+        except UnknownContentError:
+            budget = None  # reported as a reference problem
+        except StatusCycleError as e:
+            budget = str(e) if report_cycles else None
         if budget is not None:
             problems.append(budget)
     return problems
@@ -198,7 +224,7 @@ def _no_origin(kind: str, id: str) -> str:
 
 def iter_registry_problems(registry: Registry, origin: Origin = _no_origin) -> Iterator[str]:
     for entry in registry.entries():
-        for problem in entry_problems(entry, registry):
+        for problem in entry_problems(entry, registry, report_cycles=False):
             yield f"{origin(entry.kind, entry.id)}{entry.id}: {problem}"
     for cycle in status_cycles(registry):
         yield f"{origin('status', cycle[0])}status reference cycle {' -> '.join(cycle)}"

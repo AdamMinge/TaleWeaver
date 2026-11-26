@@ -45,6 +45,10 @@ class Registry:
             raise ValueError(f"duplicate {entry.kind} id: {entry.id!r}")
         bucket[entry.id] = entry
 
+    def put(self, entry: ContentEntry) -> None:
+        """Add the entry, replacing one of the same kind and id (GM-made content)."""
+        self._entries[entry.kind][entry.id] = entry
+
     def get[T: ContentEntry](self, kind: type[T], id: str) -> T:
         entry = self.find(kind, id)
         if entry is None:

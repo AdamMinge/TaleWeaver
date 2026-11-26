@@ -44,6 +44,8 @@ def add_xp(sheet: CharacterSheet, amount: int) -> tuple[CharacterSheet, int]:
 
 
 def spend_attribute_point(sheet: CharacterSheet, attr: Attribute | str) -> CharacterSheet:
+    if attr not in set(Attribute):
+        raise ProgressionError(f"unknown attribute: {attr!r}")
     attr = Attribute(attr)
     if sheet.attribute_points < 1:
         raise ProgressionError("no attribute points left")
@@ -105,7 +107,7 @@ def learn_ability(sheet: CharacterSheet, ability_id: str, registry: Registry) ->
         raise ProgressionError(f"{ability_id!r} is not a known ability")
     return sheet.model_copy(
         update={
-            "abilities": [*sheet.abilities, ability_id],
+            "abilities": (*sheet.abilities, ability_id),
             "ability_picks": sheet.ability_picks - 1,
         }
     )
