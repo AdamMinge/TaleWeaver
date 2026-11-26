@@ -1,0 +1,86 @@
+from datetime import UTC, datetime
+from uuid import uuid4
+
+import pytest
+from pydantic import BaseModel, ValidationError
+from taleweaver_protocol import (
+    Action,
+    Command,
+    ErrorMessage,
+    GameSummary,
+    Hello,
+    Notice,
+    Panel,
+    StoryBlock,
+    TurnDone,
+    Welcome,
+    parse_client_message,
+    parse_server_message,
+)
+
+SUMMARY = GameSummary(
+    id=uuid4(),
+    title="Drowned Road",
+    pack_id="warhammer_fantasy",
+    hero_name="Mira",
+    hero_level=1,
+    last_played_at=datetime(2026, 11, 26, tzinfo=UTC),
+    status="active",
+)
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        Hello(protocol_version="1.0"),
+        Action(text="look around"),
+        Command(name="party", args=["mira"]),
+    ],
+)
+def test_client_messages_round_trip_by_type(message: BaseModel) -> None:
+    assert parse_client_message(message.model_dump_json()) == message
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        Welcome(game=SUMMARY, currency="gold crowns"),
+        StoryBlock(seq=None, kind="system", text="Hi"),
+        StoryBlock(seq=4, kind="dialogue", text="Fools.", speaker="Old Haske"),
+        TurnDone(suggestions=["Take the marsh road"]),
+        Panel(panel="party", title="Party", rows=[("Mira L1", "HP 44/44")]),
+        Notice(text="Opened elsewhere."),
+        ErrorMessage(code="bad_message", message="?"),
+    ],
+)
+def test_server_messages_round_trip_by_type(message: BaseModel) -> None:
+    assert parse_server_message(message.model_dump_json()) == message
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '{"type": "shout", "text": "x"}',
+        '{"type": "action", "text": "x", "extra": 1}',
+        "not json",
+        "{}",
+    ],
+)
+def test_unknown_type_and_extra_fields_are_rejected(raw: str) -> None:
+    with pytest.raises(ValidationError):
+        parse_client_message(raw)
+
+
+def test_action_text_is_stripped_and_bounded() -> None:
+    assert Action(text="  hi  ").text == "hi"
+    with pytest.raises(ValidationError):
+        Action(text="   ")
+    with pytest.raises(ValidationError):
+        Action(text="x" * 2001)
+
+
+def test_panel_rows_survive_json() -> None:
+    panel = Panel(panel="inventory", title="Bag", rows=[("Potion", "2"), ("Purse", "50 gold")])
+    parsed = parse_server_message(panel.model_dump_json())
+    assert isinstance(parsed, Panel)
+    assert parsed.rows == [("Potion", "2"), ("Purse", "50 gold")]

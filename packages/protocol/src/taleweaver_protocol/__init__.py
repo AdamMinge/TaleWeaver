@@ -2,9 +2,80 @@
 
 from importlib.metadata import version as _dist_version
 
+from .auth import (
+    InviteRequest,
+    InviteResponse,
+    LoginRequest,
+    RedeemInviteRequest,
+    Role,
+    TokenResponse,
+    UserInfo,
+)
+from .catalog import ArchetypeInfo, PackInfo
+from .errors import ErrorResponse
+from .games import CreatedResponse, GameOptionsInfo, GameSummary, NewGameRequest
 from .health import HealthResponse
+from .play import (
+    CLOSE_BAD_HANDSHAKE,
+    CLOSE_INCOMPATIBLE,
+    CLOSE_NOT_FOUND,
+    CLOSE_REPLACED,
+    CLOSE_UNAUTHORIZED,
+    Action,
+    ClientMessage,
+    Command,
+    ErrorMessage,
+    Hello,
+    Notice,
+    Panel,
+    ServerMessage,
+    StoryBlock,
+    StoryKind,
+    TurnDone,
+    Welcome,
+    parse_client_message,
+    parse_server_message,
+)
 from .version import PROTOCOL_VERSION, is_compatible
 
 __version__ = _dist_version("taleweaver-protocol")
 
-__all__ = ["PROTOCOL_VERSION", "HealthResponse", "__version__", "is_compatible"]
+__all__ = [
+    "CLOSE_BAD_HANDSHAKE",
+    "CLOSE_INCOMPATIBLE",
+    "CLOSE_NOT_FOUND",
+    "CLOSE_REPLACED",
+    "CLOSE_UNAUTHORIZED",
+    "PROTOCOL_VERSION",
+    "Action",
+    "ArchetypeInfo",
+    "ClientMessage",
+    "Command",
+    "CreatedResponse",
+    "ErrorMessage",
+    "ErrorResponse",
+    "GameOptionsInfo",
+    "GameSummary",
+    "HealthResponse",
+    "Hello",
+    "InviteRequest",
+    "InviteResponse",
+    "LoginRequest",
+    "NewGameRequest",
+    "Notice",
+    "PackInfo",
+    "Panel",
+    "RedeemInviteRequest",
+    "Role",
+    "ServerMessage",
+    "StoryBlock",
+    "StoryKind",
+    "TokenResponse",
+    "TurnDone",
+    "UserInfo",
+    "Welcome",
+    "__version__",
+    "is_compatible",
+    "parse_client_message",
+    "parse_server_message",
+]
