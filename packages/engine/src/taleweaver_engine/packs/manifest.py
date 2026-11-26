@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..economy.rewards import RewardTables
+
 
 class PackManifest(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -16,3 +18,6 @@ class PackManifest(BaseModel):
     extends: list[str] = []
     remove: dict[str, list[str]] = {}  # content kind -> ids dropped from what is inherited
     currency: str | None = None  # the coin's name; the last pack in a chain that sets it wins
+    rewards: RewardTables | None = (
+        None  # reward tiers; the last pack in a chain that sets them wins
+    )

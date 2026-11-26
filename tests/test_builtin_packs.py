@@ -1,5 +1,7 @@
 import pytest
 from taleweaver_engine.content import Archetype
+from taleweaver_engine.dice import Dice
+from taleweaver_engine.economy.rewards import RewardTier, reward_item
 from taleweaver_engine.packs import ResolvedPack, parse_pack, resolve_pack
 from taleweaver_server.adapters.packs.files import BUILTIN_PACKS_DIR, read_pack_dir
 
@@ -21,3 +23,8 @@ def test_builtin_pack_resolves_cleanly(pack_id: str) -> None:
 
 def test_warhammer_currency() -> None:
     assert resolve_builtin("warhammer_fantasy").currency == "gold crowns"
+
+
+def test_builtin_economy_sanity() -> None:
+    resolved = resolve_builtin("warhammer_fantasy")
+    assert reward_item(RewardTier.FAIR, 1, resolved.registry, Dice(1), resolved.rewards) is not None

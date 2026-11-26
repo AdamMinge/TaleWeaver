@@ -8,11 +8,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from ..content import ContentEntry
+from ..economy.prices import DEFAULT_CURRENCY
+from ..economy.rewards import DEFAULT_REWARDS, RewardTables
 from ..registry import Registry
 from ..validation import registry_problems
 from .parse import PackError, ParsedPack
-
-DEFAULT_CURRENCY = "gold"
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,7 @@ class ResolvedPack:
     origins: dict[tuple[str, str], str] = field(default_factory=dict)  # (kind, id) -> "pack/file"
     setting: str = ""  # the chain's setting guides, parents first
     currency: str = DEFAULT_CURRENCY
+    rewards: RewardTables = DEFAULT_REWARDS
 
 
 def _chain(pack_id: str, available: Mapping[str, ParsedPack]) -> list[ParsedPack]:
@@ -78,10 +79,12 @@ def resolve_pack(pack_id: str, available: Mapping[str, ParsedPack]) -> ResolvedP
     currency = next(
         (p.manifest.currency for p in reversed(chain) if p.manifest.currency), DEFAULT_CURRENCY
     )
+    rewards = next((p.manifest.rewards for p in reversed(chain) if p.manifest.rewards), None)
     return ResolvedPack(
         registry=registry,
         chain=[PackRef(p.manifest.id, p.manifest.version) for p in chain],
         origins=origins,
         setting="\n\n".join(p.setting for p in chain if p.setting),
         currency=currency,
+        rewards=rewards or DEFAULT_REWARDS,
     )

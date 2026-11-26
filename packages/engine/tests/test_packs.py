@@ -149,3 +149,22 @@ def test_fingerprint_changes_with_any_text() -> None:
     assert pack_fingerprint(a) == pack_fingerprint(files(manifest("p"), **{"x.yaml": "[]"}))
     assert pack_fingerprint(a) != pack_fingerprint(files(manifest("p"), **{"x.yaml": "[] "}))
     assert pack_fingerprint(a) != pack_fingerprint(files(manifest("p"), "s", **{"x.yaml": "[]"}))
+
+
+REWARDS = """rewards:
+  coin: {trivial: 1, small: 2, fair: 3, large: 4, hoard: 5}
+  xp: {trivial: 1, small: 2, fair: 3, large: 4, hoard: 5}
+"""
+
+
+def test_pack_can_override_rewards() -> None:
+    child = parse_pack(files(manifest("child", extends="[base]") + REWARDS))
+    r = resolve_pack("child", {"base": base(), "child": child})
+    assert r.rewards.coin["hoard"] == 5
+    assert resolve_pack("base", {"base": base()}).rewards.coin["hoard"] == 250
+
+
+def test_partial_reward_table_is_a_pack_error() -> None:
+    partial = REWARDS.replace(", hoard: 5}\n  xp", "}\n  xp")
+    with pytest.raises(PackError, match=r"pack\.yml: rewards"):
+        parse_pack(files(manifest("child") + partial))
