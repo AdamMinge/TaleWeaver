@@ -384,3 +384,40 @@ async def test_game_status_change(uow_factory: UnitOfWorkFactory) -> None:
     async with uow_factory() as uow:
         loaded = await uow.games.get(g.id)
     assert loaded is not None and loaded.status == GameStatus.ARCHIVED
+
+
+async def test_usage_spent_since_and_per_game(uow_factory: UnitOfWorkFactory) -> None:
+    from datetime import timedelta
+    from decimal import Decimal
+
+    from taleweaver_server.domain.llm import LLMUsage
+    from taleweaver_server.domain.models import UsageRecord
+
+    owner, g = await setup_game(uow_factory)
+    other = user("other")
+
+    def rec(who, cost, minutes, game_id=None):  # type: ignore[no-untyped-def]
+        return UsageRecord(
+            id=uuid4(),
+            user_id=who,
+            game_id=game_id,
+            role="narrate",
+            provider="anthropic",
+            model="claude-opus-5-5",
+            usage=LLMUsage(10, 5, 1, 2),
+            cost_usd=Decimal(cost),
+            created_at=at(minutes),
+        )
+
+    async with uow_factory() as uow:
+        await uow.users.add(other)
+        await uow.usage.add(rec(owner.id, "0.100000", 0, g.id))
+        await uow.usage.add(rec(owner.id, "0.250000", 30, g.id))
+        await uow.usage.add(rec(owner.id, "1.000000", 60))
+        await uow.usage.add(rec(other.id, "5.000000", 60))
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.usage.spent(owner.id, at(0)) == Decimal("1.350000")
+        assert await uow.usage.spent(owner.id, at(30)) == Decimal("1.250000")
+        assert await uow.usage.spent(owner.id, at(0) + timedelta(days=1)) == Decimal("0")
+        assert await uow.usage.for_game(g.id) == Decimal("0.350000")

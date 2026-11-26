@@ -1,6 +1,7 @@
 """Domain models: users, pack versions, games and their state. Frozen; stored as rows/JSONB."""
 
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 from uuid import UUID
@@ -8,6 +9,8 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 from taleweaver_engine.economy.rewards import RewardTables
 from taleweaver_engine.packs import PackFiles
+
+from .llm import LLMUsage
 
 
 class _Model(BaseModel):
@@ -26,6 +29,8 @@ class User(_Model):
     password_hash: str | None
     disabled: bool = False
     created_at: datetime
+    daily_limit_usd: Decimal | None = None  # None: the server's default
+    monthly_limit_usd: Decimal | None = None
 
 
 class PackFilesModel(_Model):
@@ -142,3 +147,17 @@ class Invite(_Model):
     expires_at: datetime
     used_by: UUID | None = None
     used_at: datetime | None = None
+
+
+class UsageRecord(_Model):
+    """One model call: who caused it, which model answered, the tokens and the dollars."""
+
+    id: UUID
+    user_id: UUID
+    game_id: UUID | None
+    role: str
+    provider: str
+    model: str
+    usage: LLMUsage
+    cost_usd: Decimal
+    created_at: datetime

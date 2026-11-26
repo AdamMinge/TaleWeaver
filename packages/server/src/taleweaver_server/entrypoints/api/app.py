@@ -21,7 +21,7 @@ def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> F
     app.state.engine = engine
     app.state.services = services
     app.state.sessions = PlaySessions()
-    app.state.play_commands = PlayCommands(services.load_world)
+    app.state.play_commands = PlayCommands(services.load_world, services.cost_report)
     for module in (health, auth, catalog, games, play):
         app.include_router(module.router, prefix=API_PREFIX)
     install_error_handlers(app)

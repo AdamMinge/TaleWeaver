@@ -11,6 +11,7 @@ from sqlalchemy import (
     Index,
     Integer,
     MetaData,
+    Numeric,
     PrimaryKeyConstraint,
     Table,
     Text,
@@ -33,6 +34,8 @@ users = Table(
     Column("password_hash", Text, nullable=True),
     Column("disabled", Boolean, nullable=False, server_default=text("false")),
     Column("created_at", TIMESTAMP, nullable=False),
+    Column("daily_limit_usd", Numeric(10, 2), nullable=True),
+    Column("monthly_limit_usd", Numeric(10, 2), nullable=True),
     CheckConstraint("role in ('player', 'admin')", name="ck_users_role"),
 )
 Index("uq_users_username_lower", func.lower(users.c.username), unique=True)
@@ -167,3 +170,26 @@ invites = Table(
     Column("used_at", TIMESTAMP, nullable=True),
     CheckConstraint("role in ('player', 'admin')", name="ck_invites_role"),
 )
+
+usage = Table(
+    "usage",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column(
+        "user_id", UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    ),
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="SET NULL"), nullable=True
+    ),
+    Column("role", Text, nullable=False),
+    Column("provider", Text, nullable=False),
+    Column("model", Text, nullable=False),
+    Column("input_tokens", Integer, nullable=False),
+    Column("output_tokens", Integer, nullable=False),
+    Column("cache_read_tokens", Integer, nullable=False),
+    Column("cache_write_tokens", Integer, nullable=False),
+    Column("cost_usd", Numeric(12, 6), nullable=False),
+    Column("created_at", TIMESTAMP, nullable=False),
+)
+Index("ix_usage_user_created", usage.c.user_id, usage.c.created_at)
+Index("ix_usage_game", usage.c.game_id)

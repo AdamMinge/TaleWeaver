@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -27,6 +28,7 @@ from taleweaver_server.domain.models import (
     PackFilesModel,
     PackSummary,
     PackVersion,
+    UsageRecord,
     User,
 )
 
@@ -40,6 +42,7 @@ from .tables import (
     pack_versions,
     packs,
     party_members,
+    usage,
     users,
 )
 
@@ -442,3 +445,37 @@ class SqlInvites:
         )
         if result.rowcount == 0:
             raise DomainError("invite already used")
+
+
+class SqlUsage:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+
+    async def add(self, record: UsageRecord) -> None:
+        u = record.usage
+        await self.conn.execute(
+            insert(usage).values(
+                id=record.id,
+                user_id=record.user_id,
+                game_id=record.game_id,
+                role=record.role,
+                provider=record.provider,
+                model=record.model,
+                input_tokens=u.input_tokens,
+                output_tokens=u.output_tokens,
+                cache_read_tokens=u.cache_read_tokens,
+                cache_write_tokens=u.cache_write_tokens,
+                cost_usd=record.cost_usd,
+                created_at=record.created_at,
+            )
+        )
+
+    async def _sum(self, *where: Any) -> Decimal:
+        query = select(func.coalesce(func.sum(usage.c.cost_usd), 0)).where(*where)
+        return Decimal((await self.conn.execute(query)).scalar_one())
+
+    async def spent(self, user_id: UUID, since: datetime) -> Decimal:
+        return await self._sum(usage.c.user_id == user_id, usage.c.created_at >= since)
+
+    async def for_game(self, game_id: UUID) -> Decimal:
+        return await self._sum(usage.c.game_id == game_id)

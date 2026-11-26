@@ -15,6 +15,7 @@ from taleweaver_server.application.accounts import (
 )
 from taleweaver_server.application.catalog import ListArchetypes, ListPacks
 from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGames, LoadGameWorld
+from taleweaver_server.application.metering import CheckSpend, CostReport
 from taleweaver_server.config import Settings
 from taleweaver_server.domain.ports import Clock, PasswordHasher, SeedSource, UnitOfWorkFactory
 
@@ -41,6 +42,8 @@ class Services:
     create_game: CreateGame
     archive_game: ArchiveGame
     load_world: LoadGameWorld
+    check_spend: CheckSpend
+    cost_report: CostReport
     clock: Clock
 
 
@@ -54,6 +57,7 @@ def build_services(
 ) -> Services:
     codec = TokenCodec(settings.token_secret.get_secret_value().encode())
     load_world = LoadGameWorld(uow_factory)
+    limits = (settings.default_daily_limit_usd, settings.default_monthly_limit_usd)
     return Services(
         login=Login(uow_factory, hasher, codec, LoginThrottle(clock), clock),
         logout=Logout(uow_factory, codec),
@@ -67,5 +71,7 @@ def build_services(
         create_game=CreateGame(uow_factory, clock, seed_source),
         archive_game=ArchiveGame(uow_factory),
         load_world=load_world,
+        check_spend=CheckSpend(uow_factory, clock, limits),
+        cost_report=CostReport(uow_factory, clock, limits),
         clock=clock,
     )

@@ -3,6 +3,7 @@
 Secrets are SecretStr and error messages name settings, never their values.
 """
 
+from decimal import Decimal
 from typing import Any, Literal
 
 from pydantic import SecretStr, ValidationError
@@ -28,6 +29,11 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     admin_username: str = "admin"
     admin_password: SecretStr | None = None  # set: the admin account is created at start-up
+    llm_provider: Literal["anthropic", "none"] = "anthropic"
+    main_model: str = "claude-opus-5-5"
+    cheap_model: str = "claude-haiku-5-5"
+    default_daily_limit_usd: Decimal = Decimal("2.00")
+    default_monthly_limit_usd: Decimal = Decimal("20.00")
     host: str = "0.0.0.0"  # listens on all interfaces inside its container
     port: int = 8000
 

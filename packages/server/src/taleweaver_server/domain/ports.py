@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterable
 from datetime import datetime
+from decimal import Decimal
 from types import TracebackType
 from typing import Protocol, Self
 from uuid import UUID
@@ -18,6 +19,7 @@ from .models import (
     Invite,
     PackSummary,
     PackVersion,
+    UsageRecord,
     User,
 )
 
@@ -96,6 +98,12 @@ class InviteRepository(Protocol):
         ...
 
 
+class UsageRepository(Protocol):
+    async def add(self, record: UsageRecord) -> None: ...
+    async def spent(self, user_id: UUID, since: datetime) -> Decimal: ...
+    async def for_game(self, game_id: UUID) -> Decimal: ...
+
+
 class UnitOfWork(Protocol):
     """A transaction. Leaving the block without `commit()` rolls back what wasn't committed;
     `commit()` starts a new transaction and releases every lock taken so far.
@@ -120,6 +128,8 @@ class UnitOfWork(Protocol):
     def tokens(self) -> TokenRepository: ...
     @property
     def invites(self) -> InviteRepository: ...
+    @property
+    def usage(self) -> UsageRepository: ...
 
     async def lock_game(self, game_id: UUID) -> None: ...
     async def lock_pack(self, pack_id: str) -> None: ...

@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
+from decimal import Decimal
 from types import TracebackType
 from typing import Self
 from uuid import UUID
@@ -20,6 +21,7 @@ from taleweaver_server.domain.models import (
     Invite,
     PackSummary,
     PackVersion,
+    UsageRecord,
     User,
 )
 from taleweaver_server.domain.ports import UnitOfWorkFactory
@@ -36,6 +38,7 @@ class MemoryData:
     inventory: dict[UUID, dict[str, int]] = field(default_factory=dict)
     tokens: dict[UUID, AuthToken] = field(default_factory=dict)
     invites: dict[UUID, Invite] = field(default_factory=dict)
+    usage: dict[UUID, UsageRecord] = field(default_factory=dict)
 
     def clone(self) -> "MemoryData":
         """A copy whose containers are new (the values are immutable models)."""
@@ -49,10 +52,11 @@ class MemoryData:
             inventory={k: dict(v) for k, v in self.inventory.items()},
             tokens=dict(self.tokens),
             invites=dict(self.invites),
+            usage=dict(self.usage),
         )
 
 
-FLAT = ("users", "versions", "games", "states", "tokens", "invites")
+FLAT = ("users", "versions", "games", "states", "tokens", "invites", "usage")
 NESTED = ("content", "party", "inventory")
 
 
@@ -278,6 +282,27 @@ class MemoryInvites:
         self.d.invites[id] = invite.model_copy(update={"used_by": user_id, "used_at": at})
 
 
+class MemoryUsage:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def add(self, record: UsageRecord) -> None:
+        self.d.usage[record.id] = record
+
+    async def spent(self, user_id: UUID, since: datetime) -> Decimal:
+        return sum(
+            (
+                r.cost_usd
+                for r in self.d.usage.values()
+                if r.user_id == user_id and r.created_at >= since
+            ),
+            Decimal(0),
+        )
+
+    async def for_game(self, game_id: UUID) -> Decimal:
+        return sum((r.cost_usd for r in self.d.usage.values() if r.game_id == game_id), Decimal(0))
+
+
 class InMemoryUnitOfWork:
     """Postgres-like: reads see committed data as of the start (or of the last lock taken
     before any write); commit merges only this unit's changes; locks are re-entrant and
@@ -302,6 +327,7 @@ class InMemoryUnitOfWork:
         self.inventory = MemoryInventory(self._data)
         self.tokens = MemoryTokens(self._data)
         self.invites = MemoryInvites(self._data)
+        self.usage = MemoryUsage(self._data)
 
     async def _lock(self, key: str) -> None:
         if key in self._held:

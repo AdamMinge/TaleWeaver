@@ -11,11 +11,13 @@ from taleweaver_server.domain.models import Game, User
 
 if TYPE_CHECKING:
     from .games import GameWorld
+    from .metering import SpendReport
 
 COMMANDS: tuple[tuple[str, str], ...] = (
     ("/party", "your party: HP and MP"),
     ("/inventory, /inv", "the party's bag and purse"),
     ("/sheet", "your hero's stats"),
+    ("/cost", "what your play has cost today and this month"),
     ("/help", "this list"),
 )
 
@@ -65,3 +67,14 @@ def sheet_panel(world: "GameWorld") -> Panel:
 
 def help_panel() -> Panel:
     return Panel(panel="help", title="Commands", rows=list(COMMANDS))
+
+
+def cost_panel(report: "SpendReport") -> Panel:
+    return Panel(
+        panel="cost",
+        title="Play budget",
+        rows=[
+            ("Today", f"${report.today:.2f} of ${report.daily_limit:.2f}"),
+            ("This month", f"${report.month:.2f} of ${report.monthly_limit:.2f}"),
+        ],
+    )

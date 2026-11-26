@@ -229,3 +229,14 @@ def test_newer_major_hello_with_new_fields_is_told_to_update(table: Table) -> No
         reply = receive(ws)
         assert isinstance(reply, ErrorMessage) and reply.code == "incompatible_protocol"
         closes_with(ws, CLOSE_INCOMPATIBLE)
+
+
+def test_cost_command_shows_the_budget(table: Table) -> None:
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        ws.send_text(Command(name="cost").model_dump_json())
+        panel = receive(ws)
+    assert isinstance(panel, Panel) and panel.rows[0] == ("Today", "$0.00 of $2.00")

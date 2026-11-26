@@ -1,0 +1,175 @@
+"""What model calls cost, who pays, and the per-player spending limits."""
+
+import logging
+from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel
+
+from taleweaver_server.domain.errors import DomainError
+from taleweaver_server.domain.llm import (
+    LLMClient,
+    LLMUsage,
+    LookupTool,
+    ModelCall,
+    Prompt,
+    Streamed,
+    Structured,
+)
+from taleweaver_server.domain.models import UsageRecord
+from taleweaver_server.domain.ports import Clock, UnitOfWorkFactory
+
+log = logging.getLogger(__name__)
+
+PER_MILLION = Decimal(1_000_000)
+CENT_MICROS = Decimal("0.000001")
+
+
+@dataclass(frozen=True)
+class Price:
+    """Dollars per million tokens."""
+
+    input: Decimal
+    output: Decimal
+    cache_read: Decimal
+    cache_write: Decimal
+
+
+PRICES: dict[str, Price] = {
+    "claude-opus-5-5": Price(Decimal("4"), Decimal("20"), Decimal("0.20"), Decimal("5.00")),
+    "claude-sonnet-5-5": Price(Decimal("2"), Decimal("10"), Decimal("0.10"), Decimal("2.50")),
+    "claude-haiku-5-5": Price(Decimal("0.10"), Decimal("0.50"), Decimal("0.01"), Decimal("0.125")),
+}
+_warned: set[str] = set()
+
+
+def cost_of(usage: LLMUsage, model: str) -> Decimal:
+    price = PRICES.get(model)
+    if price is None:
+        if model not in _warned:
+            _warned.add(model)
+            log.warning("no price for model %s: its calls are recorded at $0", model)
+        return Decimal(0).quantize(CENT_MICROS)
+    total = (
+        usage.input_tokens * price.input
+        + usage.output_tokens * price.output
+        + usage.cache_read_tokens * price.cache_read
+        + usage.cache_write_tokens * price.cache_write
+    ) / PER_MILLION
+    return total.quantize(CENT_MICROS)
+
+
+class SpendLimitError(DomainError):
+    """The player has used up their play budget for now."""
+
+
+def day_start(now: datetime) -> datetime:
+    return now.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def month_start(now: datetime) -> datetime:
+    return day_start(now).replace(day=1)
+
+
+@dataclass(frozen=True)
+class SpendReport:
+    today: Decimal
+    month: Decimal
+    daily_limit: Decimal
+    monthly_limit: Decimal
+
+
+class CostReport:
+    def __init__(
+        self, uow_factory: UnitOfWorkFactory, clock: Clock, defaults: tuple[Decimal, Decimal]
+    ) -> None:
+        self._uow_factory, self._clock, self._defaults = uow_factory, clock, defaults
+
+    async def execute(self, user_id: UUID) -> SpendReport:
+        now = self._clock()
+        async with self._uow_factory() as uow:
+            user = await uow.users.get(user_id)
+            today = await uow.usage.spent(user_id, day_start(now))
+            month = await uow.usage.spent(user_id, month_start(now))
+        daily = (
+            user.daily_limit_usd if user and user.daily_limit_usd is not None else self._defaults[0]
+        )
+        monthly = (
+            user.monthly_limit_usd
+            if user and user.monthly_limit_usd is not None
+            else self._defaults[1]
+        )
+        return SpendReport(today, month, daily, monthly)
+
+
+class CheckSpend:
+    """Run before any model call made for a player."""
+
+    def __init__(
+        self, uow_factory: UnitOfWorkFactory, clock: Clock, defaults: tuple[Decimal, Decimal]
+    ) -> None:
+        self._report = CostReport(uow_factory, clock, defaults)
+
+    async def execute(self, user_id: UUID) -> None:
+        r = await self._report.execute(user_id)
+        if r.today >= r.daily_limit:
+            raise SpendLimitError("You've reached today's play budget. It resets at 00:00 UTC.")
+        if r.month >= r.monthly_limit:
+            raise SpendLimitError(
+                "You've reached this month's play budget. It resets on the 1st at 00:00 UTC."
+            )
+
+
+class MeteredLLM:
+    """An LLMClient that records every successful call's usage and cost, in its own unit of
+    work: money spent stays recorded even when the turn that spent it rolls back."""
+
+    def __init__(
+        self,
+        inner: LLMClient,
+        uow_factory: UnitOfWorkFactory,
+        clock: Clock,
+        *,
+        user_id: UUID,
+        game_id: UUID | None,
+    ) -> None:
+        self.provider = inner.provider
+        self._inner, self._uow_factory, self._clock = inner, uow_factory, clock
+        self._user_id, self._game_id = user_id, game_id
+
+    async def _record(self, call: ModelCall, usage: LLMUsage, model: str) -> None:
+        record = UsageRecord(
+            id=uuid4(),
+            user_id=self._user_id,
+            game_id=self._game_id,
+            role=call.role,
+            provider=self.provider,
+            model=model,
+            usage=usage,
+            cost_usd=cost_of(usage, model),
+            created_at=self._clock(),
+        )
+        async with self._uow_factory() as uow:
+            await uow.usage.add(record)
+            await uow.commit()
+
+    async def structured[T: BaseModel](
+        self,
+        call: ModelCall,
+        prompt: Prompt,
+        schema: type[T],
+        tools: Sequence[LookupTool] = (),
+    ) -> Structured[T]:
+        result = await self._inner.structured(call, prompt, schema, tools)
+        await self._record(call, result.usage, result.model)
+        return result
+
+    async def stream_text(
+        self, call: ModelCall, prompt: Prompt, on_text: Callable[[str], Awaitable[None]]
+    ) -> Streamed:
+        result = await self._inner.stream_text(call, prompt, on_text)
+        await self._record(call, result.usage, result.model)
+        return result
