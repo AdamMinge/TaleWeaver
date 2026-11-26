@@ -9,7 +9,9 @@ from pydantic import SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MIN_PROD_SECRET_LENGTH = 32
+MIN_PROD_ADMIN_PASSWORD_LENGTH = 12
 _PLACEHOLDER_SECRETS = frozenset({"change-me", "changeme", "secret", "dev"})
+_PLACEHOLDER_PASSWORDS = frozenset({"change-me", "changeme", "admin", "password"})
 
 
 class SettingsError(Exception):
@@ -24,6 +26,8 @@ class Settings(BaseSettings):
     token_secret: SecretStr
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
+    admin_username: str = "admin"
+    admin_password: SecretStr | None = None  # set: the admin account is created at start-up
     host: str = "0.0.0.0"  # listens on all interfaces inside its container
     port: int = 8000
 
@@ -34,6 +38,12 @@ def check_production(settings: Settings) -> None:
         raise SettingsError(
             f"token_secret is too weak for prod: use at least {MIN_PROD_SECRET_LENGTH} "
             "random characters (e.g. `openssl rand -hex 32`)"
+        )
+    admin = settings.admin_password.get_secret_value() if settings.admin_password else ""
+    if len(admin) < MIN_PROD_ADMIN_PASSWORD_LENGTH or admin.lower() in _PLACEHOLDER_PASSWORDS:
+        raise SettingsError(
+            f"admin_password must be set for prod: at least {MIN_PROD_ADMIN_PASSWORD_LENGTH} "
+            "characters, not a placeholder"
         )
 
 

@@ -10,3 +10,15 @@ class NotFoundError(DomainError):
         super().__init__(f"unknown {what}: {id}")
         self.what = what
         self.id = id
+
+
+class UnauthorizedError(DomainError):
+    """Not logged in, or the credentials are wrong."""
+
+
+class ForbiddenError(DomainError):
+    """Logged in, but not allowed to do this."""
+
+
+class TooManyAttemptsError(DomainError):
+    """Too many failed tries; wait and try again."""

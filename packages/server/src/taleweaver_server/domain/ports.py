@@ -16,6 +16,13 @@ Clock = Callable[[], datetime]
 SeedSource = Callable[[], int]
 
 
+class PasswordHasher(Protocol):
+    def hash(self, password: str) -> str: ...
+    def verify(self, stored: str, password: str) -> bool:
+        """False on a mismatch or an unreadable stored hash (never raises)."""
+        ...
+
+
 class UserRepository(Protocol):
     async def add(self, user: User) -> None: ...
     async def get(self, id: UUID) -> User | None: ...

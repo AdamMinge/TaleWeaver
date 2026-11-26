@@ -337,3 +337,13 @@ class InMemoryUnitOfWork:
 def memory_uow_factory(store: MemoryStore | None = None) -> UnitOfWorkFactory:
     shared = store or MemoryStore()
     return lambda: InMemoryUnitOfWork(shared)
+
+
+class PlainHasher:
+    """A password 'hasher' for tests: readable, instant, and never used outside tests."""
+
+    def hash(self, password: str) -> str:
+        return f"plain:{password}"
+
+    def verify(self, stored: str, password: str) -> bool:
+        return stored == f"plain:{password}"

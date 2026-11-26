@@ -8,7 +8,9 @@ import uvicorn
 from taleweaver_server.adapters.db.engine import create_db_engine
 from taleweaver_server.adapters.db.migrate import migrate
 from taleweaver_server.adapters.db.unit_of_work import sql_uow_factory
-from taleweaver_server.config import SettingsError, load_settings
+from taleweaver_server.adapters.security import Argon2Hasher
+from taleweaver_server.application.accounts import BootstrapAdmin
+from taleweaver_server.config import Settings, SettingsError, load_settings
 
 from .api.app import create_app
 from .bootstrap import install_builtin_packs, utc_now
@@ -23,16 +25,23 @@ def main() -> None:
         print(f"taleweaver-server: {e}", file=sys.stderr)
         sys.exit(EXIT_BAD_SETTINGS)
     migrate(settings.database_url)
-    asyncio.run(_install_packs(settings.database_url))
+    asyncio.run(_startup(settings))
     app = create_app(settings, create_db_engine(settings.database_url))
     uvicorn.run(app, host=settings.host, port=settings.port)
 
 
-async def _install_packs(database_url: str) -> None:
-    engine = create_db_engine(database_url)
+async def _startup(settings: Settings) -> None:
+    """Install the built-in packs, then create the admin account if it's configured."""
+    engine = create_db_engine(settings.database_url)
     try:
-        for result in await install_builtin_packs(sql_uow_factory(engine), utc_now):
+        uow_factory = sql_uow_factory(engine)
+        for result in await install_builtin_packs(uow_factory, utc_now):
             v, status = result.version, "new" if result.created else "unchanged"
             print(f"pack {v.pack_id}: revision {v.revision} ({status})")
+        if settings.admin_password is not None:
+            created = await BootstrapAdmin(uow_factory, Argon2Hasher(), utc_now).execute(
+                settings.admin_username, settings.admin_password.get_secret_value()
+            )
+            print(f"admin {settings.admin_username}: {'created' if created else 'exists'}")
     finally:
         await engine.dispose()

@@ -72,3 +72,16 @@ def state(game_id: UUID, **update: object) -> GameState:
         coins=50,
     )
     return base.model_copy(update=update)
+
+
+class FakeClock:
+    """A clock tests move by hand."""
+
+    def __init__(self, now: datetime = T0) -> None:
+        self.now = now
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def advance(self, **delta: float) -> None:
+        self.now += timedelta(**delta)

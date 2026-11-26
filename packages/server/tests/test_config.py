@@ -12,13 +12,29 @@ def test_dev_accepts_a_placeholder_secret() -> None:
 @pytest.mark.parametrize("secret", ["change-me", "CHANGE-ME", "short"])
 def test_prod_refuses_weak_token_secret_without_echoing_it(secret: str) -> None:
     with pytest.raises(SettingsError) as e:
-        load_settings(**BASE, environment="prod", token_secret=secret)
+        load_settings(
+            **BASE, environment="prod", token_secret=secret, admin_password="a strong admin pw"
+        )
     assert "token_secret" in str(e.value)
     assert secret not in str(e.value)
 
 
-def test_prod_accepts_a_strong_secret() -> None:
-    load_settings(**BASE, environment="prod", token_secret="x" * 40)
+STRONG = {"token_secret": "x" * 40, "admin_password": "a strong admin pw"}
+
+
+def test_prod_accepts_strong_secrets() -> None:
+    load_settings(**BASE, environment="prod", **STRONG)
+
+
+@pytest.mark.parametrize("admin_password", [None, "change-me", "short"])
+def test_prod_requires_a_strong_admin_password(admin_password: str | None) -> None:
+    with pytest.raises(SettingsError) as e:
+        load_settings(
+            **BASE, environment="prod", token_secret="x" * 40, admin_password=admin_password
+        )
+    assert "admin_password" in str(e.value)
+    if admin_password:
+        assert admin_password not in str(e.value)
 
 
 def test_missing_required_setting_is_a_settings_error(monkeypatch: pytest.MonkeyPatch) -> None:
