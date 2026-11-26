@@ -290,3 +290,59 @@ async def test_notice_when_memory_is_behind() -> None:
     await t.gm.take_turn(t.game_id, t.owner_id, "I wait", sink)
     assert isinstance(sink.sent[-2], TurnDone) and isinstance(sink.sent[-1], Notice)
     assert "memory" in sink.sent[-1].text
+
+
+async def remembered(t: Table) -> None:
+    from taleweaver_server.domain.memory import Fact
+
+    async with memory_uow_factory(t.store)() as uow:
+        for text in ("Haske owes the guild money", "The bridge is out"):
+            await uow.memory.add_fact(
+                Fact(
+                    id=uuid4(),
+                    game_id=t.game_id,
+                    subject_id=None,
+                    text=text,
+                    secret=False,
+                    created_turn=0,
+                )
+            )
+        await uow.commit()
+
+
+async def test_turn_context_includes_facts_found_by_search() -> None:
+    t = await table()
+    await remembered(t)
+    t.script(plan(), "You ask.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I ask Haske about the guild", Sink())
+    decide = t.prompt_text(-2)
+    facts = decide.split("## Relevant facts\n", 1)[1].split("\n## ", 1)[0]
+    assert "Haske owes the guild money" in facts and "bridge" not in facts
+
+
+class BrokenEmbedder:
+    async def embed(self, texts):  # type: ignore[no-untyped-def]
+        raise RuntimeError("no model")
+
+    async def embed_query(self, text):  # type: ignore[no-untyped-def]
+        raise RuntimeError("no model")
+
+
+async def test_embedder_failure_falls_back_to_full_text() -> None:
+    t = await table()
+    t.gm._embedder = BrokenEmbedder()  # type: ignore[assignment]
+    await remembered(t)
+    t.script(plan(), "You ask.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I ask Haske about the guild", Sink())
+    assert "Haske owes the guild money" in t.prompt_text(-2)
+
+
+async def test_the_embedder_shapes_the_search_when_present() -> None:
+    from fakes import FakeEmbedder
+
+    t = await table()
+    embedder = FakeEmbedder()
+    t.gm._embedder = embedder  # type: ignore[assignment]
+    t.script(plan(), "You wait.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I wait by the river", Sink())
+    assert any("I wait by the river" in q for (q,) in embedder.calls)

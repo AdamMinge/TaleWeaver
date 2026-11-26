@@ -8,7 +8,7 @@ narration and the committed blocks go to a `TurnSink`, which never fails the tur
 
 import logging
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from typing import Protocol
 from uuid import UUID
 
@@ -17,15 +17,16 @@ from taleweaver_protocol import Notice, ServerMessage, TurnDone
 
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.llm import ChatMessage, LLMClient, Prompt
+from taleweaver_server.domain.memory import MemoryDoc
 from taleweaver_server.domain.models import Game, NewBlock, StoredBlock
 from taleweaver_server.domain.plan import OpResult, TurnPlan, TurnRecord
-from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
+from taleweaver_server.domain.ports import Clock, Embedder, UnitOfWork, UnitOfWorkFactory
 
 from ..games import owned_game
 from ..metering import CheckSpend
 from ..views import story_block
-from .context import RECENT_TURNS, ContextBuilder
-from .lookups import lookup_tools
+from .context import RECENT_TURNS, ContextBuilder, Remembered
+from .lookups import MemorySearch, lookup_tools
 from .memory import BEHIND_AFTER, MEMORY_WINDOW
 from .narration import LiveFilter, parse_narration
 from .prompts import decide_instructions, narrate_instructions, opening_instructions
@@ -35,6 +36,8 @@ from .state import TurnState
 
 log = logging.getLogger(__name__)
 
+SEARCH_LIMIT = 8  # memory docs a turn (or a recall) brings back
+SUMMARIES = 3  # recent scene summaries in every turn's context
 NOTHING_TO_RETELL = "There's nothing to retell yet."
 RETOLD = "Retold:"
 BEGIN = "## Begin\nOpen the game: set the first scene for the hero."
@@ -86,6 +89,8 @@ class _Turn:
     recent: Sequence[TurnRecord]  # the turns before this one
     role: Role = DECIDE
     instructions: str = ""
+    memory: Remembered = field(default_factory=Remembered)
+    search: MemorySearch | None = None  # the GM's `recall`
 
 
 @dataclass(frozen=True)
@@ -108,6 +113,7 @@ class GameMaster:
         models: tuple[str, str],
         clock: Clock,
         builder: ContextBuilder | None = None,
+        embedder: Embedder | None = None,
     ) -> None:
         self._uow_factory = uow_factory
         self._llm_for = llm_for
@@ -115,6 +121,7 @@ class GameMaster:
         self._models = models
         self._clock = clock
         self._builder = builder or ContextBuilder()
+        self._embedder = embedder
 
     @staticmethod
     def _safe(sink: TurnSink) -> TurnSink:
@@ -167,7 +174,8 @@ class GameMaster:
                 raise DomainError(NOTHING_TO_RETELL)
             world = await TurnState.load(uow, game_id, last.number)
             earlier = (await uow.turns.recent(game_id, RECENT_TURNS + 1))[:-1]
-            turn = _Turn(llm, game, sink, earlier)
+            memory, search = await self._remember(uow, world, last.player_input)
+            turn = _Turn(llm, game, sink, earlier, memory=memory, search=search)
             narration = await self._narrate(
                 turn, world, last.player_input or None, last.plans, last.results
             )
@@ -190,11 +198,13 @@ class GameMaster:
         number = 0 if opening else state.turn + 1
         original = await TurnState.load(uow, game.id, number)
         recent = await uow.turns.recent(game.id, RECENT_TURNS)
+        memory, search = await self._remember(uow, original, text or "")
         turn = (
             _Turn(llm, game, sink, recent, OPENING, opening_instructions(game.options))
             if opening
             else _Turn(llm, game, sink, recent, DECIDE, decide_instructions(game.options))
         )
+        turn = replace(turn, memory=memory, search=search)
         ask = BEGIN if opening else f"## The player's action\n{text}"
         first = await self._round(turn, original, ask, round=1, outcomes={})
         rounds = [first]
@@ -229,11 +239,11 @@ class GameMaster:
             )
         )
         await self._record(uow, work, original)
-        memory = original.state
-        if number - memory.memory_next + 1 >= MEMORY_WINDOW:  # dedupes while one is pending
+        before = original.state
+        if number - before.memory_next + 1 >= MEMORY_WINDOW:  # dedupes while one is pending
             await uow.jobs.enqueue("memory_pass", game.id, "pass", {}, now)
         await uow.games.touch(game.id, now)
-        return _Played(stored, suggestions, memory.memory_failures >= BEHIND_AFTER)
+        return _Played(stored, suggestions, before.memory_failures >= BEHIND_AFTER)
 
     async def _round(
         self,
@@ -245,7 +255,7 @@ class GameMaster:
         outcomes: Mapping[str, Outcome],
     ) -> _Round:
         """Plan, resolve on a copy, and repair once if any operation can't happen."""
-        message = f"{self._builder.world(work, turn.recent)}\n\n{ask}"
+        message = f"{self._builder.world(work, turn.recent, turn.memory)}\n\n{ask}"
         plan = await self._decide(turn, work, message)
         trial = work.copy()
         resolution = resolve(plan, trial, round, outcomes=outcomes)
@@ -265,7 +275,8 @@ class GameMaster:
         system = self._builder.system(turn.game, turn.instructions)
         prompt = Prompt(system, (ChatMessage("user", message),))
         call = turn.role.call(self._models)
-        reply = await turn.llm.structured(call, prompt, TurnPlan, lookup_tools(work))
+        tools = lookup_tools(work, turn.search)
+        reply = await turn.llm.structured(call, prompt, TurnPlan, tools)
         return reply.value
 
     async def _narrate(
@@ -278,7 +289,7 @@ class GameMaster:
     ) -> str:
         decided = "\n".join(f"- {p.interpretation} (notes: {p.narration_notes})" for p in plans)
         message = (
-            f"{self._builder.world(world, turn.recent)}\n\n"
+            f"{self._builder.world(world, turn.recent, turn.memory)}\n\n"
             f"## The player's action\n{text or '(the game begins: narrate the opening scene)'}\n\n"
             f"## What was decided\n{decided}\n\n## What happened\n{_results(results)}\n\n"
             "Do not change these outcomes."
@@ -299,6 +310,40 @@ class GameMaster:
         if rest:
             await turn.sink.chunk(rest)
         return streamed.text
+
+    async def _query_vector(self, text: str) -> list[float] | None:
+        if self._embedder is None or not text.strip():
+            return None
+        try:
+            return await self._embedder.embed_query(text)
+        except Exception:  # memory still works on words alone
+            log.warning("query embedding failed; searching memory by words only")
+            return None
+
+    async def _remember(
+        self, uow: UnitOfWork, world: TurnState, text: str
+    ) -> tuple[Remembered, MemorySearch]:
+        """The summaries and facts this turn should see, and the GM's `recall`."""
+        game_id = world.game.id
+        place = world.entities.get(world.state.location_id or "")
+        here = {e.id for e in world.entities.values() if place and e.place_id == place.id}
+        subjects = here | set(world.party) | ({place.id} if place else set())
+        about = await uow.memory.facts(game_id, subjects=subjects)
+        query = f"{text} {place.name if place else ''}".strip()
+        found = await uow.memory.search(
+            game_id, query, await self._query_vector(query), limit=SEARCH_LIMIT, secrets=True
+        )
+        facts: dict[str, bool] = {f.text: f.secret for f in about}
+        for doc in found:
+            facts.setdefault(doc.text, doc.secret)
+        summaries = await uow.memory.summaries(game_id, SUMMARIES)
+
+        async def search(query: str) -> list[MemoryDoc]:
+            vector = await self._query_vector(query)
+            return await uow.memory.search(game_id, query, vector, limit=SEARCH_LIMIT, secrets=True)
+
+        memory = Remembered(tuple(d.text for d in summaries), tuple(facts.items()))
+        return memory, search
 
     @staticmethod
     async def _record(uow: UnitOfWork, work: TurnState, original: TurnState) -> None:

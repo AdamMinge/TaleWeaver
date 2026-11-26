@@ -113,3 +113,54 @@ async def test_lookups_find_and_describe() -> None:
     assert "neutral" in await describe.run(LookUpEntity(id="haske"))
     assert "secret" in await describe.run(LookUpEntity(id="lost-wagons"))
     assert await describe.run(LookUpEntity(id="zed")) == "no entity 'zed'"
+
+
+def test_world_has_story_so_far_and_relevant_facts() -> None:
+    from taleweaver_server.application.brain.context import Remembered
+
+    memory = Remembered(
+        summaries=("Mira reached Wendt.", "Haske took her across."),
+        facts=(("Haske owes the guild money", False), ("Haske sank the wagons", True)),
+    )
+    text = ContextBuilder().world(turn_state(), [], memory)
+    story = section(text, "Story so far")
+    assert story.index("Mira reached Wendt.") < story.index("Haske took her across.")
+    facts = section(text, "Relevant facts")
+    assert "- Haske owes the guild money" in facts and "- [secret] Haske sank the wagons" in facts
+    assert text.index("## Relevant facts") < text.index("## Recent turns")
+    empty = ContextBuilder().world(turn_state(), [])
+    assert section(empty, "Story so far").strip() == "nothing yet"
+    long = Remembered(facts=tuple((f"fact {i} " + "z" * 50, False) for i in range(80)))
+    cut = section(ContextBuilder(Budgets(facts=50)).world(turn_state(), [], long), "Relevant facts")
+    assert len(cut) <= 201 and cut.rstrip().endswith("…")
+
+
+async def test_recall_lookup() -> None:
+    from taleweaver_server.application.brain.lookups import Recall
+    from taleweaver_server.domain.memory import MemoryDoc
+
+    async def search(query: str) -> list[MemoryDoc]:
+        if "guild" not in query:
+            return []
+        return [
+            MemoryDoc(
+                id=turn_state().game.id,
+                game_id=turn_state().game.id,
+                kind="fact",
+                fact_id=None,
+                text="Haske owes the guild money",
+                secret=True,
+                turn_from=3,
+                turn_to=3,
+                created_at=at(3),
+            )
+        ]
+
+    tools = lookup_tools(turn_state(), search)
+    recall = next(t for t in tools if t.name == "recall")
+    assert (
+        await recall.run(Recall(query="the guild"))
+        == "- [secret] Haske owes the guild money (turn 3)"
+    )
+    assert await recall.run(Recall(query="zzz")) == "nothing remembered"
+    assert [t.name for t in lookup_tools(turn_state())] == ["find_content", "look_up_entity"]

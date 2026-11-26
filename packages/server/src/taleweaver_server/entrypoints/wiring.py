@@ -110,7 +110,9 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         def llm_for(user_id: UUID, game_id: UUID) -> LLMClient:
             return MeteredLLM(model, uow_factory, clock, user_id=user_id, game_id=game_id)
 
-        game_master = GameMaster(uow_factory, llm_for, check_spend, models, clock)
+        game_master = GameMaster(
+            uow_factory, llm_for, check_spend, models, clock, embedder=embedder
+        )
     return Services(
         login=Login(uow_factory, hasher, codec, LoginThrottle(clock), clock),
         logout=Logout(uow_factory, codec),

@@ -82,8 +82,11 @@ def test_a_decide_request_fits_the_structured_output_limits() -> None:
     )
     from taleweaver_server.application.brain.lookups import lookup_tools
 
-    schemas = [strict_json_schema(TurnPlan)] + [
-        strict_json_schema(tool.input_model) for tool in lookup_tools(turn_state())
-    ]
+    async def nothing(query: str) -> list:  # type: ignore[type-arg]
+        return []
+
+    tools = lookup_tools(turn_state(), nothing)
+    assert [t.name for t in tools] == ["find_content", "look_up_entity", "recall"]
+    schemas = [strict_json_schema(TurnPlan)] + [strict_json_schema(t.input_model) for t in tools]
     assert sum(union_params(s) for s in schemas) <= MAX_UNION_PARAMS
     assert sum(optional_params(s) for s in schemas) <= MAX_OPTIONAL_PARAMS

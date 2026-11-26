@@ -48,11 +48,81 @@ MAX_WORDS: Final = 16
 SEARCH_DEPTH: Final = 20  # candidates per ranking before fusion
 
 
+# Words that would match almost anything (English: the language most games are told in).
+STOP_WORDS: Final = frozenset(
+    {
+        "the",
+        "and",
+        "for",
+        "with",
+        "about",
+        "from",
+        "into",
+        "onto",
+        "that",
+        "this",
+        "these",
+        "those",
+        "what",
+        "which",
+        "who",
+        "whom",
+        "whose",
+        "you",
+        "your",
+        "yours",
+        "are",
+        "was",
+        "were",
+        "his",
+        "her",
+        "hers",
+        "its",
+        "our",
+        "ours",
+        "they",
+        "them",
+        "their",
+        "have",
+        "has",
+        "had",
+        "not",
+        "but",
+        "all",
+        "any",
+        "can",
+        "will",
+        "would",
+        "should",
+        "could",
+        "than",
+        "then",
+        "there",
+        "here",
+        "when",
+        "where",
+        "how",
+        "why",
+        "ask",
+        "tell",
+        "say",
+        "said",
+        "get",
+        "got",
+        "let",
+        "just",
+        "also",
+        "very",
+    }
+)
+
+
 def search_words(text: str) -> list[str]:
-    """The words a search looks for: lowercase letters and digits, three or more long."""
+    """The words a search looks for: lowercase letters and digits, three or more long, and
+    not a filler word."""
     words: list[str] = []
     for word in re.findall(r"[a-z0-9]+", text.lower()):
-        if len(word) >= MIN_WORD and word not in words:
+        if len(word) >= MIN_WORD and word not in STOP_WORDS and word not in words:
             words.append(word)
     return words[:MAX_WORDS]
 

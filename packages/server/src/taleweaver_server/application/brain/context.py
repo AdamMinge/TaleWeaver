@@ -28,7 +28,17 @@ class Budgets:
     people: int = 800
     threads: int = 600
     bag: int = 300
+    summaries: int = 600
+    facts: int = 800
     recent: int = 3000
+
+
+@dataclass(frozen=True)
+class Remembered:
+    """What memory brings to a turn: recent scene summaries and the facts that matter here."""
+
+    summaries: tuple[str, ...] = ()
+    facts: tuple[tuple[str, bool], ...] = ()  # (text, secret)
 
 
 def _cut(text: str, tokens: int) -> str:
@@ -70,7 +80,9 @@ class ContextBuilder:
         )
         return (SystemBlock(RULES), SystemBlock(instructions), SystemBlock(setting, cache=True))
 
-    def world(self, state: TurnState, recent: Sequence[TurnRecord]) -> str:
+    def world(
+        self, state: TurnState, recent: Sequence[TurnRecord], memory: Remembered = Remembered()
+    ) -> str:
         b = self._budgets
         clock = state.state.clock
         sections: list[tuple[str, str]] = [
@@ -80,6 +92,8 @@ class ContextBuilder:
             ("Place", _cut(self._place(state), b.place)),
             ("People here", _cut(self._people(state), b.people)),
             ("Threads and quests", _cut(self._threads(state), b.threads)),
+            ("Story so far", _cut("\n".join(memory.summaries) or "nothing yet", b.summaries)),
+            ("Relevant facts", _cut(self._facts(memory), b.facts)),
             ("Recent turns", self._recent(recent, b.recent)),
         ]
         return "\n\n".join(f"## {name}\n{body}" for name, body in sections)
@@ -125,6 +139,11 @@ class ContextBuilder:
             if e.kind in (EntityKind.THREAD, EntityKind.QUEST) and e.status == EntityStatus.ACTIVE
         ]
         return "\n".join(lines) or "none"
+
+    @staticmethod
+    def _facts(memory: Remembered) -> str:
+        lines = [f"- {'[secret] ' if secret else ''}{text}" for text, secret in memory.facts]
+        return "\n".join(lines) or "none yet"
 
     @staticmethod
     def _of(state: TurnState, kind: EntityKind) -> list[Entity]:

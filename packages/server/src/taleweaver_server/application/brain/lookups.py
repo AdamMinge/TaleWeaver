@@ -1,5 +1,6 @@
 """Read-only lookups the planning role may call, so ids never have to be in the prompt."""
 
+from collections.abc import Awaitable, Callable
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -7,6 +8,7 @@ from taleweaver_engine.content import Ability, Archetype, Creature, Item, Skill,
 from taleweaver_engine.economy.prices import price_of
 
 from taleweaver_server.domain.llm import LookupTool
+from taleweaver_server.domain.memory import MemoryDoc
 
 from .state import TurnState
 
@@ -34,7 +36,18 @@ class LookUpEntity(BaseModel):
     id: str
 
 
-def lookup_tools(state: TurnState) -> tuple[LookupTool, ...]:
+class Recall(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    query: str
+
+
+MemorySearch = Callable[[str], Awaitable[list[MemoryDoc]]]
+
+
+def lookup_tools(
+    state: TurnState, memory_search: MemorySearch | None = None
+) -> tuple[LookupTool, ...]:
     async def find(arg: BaseModel) -> str:
         assert isinstance(arg, FindContent)
         words = arg.words.lower().split()
@@ -71,7 +84,7 @@ def lookup_tools(state: TurnState) -> tuple[LookupTool, ...]:
             lines.append(f"sheet: level {e.sheet.level}; {attrs}; skills: {skills}")
         return "\n".join(lines)
 
-    return (
+    tools = (
         LookupTool(
             name="find_content",
             description="Find items, abilities, creatures, archetypes, skills or statuses by "
@@ -86,5 +99,24 @@ def lookup_tools(state: TurnState) -> tuple[LookupTool, ...]:
             "by its id (secrets included: they are for you only).",
             input_model=LookUpEntity,
             run=describe,
+        ),
+    )
+    if memory_search is None:
+        return tools
+
+    async def recall(arg: BaseModel) -> str:
+        assert isinstance(arg, Recall)
+        found = await memory_search(arg.query)
+        lines = [f"- {'[secret] ' if d.secret else ''}{d.text} (turn {d.turn_to})" for d in found]
+        return "\n".join(lines) or "nothing remembered"
+
+    return (
+        *tools,
+        LookupTool(
+            name="recall",
+            description="Search the game's memory (facts and past scenes) for anything not "
+            "in your context. Secrets come back marked: they are for you only.",
+            input_model=Recall,
+            run=recall,
         ),
     )
