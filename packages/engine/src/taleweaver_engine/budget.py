@@ -225,13 +225,16 @@ def _creature_cost(cr: Creature, registry: Registry) -> CostBreakdown:
     return CostBreakdown(total, lines)
 
 
-def check_budget(entry: Ability | Item | Creature, registry: Registry) -> str | None:
-    """None when within budget for its level, else a message with the cost breakdown."""
+def over_budget(entry: Ability | Item | Creature, registry: Registry) -> str | None:
+    """None when within budget for its level, else why (cost breakdown), without the id."""
     breakdown = cost_of(entry, registry)
     budget = budget_for(entry.kind, entry.level)
     if breakdown.total <= budget + _EPSILON:
         return None
-    return (
-        f"{entry.id}: {breakdown.total:.1f}/{budget:.1f} points, over budget "
-        f"({'; '.join(breakdown.lines)})"
-    )
+    return f"{breakdown.total:.1f}/{budget:.1f} points, over budget ({'; '.join(breakdown.lines)})"
+
+
+def check_budget(entry: Ability | Item | Creature, registry: Registry) -> str | None:
+    """`over_budget`, prefixed with the entry's id."""
+    problem = over_budget(entry, registry)
+    return None if problem is None else f"{entry.id}: {problem}"
