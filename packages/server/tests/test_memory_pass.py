@@ -109,7 +109,7 @@ async def played(store: MemoryStore, turns: int = 9):  # type: ignore[no-untyped
                     player_input=f"action {n}",
                     plans=(),
                     results=(),
-                    narration=f"narration of turn {n}",
+                    narration=f"narration of turn {n}" + (" Haske nods." if n == 3 else ""),
                     created_at=at(n),
                 )
             )
@@ -311,3 +311,77 @@ async def test_over_the_spend_limit_postpones() -> None:
 def test_memory_reply_schema_fits_the_limits() -> None:
     schema = strict_json_schema(MemoryReply)
     assert union_params(schema) == 0 and optional_params(schema) == 0
+
+
+async def test_the_keeper_reads_only_facts_about_what_the_turns_touch() -> None:
+    store = MemoryStore()
+    g = await played(store)
+    async with memory_uow_factory(store)() as uow:
+        from taleweaver_engine.character import CharacterSheet
+        from taleweaver_engine.stats import Attributes
+
+        hero = CharacterSheet(id="hero", name="Mira", attributes=Attributes())
+        await uow.party.add(g.id, hero, position=0, is_hero=True)
+        await uow.entities.put(entity(g.id, "farland", "place"))
+        for subject, text in [("farland", "Farland is far away"), ("hero", "Mira owes a debt")]:
+            await uow.memory.add_fact(
+                Fact(
+                    id=uuid4(),
+                    game_id=g.id,
+                    subject_id=subject,
+                    text=text,
+                    secret=False,
+                    created_turn=0,
+                )
+            )
+        await uow.commit()
+    llm = ScriptedLLM([reply()])
+    await keeper(store, llm).execute(g.id)
+    text = prompt_of(llm)
+    assert "Haske is old" in text  # Haske appears in turn 3
+    assert "Mira owes a debt" in text  # the party is always in scope
+    assert "Farland is far away" not in text
+
+
+async def test_a_long_scene_summary_is_kept_not_dropped() -> None:
+    store = MemoryStore()
+    g = await played(store)
+    long = "Rain fell on the river all day. " * 25  # ~800 characters
+    await keeper(store, ScriptedLLM([reply(scene_summary=long)])).execute(g.id)
+    async with memory_uow_factory(store)() as uow:
+        (summary,) = await uow.memory.summaries(g.id, 5)
+    assert summary.text == long.strip()
+
+
+async def test_facts_about_the_hero_are_filed_under_the_hero() -> None:
+    store = MemoryStore()
+    g = await played(store)
+    async with memory_uow_factory(store)() as uow:
+        from taleweaver_engine.character import CharacterSheet
+        from taleweaver_engine.stats import Attributes
+
+        await uow.party.add(
+            g.id,
+            CharacterSheet(id="hero", name="Mira", attributes=Attributes()),
+            position=0,
+            is_hero=True,
+        )
+        await uow.commit()
+    llm = ScriptedLLM(
+        [reply(facts=[{"subject": "hero", "text": "Mira swore an oath", "secret": False}])]
+    )
+    await keeper(store, llm).execute(g.id)
+    assert "hero: Mira" in prompt_of(llm)
+    async with memory_uow_factory(store)() as uow:
+        (fact,) = await uow.memory.facts(g.id, subjects={"hero"})
+    assert fact.text == "Mira swore an oath"
+
+
+async def test_a_summary_naming_a_secret_is_kept_secret() -> None:
+    store = MemoryStore()
+    g = await played(store)
+    told = reply(scene_summary="Mira met the Smuggler at the docks.")
+    await keeper(store, ScriptedLLM([told])).execute(g.id)
+    async with memory_uow_factory(store)() as uow:
+        (summary,) = await uow.memory.summaries(g.id, 5)
+    assert summary.secret

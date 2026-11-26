@@ -6,6 +6,7 @@ commit, nothing it did is kept (the spend is: `MeteredLLM` records it on its own
 narration and the committed blocks go to a `TurnSink`, which never fails the turn.
 """
 
+import asyncio
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -37,6 +38,7 @@ from .state import TurnState
 
 log = logging.getLogger(__name__)
 
+QUERY_EMBED_SECONDS = 2.0
 SEARCH_LIMIT = 8  # memory docs a turn (or a recall) brings back
 SUMMARIES = 3  # recent scene summaries in every turn's context
 NOTHING_TO_RETELL = "There's nothing to retell yet."
@@ -317,8 +319,8 @@ class GameMaster:
     async def _query_vector(self, text: str) -> list[float] | None:
         if self._embedder is None or not text.strip():
             return None
-        try:
-            return await self._embedder.embed_query(text)
+        try:  # a turn never waits long on the embedder (it may still be loading)
+            return await asyncio.wait_for(self._embedder.embed_query(text), QUERY_EMBED_SECONDS)
         except Exception:  # memory still works on words alone
             log.warning("query embedding failed; searching memory by words only")
             return None
@@ -332,20 +334,21 @@ class GameMaster:
         here = {e.id for e in world.entities.values() if place and e.place_id == place.id}
         subjects = here | set(world.party) | ({place.id} if place else set())
         about = await uow.memory.facts(game_id, subjects=subjects)
-        query = f"{text} {place.name if place else ''}".strip()
+        query = text.strip()  # the place's own facts come in as subject facts already
         found = await uow.memory.search(
             game_id, query, await self._query_vector(query), limit=SEARCH_LIMIT, secrets=True
         )
-        facts: dict[str, bool] = {f.text: f.secret for f in about}
-        for doc in found:
-            facts.setdefault(doc.text, doc.secret)
+        facts: dict[str, bool] = {doc.text: doc.secret for doc in found}  # ranked hits first
+        for fact in reversed(about):  # then what's known about who and what is here, newest
+            facts.setdefault(fact.text, fact.secret)
         summaries = await uow.memory.summaries(game_id, SUMMARIES)
 
         async def search(query: str) -> list[MemoryDoc]:
             vector = await self._query_vector(query)
             return await uow.memory.search(game_id, query, vector, limit=SEARCH_LIMIT, secrets=True)
 
-        memory = Remembered(tuple(d.text for d in summaries), tuple(facts.items()))
+        story = tuple(f"[secret] {d.text}" if d.secret else d.text for d in summaries)
+        memory = Remembered(story, tuple(facts.items()))
         return memory, search
 
     @staticmethod

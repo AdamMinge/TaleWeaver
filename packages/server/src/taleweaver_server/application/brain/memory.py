@@ -3,7 +3,7 @@ docs for search."""
 
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
@@ -63,6 +63,8 @@ MEMORY_BATCH = 5  # turns one pass reads (the newest stay verbatim in the contex
 BEHIND_AFTER = 3  # failed passes in a row before the player is told
 IDLE_MINUTES = 20  # a game left this long gets its "Previously:" recap prepared
 MAX_TEXT = 500
+MAX_SUMMARY = 1200  # a scene summary is cut here, never dropped
+MAX_KEEPER_FACTS = 60  # the newest facts the keeper sees, about what its turns touch
 
 
 class _Strict(BaseModel):
@@ -118,6 +120,7 @@ class _Batch:
     last: int
     turns: list[TurnRecord]
     entities: dict[str, Entity]
+    party: dict[str, str]  # id -> name: valid fact subjects too
     facts: list[Fact]
 
 
@@ -170,13 +173,23 @@ class MemoryPass:
                 return None
             last = first + MEMORY_BATCH - 1
             recent = await uow.turns.recent(game_id, state.turn - first + 1)
+            turns = [t for t in recent if first <= t.number <= last]
+            entities = {e.id: e for e in await uow.entities.list(game_id)}
+            party = {s.id: s.name for s in await uow.party.members(game_id)}
+            told = " ".join(
+                f"{t.player_input} {t.narration} " + " ".join(r.summary for r in t.results)
+                for t in turns
+            ).lower()
+            touched = {e.id for e in entities.values() if e.id in told or e.name.lower() in told}
+            facts = await uow.memory.facts(game_id, subjects=touched | set(party))
             return _Batch(
                 game=game,
                 first=first,
                 last=last,
-                turns=[t for t in recent if first <= t.number <= last],
-                entities={e.id: e for e in await uow.entities.list(game_id)},
-                facts=await uow.memory.facts(game_id),
+                turns=turns,
+                entities=entities,
+                party=party,
+                facts=facts[-MAX_KEEPER_FACTS:],
             )
 
     @staticmethod
@@ -185,7 +198,8 @@ class MemoryPass:
             return " [secret]" if secret else ""
 
         known = "\n".join(
-            f"- {e.id}: {e.name} ({e.kind}){mark(e.secret)}" for e in batch.entities.values()
+            [f"- {id}: {name} (party)" for id, name in batch.party.items()]
+            + [f"- {e.id}: {e.name} ({e.kind}){mark(e.secret)}" for e in batch.entities.values()]
         )
         facts = "\n".join(f"- {f.id}: {f.text}{mark(f.secret)}" for f in batch.facts)
         turns = "\n\n".join(
@@ -223,7 +237,7 @@ class MemoryPass:
                 return False
             entities = {e.id: e for e in await uow.entities.list(game_id)}
             facts = {f.id: f for f in await uow.memory.facts(game_id)}
-            writer = _Writer(uow, game_id, batch.last, entities, facts)
+            writer = _Writer(uow, game_id, batch.last, entities, facts, set(batch.party))
             for item in reply.entities:
                 await writer.entity(item)
             for note in reply.notes:
@@ -232,8 +246,8 @@ class MemoryPass:
                 await writer.fact(fact)
             for old in reply.superseded:
                 await writer.supersede(old)
-            summary = _text(reply.scene_summary)
-            if summary is not None:
+            summary = reply.scene_summary.strip()[:MAX_SUMMARY]
+            if summary:
                 await uow.memory.add_summary(
                     MemoryDoc(
                         id=uuid4(),
@@ -241,7 +255,7 @@ class MemoryPass:
                         kind="summary",
                         fact_id=None,
                         text=summary,
-                        secret=False,
+                        secret=_names_a_secret(summary, writer.entities.values()),
                         turn_from=batch.first,
                         turn_to=batch.last,
                         created_at=now,
@@ -254,20 +268,27 @@ class MemoryPass:
         return True
 
 
+def _names_a_secret(text: str, entities: Iterable[Entity]) -> bool:
+    """A summary that names a secret entity is kept secret, whatever the keeper was told."""
+    lowered = text.lower()
+    return any(e.secret and (e.name.lower() in lowered or e.id in lowered) for e in entities)
+
+
 class _Writer:
     """Applies a keeper reply item by item; a bad item is dropped (and logged), never the
     whole reply."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913, PLR0917 - one reply's whole context
         self,
         uow: UnitOfWork,
         game_id: UUID,
         turn: int,
         entities: dict[str, Entity],
         facts: dict[UUID, Fact],
+        party: set[str],
     ) -> None:
         self.uow, self.game_id, self.turn = uow, game_id, turn
-        self.entities, self.facts = entities, facts
+        self.entities, self.facts, self.party = entities, facts, party
 
     @staticmethod
     def _drop(kind: str, reason: str) -> None:
@@ -313,7 +334,8 @@ class _Writer:
 
     async def fact(self, item: NewFact) -> None:
         text = _text(item.text)
-        if text is None or (item.subject and item.subject not in self.entities):
+        known = item.subject in self.entities or item.subject in self.party
+        if text is None or (item.subject and not known):
             self._drop("fact", "empty text or unknown subject")
             return
         await self.uow.memory.add_fact(self._new_fact(item.subject or None, text, item.secret))

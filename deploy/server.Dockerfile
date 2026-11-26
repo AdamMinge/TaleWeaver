@@ -16,6 +16,8 @@ COPY packages ./packages
 RUN uv sync --frozen --no-dev --package taleweaver-server
 
 RUN useradd --system --uid 10001 taleweaver
+# The embedding model's cache: a named volume mounted here inherits this ownership.
+RUN mkdir -p /models && chown taleweaver /models
 USER taleweaver
 
 EXPOSE 8000

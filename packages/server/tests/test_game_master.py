@@ -359,3 +359,88 @@ async def test_each_turn_pushes_the_recap_back() -> None:
     recaps = [j for j in t.store.data.jobs.values() if j.kind == "recap"]
     assert len(recaps) == 1
     assert recaps[0].run_after == t.gm._clock() + timedelta(minutes=20)  # type: ignore[attr-defined]
+
+
+class SlowEmbedder:
+    async def embed(self, texts):  # type: ignore[no-untyped-def]
+        import asyncio
+
+        await asyncio.sleep(60)
+
+    async def embed_query(self, text):  # type: ignore[no-untyped-def]
+        import asyncio
+
+        await asyncio.sleep(60)
+
+
+async def test_a_slow_embedder_never_holds_up_a_turn() -> None:
+    import asyncio
+
+    t = await table()
+    t.gm._embedder = SlowEmbedder()  # type: ignore[assignment]
+    await remembered(t)
+    t.script(plan(), "You ask.")
+    await asyncio.wait_for(
+        t.gm.take_turn(t.game_id, t.owner_id, "I ask Haske about the guild", Sink()), timeout=10
+    )
+    assert "Haske owes the guild money" in t.prompt_text(-2)
+
+
+async def test_search_hits_survive_many_facts_about_the_place() -> None:
+    from taleweaver_server.domain.memory import Fact
+
+    t = await table()
+    async with memory_uow_factory(t.store)() as uow:
+        for i in range(60):
+            await uow.memory.add_fact(
+                Fact(
+                    id=uuid4(),
+                    game_id=t.game_id,
+                    subject_id="wendt",
+                    text=f"Wendt detail number {i} " + "x" * 40,
+                    secret=False,
+                    created_turn=i,
+                )
+            )
+        await uow.memory.add_fact(
+            Fact(
+                id=uuid4(),
+                game_id=t.game_id,
+                subject_id=None,
+                text="Haske owes the guild money",
+                secret=False,
+                created_turn=0,
+            )
+        )
+        await uow.commit()
+    t.script(plan(), "You ask.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I ask about the guild", Sink())
+    facts = t.prompt_text(-2).split("## Relevant facts\n", 1)[1].split("\n## ", 1)[0]
+    assert "Haske owes the guild money" in facts
+    assert "Wendt detail number 59" in facts  # newest first
+    assert all(line.startswith("- ") for line in facts.strip().splitlines())  # whole lines
+
+
+async def test_secret_summaries_are_marked_in_the_story_so_far() -> None:
+    from builders import at
+    from taleweaver_server.domain.memory import MemoryDoc
+
+    t = await table()
+    async with memory_uow_factory(t.store)() as uow:
+        await uow.memory.add_summary(
+            MemoryDoc(
+                id=uuid4(),
+                game_id=t.game_id,
+                kind="summary",
+                fact_id=None,
+                text="Mira saw the Smuggler.",
+                secret=True,
+                turn_from=1,
+                turn_to=2,
+                created_at=at(1),
+            )
+        )
+        await uow.commit()
+    t.script(plan(), "You wait.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I wait", Sink())
+    assert "[secret] Mira saw the Smuggler." in t.prompt_text(-2)

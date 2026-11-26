@@ -392,7 +392,7 @@ def _create_entity(op: CreateEntity, state: TurnState) -> Applied:
         updated_turn=state.number,
     )
     state.entities[entity.id] = entity
-    secret = " (secret)" if op.secret else ""
+    secret = " [secret]" if op.secret else ""
     return Applied(f"new {op.kind}: {op.name}{secret}", _known_line(entity))
 
 

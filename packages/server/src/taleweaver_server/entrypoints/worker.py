@@ -30,7 +30,12 @@ async def run_worker(
 ) -> None:
     """Run jobs until `stopping` is set; the job in hand always finishes first."""
     while not stopping.is_set():
-        if not await runner.execute():
+        try:
+            worked = await runner.execute()
+        except Exception:  # the database went away, say: wait and try again
+            log.exception("the job runner failed; retrying shortly")
+            worked = False
+        if not worked:
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(stopping.wait(), poll_seconds)
 

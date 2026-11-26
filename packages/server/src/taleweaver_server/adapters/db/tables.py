@@ -289,12 +289,8 @@ memory_docs = Table(
 )
 Index("ix_memory_docs_game", memory_docs.c.game_id, memory_docs.c.kind)
 Index("ix_memory_docs_tsv", memory_docs.c.tsv, postgresql_using="gin")
-Index(
-    "ix_memory_docs_embedding",
-    memory_docs.c.embedding,
-    postgresql_using="hnsw",
-    postgresql_ops={"embedding": "vector_cosine_ops"},
-)
+# No approximate (HNSW) index: its scan filters by game only after picking candidates,
+# so a game's hits could vanish. A game's docs are few: the game index plus an exact sort.
 
 jobs = Table(
     "jobs",

@@ -193,6 +193,9 @@ class Embedder(Protocol):
 
     async def embed(self, texts: Sequence[str]) -> list[list[float]]: ...
     async def embed_query(self, text: str) -> list[float]: ...
+    async def warm(self) -> None:
+        """Get ready ahead of the first call (load a model); never raises."""
+        ...
 
 
 class JobRepository(Protocol):

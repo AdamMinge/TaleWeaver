@@ -252,3 +252,24 @@ def test_a_gate_on_a_skipped_check_is_skipped_not_dropped() -> None:
     assert [x.status for x in r.results] == ["applied", "skipped", "skipped"]
     assert r.errors == ()  # nothing to repair: the plan was fine
     assert "haggle" in r.results[2].summary
+
+
+def test_secret_creations_are_marked_for_the_narrator_like_the_context() -> None:
+    r = resolve(
+        plan(
+            {
+                "op": "create_entity",
+                "id": "vex",
+                "kind": "person",
+                "name": "Vex",
+                "summary": "a fence",
+                "secret": True,
+                "attitude": "none",
+                "place": "",
+                "template": "",
+            }
+        ),
+        turn_state(),
+        1,
+    )
+    assert "[secret]" in r.results[0].summary and "(secret)" not in r.results[0].summary

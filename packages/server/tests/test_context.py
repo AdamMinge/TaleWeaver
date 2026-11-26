@@ -132,7 +132,7 @@ def test_world_has_story_so_far_and_relevant_facts() -> None:
     assert section(empty, "Story so far").strip() == "nothing yet"
     long = Remembered(facts=tuple((f"fact {i} " + "z" * 50, False) for i in range(80)))
     cut = section(ContextBuilder(Budgets(facts=50)).world(turn_state(), [], long), "Relevant facts")
-    assert len(cut) <= 201 and cut.rstrip().endswith("…")
+    assert len(cut) <= 200 and all(line.startswith("- fact ") for line in cut.splitlines())
 
 
 async def test_recall_lookup() -> None:

@@ -167,3 +167,16 @@ async def test_two_concurrent_migrations_both_succeed(pg_url: str) -> None:
     async with admin.connect() as conn:
         await conn.execute(text("drop database migrate_race with (force)"))
     await admin.dispose()
+
+
+async def test_vector_search_has_no_approximate_index(migrated_url: str) -> None:
+    """An HNSW scan filters by game after its candidates, so a game's vector hits can
+    vanish; per-game doc counts are small enough for an exact scan."""
+    engine = create_db_engine(migrated_url)
+    async with engine.connect() as conn:
+        rows = await conn.execute(
+            text("select indexdef from pg_indexes where tablename = 'memory_docs'")
+        )
+        definitions = [r[0] for r in rows]
+    await engine.dispose()
+    assert definitions and not any("hnsw" in d.lower() for d in definitions)

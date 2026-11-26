@@ -66,13 +66,6 @@ def upgrade() -> None:
     )
     op.create_index("ix_memory_docs_game", "memory_docs", ["game_id", "kind"])
     op.create_index("ix_memory_docs_tsv", "memory_docs", ["tsv"], postgresql_using="gin")
-    op.create_index(
-        "ix_memory_docs_embedding",
-        "memory_docs",
-        ["embedding"],
-        postgresql_using="hnsw",
-        postgresql_ops={"embedding": "vector_cosine_ops"},
-    )
     op.create_table(
         "jobs",
         sa.Column("id", UUID(as_uuid=True), primary_key=True),

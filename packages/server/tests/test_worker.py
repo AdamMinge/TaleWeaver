@@ -39,3 +39,21 @@ async def test_worker_sleeps_when_idle_and_still_stops() -> None:
 
     await asyncio.wait_for(run_worker(Idle(), stopping, poll_seconds=0.01), timeout=2)
     assert Idle.calls == 3
+
+
+async def test_a_failing_job_run_does_not_stop_the_worker() -> None:
+    stopping = asyncio.Event()
+
+    class Flaky:
+        calls = 0
+
+        async def execute(self) -> bool:
+            Flaky.calls += 1
+            if Flaky.calls == 1:
+                raise ConnectionError("the database restarted")
+            if Flaky.calls == 3:
+                stopping.set()
+            return True
+
+    await asyncio.wait_for(run_worker(Flaky(), stopping, poll_seconds=0.01), timeout=2)
+    assert Flaky.calls == 3

@@ -1,7 +1,7 @@
 """The play WebSocket, end to end over the real app (in-memory storage)."""
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from uuid import UUID
 
 import pytest
@@ -560,3 +560,23 @@ def test_connect_shows_previously_after_the_backlog() -> None:
     recap = seen[-1]
     assert isinstance(recap, StoryBlock) and recap.text == "Previously: Rain fell."
     assert all(isinstance(m, StoryBlock) for m in seen)
+
+
+def test_the_app_warms_the_embedder_at_start() -> None:
+    class Warmable:
+        warmed = False
+
+        async def embed(self, texts):  # type: ignore[no-untyped-def]
+            return []
+
+        async def embed_query(self, text):  # type: ignore[no-untyped-def]
+            return []
+
+        async def warm(self) -> None:
+            Warmable.warmed = True
+
+    table = asyncio.run(_setup())
+    table.m.app.state.services = replace(table.m.services, embedder=Warmable())
+    with TestClient(table.m.app):
+        pass
+    assert Warmable.warmed

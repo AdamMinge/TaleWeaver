@@ -713,3 +713,6 @@ class FakeEmbedder:
     async def embed_query(self, text: str) -> list[float]:
         self.calls.append([text])
         return self.vector(text)
+
+    async def warm(self) -> None:
+        return None

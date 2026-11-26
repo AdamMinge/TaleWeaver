@@ -93,7 +93,7 @@ class ContextBuilder:
             ("People here", _cut(self._people(state), b.people)),
             ("Threads and quests", _cut(self._threads(state), b.threads)),
             ("Story so far", _cut("\n".join(memory.summaries) or "nothing yet", b.summaries)),
-            ("Relevant facts", _cut(self._facts(memory), b.facts)),
+            ("Relevant facts", self._facts(memory, b.facts)),
             ("Recent turns", self._recent(recent, b.recent)),
         ]
         return "\n\n".join(f"## {name}\n{body}" for name, body in sections)
@@ -141,8 +141,15 @@ class ContextBuilder:
         return "\n".join(lines) or "none"
 
     @staticmethod
-    def _facts(memory: Remembered) -> str:
-        lines = [f"- {'[secret] ' if secret else ''}{text}" for text, secret in memory.facts]
+    def _facts(memory: Remembered, tokens: int) -> str:
+        """Whole lines, most relevant first, as many as the budget holds."""
+        most, used, lines = tokens * CHARS_PER_TOKEN, 0, []
+        for text, secret in memory.facts:
+            line = f"- {'[secret] ' if secret else ''}{text}"
+            if used + len(line) + 1 > most:
+                break
+            lines.append(line)
+            used += len(line) + 1
         return "\n".join(lines) or "none yet"
 
     @staticmethod
