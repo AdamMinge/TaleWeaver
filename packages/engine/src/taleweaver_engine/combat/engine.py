@@ -20,6 +20,7 @@ from .actions import (
 from .apply import tick_statuses
 from .combatant import Combatant, Controller
 from .handlers import TurnContext, perform
+from .results import CombatResult, build_result
 from .state import CombatEvent, CombatState
 from .statuses import add_status, decrement_statuses, has_skip_turn
 from .targeting import targets_for
@@ -49,6 +50,7 @@ class CombatEngine:
             combatants=combatants, inventory=dict(inventory or {}), can_flee=can_flee
         )
         self._outcome_emitted = False
+        self._result: CombatResult | None = None
         timeline.initial_schedule(combatants, dice)
 
     def _build_enemies(self, enemies: list[CharacterSheet]) -> list[Combatant]:
@@ -170,3 +172,9 @@ class CombatEngine:
         if state.outcome is not None and not self._outcome_emitted:
             self._outcome_emitted = True
             state.emit("outcome", f"Combat ends: {state.outcome}.", outcome=state.outcome)
+
+    def result(self) -> CombatResult:
+        """The fight's result (rolled once: loot and coin use the dice)."""
+        if self._result is None:
+            self._result = build_result(self.state, self.registry, self.dice)
+        return self._result
