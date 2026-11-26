@@ -266,3 +266,27 @@ async def test_opening_a_game_that_began_does_not_wait_for_a_turn() -> None:
         await uow.lock_game(t.game_id)  # a turn in progress
         began = await asyncio.wait_for(t.gm.opening(t.game_id, t.owner_id, Sink()), timeout=1)
     assert began is False
+
+
+async def test_turn_enqueues_a_pass_when_the_window_is_full() -> None:
+    t = await table()
+    for n in range(1, 10):
+        t.script(plan(), f"Turn {n}.")
+        await t.gm.take_turn(t.game_id, t.owner_id, f"act {n}", Sink())
+        passes = [j for j in t.store.data.jobs.values() if j.kind == "memory_pass"]
+        assert len(passes) == (1 if n >= 8 else 0), n
+
+
+async def test_notice_when_memory_is_behind() -> None:
+    from taleweaver_protocol import Notice
+
+    t = await table()
+    async with memory_uow_factory(t.store)() as uow:
+        s = await uow.games.get_state(t.game_id)
+        await uow.games.save_state(s.model_copy(update={"memory_failures": 3}))
+        await uow.commit()
+    t.script(plan(), "Quiet.")
+    sink = Sink()
+    await t.gm.take_turn(t.game_id, t.owner_id, "I wait", sink)
+    assert isinstance(sink.sent[-2], TurnDone) and isinstance(sink.sent[-1], Notice)
+    assert "memory" in sink.sent[-1].text

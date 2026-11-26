@@ -13,7 +13,7 @@ from typing import Protocol
 from uuid import UUID
 
 from taleweaver_engine.checks import Outcome
-from taleweaver_protocol import ServerMessage, TurnDone
+from taleweaver_protocol import Notice, ServerMessage, TurnDone
 
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.llm import ChatMessage, LLMClient, Prompt
@@ -26,6 +26,7 @@ from ..metering import CheckSpend
 from ..views import story_block
 from .context import RECENT_TURNS, ContextBuilder
 from .lookups import lookup_tools
+from .memory import BEHIND_AFTER, MEMORY_WINDOW
 from .narration import LiveFilter, parse_narration
 from .prompts import decide_instructions, narrate_instructions, opening_instructions
 from .resolve import MAX_PARTY, Resolution, resolve
@@ -37,6 +38,7 @@ log = logging.getLogger(__name__)
 NOTHING_TO_RETELL = "There's nothing to retell yet."
 RETOLD = "Retold:"
 BEGIN = "## Begin\nOpen the game: set the first scene for the hero."
+BEHIND_TEXT = "The game master's memory is falling behind — older events may be forgotten for now."
 LAST_ROUND = "Plan what happens next, knowing these results. This is the last planning round."
 
 
@@ -71,6 +73,7 @@ class _SafeSink:
 class _Played:
     stored: list[StoredBlock]
     suggestions: list[str]
+    memory_behind: bool = False
 
 
 @dataclass(frozen=True)
@@ -149,6 +152,8 @@ class GameMaster:
             played = await self._play(uow, game, llm, sink, text)
             await uow.commit()
         await self._deliver(sink, stored + played.stored, played.suggestions)
+        if played.memory_behind:
+            await sink.send(Notice(text=BEHIND_TEXT))
 
     async def retell(self, game_id: UUID, owner_id: UUID, sink: TurnSink) -> None:
         """Narrate the last turn again: the same outcomes in new words."""
@@ -224,8 +229,11 @@ class GameMaster:
             )
         )
         await self._record(uow, work, original)
+        memory = original.state
+        if number - memory.memory_next + 1 >= MEMORY_WINDOW:  # dedupes while one is pending
+            await uow.jobs.enqueue("memory_pass", game.id, "pass", {}, now)
         await uow.games.touch(game.id, now)
-        return _Played(stored, suggestions)
+        return _Played(stored, suggestions, memory.memory_failures >= BEHIND_AFTER)
 
     async def _round(
         self,

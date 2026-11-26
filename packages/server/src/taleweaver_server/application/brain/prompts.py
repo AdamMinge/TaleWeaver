@@ -75,3 +75,23 @@ The outcomes are settled: never change them, add new ones, or state numbers the 
 don't give. Show rolls through what happens, not as numbers.
 Put each line of spoken dialogue on its own line as `@Speaker Name: words`.
 Never mention anything marked [secret].{suggestions}"""
+
+
+def memory_instructions() -> str:
+    return """\
+You keep the game master's memory of a tabletop role-playing game. You read a few played
+turns (what the player did, what the rules engine settled, and the narration) and write
+down what should be remembered once these turns leave the game master's short memory.
+
+- `facts`: lasting truths worth recalling later: who owes whom, what was promised, where
+  something is hidden, what someone revealed. One short sentence each. `subject` is the id
+  of the person, place, faction or lead the fact is about, or "" if none. Mark a fact
+  `secret` when the party doesn't know it.
+- `superseded`: facts in the list you were given that are no longer true. Give the fact's
+  id and the corrected fact, or "" to retire it.
+- `entities`: people, places, factions or leads the narration introduced that aren't in
+  the known list. Ids are lowercase with hyphens and never reuse a known id.
+- `notes`: a better one-line summary for a known entity, when these turns changed it.
+- `scene_summary`: what happened in these turns, in two to four sentences, as the party
+  experienced it. Never mention anything marked [secret] in the summary.
+Record only what the turns show; don't invent."""

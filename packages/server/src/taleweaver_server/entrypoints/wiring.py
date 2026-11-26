@@ -20,7 +20,7 @@ from taleweaver_server.application.accounts import (
     TokenCodec,
 )
 from taleweaver_server.application.brain.game_master import GameMaster
-from taleweaver_server.application.brain.memory import EmbedDocs
+from taleweaver_server.application.brain.memory import EmbedDocs, MemoryPass
 from taleweaver_server.application.catalog import ListArchetypes, ListPacks
 from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGames, LoadGameWorld
 from taleweaver_server.application.jobs import Handler, RunNextJob
@@ -140,4 +140,12 @@ def build_worker(services: Services, uow_factory: UnitOfWorkFactory) -> RunNextJ
     handlers: dict[JobKind, Handler] = {}
     if services.embedder is not None:
         handlers["embed"] = EmbedDocs(uow_factory, services.embedder).handle
+    llm, clock = services.llm, services.clock
+    if llm is not None:
+
+        def llm_for(user_id: UUID, game_id: UUID) -> LLMClient:
+            return MeteredLLM(llm, uow_factory, clock, user_id=user_id, game_id=game_id)
+
+        keeper = MemoryPass(uow_factory, llm_for, services.check_spend, services.models, clock)
+        handlers["memory_pass"] = keeper.handle
     return RunNextJob(uow_factory, handlers, services.clock)
