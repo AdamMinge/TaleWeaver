@@ -1,7 +1,7 @@
 """In-memory implementations of the storage ports, kept honest by the contract tests."""
 
 import asyncio
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
@@ -26,7 +26,9 @@ from taleweaver_server.domain.models import (
     UsageRecord,
     User,
 )
+from taleweaver_server.domain.plan import TurnRecord
 from taleweaver_server.domain.ports import UnitOfWorkFactory
+from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 
 
 @dataclass
@@ -42,6 +44,8 @@ class MemoryData:
     invites: dict[UUID, Invite] = field(default_factory=dict)
     usage: dict[UUID, UsageRecord] = field(default_factory=dict)
     story: dict[UUID, dict[int, StoredBlock]] = field(default_factory=dict)
+    entities: dict[UUID, dict[str, Entity]] = field(default_factory=dict)
+    turns: dict[UUID, dict[int, TurnRecord]] = field(default_factory=dict)
 
     def clone(self) -> "MemoryData":
         """A copy whose containers are new (the values are immutable models)."""
@@ -57,11 +61,13 @@ class MemoryData:
             invites=dict(self.invites),
             usage=dict(self.usage),
             story={k: dict(v) for k, v in self.story.items()},
+            entities={k: dict(v) for k, v in self.entities.items()},
+            turns={k: dict(v) for k, v in self.turns.items()},
         )
 
 
 FLAT = ("users", "versions", "games", "states", "tokens", "invites", "usage")
-NESTED = ("content", "party", "inventory", "story")
+NESTED = ("content", "party", "inventory", "story", "entities", "turns")
 
 
 def merge(store: MemoryData, base: MemoryData, work: MemoryData) -> None:
@@ -227,6 +233,12 @@ class MemoryParty:
         position, is_hero, _ = members[sheet.id]
         members[sheet.id] = (position, is_hero, sheet)
 
+    async def remove(self, game_id: UUID, character_id: str) -> None:
+        members = self.d.party.get(game_id, {})
+        if character_id in members and members[character_id][1]:
+            raise DomainError("the hero can't leave the party")
+        members.pop(character_id, None)
+
 
 class MemoryInventory:
     def __init__(self, d: MemoryData) -> None:
@@ -343,6 +355,56 @@ class MemoryStory:
         return later[-limit:] if limit else []
 
 
+class MemoryEntities:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def get(self, game_id: UUID, id: str) -> Entity | None:
+        return self.d.entities.get(game_id, {}).get(id)
+
+    async def put(self, entity: Entity) -> None:
+        self.d.entities.setdefault(entity.game_id, {})[entity.id] = entity
+
+    async def list(
+        self,
+        game_id: UUID,
+        *,
+        kinds: Collection[EntityKind] | None = None,
+        status: EntityStatus | None = None,
+    ) -> list[Entity]:
+        found = [
+            e
+            for e in self.d.entities.get(game_id, {}).values()
+            if (kinds is None or e.kind in kinds) and (status is None or e.status == status)
+        ]
+        return sorted(found, key=lambda e: (e.created_turn, e.id))
+
+
+class MemoryTurns:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def add(self, turn: TurnRecord) -> None:
+        bucket = self.d.turns.setdefault(turn.game_id, {})
+        if turn.number in bucket:
+            raise DomainError(f"turn {turn.number} is already recorded")
+        bucket[turn.number] = turn
+
+    async def last(self, game_id: UUID) -> TurnRecord | None:
+        found = await self.recent(game_id, 1)
+        return found[0] if found else None
+
+    async def recent(self, game_id: UUID, n: int) -> list[TurnRecord]:
+        ordered = sorted(self.d.turns.get(game_id, {}).values(), key=lambda t: t.number)
+        return ordered[-n:] if n > 0 else []
+
+    async def set_narration(self, game_id: UUID, number: int, narration: str) -> None:
+        bucket = self.d.turns.get(game_id, {})
+        if number not in bucket:
+            raise NotFoundError("turn", number)
+        bucket[number] = bucket[number].model_copy(update={"narration": narration})
+
+
 class InMemoryUnitOfWork:
     """Postgres-like: reads see committed data as of the start (or of the last lock taken
     before any write); commit merges only this unit's changes; locks are re-entrant and
@@ -369,6 +431,8 @@ class InMemoryUnitOfWork:
         self.invites = MemoryInvites(self._data)
         self.usage = MemoryUsage(self._data)
         self.story = MemoryStory(self._data)
+        self.entities = MemoryEntities(self._data)
+        self.turns = MemoryTurns(self._data)
 
     async def _lock(self, key: str) -> None:
         if key in self._held:

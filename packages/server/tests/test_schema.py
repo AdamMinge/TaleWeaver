@@ -26,6 +26,8 @@ CORE_TABLES = {
     "invites",
     "usage",
     "story_blocks",
+    "entities",
+    "turns",
 }
 
 
@@ -100,3 +102,43 @@ async def test_game_state_checks(migrated_url: str, hour: int, coins: int) -> No
             await conn.execute(text(STATE.format(hour=hour, coins=coins)))
         await conn.rollback()
     await engine.dispose()
+
+
+def _alembic(url: str, action: str, target: str) -> None:
+    from alembic import command
+    from alembic.config import Config
+    from taleweaver_server.adapters.db.migrate import MIGRATIONS
+
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS))
+    config.attributes["database_url"] = url
+    getattr(command, action)(config, target)
+
+
+async def test_world_downgrade_refuses_while_holding_data(pg_url: str) -> None:
+    admin = create_db_engine(pg_url).execution_options(isolation_level="AUTOCOMMIT")
+    async with admin.connect() as conn:
+        await conn.execute(text("drop database if exists downgrade_check with (force)"))
+        await conn.execute(text("create database downgrade_check"))
+    url = pg_url.rsplit("/", 1)[0] + "/downgrade_check"
+    await asyncio.to_thread(migrate, url)
+    engine = create_db_engine(url)
+    async with engine.begin() as conn:
+        for statement in SEED_GAME.strip().split(";\n"):
+            await conn.execute(text(statement))
+        await conn.execute(
+            text(
+                "insert into turns (game_id, number, kind, player_input, plans, results,"
+                " narration, created_at) values ('00000000-0000-0000-0000-000000000003', 0,"
+                " 'opening', '', '[]', '[]', 'told', now())"
+            )
+        )
+    with pytest.raises(RuntimeError, match="turns holds data"):
+        await asyncio.to_thread(_alembic, url, "downgrade", "0005")
+    async with engine.begin() as conn:
+        await conn.execute(text("delete from turns"))
+    await asyncio.to_thread(_alembic, url, "downgrade", "0005")  # empty: allowed
+    await engine.dispose()
+    async with admin.connect() as conn:
+        await conn.execute(text("drop database downgrade_check with (force)"))
+    await admin.dispose()

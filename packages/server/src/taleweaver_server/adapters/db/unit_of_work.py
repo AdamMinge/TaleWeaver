@@ -11,6 +11,7 @@ from taleweaver_server.domain.ports import UnitOfWorkFactory
 
 from .repositories import (
     SqlContent,
+    SqlEntities,
     SqlGames,
     SqlInventory,
     SqlInvites,
@@ -18,6 +19,7 @@ from .repositories import (
     SqlParty,
     SqlStory,
     SqlTokens,
+    SqlTurns,
     SqlUsage,
     SqlUsers,
 )
@@ -42,6 +44,8 @@ class SqlUnitOfWork:
         self.invites = SqlInvites(self._conn)
         self.usage = SqlUsage(self._conn)
         self.story = SqlStory(self._conn)
+        self.entities = SqlEntities(self._conn)
+        self.turns = SqlTurns(self._conn)
         return self
 
     async def lock_game(self, game_id: UUID) -> None:

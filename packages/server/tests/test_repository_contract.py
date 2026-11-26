@@ -452,3 +452,136 @@ async def test_story_append_numbers_per_game_and_after(uow_factory: UnitOfWorkFa
         assert (await uow.story.after(a.id, 2))[0].speaker == "Haske"
         assert [x.text for x in await uow.story.after(b.id, 0)] == ["elsewhere"]
         assert await uow.story.after(a.id, 99) == []
+
+
+def entity(game_id, id: str, kind: str, **update: object):  # type: ignore[no-untyped-def]
+    from taleweaver_server.domain.world import Entity
+
+    return Entity(
+        game_id=game_id,
+        id=id,
+        kind=kind,
+        name=id.title(),
+        summary=f"about {id}",
+        created_turn=0,
+        updated_turn=0,
+    ).model_copy(update=update)
+
+
+async def test_entities_put_get_list_and_replace(uow_factory: UnitOfWorkFactory) -> None:
+    from taleweaver_engine.economy.haggle import Attitude
+    from taleweaver_server.domain.world import EntityKind
+
+    _, g = await setup_game(uow_factory)
+    haske = entity(
+        g.id, "haske", "person", attitude=Attitude.FRIENDLY, place_id="wendt", sheet=sheet("haske")
+    )
+    async with uow_factory() as uow:
+        await uow.entities.put(entity(g.id, "wendt", "place"))
+        await uow.entities.put(entity(g.id, "lost-wagons", "quest", secret=True, created_turn=1))
+        await uow.entities.put(haske)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.entities.get(g.id, "haske") == haske
+        assert await uow.entities.get(g.id, "nobody") is None
+        people = await uow.entities.list(g.id, kinds={EntityKind.PERSON})
+        assert [e.id for e in people] == ["haske"]
+        assert [e.id for e in await uow.entities.list(g.id)] == ["haske", "wendt", "lost-wagons"]
+        await uow.entities.put(haske.model_copy(update={"summary": "a ferryman"}))
+        await uow.commit()
+    async with uow_factory() as uow:
+        again = await uow.entities.get(g.id, "haske")
+        assert again is not None and again.summary == "a ferryman"
+        assert again.sheet == sheet("haske") and again.attitude == Attitude.FRIENDLY
+        quest = await uow.entities.get(g.id, "lost-wagons")
+        assert quest is not None and quest.secret
+
+
+async def test_entities_list_filters_by_status(uow_factory: UnitOfWorkFactory) -> None:
+    from taleweaver_server.domain.world import EntityStatus
+
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        await uow.entities.put(entity(g.id, "a", "quest"))
+        await uow.entities.put(entity(g.id, "b", "quest", status=EntityStatus.RESOLVED))
+        await uow.commit()
+    async with uow_factory() as uow:
+        active = await uow.entities.list(g.id, status=EntityStatus.ACTIVE)
+        assert [e.id for e in active] == ["a"]
+
+
+async def test_entities_are_per_game(uow_factory: UnitOfWorkFactory) -> None:
+    _, a = await setup_game(uow_factory, 1)
+    _, b = await setup_game(uow_factory, 2)
+    async with uow_factory() as uow:
+        await uow.entities.put(entity(a.id, "wendt", "place"))
+        await uow.entities.put(entity(b.id, "wendt", "place", name="Other Wendt"))
+        await uow.commit()
+    async with uow_factory() as uow:
+        first, second = await uow.entities.get(a.id, "wendt"), await uow.entities.get(b.id, "wendt")
+        assert first is not None and second is not None
+        assert (first.name, second.name) == ("Wendt", "Other Wendt")
+
+
+async def test_turns_add_last_recent_and_set_narration(uow_factory: UnitOfWorkFactory) -> None:
+    from taleweaver_server.domain.plan import Gate, GiveItem, OpResult, TurnPlan, TurnRecord
+
+    _, g = await setup_game(uow_factory)
+    plan = TurnPlan(
+        interpretation="look",
+        operations=[
+            GiveItem(
+                op="give_item",
+                item="potion",
+                count=1,
+                when=Gate(check="talk", outcomes=["success"]),
+            )
+        ],
+        narration_notes="",
+        follow_up=False,
+    )
+    result = OpResult(round=1, index=0, op="give_item", status="skipped", summary="no potion")
+
+    def turn(n: int) -> TurnRecord:
+        return TurnRecord(
+            game_id=g.id,
+            number=n,
+            kind="opening" if n == 0 else "action",
+            player_input="" if n == 0 else f"act {n}",
+            plans=(plan,),
+            results=(result,),
+            narration=f"told {n}",
+            created_at=at(n),
+        )
+
+    async with uow_factory() as uow:
+        assert await uow.turns.last(g.id) is None
+        for n in range(3):
+            await uow.turns.add(turn(n))
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.turns.last(g.id) == turn(2)
+        assert [t.number for t in await uow.turns.recent(g.id, 2)] == [1, 2]
+        await uow.turns.set_narration(g.id, 1, "again")
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert [t.narration for t in await uow.turns.recent(g.id, 3)] == [
+            "told 0",
+            "again",
+            "told 2",
+        ]
+
+
+async def test_party_remove_companion_not_hero(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        await uow.party.add(g.id, sheet("hero"), position=0, is_hero=True)
+        await uow.party.add(g.id, sheet("haske"), position=1, is_hero=False)
+        await uow.commit()
+    async with uow_factory() as uow:
+        await uow.party.remove(g.id, "haske")
+        with pytest.raises(DomainError):
+            await uow.party.remove(g.id, "hero")
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert [s.id for s in await uow.party.members(g.id)] == ["hero"]

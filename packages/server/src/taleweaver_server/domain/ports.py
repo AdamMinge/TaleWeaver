@@ -1,6 +1,6 @@
 """Ports: what the application needs from storage and the outside world (Protocols)."""
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from datetime import datetime
 from decimal import Decimal
 from types import TracebackType
@@ -24,6 +24,8 @@ from .models import (
     UsageRecord,
     User,
 )
+from .plan import TurnRecord
+from .world import Entity, EntityKind, EntityStatus
 
 Clock = Callable[[], datetime]
 SeedSource = Callable[[], int]
@@ -77,6 +79,9 @@ class PartyRepository(Protocol):
     async def members(self, game_id: UUID) -> list[CharacterSheet]: ...
     async def hero(self, game_id: UUID) -> CharacterSheet: ...
     async def save(self, game_id: UUID, sheet: CharacterSheet) -> None: ...
+    async def remove(self, game_id: UUID, character_id: str) -> None:
+        """Raises DomainError for the hero, who never leaves the party."""
+        ...
 
 
 class InventoryRepository(Protocol):
@@ -120,6 +125,33 @@ class StoryRepository(Protocol):
     async def last_seq(self, game_id: UUID) -> int: ...
 
 
+class EntityRepository(Protocol):
+    async def get(self, game_id: UUID, id: str) -> Entity | None: ...
+    async def put(self, entity: Entity) -> None:
+        """Insert, or replace the entity with that id."""
+        ...
+
+    async def list(
+        self,
+        game_id: UUID,
+        *,
+        kinds: Collection[EntityKind] | None = None,
+        status: EntityStatus | None = None,
+    ) -> list[Entity]:
+        """Ordered by the turn they appeared in, then by id."""
+        ...
+
+
+class TurnRepository(Protocol):
+    async def add(self, turn: TurnRecord) -> None: ...
+    async def last(self, game_id: UUID) -> TurnRecord | None: ...
+    async def recent(self, game_id: UUID, n: int) -> list[TurnRecord]:
+        """The last `n` turns, oldest first."""
+        ...
+
+    async def set_narration(self, game_id: UUID, number: int, narration: str) -> None: ...
+
+
 class UnitOfWork(Protocol):
     """A transaction. Leaving the block without `commit()` rolls back what wasn't committed;
     `commit()` starts a new transaction and releases every lock taken so far.
@@ -148,6 +180,10 @@ class UnitOfWork(Protocol):
     def usage(self) -> UsageRepository: ...
     @property
     def story(self) -> StoryRepository: ...
+    @property
+    def entities(self) -> EntityRepository: ...
+    @property
+    def turns(self) -> TurnRepository: ...
 
     async def lock_game(self, game_id: UUID) -> None: ...
     async def lock_pack(self, pack_id: str) -> None: ...

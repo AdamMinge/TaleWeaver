@@ -208,3 +208,40 @@ story_blocks = Table(
     Column("created_at", TIMESTAMP, nullable=False),
     PrimaryKeyConstraint("game_id", "seq", name="pk_story_blocks"),
 )
+
+entities = Table(
+    "entities",
+    metadata,
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("id", Text, nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("name", Text, nullable=False),
+    Column("summary", Text, nullable=False),
+    Column("secret", Boolean, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("attitude", Text, nullable=True),
+    Column("place_id", Text, nullable=True),
+    Column("sheet", JSONB, nullable=True),
+    Column("created_turn", Integer, nullable=False),
+    Column("updated_turn", Integer, nullable=False),
+    PrimaryKeyConstraint("game_id", "id", name="pk_entities"),
+)
+Index("ix_entities_game_kind", entities.c.game_id, entities.c.kind)
+
+turns = Table(
+    "turns",
+    metadata,
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("number", Integer, nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("player_input", Text, nullable=False),
+    Column("plans", JSONB, nullable=False),
+    Column("results", JSONB, nullable=False),
+    Column("narration", Text, nullable=False),
+    Column("created_at", TIMESTAMP, nullable=False),
+    PrimaryKeyConstraint("game_id", "number", name="pk_turns"),
+)

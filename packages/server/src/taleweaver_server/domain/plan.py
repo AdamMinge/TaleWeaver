@@ -5,7 +5,9 @@ no field carries numeric limits. Resolve checks ranges, so a bad number is a rep
 error, not a failed call. The model never names amounts: it picks a `RewardTier`.
 """
 
+from datetime import datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 from taleweaver_engine.checks import DCTier, Outcome
@@ -202,3 +204,18 @@ class OpResult(_Strict):
     summary: str  # written for the narrator
     outcome: Outcome | None = None
     error: str | None = None
+
+
+class TurnRecord(BaseModel):
+    """One played turn, as stored: what was asked, planned, settled and told."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    game_id: UUID
+    number: int  # 0 is the opening
+    kind: Literal["opening", "action"]
+    player_input: str
+    plans: tuple[TurnPlan, ...]
+    results: tuple[OpResult, ...]
+    narration: str  # the latest telling (/retry replaces it)
+    created_at: datetime

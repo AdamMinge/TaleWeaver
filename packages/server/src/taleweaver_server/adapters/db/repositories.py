@@ -1,6 +1,6 @@
 """SQL implementations of the storage ports, over one connection (the unit of work's)."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -33,9 +33,12 @@ from taleweaver_server.domain.models import (
     UsageRecord,
     User,
 )
+from taleweaver_server.domain.plan import TurnRecord
+from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 
 from .tables import (
     auth_tokens,
+    entities,
     game_content,
     game_state,
     games,
@@ -45,6 +48,7 @@ from .tables import (
     packs,
     party_members,
     story_blocks,
+    turns,
     usage,
     users,
 )
@@ -374,6 +378,13 @@ class SqlParty:
         if result.rowcount == 0:
             raise NotFoundError("party member", sheet.id)
 
+    async def remove(self, game_id: UUID, character_id: str) -> None:
+        where = (party_members.c.game_id == game_id, party_members.c.character_id == character_id)
+        is_hero = (await self.conn.execute(select(party_members.c.is_hero).where(*where))).first()
+        if is_hero is not None and is_hero[0]:
+            raise DomainError("the hero can't leave the party")
+        await self.conn.execute(delete(party_members).where(*where))
+
 
 class SqlInventory:
     def __init__(self, conn: AsyncConnection) -> None:
@@ -523,3 +534,79 @@ class SqlStory:
         )
         rows = (await self.conn.execute(newest)).all()
         return [StoredBlock.model_validate(r._asdict()) for r in reversed(rows)]
+
+
+def _entity_values(entity: Entity) -> dict[str, Any]:
+    values = entity.model_dump(mode="json", exclude={"sheet"})
+    values["game_id"] = entity.game_id
+    values["sheet"] = entity.sheet.model_dump(mode="json") if entity.sheet else None
+    return values
+
+
+class SqlEntities:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+
+    async def get(self, game_id: UUID, id: str) -> Entity | None:
+        query = select(entities).where(entities.c.game_id == game_id, entities.c.id == id)
+        row = (await self.conn.execute(query)).first()
+        return Entity.model_validate(row._asdict()) if row else None
+
+    async def put(self, entity: Entity) -> None:
+        values = _entity_values(entity)
+        upsert = pg_insert(entities).values(values)
+        await self.conn.execute(
+            upsert.on_conflict_do_update(
+                index_elements=[entities.c.game_id, entities.c.id],
+                set_={k: upsert.excluded[k] for k in values if k not in ("game_id", "id")},
+            )
+        )
+
+    async def list(
+        self,
+        game_id: UUID,
+        *,
+        kinds: Collection[EntityKind] | None = None,
+        status: EntityStatus | None = None,
+    ) -> list[Entity]:
+        query = select(entities).where(entities.c.game_id == game_id)
+        if kinds is not None:
+            query = query.where(entities.c.kind.in_([k.value for k in kinds]))
+        if status is not None:
+            query = query.where(entities.c.status == status.value)
+        query = query.order_by(entities.c.created_turn, entities.c.id)
+        return [Entity.model_validate(r._asdict()) for r in await self.conn.execute(query)]
+
+
+def _turn_values(turn: TurnRecord) -> dict[str, Any]:
+    values = turn.model_dump(mode="json")
+    values["game_id"], values["created_at"] = turn.game_id, turn.created_at
+    return values
+
+
+class SqlTurns:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+
+    async def add(self, turn: TurnRecord) -> None:
+        await self.conn.execute(insert(turns).values(_turn_values(turn)))
+
+    async def last(self, game_id: UUID) -> TurnRecord | None:
+        found = await self.recent(game_id, 1)
+        return found[0] if found else None
+
+    async def recent(self, game_id: UUID, n: int) -> list[TurnRecord]:
+        query = (
+            select(turns).where(turns.c.game_id == game_id).order_by(turns.c.number.desc()).limit(n)
+        )
+        rows = (await self.conn.execute(query)).all()
+        return [TurnRecord.model_validate(r._asdict()) for r in reversed(rows)]
+
+    async def set_narration(self, game_id: UUID, number: int, narration: str) -> None:
+        result = await self.conn.execute(
+            update(turns)
+            .where(turns.c.game_id == game_id, turns.c.number == number)
+            .values(narration=narration)
+        )
+        if result.rowcount == 0:
+            raise NotFoundError("turn", number)
