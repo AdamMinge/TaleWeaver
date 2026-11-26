@@ -13,6 +13,7 @@ from pack_builders import pack_files
 from taleweaver_server.adapters.db.engine import create_db_engine
 from taleweaver_server.application.packs import PublishPackVersion
 from taleweaver_server.config import load_settings
+from taleweaver_server.domain.llm import LLMClient
 from taleweaver_server.domain.models import User, UserRole
 from taleweaver_server.entrypoints.api.app import create_app
 from taleweaver_server.entrypoints.wiring import Services, build_services
@@ -39,13 +40,18 @@ class MemoryApp:
         await PublishPackVersion(memory_uow_factory(self.store), self.clock).execute(pack_files())
 
 
-def memory_app(**settings: Any) -> MemoryApp:
+def memory_app(*, llm: LLMClient | None = None, **settings: Any) -> MemoryApp:
     store, clock = MemoryStore(), FakeClock()
     config = load_settings(
         database_url=UNREACHABLE_DB, token_secret="t" * 40, _env_file=None, **settings
     )
     services = build_services(
-        config, memory_uow_factory(store), PlainHasher(), clock=clock, seed_source=lambda: 7
+        config,
+        memory_uow_factory(store),
+        PlainHasher(),
+        clock=clock,
+        seed_source=lambda: 7,
+        llm=llm,
     )
     return MemoryApp(
         create_app(config, create_db_engine(UNREACHABLE_DB), services), services, store, clock

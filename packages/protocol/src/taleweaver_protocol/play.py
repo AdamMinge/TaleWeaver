@@ -59,6 +59,13 @@ class StoryBlock(WireModel):
     speaker: str | None = None
 
 
+class NarrationChunk(WireModel):
+    """Narration as it is written; the turn's stored blocks replace it when they arrive."""
+
+    type: Literal["narration_chunk"] = "narration_chunk"
+    text: str
+
+
 class TurnDone(WireModel):
     type: Literal["turn_done"] = "turn_done"
     suggestions: list[str] = Field(default_factory=list)
@@ -85,7 +92,8 @@ class ErrorMessage(WireModel):
 
 
 ServerMessage = Annotated[
-    Welcome | StoryBlock | TurnDone | Panel | Notice | ErrorMessage, Field(discriminator="type")
+    Welcome | StoryBlock | NarrationChunk | TurnDone | Panel | Notice | ErrorMessage,
+    Field(discriminator="type"),
 ]
 
 _CLIENT: TypeAdapter[ClientMessage] = TypeAdapter(ClientMessage)

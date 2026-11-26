@@ -1,4 +1,5 @@
-"""What the play connection can do before the GM brain exists: panels and a placeholder."""
+"""What the play connection answers without the GM: panels, the backlog, and a placeholder
+reply when no model is configured."""
 
 from collections.abc import Callable
 from uuid import UUID
@@ -71,5 +72,6 @@ class PlayCommands:
     async def backlog(self, game_id: UUID, after_seq: int) -> list[StoryBlock]:
         """What a (re)connecting client missed: blocks after its last seq, oldest first."""
         async with self._uow_factory() as uow:
+            await uow.lock_game(game_id)  # a turn in progress commits first: then it's here
             stored = await uow.story.after(game_id, max(0, after_seq))
         return [story_block(b) for b in stored]

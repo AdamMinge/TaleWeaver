@@ -6,6 +6,8 @@ from uuid import UUID
 
 import pytest
 from api_helpers import PASSWORD, MemoryApp, memory_app
+from brain_builders import OPENING, TALK, plan
+from llm_fakes import ScriptedLLM
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 from taleweaver_protocol import (
@@ -18,6 +20,7 @@ from taleweaver_protocol import (
     Command,
     ErrorMessage,
     Hello,
+    NarrationChunk,
     Notice,
     Panel,
     ServerMessage,
@@ -27,6 +30,7 @@ from taleweaver_protocol import (
     parse_server_message,
 )
 from taleweaver_server.application.games import NewGame
+from taleweaver_server.domain.llm import LLMUnavailableError
 
 
 @dataclass
@@ -42,8 +46,8 @@ class Table:
         return {"Authorization": f"Bearer {token or self.token}"}
 
 
-async def _setup() -> Table:
-    m = memory_app()
+async def _setup(llm: ScriptedLLM | None = None) -> Table:
+    m = memory_app(llm=llm)
     owner = await m.add_user()
     await m.add_user("bob")
     await m.publish_base_pack()
@@ -285,3 +289,210 @@ def test_resync_edge_cases(table: Table) -> None:
         with client.websocket_connect(table.url(), headers=table.headers()) as ws:
             assert isinstance(hello_after(ws, -5), Welcome)
             assert [b.seq for b in story_after(ws, 2)] == [1, 2]
+
+
+# --- the game master on the connection ------------------------------------------------
+
+
+def gm_table(*replies: object) -> tuple[Table, ScriptedLLM]:
+    llm = ScriptedLLM(list(replies), model="claude-opus-5-5")
+    return asyncio.run(_setup(llm)), llm
+
+
+def until_done(ws) -> list[ServerMessage]:  # type: ignore[no-untyped-def]
+    """Everything up to and including the turn's TurnDone (or an error)."""
+    seen = [receive(ws)]
+    while not isinstance(seen[-1], TurnDone | ErrorMessage):
+        seen.append(receive(ws))
+    return seen
+
+
+def shape(messages: list[ServerMessage]) -> list[str]:
+    """The kinds of message in order, runs of the same kind collapsed."""
+    kinds: list[str] = []
+    for m in messages:
+        if not kinds or kinds[-1] != m.type:
+            kinds.append(m.type)
+    return kinds
+
+
+def test_connect_runs_the_opening_once() -> None:
+    table, llm = gm_table(*OPENING)
+    with TestClient(table.m.app) as client:
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            assert isinstance(hello(ws), Welcome)
+            opening = until_done(ws)
+        assert shape(opening) == ["narration_chunk", "story", "turn_done"]
+        blocks = [m for m in opening if isinstance(m, StoryBlock)]
+        assert [b.kind for b in blocks] == ["change", "narration"]
+        calls = len(llm.calls)
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            assert isinstance(hello(ws), Welcome)
+            assert [b.seq for b in story_after(ws, 2)] == [b.seq for b in blocks]
+            ws.send_text(Command(name="party").model_dump_json())
+            assert isinstance(receive(ws), Panel)  # no second opening
+        assert len(llm.calls) == calls
+
+
+def test_action_streams_then_commits() -> None:
+    table, _ = gm_table(*OPENING, plan(TALK), "You ask about the wagons.")
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        until_done(ws)
+        ws.send_text(Action(text="ask the ferryman").model_dump_json())
+        turn = until_done(ws)
+    assert shape(turn) == ["narration_chunk", "story", "turn_done"]
+    assert "".join(m.text for m in turn if isinstance(m, NarrationChunk)) == (
+        "You ask about the wagons."
+    )
+    blocks = [m for m in turn if isinstance(m, StoryBlock)]
+    assert [b.kind for b in blocks] == ["player", "roll", "narration"]
+    seqs = [b.seq or 0 for b in blocks]
+    assert seqs == sorted(seqs) and seqs[0] > 0
+
+
+def test_gm_errors_become_error_messages_and_keep_the_connection() -> None:
+    table, _ = gm_table(*OPENING, plan(), ("chunks", ["Rain "], LLMUnavailableError()))
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        until_done(ws)
+        ws.send_text(Action(text="I wait").model_dump_json())
+        turn = until_done(ws)
+        ws.send_text(Command(name="party").model_dump_json())
+        still_here = receive(ws)
+    assert isinstance(turn[0], NarrationChunk) and turn[0].text == "Rain "
+    error = turn[-1]
+    assert isinstance(error, ErrorMessage) and error.code == "gm_unavailable"
+    assert "try again" in error.message
+    assert isinstance(still_here, Panel)
+
+
+def test_spend_limit_message() -> None:
+    from decimal import Decimal
+    from uuid import uuid4
+
+    from fakes import memory_uow_factory
+    from taleweaver_server.domain.llm import LLMUsage
+    from taleweaver_server.domain.models import UsageRecord
+
+    table, llm = gm_table()
+
+    async def overspend() -> None:
+        async with memory_uow_factory(table.m.store)() as uow:
+            owner = await uow.users.by_username("mira")
+            assert owner is not None
+            await uow.usage.add(
+                UsageRecord(
+                    id=uuid4(),
+                    user_id=owner.id,
+                    game_id=None,
+                    role="decide",
+                    provider="anthropic",
+                    model="claude-opus-5-5",
+                    usage=LLMUsage(1, 1),
+                    cost_usd=Decimal("9"),
+                    created_at=table.m.clock.now,
+                )
+            )
+            await uow.commit()
+
+    asyncio.run(overspend())
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        opening = receive(ws)  # the opening can't start either
+        ws.send_text(Action(text="I wait").model_dump_json())
+        action = receive(ws)
+    for refused in (opening, action):
+        assert isinstance(refused, ErrorMessage) and refused.code == "spend_limit"
+        assert "resets at 00:00 UTC" in refused.message
+    assert llm.calls == []
+
+
+def test_retry_command_retells() -> None:
+    table, _ = gm_table(*OPENING, "Wendt again.")
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        until_done(ws)
+        ws.send_text(Command(name="retry").model_dump_json())
+        retold = until_done(ws)
+    blocks = [(m.kind, m.text) for m in retold if isinstance(m, StoryBlock)]
+    assert blocks == [("system", "Retold:"), ("narration", "Wendt again.")]
+
+
+def test_retry_without_a_model_says_the_gm_is_off(table: Table) -> None:
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        ws.send_text(Command(name="/retry").model_dump_json())
+        reply = receive(ws)
+    assert isinstance(reply, ErrorMessage) and reply.code == "gm_off"
+
+
+async def test_backlog_waits_for_a_running_turn() -> None:
+    from builders import at
+    from fakes import memory_uow_factory
+    from taleweaver_server.domain.models import NewBlock
+
+    table = await _setup()
+    commands = table.m.services.play_commands
+    async with memory_uow_factory(table.m.store)() as uow:
+        await uow.lock_game(table.game_id)
+        await uow.story.append(
+            table.game_id, 1, [NewBlock(kind="narration", text="Mid-turn")], at(1)
+        )
+        waiting = asyncio.create_task(commands.backlog(table.game_id, 0))
+        await asyncio.sleep(0.05)
+        assert not waiting.done()
+        await uow.commit()
+    assert [b.text for b in await waiting] == ["Mid-turn"]
+
+
+class FakeSocket:
+    def __init__(self, broken: bool = False) -> None:
+        self.sent: list[str] = []
+        self.closed: int | None = None
+        self.broken = broken
+
+    async def send_text(self, text: str) -> None:
+        if self.broken:
+            raise RuntimeError("Cannot call send once a close message has been sent")
+        self.sent.append(text)
+
+    async def close(self, code: int = 1000) -> None:
+        self.closed = code
+
+
+async def test_sessions_send_reaches_the_current_socket() -> None:
+    from uuid import uuid4
+
+    from taleweaver_server.entrypoints.api.sessions import PlaySessions, SessionSink
+
+    sessions, game_id = PlaySessions(), uuid4()
+    first, second = FakeSocket(), FakeSocket()
+    await sessions.attach(game_id, first)  # type: ignore[arg-type]
+    await sessions.attach(game_id, second)  # type: ignore[arg-type]
+    assert first.closed == CLOSE_REPLACED
+    sink = SessionSink(sessions, game_id)
+    await sink.chunk("Rain")
+    await sink.send(TurnDone())
+    assert [parse_server_message(t).type for t in second.sent] == ["narration_chunk", "turn_done"]
+    assert len(first.sent) == 1  # only the takeover notice
+    sessions.detach(game_id, second)  # type: ignore[arg-type]
+    await sessions.send(game_id, TurnDone())  # nothing attached: nothing happens
+    broken = FakeSocket(broken=True)
+    await sessions.attach(game_id, broken)  # type: ignore[arg-type]
+    await sessions.send(game_id, TurnDone())  # a dead socket doesn't raise

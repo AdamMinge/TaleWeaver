@@ -10,6 +10,7 @@ from taleweaver_protocol import (
     GameSummary,
     Hello,
     LoginRequest,
+    NarrationChunk,
     Notice,
     Panel,
     StoryBlock,
@@ -51,6 +52,7 @@ def test_client_messages_round_trip_by_type(message: BaseModel) -> None:
         TurnDone(suggestions=["Take the marsh road"]),
         Panel(panel="party", title="Party", rows=[("Mira L1", "HP 44/44")]),
         Notice(text="Opened elsewhere."),
+        NarrationChunk(text="Rain"),
         ErrorMessage(code="bad_message", message="?"),
     ],
 )

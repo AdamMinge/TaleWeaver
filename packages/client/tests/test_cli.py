@@ -1,11 +1,12 @@
 import pytest
 from taleweaver_client import cli, server_check
 from taleweaver_client.cli import main
+from taleweaver_protocol import PROTOCOL_VERSION
 
 
 def test_version(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--version"]) == 0
-    assert capsys.readouterr().out.strip() == "taleweaver 0.1.0 (protocol 1.0)"
+    assert capsys.readouterr().out.strip() == f"taleweaver 0.1.0 (protocol {PROTOCOL_VERSION})"
 
 
 def test_ping_exit_code(

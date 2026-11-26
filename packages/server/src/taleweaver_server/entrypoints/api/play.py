@@ -1,6 +1,9 @@
 """The play WebSocket: handshake, one live connection per game, then actions and commands."""
 
 import asyncio
+import logging
+from collections.abc import Awaitable
+from dataclasses import dataclass
 from uuid import UUID
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -20,16 +23,22 @@ from taleweaver_protocol import (
     parse_client_message,
 )
 
+from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.games import GameWorld
+from taleweaver_server.application.metering import SpendLimitError
 from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.application.views import game_summary
 from taleweaver_server.domain.errors import DomainError, NotFoundError, UnauthorizedError
+from taleweaver_server.domain.llm import LLMError, LLMUnavailableError
 from taleweaver_server.entrypoints.wiring import Services
 
 from .deps import BEARER
-from .sessions import PlaySessions
+from .sessions import PlaySessions, SessionSink
 
 HELLO_TIMEOUT_SECONDS = 10
+GM_OFF = "The game master is off on this server."
+TURN_FAILED = "Something went wrong with that turn — nothing changed. Please try again."
+log = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -93,26 +102,83 @@ async def _handshake(ws: WebSocket) -> Hello | None:
     return first
 
 
-async def _answer(ws: WebSocket, commands: PlayCommands, world: GameWorld, raw: str | None) -> None:
+async def _gm(sessions: PlaySessions, game_id: UUID, work: Awaitable[object]) -> None:
+    """Run a GM step; whatever goes wrong becomes an error message, never a dead socket."""
+    try:
+        await work
+    except SpendLimitError as e:
+        error = ErrorMessage(code="spend_limit", message=str(e))
+    except DomainError as e:  # written for players
+        error = ErrorMessage(code="turn_refused", message=str(e))
+    except LLMUnavailableError as e:
+        error = ErrorMessage(code="gm_unavailable", message=e.player_message)
+    except LLMError as e:
+        error = ErrorMessage(code="gm_trouble", message=e.player_message)
+    except Exception:
+        log.exception("a turn failed in game %s", game_id)  # never with the player's words
+        error = ErrorMessage(code="turn_failed", message=TURN_FAILED)
+    else:
+        return
+    await sessions.send(game_id, error)
+
+
+@dataclass(frozen=True)
+class _Table:
+    """One connection's view: who plays which game, and what answers them."""
+
+    ws: WebSocket
+    world: GameWorld
+    commands: PlayCommands
+    gm: GameMaster | None
+    sessions: PlaySessions
+
+    @property
+    def game_id(self) -> UUID:
+        return self.world.game.id
+
+    @property
+    def owner_id(self) -> UUID:
+        return self.world.game.owner_id
+
+    def sink(self) -> SessionSink:
+        return SessionSink(self.sessions, self.game_id)
+
+
+async def _command(t: _Table, command: Command) -> None:
+    if command.name.lstrip("/").lower() == "retry":
+        if t.gm is None:
+            await _send(t.ws, ErrorMessage(code="gm_off", message=GM_OFF))
+        else:
+            await _gm(t.sessions, t.game_id, t.gm.retell(t.game_id, t.owner_id, t.sink()))
+        return
+    try:
+        panel = await t.commands.panel(t.game_id, t.owner_id, command.name)
+    except DomainError as e:
+        await _send(t.ws, ErrorMessage(code="unknown_command", message=str(e)))
+    else:
+        await _send(t.ws, panel)
+
+
+async def _answer(t: _Table, raw: str | None) -> None:
     try:
         if raw is None:
             raise ValueError("binary frame")
         message = parse_client_message(raw)
     except ValueError:  # pydantic's ValidationError is a ValueError
-        await _send(ws, ErrorMessage(code="bad_message", message="that message isn't valid"))
+        await _send(t.ws, ErrorMessage(code="bad_message", message="that message isn't valid"))
         return
     if isinstance(message, Action):
-        for reply in await commands.placeholder_reply(world.game.id, message.text):
-            await _send(ws, reply)
-    elif isinstance(message, Command):
-        try:
-            panel = await commands.panel(world.game.id, world.game.owner_id, message.name)
-        except DomainError as e:
-            await _send(ws, ErrorMessage(code="unknown_command", message=str(e)))
+        if t.gm is None:
+            for reply in await t.commands.placeholder_reply(t.game_id, message.text):
+                await _send(t.ws, reply)
         else:
-            await _send(ws, panel)
+            await _gm(
+                t.sessions, t.game_id, t.gm.take_turn(t.game_id, t.owner_id, message.text, t.sink())
+            )
+    elif isinstance(message, Command):
+        await _command(t, message)
     else:
-        await _send(ws, ErrorMessage(code="bad_message", message="already said hello"))
+        await _send(t.ws, ErrorMessage(code="bad_message", message="already said hello"))
 
 
 @router.websocket("/games/{game_id}/play")
@@ -135,8 +201,11 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
         await _send(ws, welcome)
         for block in await commands.backlog(game_id, hello.after_seq):
             await _send(ws, block)
-        while True:
-            await _answer(ws, commands, world, await _receive_text(ws))
+        table = _Table(ws, world, commands, services.game_master, sessions)
+        if table.gm is not None:  # a new game opens on its first connection
+            await _gm(sessions, game_id, table.gm.opening(game_id, table.owner_id, table.sink()))
+        while True:  # one message at a time: an action sent mid-turn waits for the turn
+            await _answer(table, await _receive_text(ws))
     except (WebSocketDisconnect, RuntimeError):  # closed by the client, or taken over
         pass
     finally:

@@ -3,6 +3,7 @@
 import logging
 import secrets
 from dataclasses import dataclass
+from uuid import UUID
 
 import anthropic
 
@@ -17,9 +18,10 @@ from taleweaver_server.application.accounts import (
     RedeemInvite,
     TokenCodec,
 )
+from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.catalog import ListArchetypes, ListPacks
 from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGames, LoadGameWorld
-from taleweaver_server.application.metering import CheckSpend, CostReport
+from taleweaver_server.application.metering import CheckSpend, CostReport, MeteredLLM
 from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.config import Settings
 from taleweaver_server.domain.llm import LLMClient
@@ -53,6 +55,7 @@ class Services:
     cost_report: CostReport
     play_commands: PlayCommands
     llm: LLMClient | None  # None: no model configured, the GM is off
+    game_master: GameMaster | None  # None when the GM is off
     models: tuple[str, str]  # (main, cheap)
     clock: Clock
 
@@ -79,6 +82,16 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     load_world = LoadGameWorld(uow_factory)
     limits = (settings.default_daily_limit_usd, settings.default_monthly_limit_usd)
     cost_report = CostReport(uow_factory, clock, limits)
+    check_spend = CheckSpend(uow_factory, clock, limits)
+    models = (settings.main_model, settings.cheap_model)
+    game_master = None
+    if llm is not None:
+        model = llm  # bound for the closure, narrowed
+
+        def llm_for(user_id: UUID, game_id: UUID) -> LLMClient:
+            return MeteredLLM(model, uow_factory, clock, user_id=user_id, game_id=game_id)
+
+        game_master = GameMaster(uow_factory, llm_for, check_spend, models, clock)
     return Services(
         login=Login(uow_factory, hasher, codec, LoginThrottle(clock), clock),
         logout=Logout(uow_factory, codec),
@@ -92,10 +105,11 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         create_game=CreateGame(uow_factory, clock, seed_source),
         archive_game=ArchiveGame(uow_factory),
         load_world=load_world,
-        check_spend=CheckSpend(uow_factory, clock, limits),
+        check_spend=check_spend,
         cost_report=cost_report,
         play_commands=PlayCommands(load_world, cost_report, uow_factory, clock),
         llm=llm,
-        models=(settings.main_model, settings.cheap_model),
+        game_master=game_master,
+        models=models,
         clock=clock,
     )

@@ -2,7 +2,7 @@
 
 from typing import Final
 
-PROTOCOL_VERSION: Final[str] = "1.0"
+PROTOCOL_VERSION: Final[str] = "1.1"  # 1.1: NarrationChunk
 _PARTS: Final = 2  # MAJOR.MINOR
 
 

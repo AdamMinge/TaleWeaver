@@ -17,6 +17,7 @@ COMMANDS: tuple[tuple[str, str], ...] = (
     ("/party", "your party: HP and MP"),
     ("/inventory, /inv", "the party's bag and purse"),
     ("/sheet", "your hero's stats"),
+    ("/retry", "tell the last turn again, in new words"),
     ("/cost", "what your play has cost today and this month"),
     ("/help", "this list"),
 )

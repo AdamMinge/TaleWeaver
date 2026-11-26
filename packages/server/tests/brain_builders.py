@@ -1,6 +1,7 @@
-"""A ready game for brain tests: the base test pack, hero Mira, Wendt and Old Haske."""
+"""Brain test helpers: plans from dicts, and a ready TurnState (the base test pack, hero
+Mira, Wendt and Old Haske)."""
 
-from uuid import uuid4
+from typing import Any
 
 from builders import game, state, user, version
 from pack_builders import pack_files
@@ -11,6 +12,7 @@ from taleweaver_engine.economy.haggle import Attitude
 from taleweaver_engine.packs import load_pack
 from taleweaver_engine.registry import Registry
 from taleweaver_server.application.brain.state import TurnState
+from taleweaver_server.domain.plan import TurnPlan
 from taleweaver_server.domain.world import Entity, EntityKind
 
 
@@ -61,4 +63,35 @@ def turn_state(**overrides: object) -> TurnState:
     return TurnState(**fields)  # type: ignore[arg-type]
 
 
-__all__ = ["base_registry", "turn_state", "uuid4"]
+def plan(*ops: dict[str, Any], follow_up: bool = False) -> TurnPlan:
+    return TurnPlan.model_validate(
+        {
+            "interpretation": "the player acts",
+            "operations": [{"when": None} | op for op in ops],
+            "narration_notes": "keep it short",
+            "follow_up": follow_up,
+        }
+    )
+
+
+WENDT = {
+    "op": "create_entity",
+    "id": "wendt",
+    "kind": "place",
+    "name": "Wendt",
+    "summary": "a river town",
+    "secret": False,
+    "attitude": None,
+    "place": None,
+    "template": None,
+}
+OPENING = [plan(WENDT, {"op": "move_party", "place": "wendt"}), "You arrive in Wendt."]
+TALK = {
+    "op": "check",
+    "label": "talk",
+    "who": "hero",
+    "attribute": "presence",
+    "skill": None,
+    "dc": "moderate",
+    "reason": "a wary ferryman",
+}

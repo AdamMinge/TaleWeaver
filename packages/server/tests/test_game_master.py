@@ -4,6 +4,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from brain_builders import OPENING, TALK, WENDT, plan
 from builders import FakeClock, user
 from fakes import MemoryStore, memory_uow_factory
 from llm_fakes import ScriptedLLM
@@ -18,44 +19,9 @@ from taleweaver_server.application.packs import PublishPackVersion
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.llm import LLMUnavailableError, LLMUsage
 from taleweaver_server.domain.models import UsageRecord
-from taleweaver_server.domain.plan import TurnPlan
 
 LIMITS = (Decimal("2.00"), Decimal("20.00"))
 MODELS = ("claude-opus-5-5", "claude-haiku-5-5")
-
-
-def plan(*ops: dict[str, Any], follow_up: bool = False) -> TurnPlan:
-    return TurnPlan.model_validate(
-        {
-            "interpretation": "the player acts",
-            "operations": [{"when": None} | op for op in ops],
-            "narration_notes": "keep it short",
-            "follow_up": follow_up,
-        }
-    )
-
-
-WENDT = {
-    "op": "create_entity",
-    "id": "wendt",
-    "kind": "place",
-    "name": "Wendt",
-    "summary": "a river town",
-    "secret": False,
-    "attitude": None,
-    "place": None,
-    "template": None,
-}
-OPENING = [plan(WENDT, {"op": "move_party", "place": "wendt"}), "You arrive in Wendt."]
-TALK = {
-    "op": "check",
-    "label": "talk",
-    "who": "hero",
-    "attribute": "presence",
-    "skill": None,
-    "dc": "moderate",
-    "reason": "a wary ferryman",
-}
 
 
 @dataclass

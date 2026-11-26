@@ -3,6 +3,7 @@ from typing import Any
 import httpx
 import pytest
 from taleweaver_client.server_check import check_server, normalize_server_url
+from taleweaver_protocol import PROTOCOL_VERSION
 
 
 @pytest.mark.parametrize(
@@ -42,7 +43,7 @@ def test_newer_major_protocol_tells_player_to_update() -> None:
     c = check_server("tw.example", transport=serving(200, HEALTH | {"protocol_version": "2.0"}))
     assert not c.ok
     assert c.message == (
-        'Server speaks protocol 2.0, this client speaks 1.0. Run "taleweaver update".'
+        f'Server speaks protocol 2.0, this client speaks {PROTOCOL_VERSION}. Run "taleweaver update".'
     )
 
 
@@ -73,5 +74,5 @@ def test_newer_major_with_a_reshaped_body_still_says_update() -> None:
     c = check_server("tw.example", transport=serving(200, body))
     assert not c.ok
     assert c.message == (
-        'Server speaks protocol 2.0, this client speaks 1.0. Run "taleweaver update".'
+        f'Server speaks protocol 2.0, this client speaks {PROTOCOL_VERSION}. Run "taleweaver update".'
     )
