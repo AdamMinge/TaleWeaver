@@ -3,11 +3,12 @@
 from typing import Final
 
 PROTOCOL_VERSION: Final[str] = "1.0"
+_PARTS: Final = 2  # MAJOR.MINOR
 
 
 def _major(version: str) -> int:
     parts = version.split(".")
-    if len(parts) != 2 or not all(p.isdecimal() for p in parts):
+    if len(parts) != _PARTS or not all(p.isdecimal() for p in parts):
         raise ValueError(f"protocol version must be MAJOR.MINOR, got {version!r}")
     return int(parts[0])
 

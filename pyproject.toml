@@ -37,7 +37,80 @@ addopts = "--import-mode=importlib"
 testpaths = ["tests", "packages"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["tests"]
 markers = [
     "docker: starts containers (needs a running Docker daemon)",
     "slow: slow checks such as the mypy run",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PL", "N"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["PLR2004"]
+"tests/**" = ["PLR2004"]
+
+[tool.mypy]
+strict = true
+files = [
+    "packages/protocol/src",
+    "packages/engine/src",
+    "packages/server/src",
+    "packages/client/src",
+]
+plugins = ["pydantic.mypy"]
+
+[tool.importlinter]
+root_packages = [
+    "taleweaver_protocol",
+    "taleweaver_engine",
+    "taleweaver_server",
+    "taleweaver_client",
+]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Server layers: entrypoints > adapters > application > domain"
+type = "layers"
+layers = [
+    "taleweaver_server.entrypoints",
+    "taleweaver_server.adapters",
+    "taleweaver_server.application",
+    "taleweaver_server.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "The client is thin: no engine or server"
+type = "forbidden"
+source_modules = ["taleweaver_client"]
+forbidden_modules = ["taleweaver_server", "taleweaver_engine"]
+
+[[tool.importlinter.contracts]]
+name = "The protocol depends on no other TaleWeaver package"
+type = "forbidden"
+source_modules = ["taleweaver_protocol"]
+forbidden_modules = ["taleweaver_engine", "taleweaver_server", "taleweaver_client"]
+
+[[tool.importlinter.contracts]]
+name = "The engine is pure: no other TaleWeaver package, no I/O libraries"
+type = "forbidden"
+source_modules = ["taleweaver_engine"]
+forbidden_modules = [
+    "taleweaver_protocol",
+    "taleweaver_server",
+    "taleweaver_client",
+    "fastapi",
+    "sqlalchemy",
+    "httpx",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain and application stay free of frameworks"
+type = "forbidden"
+source_modules = ["taleweaver_server.domain", "taleweaver_server.application"]
+forbidden_modules = ["fastapi", "sqlalchemy", "alembic", "httpx"]
