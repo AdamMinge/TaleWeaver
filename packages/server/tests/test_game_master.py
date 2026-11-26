@@ -1,0 +1,292 @@
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+from builders import FakeClock, user
+from fakes import MemoryStore, memory_uow_factory
+from llm_fakes import ScriptedLLM
+from pack_builders import pack_files
+from taleweaver_engine.checks import Outcome, resolve_check
+from taleweaver_engine.dice import Dice
+from taleweaver_protocol import ServerMessage, StoryBlock, TurnDone
+from taleweaver_server.application.brain.game_master import GameMaster
+from taleweaver_server.application.games import CreateGame, NewGame
+from taleweaver_server.application.metering import CheckSpend, MeteredLLM, SpendLimitError
+from taleweaver_server.application.packs import PublishPackVersion
+from taleweaver_server.domain.errors import DomainError
+from taleweaver_server.domain.llm import LLMUnavailableError, LLMUsage
+from taleweaver_server.domain.models import UsageRecord
+from taleweaver_server.domain.plan import TurnPlan
+
+LIMITS = (Decimal("2.00"), Decimal("20.00"))
+MODELS = ("claude-opus-5-5", "claude-haiku-5-5")
+
+
+def plan(*ops: dict[str, Any], follow_up: bool = False) -> TurnPlan:
+    return TurnPlan.model_validate(
+        {
+            "interpretation": "the player acts",
+            "operations": [{"when": None} | op for op in ops],
+            "narration_notes": "keep it short",
+            "follow_up": follow_up,
+        }
+    )
+
+
+WENDT = {
+    "op": "create_entity",
+    "id": "wendt",
+    "kind": "place",
+    "name": "Wendt",
+    "summary": "a river town",
+    "secret": False,
+    "attitude": None,
+    "place": None,
+    "template": None,
+}
+OPENING = [plan(WENDT, {"op": "move_party", "place": "wendt"}), "You arrive in Wendt."]
+TALK = {
+    "op": "check",
+    "label": "talk",
+    "who": "hero",
+    "attribute": "presence",
+    "skill": None,
+    "dc": "moderate",
+    "reason": "a wary ferryman",
+}
+
+
+@dataclass
+class Sink:
+    chunks: list[str] = field(default_factory=list)
+    sent: list[ServerMessage] = field(default_factory=list)
+
+    async def chunk(self, text: str) -> None:
+        self.chunks.append(text)
+
+    async def send(self, message: ServerMessage) -> None:
+        self.sent.append(message)
+
+    def blocks(self) -> list[StoryBlock]:
+        return [m for m in self.sent if isinstance(m, StoryBlock)]
+
+
+class BrokenSink:
+    async def chunk(self, text: str) -> None:
+        raise RuntimeError("socket closed")
+
+    async def send(self, message: ServerMessage) -> None:
+        raise RuntimeError("socket closed")
+
+
+@dataclass
+class Table:
+    gm: GameMaster
+    llm: ScriptedLLM
+    store: MemoryStore
+    game_id: UUID
+    owner_id: UUID
+
+    def script(self, *replies: Any) -> None:
+        self.llm.replies.extend(replies)
+
+    def roles(self) -> list[str]:
+        return [call.role for call, _ in self.llm.calls]
+
+    def prompt_text(self, index: int) -> str:
+        _, prompt = self.llm.calls[index]
+        return "\n".join(m.text for m in prompt.messages)
+
+    async def last_turn(self):  # type: ignore[no-untyped-def]
+        async with memory_uow_factory(self.store)() as uow:
+            return await uow.turns.last(self.game_id)
+
+    async def snapshot(self) -> tuple[object, ...]:
+        async with memory_uow_factory(self.store)() as uow:
+            return (
+                await uow.games.get_state(self.game_id),
+                await uow.turns.recent(self.game_id, 10),
+                await uow.story.after(self.game_id, 0),
+                await uow.inventory.counts(self.game_id),
+                await uow.entities.list(self.game_id),
+            )
+
+
+async def table(*, opened: bool = True) -> Table:
+    store, clock = MemoryStore(), FakeClock()
+    factory = memory_uow_factory(store)
+    owner = user()
+    async with factory() as uow:
+        await uow.users.add(owner)
+        await uow.commit()
+    await PublishPackVersion(factory, clock).execute(pack_files())
+    game_id = await CreateGame(factory, clock, lambda: 7).execute(
+        NewGame(
+            owner_id=owner.id,
+            pack_id="base",
+            archetype_id="soldier",
+            hero_name="Mira",
+            title="Drowned Road",
+            premise="A caravan vanished on the marsh road.",
+        )
+    )
+    llm = ScriptedLLM([], model="claude-opus-5-5")
+    gm = GameMaster(
+        factory,
+        lambda u, g: MeteredLLM(llm, factory, clock, user_id=u, game_id=g),
+        CheckSpend(factory, clock, LIMITS),
+        MODELS,
+        clock,
+    )
+    t = Table(gm, llm, store, game_id, owner.id)
+    if opened:
+        t.script(*OPENING)
+        assert await gm.opening(game_id, owner.id, Sink()) is True
+    return t
+
+
+async def test_turn_plans_resolves_narrates_and_records_in_one_go() -> None:
+    t = await table()
+    give = {"op": "give_item", "item": "potion", "count": 1}
+    t.script(
+        plan(TALK, give | {"when": {"check": "talk", "outcomes": ["success", "critical"]}}),
+        "You ask.\n[[suggestions]]\n- Leave",
+    )
+    sink = Sink()
+    await t.gm.take_turn(t.game_id, t.owner_id, "I ask the ferryman", sink)
+    won = resolve_check(Dice(7), 1, 0, 12).outcome in (Outcome.SUCCESS, Outcome.CRITICAL)
+    assert "".join(sink.chunks) == "You ask.\n"
+    kinds = [b.kind for b in sink.blocks()]
+    assert kinds == ["player", "roll", *(["change"] if won else []), "narration"]
+    seqs = [b.seq for b in sink.blocks()]
+    assert all(s is not None for s in seqs) and seqs == sorted(seqs)
+    assert sink.sent[-1] == TurnDone(suggestions=["Leave"])
+    turn = await t.last_turn()
+    assert turn.number == 1 and turn.narration.startswith("You ask.")
+    state, _, _, inventory, _ = await t.snapshot()
+    assert state.turn == 1 and inventory["potion"] == (3 if won else 2)
+    roles = {r.role for r in t.store.data.usage.values()}
+    assert {"opening", "decide", "narrate"} <= roles
+
+
+async def test_first_turn_runs_the_opening_first() -> None:
+    t = await table(opened=False)
+    t.script(*OPENING, plan(), "You look around.")
+    sink = Sink()
+    await t.gm.take_turn(t.game_id, t.owner_id, "I look around", sink)
+    _, turns, _, _, _ = await t.snapshot()
+    assert [(x.number, x.kind) for x in turns] == [(0, "opening"), (1, "action")]
+    state, *_ = await t.snapshot()
+    assert state.location_id == "wendt"
+    assert t.roles() == ["opening", "narrate", "decide", "narrate"]
+    assert await t.gm.opening(t.game_id, t.owner_id, Sink()) is False  # only once
+
+
+async def test_repair_round_then_drop() -> None:
+    t = await table()
+    take = {"op": "take_item", "item": "potion", "count": 5}
+    t.script(plan(take), plan(take, {"op": "give_coin", "size": "small", "reason": "tip"}), "Ok.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I sell potions", Sink())
+    assert t.roles()[-3:] == ["decide", "decide", "narrate"]
+    assert "the party has only 2 potion" in t.prompt_text(-2)
+    turn = await t.last_turn()
+    assert [r.status for r in turn.results] == ["dropped", "applied"]
+    assert "did not happen" in t.prompt_text(-1)
+    assert "Do not change these outcomes." in t.prompt_text(-1)
+
+
+async def test_follow_up_round_runs_once() -> None:
+    t = await table()
+    gated = {
+        "op": "give_item",
+        "item": "potion",
+        "count": 1,
+        "when": {"check": "talk", "outcomes": list(Outcome)},
+    }
+    t.script(plan(TALK, follow_up=True), plan(gated, follow_up=True), "Done.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I ask", Sink())
+    assert t.roles()[-3:] == ["decide", "decide", "narrate"]
+    turn = await t.last_turn()
+    assert [(r.round, r.status) for r in turn.results] == [(1, "applied"), (2, "applied")]
+    assert len(turn.plans) == 2
+
+
+async def test_failed_narration_rolls_everything_back() -> None:
+    t = await table()
+    before = await t.snapshot()
+    t.script(plan(TALK), ("chunks", ["Rain "], LLMUnavailableError()))
+    sink = Sink()
+    with pytest.raises(LLMUnavailableError):
+        await t.gm.take_turn(t.game_id, t.owner_id, "I ask", sink)
+    assert await t.snapshot() == before
+    assert sink.chunks == ["Rain "] and sink.sent == []
+    assert {r.role for r in t.store.data.usage.values()} >= {"decide"}  # still paid for
+
+
+async def test_spend_limit_stops_before_any_model_call() -> None:
+    t = await table()
+    async with memory_uow_factory(t.store)() as uow:
+        await uow.usage.add(
+            UsageRecord(
+                id=uuid4(),
+                user_id=t.owner_id,
+                game_id=t.game_id,
+                role="decide",
+                provider="anthropic",
+                model="claude-opus-5-5",
+                usage=LLMUsage(1, 1),
+                cost_usd=Decimal("5"),
+                created_at=FakeClock().now,
+            )
+        )
+        await uow.commit()
+    calls = len(t.llm.calls)
+    with pytest.raises(SpendLimitError):
+        await t.gm.take_turn(t.game_id, t.owner_id, "I ask", Sink())
+    with pytest.raises(SpendLimitError):
+        await t.gm.retell(t.game_id, t.owner_id, Sink())
+    assert len(t.llm.calls) == calls
+
+
+async def test_secret_quest_produces_no_story_line() -> None:
+    t = await table()
+    quest = WENDT | {"id": "lost-wagons", "kind": "quest", "name": "Lost Wagons", "secret": True}
+    t.script(plan(quest), "Nothing seems amiss.", plan(), "Still nothing.")
+    sink = Sink()
+    await t.gm.take_turn(t.game_id, t.owner_id, "I wait", sink)
+    assert [b.kind for b in sink.blocks()] == ["player", "narration"]
+    await t.gm.take_turn(t.game_id, t.owner_id, "I wait more", Sink())
+    assert "[secret] lost-wagons" in t.prompt_text(-2)
+
+
+async def test_retell_appends_new_telling() -> None:
+    t = await table()
+    t.script(plan(), "First telling.", "Second telling.\n[[suggestions]]\n- Go")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I wait", Sink())
+    state_before, *_ = await t.snapshot()
+    sink = Sink()
+    await t.gm.retell(t.game_id, t.owner_id, sink)
+    assert [(b.kind, b.text) for b in sink.blocks()] == [
+        ("system", "Retold:"),
+        ("narration", "Second telling."),
+    ]
+    assert sink.sent[-1] == TurnDone(suggestions=["Go"])
+    assert (await t.last_turn()).narration.startswith("Second telling.")
+    state_after, *_ = await t.snapshot()
+    assert state_after == state_before
+    assert "I wait" in t.prompt_text(-1)
+
+
+async def test_retell_without_a_turn_is_refused() -> None:
+    t = await table(opened=False)
+    with pytest.raises(DomainError, match="nothing to retell"):
+        await t.gm.retell(t.game_id, t.owner_id, Sink())
+
+
+async def test_sink_failures_do_not_fail_the_turn() -> None:
+    t = await table()
+    t.script(plan(), "Quiet.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I wait", BrokenSink())
+    assert (await t.last_turn()).number == 1

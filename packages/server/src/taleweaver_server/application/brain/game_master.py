@@ -1,0 +1,313 @@
+"""The coordinator (spec §8.1): Decide → Resolve → Narrate → Record, for the opening, each
+turn, and `/retry`.
+
+A whole turn runs in one unit of work under the game lock: if anything fails before the
+commit, nothing it did is kept (the spend is: `MeteredLLM` records it on its own). Live
+narration and the committed blocks go to a `TurnSink`, which never fails the turn.
+"""
+
+import logging
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Protocol
+from uuid import UUID
+
+from taleweaver_engine.checks import Outcome
+from taleweaver_protocol import ServerMessage, TurnDone
+
+from taleweaver_server.domain.errors import DomainError
+from taleweaver_server.domain.llm import ChatMessage, LLMClient, Prompt
+from taleweaver_server.domain.models import Game, NewBlock, StoredBlock
+from taleweaver_server.domain.plan import OpResult, TurnPlan, TurnRecord
+from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
+
+from ..games import owned_game
+from ..metering import CheckSpend
+from ..views import story_block
+from .context import RECENT_TURNS, ContextBuilder
+from .lookups import lookup_tools
+from .narration import LiveFilter, parse_narration
+from .prompts import decide_instructions, narrate_instructions, opening_instructions
+from .resolve import MAX_PARTY, Resolution, resolve
+from .roles import DECIDE, NARRATE, OPENING, Role
+from .state import TurnState
+
+log = logging.getLogger(__name__)
+
+NOTHING_TO_RETELL = "There's nothing to retell yet."
+RETOLD = "Retold:"
+BEGIN = "## Begin\nOpen the game: set the first scene for the hero."
+LAST_ROUND = "Plan what happens next, knowing these results. This is the last planning round."
+
+
+class TurnSink(Protocol):
+    """Where a turn's output goes. Delivery may fail (a closed socket); the turn goes on."""
+
+    async def chunk(self, text: str) -> None: ...
+    async def send(self, message: ServerMessage) -> None: ...
+
+
+LLMFor = Callable[[UUID, UUID], LLMClient]  # (user, game) -> a metered client
+
+
+class _SafeSink:
+    def __init__(self, inner: TurnSink) -> None:
+        self._inner = inner
+
+    async def chunk(self, text: str) -> None:
+        try:
+            await self._inner.chunk(text)
+        except Exception:
+            log.debug("live narration not delivered")
+
+    async def send(self, message: ServerMessage) -> None:
+        try:
+            await self._inner.send(message)
+        except Exception:
+            log.debug("a %s message was not delivered", message.type)
+
+
+@dataclass(frozen=True)
+class _Played:
+    stored: list[StoredBlock]
+    suggestions: list[str]
+
+
+@dataclass(frozen=True)
+class _Turn:
+    """What every step of one turn shares."""
+
+    llm: LLMClient
+    game: Game
+    sink: TurnSink
+    recent: Sequence[TurnRecord]  # the turns before this one
+    role: Role = DECIDE
+    instructions: str = ""
+
+
+@dataclass(frozen=True)
+class _Round:
+    plan: TurnPlan
+    resolution: Resolution
+    after: TurnState
+
+
+def _results(results: Sequence[OpResult]) -> str:
+    return "\n".join(f"- {r.summary}" for r in results) or "- nothing changed"
+
+
+class GameMaster:
+    def __init__(  # noqa: PLR0913, PLR0917 - the coordinator's collaborators
+        self,
+        uow_factory: UnitOfWorkFactory,
+        llm_for: LLMFor,
+        check_spend: CheckSpend,
+        models: tuple[str, str],
+        clock: Clock,
+        builder: ContextBuilder | None = None,
+    ) -> None:
+        self._uow_factory = uow_factory
+        self._llm_for = llm_for
+        self._check_spend = check_spend
+        self._models = models
+        self._clock = clock
+        self._builder = builder or ContextBuilder()
+
+    @staticmethod
+    def _safe(sink: TurnSink) -> TurnSink:
+        return _SafeSink(sink)
+
+    # --- the three entry points ---------------------------------------------------
+
+    async def opening(self, game_id: UUID, owner_id: UUID, sink: TurnSink) -> bool:
+        """Open a game that has no turn yet; False when it already began."""
+        sink, llm = self._safe(sink), self._llm_for(owner_id, game_id)
+        async with self._uow_factory() as uow:
+            await uow.lock_game(game_id)
+            game = await owned_game(uow, game_id, owner_id)
+            if await uow.turns.last(game_id) is not None:
+                return False
+            await self._check_spend.execute(owner_id)
+            played = await self._play(uow, game, llm, sink, None)
+            await uow.commit()
+        await self._deliver(sink, played.stored, played.suggestions)
+        return True
+
+    async def take_turn(self, game_id: UUID, owner_id: UUID, text: str, sink: TurnSink) -> None:
+        await self._check_spend.execute(owner_id)
+        sink, llm = self._safe(sink), self._llm_for(owner_id, game_id)
+        async with self._uow_factory() as uow:
+            await uow.lock_game(game_id)
+            game = await owned_game(uow, game_id, owner_id)
+            stored: list[StoredBlock] = []
+            if await uow.turns.last(game_id) is None:  # the opening never ran: run it first
+                stored += (await self._play(uow, game, llm, sink, None)).stored
+            played = await self._play(uow, game, llm, sink, text)
+            await uow.commit()
+        await self._deliver(sink, stored + played.stored, played.suggestions)
+
+    async def retell(self, game_id: UUID, owner_id: UUID, sink: TurnSink) -> None:
+        """Narrate the last turn again: the same outcomes in new words."""
+        await self._check_spend.execute(owner_id)
+        sink, llm = self._safe(sink), self._llm_for(owner_id, game_id)
+        async with self._uow_factory() as uow:
+            await uow.lock_game(game_id)
+            game = await owned_game(uow, game_id, owner_id)
+            last = await uow.turns.last(game_id)
+            if last is None:
+                raise DomainError(NOTHING_TO_RETELL)
+            world = await TurnState.load(uow, game_id, last.number)
+            earlier = (await uow.turns.recent(game_id, RECENT_TURNS + 1))[:-1]
+            turn = _Turn(llm, game, sink, earlier)
+            narration = await self._narrate(
+                turn, world, last.player_input or None, last.plans, last.results
+            )
+            blocks, suggestions = parse_narration(narration)
+            stored = await uow.story.append(
+                game_id, last.number, [NewBlock(kind="system", text=RETOLD), *blocks], self._clock()
+            )
+            await uow.turns.set_narration(game_id, last.number, narration)
+            await uow.commit()
+        await self._deliver(sink, stored, suggestions)
+
+    # --- one turn -------------------------------------------------------------------
+
+    async def _play(
+        self, uow: UnitOfWork, game: Game, llm: LLMClient, sink: TurnSink, text: str | None
+    ) -> _Played:
+        """Plan, resolve, narrate and stage one turn (the opening when `text` is None)."""
+        opening = text is None
+        state = await uow.games.get_state(game.id)
+        number = 0 if opening else state.turn + 1
+        original = await TurnState.load(uow, game.id, number)
+        recent = await uow.turns.recent(game.id, RECENT_TURNS)
+        turn = (
+            _Turn(llm, game, sink, recent, OPENING, opening_instructions(game.options))
+            if opening
+            else _Turn(llm, game, sink, recent, DECIDE, decide_instructions(game.options))
+        )
+        ask = BEGIN if opening else f"## The player's action\n{text}"
+        first = await self._round(turn, original, ask, round=1, outcomes={})
+        rounds = [first]
+        if first.plan.follow_up and not opening:
+            again = (
+                f"{ask}\n\n## Results so far\n{_results(first.resolution.results)}\n\n{LAST_ROUND}"
+            )
+            last = await self._round(
+                turn, first.after, again, round=2, outcomes=first.resolution.outcomes
+            )
+            rounds.append(last)
+        work = rounds[-1].after
+        plans = tuple(r.plan for r in rounds)
+        results = tuple(x for r in rounds for x in r.resolution.results)
+        narration = await self._narrate(turn, work, text, plans, results)
+        blocks, suggestions = parse_narration(narration)
+        new = [NewBlock(kind="player", text=text)] if text is not None else []
+        new += [line for r in rounds for line in r.resolution.lines]
+        new += blocks
+        now = self._clock()
+        stored = await uow.story.append(game.id, number, new, now)
+        await uow.turns.add(
+            TurnRecord(
+                game_id=game.id,
+                number=number,
+                kind="opening" if opening else "action",
+                player_input=text or "",
+                plans=plans,
+                results=results,
+                narration=narration,
+                created_at=now,
+            )
+        )
+        await self._record(uow, work, original)
+        await uow.games.touch(game.id, now)
+        return _Played(stored, suggestions)
+
+    async def _round(
+        self,
+        turn: _Turn,
+        work: TurnState,
+        ask: str,
+        *,
+        round: int,
+        outcomes: Mapping[str, Outcome],
+    ) -> _Round:
+        """Plan, resolve on a copy, and repair once if any operation can't happen."""
+        message = f"{self._builder.world(work, turn.recent)}\n\n{ask}"
+        plan = await self._decide(turn, work, message)
+        trial = work.copy()
+        resolution = resolve(plan, trial, round, outcomes=outcomes)
+        if resolution.errors:
+            problems = "\n".join(f"- {e}" for e in resolution.errors)
+            repair = (
+                f"{message}\n\n## Your plan\n{plan.model_dump_json()}\n\n"
+                f"## These operations can't happen\n{problems}\n\n"
+                "Return the whole plan again, repaired: fix or remove them."
+            )
+            plan = await self._decide(turn, work, repair)
+            trial = work.copy()
+            resolution = resolve(plan, trial, round, outcomes=outcomes)
+        return _Round(plan, resolution, trial)
+
+    async def _decide(self, turn: _Turn, work: TurnState, message: str) -> TurnPlan:
+        system = self._builder.system(turn.game, turn.instructions)
+        prompt = Prompt(system, (ChatMessage("user", message),))
+        call = turn.role.call(self._models)
+        reply = await turn.llm.structured(call, prompt, TurnPlan, lookup_tools(work))
+        return reply.value
+
+    async def _narrate(
+        self,
+        turn: _Turn,
+        world: TurnState,
+        text: str | None,
+        plans: Sequence[TurnPlan],
+        results: Sequence[OpResult],
+    ) -> str:
+        decided = "\n".join(f"- {p.interpretation} (notes: {p.narration_notes})" for p in plans)
+        message = (
+            f"{self._builder.world(world, turn.recent)}\n\n"
+            f"## The player's action\n{text or '(the game begins: narrate the opening scene)'}\n\n"
+            f"## What was decided\n{decided}\n\n## What happened\n{_results(results)}\n\n"
+            "Do not change these outcomes."
+        )
+        prompt = Prompt(
+            self._builder.system(turn.game, narrate_instructions(turn.game.options)),
+            (ChatMessage("user", message),),
+        )
+        live = LiveFilter()
+
+        async def on_text(chunk: str) -> None:
+            shown = live.feed(chunk)
+            if shown:
+                await turn.sink.chunk(shown)
+
+        streamed = await turn.llm.stream_text(NARRATE.call(self._models), prompt, on_text)
+        rest = live.flush()
+        if rest:
+            await turn.sink.chunk(rest)
+        return streamed.text
+
+    @staticmethod
+    async def _record(uow: UnitOfWork, work: TurnState, original: TurnState) -> None:
+        changes = work.changes(original)
+        game_id = work.game.id
+        await uow.games.save_state(changes.state)
+        for id in changes.left:
+            await uow.party.remove(game_id, id)
+        for sheet in changes.sheets:
+            if sheet.id in changes.joined:  # positions grow turn by turn: joiners sort last
+                position = work.number * MAX_PARTY + 1 + changes.joined.index(sheet.id)
+                await uow.party.add(game_id, sheet, position=position, is_hero=False)
+            else:
+                await uow.party.save(game_id, sheet)
+        for item_id, delta in changes.inventory.items():
+            await uow.inventory.change(game_id, item_id, delta)
+        for entity in changes.entities:
+            await uow.entities.put(entity)
+
+    @staticmethod
+    async def _deliver(sink: TurnSink, stored: list[StoredBlock], suggestions: list[str]) -> None:
+        for block in stored:
+            await sink.send(story_block(block))
+        await sink.send(TurnDone(suggestions=suggestions))

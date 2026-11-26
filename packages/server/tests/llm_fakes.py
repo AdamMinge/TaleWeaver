@@ -24,7 +24,8 @@ class ScriptedLLM:
 
     structured: a BaseModel or JSON string (the answer), an LLMError (raised), or a list of
     ("tool", name, input) steps followed by the answer.
-    stream_text: a string (streamed in 3 chunks) or an LLMError.
+    stream_text: a string (streamed in 3 chunks), an LLMError, or ("chunks", [...], error)
+    to stream those chunks and then raise the error.
     """
 
     provider = "scripted"
@@ -80,6 +81,11 @@ class ScriptedLLM:
     ) -> Streamed:
         self.calls.append((call, prompt))
         text = self._next()
+        if isinstance(text, tuple):  # ("chunks", [...], error): stream some, then fail
+            _, chunks, error = text
+            for chunk in chunks:
+                await on_text(chunk)
+            raise error
         third = max(1, len(text) // 3)
         for chunk in (text[:third], text[third : 2 * third], text[2 * third :]):
             await on_text(chunk)
