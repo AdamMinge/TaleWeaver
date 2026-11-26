@@ -542,12 +542,14 @@ falls back to full-text until a vector exists.
 **Distribution (designer's call, see Section 18).** The repo is private, so friends
 don't install from it. **The server hosts the client.**
 
-- Each server build includes the pure-Python client wheel and serves it at
-  `/client/taleweaver-<version>-py3-none-any.whl`. A `/client` page shows the
-  one-line install instructions.
+- Each server build includes the pure-Python wheels of the client (`taleweaver`) and
+  of the protocol package it depends on (`taleweaver-protocol`). The server serves them
+  as a small package index at `/client/simple/` (the standard "simple" index layout). A
+  `/client` page shows the one-line install instructions.
 - **Install:** friends install `uv` once, using the official one-line installer for
-  Windows or Linux, then run `uv tool install <server>/client/latest.whl`. The
-  `taleweaver` command opens the app.
+  Windows or Linux, then run
+  `uv tool install taleweaver --index <server>/client/simple/`. Other dependencies, such
+  as Textual and httpx, still come from PyPI. The `taleweaver` command opens the app.
 - **Update:** when the server reports a protocol mismatch, the client offers
   `taleweaver update`, which reinstalls from the same server. Client and server are
   always released together.
