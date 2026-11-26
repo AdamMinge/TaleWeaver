@@ -1,0 +1,214 @@
+from typing import Any
+
+from brain_builders import turn_state
+from taleweaver_engine.character import CharacterSheet
+from taleweaver_engine.checks import Outcome, resolve_check
+from taleweaver_engine.dice import Dice
+from taleweaver_engine.economy.rewards import RewardTier, coin_amount
+from taleweaver_engine.stats import Attributes
+from taleweaver_server.application.brain.resolve import resolve
+from taleweaver_server.domain.models import GameClock
+from taleweaver_server.domain.plan import TurnPlan
+
+
+def plan(*ops: dict[str, Any]) -> TurnPlan:
+    return TurnPlan.model_validate(
+        {
+            "interpretation": "test",
+            "operations": [{"when": None} | op for op in ops],
+            "narration_notes": "",
+            "follow_up": False,
+        }
+    )
+
+
+TALK = {
+    "op": "check",
+    "label": "talk",
+    "who": "hero",
+    "attribute": "presence",
+    "skill": None,
+    "dc": "moderate",
+    "reason": "wary ferryman",
+}
+
+
+def seeded_talk() -> Outcome:
+    return resolve_check(Dice(7), 1, 0, 12).outcome
+
+
+def test_check_rolls_with_seeded_dice_and_records_outcome() -> None:
+    s = turn_state()
+    r = resolve(plan(TALK), s, 1)
+    (result,) = r.results
+    assert result.status == "applied" and result.outcome == seeded_talk()
+    assert r.outcomes["talk"] == seeded_talk()
+    assert [line.kind for line in r.lines] == ["roll"]
+    assert r.lines[0].text.startswith("Mira — Presence ")
+
+
+def test_gate_applies_skips_and_rejects() -> None:
+    seeded = seeded_talk()
+    other = [o for o in Outcome if o != seeded]
+    give = {"op": "give_item", "item": "potion", "count": 1}
+    s = turn_state()
+    r = resolve(
+        plan(
+            TALK,
+            give | {"when": {"check": "talk", "outcomes": [seeded]}},
+            give | {"when": {"check": "talk", "outcomes": other}},
+            give | {"when": {"check": "nope", "outcomes": [seeded]}},
+        ),
+        s,
+        1,
+    )
+    assert [x.status for x in r.results] == ["applied", "applied", "skipped", "dropped"]
+    assert r.errors == ("op 3 (give_item): gate on unknown check 'nope'",)
+    assert s.inventory == {"potion": 3}
+
+
+def test_duplicate_check_labels_are_dropped() -> None:
+    r = resolve(plan(TALK, TALK), turn_state(), 1)
+    assert r.errors == ("op 1 (check): duplicate check label 'talk'",)
+
+
+def test_rejected_op_changes_nothing() -> None:
+    s = turn_state()
+    r = resolve(plan({"op": "take_item", "item": "potion", "count": 3}), s, 1)
+    assert r.errors == ("op 0 (take_item): the party has only 2 potion",)
+    assert s.inventory == {"potion": 2} and r.lines == ()
+
+
+def test_coin_and_xp_come_from_tiers() -> None:
+    s = turn_state()
+    expected = coin_amount(RewardTier.FAIR, 1, Dice(7), s.game.rewards)
+    r = resolve(
+        plan(
+            {"op": "give_coin", "size": "fair", "reason": "a tip"},
+            {"op": "take_coin", "size": "hoard", "reason": "a bribe"},
+            {"op": "award_xp", "size": "large", "reason": "a good deed"},
+        ),
+        s,
+        1,
+    )
+    assert s.state.coins == 50 + expected
+    assert [x.status for x in r.results] == ["applied", "dropped", "applied"]
+    assert "the party can't pay" in r.errors[0]
+    assert s.party["hero"].xp == 80
+    assert [line.text for line in r.lines] == [f"+{expected} crowns", "+80 XP"]
+
+
+def test_entities_create_update_move_and_secret_lines() -> None:
+    s = turn_state()
+    r = resolve(
+        plan(
+            {
+                "op": "create_entity",
+                "id": "marsh-road",
+                "kind": "place",
+                "name": "The Marsh Road",
+                "summary": "a drowned track",
+                "secret": False,
+                "attitude": None,
+                "place": None,
+                "template": None,
+            },
+            {"op": "move_party", "place": "marsh-road"},
+            {
+                "op": "create_entity",
+                "id": "lost-wagons",
+                "kind": "quest",
+                "name": "The Lost Wagons",
+                "summary": "find the caravan",
+                "secret": True,
+                "attitude": None,
+                "place": None,
+                "template": None,
+            },
+            {
+                "op": "create_entity",
+                "id": "haske",
+                "kind": "person",
+                "name": "Another Haske",
+                "summary": "",
+                "secret": False,
+                "attitude": None,
+                "place": None,
+                "template": None,
+            },
+        ),
+        s,
+        1,
+    )
+    assert s.state.location_id == "marsh-road"
+    assert r.errors == ("op 3 (create_entity): id 'haske' is taken",)
+    assert [line.text for line in r.lines] == ["Now at: The Marsh Road"]  # the secret is silent
+    assert s.entities["lost-wagons"].secret and s.entities["lost-wagons"].created_turn == 1
+    revealed = resolve(plan({"op": "reveal", "id": "lost-wagons"}), s, 1)
+    assert [line.text for line in revealed.lines] == ["New quest: The Lost Wagons"]
+    assert not s.entities["lost-wagons"].secret
+
+
+def companion(id: str) -> CharacterSheet:
+    return CharacterSheet(id=id, name=id.title(), attributes=Attributes())
+
+
+def test_companions_and_party_limit() -> None:
+    s = turn_state()
+    r = resolve(plan({"op": "add_companion", "id": "haske"}), s, 1)
+    assert list(s.party) == ["hero", "haske"] and r.lines[0].text == "Old Haske joins the party"
+    s.party.update({"a": companion("a"), "b": companion("b")})
+    full = turn_state(party=dict(s.party), entities=dict(s.entities))
+    full.entities["haske2"] = s.entities["haske"].model_copy(
+        update={"id": "haske2", "sheet": companion("haske2")}
+    )
+    r = resolve(
+        plan(
+            {"op": "add_companion", "id": "haske2"},
+            {"op": "remove_companion", "id": "hero"},
+        ),
+        full,
+        1,
+    )
+    assert r.errors == (
+        "op 0 (add_companion): the party is full (4)",
+        "op 1 (remove_companion): the hero can't leave the party",
+    )
+
+
+def test_rest_restores_and_passes_time() -> None:
+    s = turn_state()
+    s.party["hero"] = s.party["hero"].model_copy(update={"hp": 3})
+    r = resolve(plan({"op": "rest", "hours": 8}), s, 1)
+    assert s.party["hero"].hp is None and s.state.clock == GameClock(day=1, hour=16)
+    assert [line.text for line in r.lines] == ["The party rests and recovers."]
+    resolve(plan({"op": "pass_time", "hours": 20}), s, 1)
+    assert s.state.clock == GameClock(day=2, hour=12)
+    bad = resolve(plan({"op": "pass_time", "hours": 0}), s, 1)
+    assert bad.results[0].status == "dropped"
+
+
+def test_copy_isolates_and_replays_dice() -> None:
+    s = turn_state()
+    first, second = s.copy(), s.copy()
+    a = resolve(plan(TALK), first, 1)
+    b = resolve(plan(TALK), second, 1)
+    assert a.lines == b.lines
+    assert s.inventory == {"potion": 2} and s.dice.snapshot() == Dice(7).snapshot()
+
+
+def test_changes_reports_only_differences() -> None:
+    original = turn_state()
+    work = original.copy()
+    resolve(
+        plan(
+            {"op": "give_item", "item": "potion", "count": 1},
+            {"op": "move_party", "place": "wendt"},
+        ),
+        work,
+        1,
+    )
+    changes = work.changes(original)
+    assert changes.inventory == {"potion": 1} and changes.entities == []
+    assert changes.state.location_id == "wendt" and changes.state.turn == 1
+    assert changes.sheets == [] and changes.joined == [] and changes.left == []
