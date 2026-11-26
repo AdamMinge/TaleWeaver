@@ -8,7 +8,7 @@ from taleweaver_client.ui.app import TaleWeaverApp
 from taleweaver_client.ui.games import GamesScreen
 from taleweaver_client.ui.login import LoginScreen
 from taleweaver_client.ui.play import PlayScreen
-from taleweaver_protocol import Action, Panel, StoryBlock, TurnDone
+from taleweaver_protocol import Action, ErrorMessage, NarrationChunk, Panel, StoryBlock, TurnDone
 from textual.events import Key
 from textual.pilot import Pilot
 from textual.widgets import Input, RichLog, Static
@@ -222,3 +222,79 @@ async def test_reconnect_sends_last_seq_and_skips_duplicates(tmp_path: Path) -> 
         shown = story(app)
     assert factory.after_seqs == [0, 2]
     assert shown.count("Two.") == 1 and "Three." in shown
+
+
+def live(app: TaleWeaverApp) -> str:
+    widget = app.screen.query_one("#live", Static)
+    return str(widget.render()) if widget.display else ""
+
+
+def status(app: TaleWeaverApp) -> str:
+    return str(app.screen.query_one("#status", Static).render())
+
+
+async def test_live_narration_then_committed_blocks(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await submit(app, pilot, "look")
+        assert "▸ look" in live(app) and "thinking" in status(app)
+        conn.queue.put_nowait(NarrationChunk(text="Rain "))
+        conn.queue.put_nowait(NarrationChunk(text="falls"))
+        await settle(pilot)
+        assert "Rain falls" in live(app)
+        conn.queue.put_nowait(StoryBlock(seq=1, kind="player", text="look"))
+        conn.queue.put_nowait(StoryBlock(seq=2, kind="narration", text="Rain falls."))
+        conn.queue.put_nowait(TurnDone(suggestions=[]))
+        await settle(pilot)
+        assert live(app) == "" and "Rain falls." in story(app)
+        assert "thinking" not in status(app)
+
+
+async def test_second_action_while_busy_is_held(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await submit(app, pilot, "look")
+        await submit(app, pilot, "look again")
+        await submit(app, pilot, "/party")
+        assert "Wait for the game master to finish." in story(app)
+    assert [type(m).__name__ for m in conn.sent] == ["Action", "Command"]
+
+
+async def test_error_clears_live_text_and_busy(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await submit(app, pilot, "look")
+        conn.queue.put_nowait(NarrationChunk(text="Rain "))
+        conn.queue.put_nowait(
+            ErrorMessage(
+                code="gm_unavailable", message="The GM can't be reached — try again shortly."
+            )
+        )
+        await settle(pilot)
+        assert live(app) == "" and "try again shortly" in story(app)
+        await submit(app, pilot, "look")
+    assert conn.sent == [Action(text="look"), Action(text="look")]
+
+
+async def test_reconnect_clears_live_text(tmp_path: Path) -> None:
+    first = FakeConnection([])
+    second = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [first, second])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await submit(app, pilot, "look")
+        first.queue.put_nowait(NarrationChunk(text="Rain "))
+        await settle(pilot)
+        assert "Rain" in live(app)
+        first.queue.put_nowait(ConnectionLostError(reason_for(None)))
+        await settle(pilot)
+        await settle(pilot)
+        assert "Reconnected." in story(app) and live(app) == ""
+        await submit(app, pilot, "look")  # no longer busy: the backlog brings the turn
+    assert second.sent == [Action(text="look")]

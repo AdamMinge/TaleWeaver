@@ -10,7 +10,9 @@ from uuid import UUID
 from rich.text import Text
 from taleweaver_protocol import (
     CLOSE_UNAUTHORIZED,
+    Action,
     ErrorMessage,
+    NarrationChunk,
     Notice,
     Panel,
     ServerMessage,
@@ -35,6 +37,8 @@ from .base import BaseScreen
 from .story import render_block
 
 DEFAULT_BACKOFF = (1.0, 2.0, 5.0, 10.0)  # then every 10 s
+THINKING = "The game master is thinking…"
+WAIT = "Wait for the game master to finish."
 
 
 def _schedule(backoff: Iterable[float]) -> Iterator[float]:
@@ -69,6 +73,7 @@ class PlayScreen(BaseScreen):
     #main { height: 1fr; }
     #story { width: 1fr; }
     #panel { width: 40; border-left: solid $accent; padding: 0 1; display: none; }
+    #live { height: auto; max-height: 12; padding: 0 1; display: none; }
     #status { color: $text-muted; height: 1; }
     """
 
@@ -92,11 +97,15 @@ class PlayScreen(BaseScreen):
         self._ended = False
         self._end_reason = reason_for(None)
         self._last_seq = 0  # the newest stored story block shown; sent when reconnecting
+        self._busy = False  # an action is with the game master
+        self._pending = ""  # the action being played, shown above its live narration
+        self._streamed = ""  # narration so far; the turn's stored blocks replace it
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="main"):
             yield StoryLog(id="story")
             yield Static("", id="panel")
+        yield Static("", id="live")
         yield Input(placeholder="What do you do?", id="input")
         yield Static("", id="status")
 
@@ -137,7 +146,7 @@ class PlayScreen(BaseScreen):
             return e.reason, False
         self._conn = conn
         self._hero = welcome.game.hero_name
-        self._set_status()
+        self._turn_over()  # whatever was streaming comes back as stored blocks, if it committed
         if reconnecting:
             self._write(Text("Reconnected.", style="green"))
         try:
@@ -160,13 +169,18 @@ class PlayScreen(BaseScreen):
     # --- what the server sends ------------------------------------------------------
 
     def _show(self, message: ServerMessage) -> None:
-        if isinstance(message, StoryBlock):
+        if isinstance(message, NarrationChunk):
+            self._streamed += message.text
+            self._show_live()
+        elif isinstance(message, StoryBlock):
+            self._clear_live()
             if message.seq is not None:
                 if message.seq <= self._last_seq:
                     return  # already shown (the server replays from our last seq)
                 self._last_seq = message.seq
             self._write(render_block(message))
         elif isinstance(message, TurnDone):
+            self._turn_over()
             self._suggestions = list(message.suggestions)
             if self._suggestions:
                 listed = "  ".join(f"{i}) {s}" for i, s in enumerate(self._suggestions, 1))
@@ -176,6 +190,7 @@ class PlayScreen(BaseScreen):
         elif isinstance(message, Notice):
             self._write(Text(message.text, style="dim italic"))
         elif isinstance(message, ErrorMessage):
+            self._turn_over()
             self._write(Text(message.message, style="red"))
 
     def _show_panel(self, panel: Panel) -> None:
@@ -186,6 +201,28 @@ class PlayScreen(BaseScreen):
         widget = self.query_one("#panel", Static)
         widget.update(body)
         self._set_panel(True)
+
+    # --- the turn being played ------------------------------------------------------
+
+    def _show_live(self) -> None:
+        body = Text()
+        if self._pending:
+            body.append(f"▸ {self._pending}", style="bold")
+            if self._streamed:
+                body.append("\n")
+        body.append(self._streamed)
+        widget = self.query_one("#live", Static)
+        widget.update(body)
+        widget.display = bool(self._pending or self._streamed)
+
+    def _clear_live(self) -> None:
+        self._pending = self._streamed = ""
+        self._show_live()
+
+    def _turn_over(self) -> None:
+        self._busy = False
+        self._clear_live()
+        self._set_status()
 
     def _write(self, text: Text) -> None:
         self.query_one("#story", StoryLog).add(text)
@@ -216,9 +253,17 @@ class PlayScreen(BaseScreen):
         await self._send(parsed)
 
     async def _send(self, parsed: Send) -> None:
+        action = isinstance(parsed.message, Action)
+        if action and self._busy:
+            self._write(Text(WAIT, style="yellow"))
+            return
         if self._conn is None:
             self._write(Text("Not connected — one moment.", style="yellow"))
             return
+        if isinstance(parsed.message, Action):
+            self._busy, self._pending, self._streamed = True, parsed.message.text, ""
+            self._show_live()
+            self._set_status(THINKING)
         with contextlib.suppress(ConnectionLostError):  # the connection loop reconnects
             await self._conn.send(parsed.message)
 

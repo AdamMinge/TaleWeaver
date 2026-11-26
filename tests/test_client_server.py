@@ -215,3 +215,55 @@ async def test_reopened_game_shows_the_story_so_far() -> None:
         blocks = [await anext(replay) for _ in range(2)]
         await again.close()
     assert [(b.seq, b.kind) for b in blocks] == [(1, "player"), (2, "system")]  # type: ignore[union-attr]
+
+
+async def test_pilot_plays_a_scripted_gm_turn(tmp_path: Path) -> None:
+    from brain_builders import OPENING, TALK, plan
+    from llm_fakes import ScriptedLLM
+    from taleweaver_client.config import Credentials
+
+    llm = ScriptedLLM(
+        [
+            *OPENING,
+            plan(TALK),
+            "@Old Haske: Wagons? Fools.\n[[suggestions]]\n- Take the marsh road",
+        ],
+        model="claude-opus-5-5",
+    )
+    m = memory_app(llm=llm)
+    game_id, token = await game_and_token(m)
+    async with serving(m.app) as base:
+        store = CredentialStore(tmp_path / "credentials.json")
+        store.save(Credentials(server_url=base, username="mira", token=token))
+        services = ClientServices(
+            store=store,
+            api_factory=ApiClient,
+            connection_factory=PlayConnection.open,
+            check_server=check_server,
+        )
+        app = TaleWeaverApp(services)
+        async with app.run_test(size=(110, 40)) as pilot:
+
+            async def until(condition: Callable[[], bool], what: str) -> None:
+                for _ in range(200):
+                    await pilot.pause(0.02)
+                    if condition():
+                        return
+                raise AssertionError(f"timed out waiting for {what}")
+
+            def story() -> str:
+                return "\n".join(
+                    line.text for line in app.screen.query_one("#story", RichLog).lines
+                )
+
+            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
+            await app.push_screen(PlayScreen(game_id, "Drowned Road"))
+            await until(lambda: "You arrive in Wendt." in story(), "the opening")
+            assert "Now at: Wendt" in story()
+            app.screen.query_one("#input", Input).value = "I ask the ferryman"
+            app.screen.query_one("#input", Input).focus()
+            await pilot.press("enter")
+            await until(lambda: "1) Take the marsh road" in story(), "the turn")
+            shown = story()
+            assert "▸ I ask the ferryman" in shown and "Mira — Presence" in shown
+            assert "Old Haske: Wagons? Fools." in shown
