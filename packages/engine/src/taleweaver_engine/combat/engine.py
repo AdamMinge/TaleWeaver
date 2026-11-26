@@ -1,11 +1,12 @@
 """The combat engine: drives the timeline and resolves actions for one fight."""
 
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from ..character import CharacterSheet
 from ..content import Ability, Item, Status
 from ..dice import Dice
+from ..effects import EffectBase, EscapeEffect
 from ..registry import BROKEN_STATUS, Registry
 from . import timeline
 from .actions import (
@@ -52,6 +53,7 @@ class CombatEngine:
         self._outcome_emitted = False
         self._result: CombatResult | None = None
         timeline.initial_schedule(combatants, dice)
+        self._check_end()  # a side already down (e.g. a defeated party) ends the fight at once
 
     def _build_enemies(self, enemies: list[CharacterSheet]) -> list[Combatant]:
         kind_of = [s.creature_id or s.id for s in enemies]
@@ -91,7 +93,7 @@ class CombatEngine:
             cost = ability.cost
             if actor.mp < cost.mp or actor.hp <= cost.hp:
                 continue
-            if actor.cooldowns.get(ability_id, 0) > 0:
+            if actor.cooldowns.get(ability_id, 0) > 0 or self._futile_escape(ability.effects):
                 continue
             for targets in targets_for(self.state, actor, ability.target, ability.effects):
                 actions.append(AbilityAction(ability_id, targets))
@@ -100,7 +102,7 @@ class CombatEngine:
                 if count <= 0:
                     continue
                 use = self.registry.get(Item, item_id).use
-                if use is None:
+                if use is None or self._futile_escape(use.effects):
                     continue
                 for targets in targets_for(self.state, actor, use.target, use.effects):
                     actions.append(ItemAction(item_id, targets))
@@ -108,6 +110,10 @@ class CombatEngine:
         if actor.side == "party" and self.state.can_flee:
             actions.append(FleeAction())
         return actions
+
+    def _futile_escape(self, effects: Sequence[EffectBase]) -> bool:
+        """An escape can't work in a fight that forbids fleeing: don't offer (and waste) it."""
+        return not self.state.can_flee and any(isinstance(e, EscapeEffect) for e in effects)
 
     def next_turn(self) -> Combatant | None:
         """The next combatant to act (after start-of-turn effects and skips), or None."""

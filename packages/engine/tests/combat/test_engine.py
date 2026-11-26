@@ -179,3 +179,32 @@ def test_flee_dc_uses_fastest_enemy() -> None:
         e.dice.values = [roll]  # type: ignore[attr-defined]
         e.act(actor, FleeAction())  # DC 10 + 5; d20 + agility 1
         assert e.state.outcome == outcome
+
+
+def test_a_fight_with_one_side_already_down_ends_at_once() -> None:
+    fallen = engine_with([hero(hp=0)], [foe()])
+    assert fallen.is_over and fallen.state.outcome == "defeat"
+    assert fallen.next_turn() is None
+    empty = engine_with([hero()], [])
+    assert empty.state.outcome == "victory"
+
+
+SMOKE = Item(
+    id="smoke", slot="consumable", value=5, use={"target": "self", "effects": [{"escape": {}}]}
+)
+RUN = Ability(id="run", target="self", effects=[{"escape": {}}])
+
+
+def test_escapes_are_not_offered_when_fleeing_is_forbidden() -> None:
+    reg = REG.copy()
+    reg.add(SMOKE)
+    reg.add(RUN)
+    sheet = fighter("hero", abilities=("run",))
+    locked = CombatEngine(
+        reg, FixedDice([10]), [sheet], [foe()], inventory={"smoke": 1}, can_flee=False
+    )
+    actions = locked.legal_actions(locked.state.combatants[0])
+    assert not any(isinstance(a, ItemAction | AbilityAction | FleeAction) for a in actions)
+    free = CombatEngine(reg, FixedDice([10]), [sheet], [foe()], inventory={"smoke": 1})
+    actions = free.legal_actions(free.state.combatants[0])
+    assert ItemAction("smoke", ("hero",)) in actions and AbilityAction("run", ("hero",)) in actions

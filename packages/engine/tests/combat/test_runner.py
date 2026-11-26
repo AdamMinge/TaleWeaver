@@ -10,6 +10,7 @@ from taleweaver_engine.combat.runner import run_combat
 from taleweaver_engine.combat.state import CombatEvent
 from taleweaver_engine.content import Affinity, Attributes, Creature, Item
 from taleweaver_engine.dice import Dice
+from taleweaver_engine.encounter import rate
 
 PELT = Item(id="pelt", slot="misc", value=4)
 WOLF = Creature(
@@ -85,3 +86,10 @@ def test_immune_stalemate_times_out() -> None:
         return engine.legal_actions(actor)[0]
 
     assert run_combat(e, attack_only, max_turns=50) is None
+
+
+def test_rating_a_fight_for_a_fallen_party_is_deadly_not_a_crash() -> None:
+    assert (
+        rate([fighter("hero", hp=0)], [from_creature(WOLF, "wolf")], REG, {}, seed=1, runs=3).label
+        == "deadly"
+    )
