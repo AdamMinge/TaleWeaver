@@ -45,7 +45,7 @@ class Table:
 async def _setup() -> Table:
     m = memory_app()
     owner = await m.add_user()
-    await m.add_user("bo")
+    await m.add_user("bob")
     await m.publish_base_pack()
     game_id = await m.services.create_game.execute(
         NewGame(
@@ -168,9 +168,9 @@ def test_bad_token_closes_4003(table: Table) -> None:
 
 
 def test_other_players_or_archived_game_closes_4004(table: Table) -> None:
-    _, bo_token = asyncio.run(table.m.services.login.execute("bo", PASSWORD))
+    _, bob_token = asyncio.run(table.m.services.login.execute("bob", PASSWORD))
     with TestClient(table.m.app) as client:
-        with client.websocket_connect(table.url(), headers=table.headers(bo_token)) as ws:
+        with client.websocket_connect(table.url(), headers=table.headers(bob_token)) as ws:
             assert isinstance(receive(ws), ErrorMessage)
             closes_with(ws, CLOSE_NOT_FOUND)
         owner = asyncio.run(table.m.services.authenticate.execute(table.token))
@@ -193,3 +193,39 @@ def test_second_connection_takes_over(table: Table) -> None:
             closes_with(first, CLOSE_REPLACED)
             second.send_text(Command(name="party").model_dump_json())
             assert isinstance(receive(second), Panel)
+
+
+def test_binary_frames_are_bad_messages_not_crashes(table: Table) -> None:
+    with TestClient(table.m.app) as client:
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            hello(ws)
+            ws.send_bytes(b"\x00\x01")
+            reply = receive(ws)
+            assert isinstance(reply, ErrorMessage) and reply.code == "bad_message"
+            ws.send_text(Command(name="party").model_dump_json())
+            assert isinstance(receive(ws), Panel)
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            ws.send_bytes(b"\x00")
+            closes_with(ws, CLOSE_BAD_HANDSHAKE)
+
+
+def test_newer_minor_hello_with_new_fields_is_welcome(table: Table) -> None:
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        ws.send_text(
+            '{"type": "hello", "protocol_version": "1.4", "after_seq": 0, "client": "taleweaver 9"}'
+        )
+        assert isinstance(receive(ws), Welcome)
+
+
+def test_newer_major_hello_with_new_fields_is_told_to_update(table: Table) -> None:
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        ws.send_text('{"type": "hello", "protocol_version": "2.0", "resume_token": "abc"}')
+        reply = receive(ws)
+        assert isinstance(reply, ErrorMessage) and reply.code == "incompatible_protocol"
+        closes_with(ws, CLOSE_INCOMPATIBLE)

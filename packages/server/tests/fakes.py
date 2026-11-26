@@ -344,10 +344,13 @@ def memory_uow_factory(store: MemoryStore | None = None) -> UnitOfWorkFactory:
 
 
 class PlainHasher:
-    """A password 'hasher' for tests: readable, instant, and never used outside tests."""
+    """A password 'hasher' for tests: readable and instant, but it yields to the event loop
+    like the real one (which runs in a thread), so concurrency shows up in tests."""
 
-    def hash(self, password: str) -> str:
+    async def hash(self, password: str) -> str:
+        await asyncio.sleep(0)
         return f"plain:{password}"
 
-    def verify(self, stored: str, password: str) -> bool:
+    async def verify(self, stored: str, password: str) -> bool:
+        await asyncio.sleep(0)
         return stored == f"plain:{password}"

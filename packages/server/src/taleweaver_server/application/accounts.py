@@ -8,7 +8,6 @@ import hashlib
 import hmac
 import re
 import secrets
-from collections import defaultdict
 from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -46,7 +45,13 @@ class TokenCodec:
 
 
 class LoginThrottle:
-    """At most `max_failures` failed logins per username within `window` (in memory)."""
+    """At most `max_failures` login attempts per username within `window` (in memory).
+
+    `attempt` reserves a slot before the password is checked, with no `await` in between,
+    so a burst of concurrent guesses can't all slip past; `succeeded` gives it back.
+    """
+
+    SWEEP_EVERY = 1000  # attempts between sweeps of names whose failures have all expired
 
     def __init__(
         self, clock: Clock, max_failures: int = 5, window: timedelta = timedelta(minutes=15)
@@ -54,23 +59,31 @@ class LoginThrottle:
         self._clock = clock
         self._max = max_failures
         self._window = window
-        self._failures: dict[str, list[datetime]] = defaultdict(list)
+        self._failures: dict[str, list[datetime]] = {}
+        self._since_sweep = 0
 
-    def _recent(self, username: str) -> list[datetime]:
-        cutoff = self._clock() - self._window
-        key = username.lower()
-        self._failures[key] = [t for t in self._failures[key] if t > cutoff]
-        return self._failures[key]
-
-    def check(self, username: str) -> None:
-        if len(self._recent(username)) >= self._max:
+    def attempt(self, key: str) -> None:
+        now = self._clock()
+        recent = [t for t in self._failures.get(key, []) if t > now - self._window]
+        if len(recent) >= self._max:
             raise TooManyAttemptsError("too many failed logins; try again later")
+        self._failures[key] = [*recent, now]
+        self._maybe_sweep(now)
 
-    def failed(self, username: str) -> None:
-        self._recent(username).append(self._clock())
+    def succeeded(self, key: str) -> None:
+        self._failures.pop(key, None)
 
-    def succeeded(self, username: str) -> None:
-        self._failures.pop(username.lower(), None)
+    def tracked(self) -> int:
+        return len(self._failures)
+
+    def _maybe_sweep(self, now: datetime) -> None:
+        self._since_sweep += 1
+        if self._since_sweep < self.SWEEP_EVERY:
+            return
+        self._since_sweep = 0
+        cutoff = now - self._window
+        for key in [k for k, ts in self._failures.items() if not ts or ts[-1] <= cutoff]:
+            del self._failures[key]
 
 
 def check_credentials_shape(username: str, password: str) -> None:
@@ -88,6 +101,9 @@ async def issue_token(uow: UnitOfWork, codec: TokenCodec, user: User, now: datet
     return raw
 
 
+INVALID_NAME_KEY = "\x00invalid"  # one throttle bucket for names that can't exist
+
+
 class Login:
     def __init__(
         self,
@@ -99,19 +115,30 @@ class Login:
     ) -> None:
         self._uow_factory, self._hasher, self._codec = uow_factory, hasher, codec
         self._throttle, self._clock = throttle, clock
-        # Verified for unknown users too, so a wrong name takes as long as a wrong password.
-        self._dummy_hash = hasher.hash(secrets.token_urlsafe(16))
+        self._dummy_hash: str | None = None
+
+    async def _dummy(self) -> str:
+        """Verified for unknown users too, so a wrong name takes as long as a wrong password."""
+        if self._dummy_hash is None:
+            self._dummy_hash = await self._hasher.hash(secrets.token_urlsafe(16))
+        return self._dummy_hash
 
     async def execute(self, username: str, password: str) -> tuple[User, str]:
-        self._throttle.check(username)
+        valid_name = USERNAME_RE.fullmatch(username) is not None
+        # Only names that can exist reach the database; they are ASCII, so Python and
+        # Postgres agree on lower-case and every spelling shares one throttle bucket.
+        key = username.lower() if valid_name else INVALID_NAME_KEY
+        self._throttle.attempt(key)  # reserved before any await
+        if not valid_name:
+            await self._hasher.verify(await self._dummy(), password)
+            raise UnauthorizedError(WRONG_LOGIN)
         async with self._uow_factory() as uow:
             user = await uow.users.by_username(username)
-            stored = user.password_hash if user and user.password_hash else self._dummy_hash
-            matches = self._hasher.verify(stored, password)
+            stored = user.password_hash if user and user.password_hash else await self._dummy()
+            matches = await self._hasher.verify(stored, password)
             if user is None or user.disabled or user.password_hash is None or not matches:
-                self._throttle.failed(username)
                 raise UnauthorizedError(WRONG_LOGIN)
-            self._throttle.succeeded(username)
+            self._throttle.succeeded(key)
             token = await issue_token(uow, self._codec, user, self._clock())
             await uow.commit()
         return user, token
@@ -195,7 +222,7 @@ class RedeemInvite:
                 id=uuid4(),
                 username=username,
                 role=invite.role,
-                password_hash=self._hasher.hash(password),
+                password_hash=await self._hasher.hash(password),
                 created_at=now,
             )
             await uow.users.add(user)  # DomainError when taken: nothing is committed
@@ -222,7 +249,7 @@ class BootstrapAdmin:
                     id=uuid4(),
                     username=username,
                     role=UserRole.ADMIN,
-                    password_hash=self._hasher.hash(password),
+                    password_hash=await self._hasher.hash(password),
                     created_at=self._clock(),
                 )
             )

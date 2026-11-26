@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 from builders import FakeClock, user
 from fakes import MemoryStore, PlainHasher, memory_uow_factory
@@ -188,10 +190,46 @@ async def test_bootstrap_admin_is_idempotent() -> None:
     assert who.role == UserRole.ADMIN
 
 
-def test_argon2_hasher_round_trip() -> None:
+async def test_argon2_hasher_round_trip() -> None:
     hasher = Argon2Hasher()
-    stored = hasher.hash(PASSWORD)
+    stored = await hasher.hash(PASSWORD)
     assert stored.startswith("$argon2")
-    assert hasher.verify(stored, PASSWORD)
-    assert not hasher.verify(stored, "wrong")
-    assert not hasher.verify("not a hash", PASSWORD)
+    assert await hasher.verify(stored, PASSWORD)
+    assert not await hasher.verify(stored, "wrong")
+    assert not await hasher.verify("not a hash", PASSWORD)
+
+
+async def test_a_burst_of_concurrent_guesses_gets_only_five_tries() -> None:
+    a = Accounts()
+    await a.add_user()
+    guesses = [a.login.execute("mira", f"wrong guess {i:03}") for i in range(30)]
+    results = await asyncio.gather(
+        *guesses, a.login.execute("mira", PASSWORD), return_exceptions=True
+    )
+    wrong = [r for r in results if isinstance(r, UnauthorizedError)]
+    blocked = [r for r in results if isinstance(r, TooManyAttemptsError)]
+    assert len(wrong) == 5
+    assert len(blocked) == 26  # including the right password, sent last
+
+
+async def test_usernames_outside_the_rules_never_reach_an_account(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    hasher = PlainHasher()
+    clock = FakeClock()
+    async with uow_factory() as uow:
+        await uow.users.add(user("alice", password_hash=f"plain:{PASSWORD}"))
+        await uow.commit()
+    login = Login(uow_factory, hasher, CODEC, LoginThrottle(clock), clock)
+    for lookalike in ("al\u0130ce", " alice", "alice\n", "x" * 5000):
+        with pytest.raises(UnauthorizedError, match="wrong username or password"):
+            await login.execute(lookalike, PASSWORD)
+    assert (await login.execute("ALICE", PASSWORD))[0].username == "alice"
+
+
+def test_the_throttle_keeps_no_entry_for_names_that_never_failed() -> None:
+    throttle = LoginThrottle(FakeClock())
+    for i in range(100):
+        throttle.attempt(f"user{i}")
+        throttle.succeeded(f"user{i}")
+    assert throttle.tracked() == 0

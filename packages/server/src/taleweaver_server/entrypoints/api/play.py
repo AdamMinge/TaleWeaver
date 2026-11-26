@@ -43,6 +43,15 @@ async def _refuse(ws: WebSocket, code: int, error: str, message: str) -> None:
     await ws.close(code=code)
 
 
+async def _receive_text(ws: WebSocket) -> str | None:
+    """The next text frame; None for a binary frame; WebSocketDisconnect when closed."""
+    message = await ws.receive()
+    if message["type"] == "websocket.disconnect":
+        raise WebSocketDisconnect(message.get("code", 1000))
+    text = message.get("text")
+    return text if isinstance(text, str) else None
+
+
 def _compatible(version: str) -> bool:
     try:
         return is_compatible(PROTOCOL_VERSION, version)
@@ -70,9 +79,8 @@ async def _authorize(ws: WebSocket, services: Services, game_id: UUID) -> GameWo
 async def _handshake(ws: WebSocket) -> bool:
     """The first frame must be a compatible Hello (else 4000 / 4009)."""
     try:
-        first = parse_client_message(
-            await asyncio.wait_for(ws.receive_text(), HELLO_TIMEOUT_SECONDS)
-        )
+        raw = await asyncio.wait_for(_receive_text(ws), HELLO_TIMEOUT_SECONDS)
+        first = parse_client_message(raw) if raw is not None else None
     except (TimeoutError, ValidationError, WebSocketDisconnect):
         first = None
     if not isinstance(first, Hello):
@@ -85,10 +93,12 @@ async def _handshake(ws: WebSocket) -> bool:
     return True
 
 
-async def _answer(ws: WebSocket, commands: PlayCommands, world: GameWorld, raw: str) -> None:
+async def _answer(ws: WebSocket, commands: PlayCommands, world: GameWorld, raw: str | None) -> None:
     try:
+        if raw is None:
+            raise ValueError("binary frame")
         message = parse_client_message(raw)
-    except ValidationError:
+    except ValueError:  # pydantic's ValidationError is a ValueError
         await _send(ws, ErrorMessage(code="bad_message", message="that message isn't valid"))
         return
     if isinstance(message, Action):
@@ -121,7 +131,7 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
         )
         await _send(ws, welcome)
         while True:
-            await _answer(ws, commands, world, await ws.receive_text())
+            await _answer(ws, commands, world, await _receive_text(ws))
     except (WebSocketDisconnect, RuntimeError):  # closed by the client, or taken over
         pass
     finally:

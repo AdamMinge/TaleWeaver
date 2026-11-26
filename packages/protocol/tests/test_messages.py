@@ -9,6 +9,7 @@ from taleweaver_protocol import (
     ErrorMessage,
     GameSummary,
     Hello,
+    LoginRequest,
     Notice,
     Panel,
     StoryBlock,
@@ -57,18 +58,25 @@ def test_server_messages_round_trip_by_type(message: BaseModel) -> None:
     assert parse_server_message(message.model_dump_json()) == message
 
 
-@pytest.mark.parametrize(
-    "raw",
-    [
-        '{"type": "shout", "text": "x"}',
-        '{"type": "action", "text": "x", "extra": 1}',
-        "not json",
-        "{}",
-    ],
-)
-def test_unknown_type_and_extra_fields_are_rejected(raw: str) -> None:
+@pytest.mark.parametrize("raw", ['{"type": "shout", "text": "x"}', "not json", "{}"])
+def test_unknown_types_are_rejected(raw: str) -> None:
     with pytest.raises(ValidationError):
         parse_client_message(raw)
+
+
+def test_unknown_fields_are_ignored_for_forward_compatibility() -> None:
+    assert parse_client_message('{"type": "action", "text": "x", "mood": "bold"}') == Action(
+        text="x"
+    )
+    parsed = parse_server_message('{"type": "notice", "text": "hi", "priority": 2}')
+    assert parsed == Notice(text="hi")
+
+
+def test_login_fields_are_bounded() -> None:
+    with pytest.raises(ValidationError):
+        LoginRequest(username="x" * 65, password="p")
+    with pytest.raises(ValidationError):
+        LoginRequest(username="mira", password="p" * 201)
 
 
 def test_action_text_is_stripped_and_bounded() -> None:

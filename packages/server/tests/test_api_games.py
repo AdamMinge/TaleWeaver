@@ -44,11 +44,11 @@ async def test_create_list_and_archive() -> None:
 async def test_other_players_game_is_not_found() -> None:
     m = memory_app()
     await m.add_user()
-    await m.add_user("bo")
+    await m.add_user("bob")
     await m.publish_base_pack()
     async with client(m.app) as c:
         game_id = (await c.post("/games", json=NEW_GAME, headers=await login(c))).json()["id"]
-        r = await c.delete(f"/games/{game_id}", headers=await login(c, "bo"))
+        r = await c.delete(f"/games/{game_id}", headers=await login(c, "bob"))
     assert r.status_code == 404
 
 

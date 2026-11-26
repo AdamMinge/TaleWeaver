@@ -72,3 +72,10 @@ async def test_validation_errors_use_the_error_format() -> None:
     body = r.json()
     assert body["code"] == "invalid_request"
     assert any(d.startswith("body.password") for d in body["details"])
+
+
+async def test_oversized_login_fields_are_rejected_before_any_work() -> None:
+    m = memory_app()
+    async with client(m.app) as c:
+        r = await c.post("/auth/login", json={"username": "x" * 100_000, "password": PASSWORD})
+    assert r.status_code == 422

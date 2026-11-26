@@ -26,8 +26,10 @@ SeedSource = Callable[[], int]
 
 
 class PasswordHasher(Protocol):
-    def hash(self, password: str) -> str: ...
-    def verify(self, stored: str, password: str) -> bool:
+    """Slow on purpose: implementations must not block the event loop."""
+
+    async def hash(self, password: str) -> str: ...
+    async def verify(self, stored: str, password: str) -> bool:
         """False on a mismatch or an unreadable stored hash (never raises)."""
         ...
 

@@ -1,23 +1,30 @@
 """Accounts: logging in, invites and who you are."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
+
+from pydantic import StringConstraints
 
 from ._base import WireModel
 
 Role = Literal["player", "admin"]
 
+# Generous upper bounds: the server checks the real rules; these only stop huge inputs.
+Username = Annotated[str, StringConstraints(max_length=64)]
+Password = Annotated[str, StringConstraints(max_length=200)]
+Code = Annotated[str, StringConstraints(max_length=64)]
+
 
 class LoginRequest(WireModel):
-    username: str
-    password: str
+    username: Username
+    password: Password
 
 
 class RedeemInviteRequest(WireModel):
-    code: str
-    username: str
-    password: str
+    code: Code
+    username: Username
+    password: Password
 
 
 class UserInfo(WireModel):
