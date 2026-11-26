@@ -1,0 +1,128 @@
+"""The play WebSocket: handshake, one live connection per game, then actions and commands."""
+
+import asyncio
+from uuid import UUID
+
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, ValidationError
+from taleweaver_protocol import (
+    CLOSE_BAD_HANDSHAKE,
+    CLOSE_INCOMPATIBLE,
+    CLOSE_NOT_FOUND,
+    CLOSE_UNAUTHORIZED,
+    PROTOCOL_VERSION,
+    Action,
+    Command,
+    ErrorMessage,
+    Hello,
+    Welcome,
+    is_compatible,
+    parse_client_message,
+)
+
+from taleweaver_server.application.games import GameWorld
+from taleweaver_server.application.play import PlayCommands
+from taleweaver_server.application.views import game_summary
+from taleweaver_server.domain.errors import DomainError, NotFoundError, UnauthorizedError
+from taleweaver_server.entrypoints.wiring import Services
+
+from .deps import BEARER
+from .sessions import PlaySessions
+
+HELLO_TIMEOUT_SECONDS = 10
+
+router = APIRouter()
+
+
+async def _send(ws: WebSocket, message: BaseModel) -> None:
+    await ws.send_text(message.model_dump_json())
+
+
+async def _refuse(ws: WebSocket, code: int, error: str, message: str) -> None:
+    await _send(ws, ErrorMessage(code=error, message=message))
+    await ws.close(code=code)
+
+
+def _compatible(version: str) -> bool:
+    try:
+        return is_compatible(PROTOCOL_VERSION, version)
+    except ValueError:
+        return False
+
+
+async def _authorize(ws: WebSocket, services: Services, game_id: UUID) -> GameWorld | None:
+    """The caller's game, or None after refusing (bad token: 4003; not theirs: 4004)."""
+    header = ws.headers.get("authorization", "")
+    try:
+        if not header.lower().startswith(BEARER):
+            raise UnauthorizedError("not logged in")
+        user = await services.authenticate.execute(header[len(BEARER) :].strip())
+    except UnauthorizedError as e:
+        await _refuse(ws, CLOSE_UNAUTHORIZED, "unauthorized", str(e))
+        return None
+    try:
+        return await services.load_world.execute(game_id, owner_id=user.id)
+    except NotFoundError as e:
+        await _refuse(ws, CLOSE_NOT_FOUND, "not_found", str(e))
+        return None
+
+
+async def _handshake(ws: WebSocket) -> bool:
+    """The first frame must be a compatible Hello (else 4000 / 4009)."""
+    try:
+        first = parse_client_message(
+            await asyncio.wait_for(ws.receive_text(), HELLO_TIMEOUT_SECONDS)
+        )
+    except (TimeoutError, ValidationError, WebSocketDisconnect):
+        first = None
+    if not isinstance(first, Hello):
+        await ws.close(code=CLOSE_BAD_HANDSHAKE)
+        return False
+    if not _compatible(first.protocol_version):
+        message = f"the server speaks protocol {PROTOCOL_VERSION}; please update taleweaver"
+        await _refuse(ws, CLOSE_INCOMPATIBLE, "incompatible_protocol", message)
+        return False
+    return True
+
+
+async def _answer(ws: WebSocket, commands: PlayCommands, world: GameWorld, raw: str) -> None:
+    try:
+        message = parse_client_message(raw)
+    except ValidationError:
+        await _send(ws, ErrorMessage(code="bad_message", message="that message isn't valid"))
+        return
+    if isinstance(message, Action):
+        for reply in commands.placeholder_reply(message.text):
+            await _send(ws, reply)
+    elif isinstance(message, Command):
+        try:
+            panel = await commands.panel(world.game.id, world.game.owner_id, message.name)
+        except DomainError as e:
+            await _send(ws, ErrorMessage(code="unknown_command", message=str(e)))
+        else:
+            await _send(ws, panel)
+    else:
+        await _send(ws, ErrorMessage(code="bad_message", message="already said hello"))
+
+
+@router.websocket("/games/{game_id}/play")
+async def play(ws: WebSocket, game_id: UUID) -> None:
+    services: Services = ws.app.state.services
+    sessions: PlaySessions = ws.app.state.sessions
+    commands: PlayCommands = ws.app.state.play_commands
+    await ws.accept()
+    world = await _authorize(ws, services, game_id)
+    if world is None or not await _handshake(ws):
+        return
+    await sessions.attach(game_id, ws)
+    try:
+        welcome = Welcome(
+            game=game_summary(world.game, world.party[0]), currency=world.game.currency
+        )
+        await _send(ws, welcome)
+        while True:
+            await _answer(ws, commands, world, await ws.receive_text())
+    except (WebSocketDisconnect, RuntimeError):  # closed by the client, or taken over
+        pass
+    finally:
+        sessions.detach(game_id, ws)

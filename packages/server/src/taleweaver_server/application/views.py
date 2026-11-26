@@ -1,9 +1,23 @@
 """Protocol view models built from domain objects (the server computes what clients show)."""
 
-from taleweaver_engine.character import CharacterSheet
-from taleweaver_protocol import GameSummary, UserInfo
+from typing import TYPE_CHECKING
+
+from taleweaver_engine.character import CharacterSheet, current_hp_mp, sheet_stats
+from taleweaver_engine.content import Item
+from taleweaver_engine.equipment import stat_numbers
+from taleweaver_protocol import GameSummary, Panel, UserInfo
 
 from taleweaver_server.domain.models import Game, User
+
+if TYPE_CHECKING:
+    from .games import GameWorld
+
+COMMANDS: tuple[tuple[str, str], ...] = (
+    ("/party", "your party: HP and MP"),
+    ("/inventory, /inv", "the party's bag and purse"),
+    ("/sheet", "your hero's stats"),
+    ("/help", "this list"),
+)
 
 
 def user_info(user: User) -> UserInfo:
@@ -20,3 +34,34 @@ def game_summary(game: Game, hero: CharacterSheet) -> GameSummary:
         last_played_at=game.last_played_at,
         status=game.status.value,
     )
+
+
+def party_panel(world: "GameWorld") -> Panel:
+    rows = []
+    for sheet in world.party:
+        stats = sheet_stats(sheet, world.registry)
+        hp, mp = current_hp_mp(sheet, stats)
+        rows.append(
+            (f"{sheet.name} L{sheet.level}", f"HP {hp}/{stats.max_hp} · MP {mp}/{stats.max_mp}")
+        )
+    return Panel(panel="party", title="Party", rows=rows)
+
+
+def inventory_panel(world: "GameWorld") -> Panel:
+    def name(item_id: str) -> str:
+        item = world.registry.find(Item, item_id)
+        return item.name if item else item_id
+
+    rows = sorted((name(i), str(n)) for i, n in world.inventory.items())
+    rows.append(("Purse", f"{world.state.coins} {world.game.currency}"))
+    return Panel(panel="inventory", title="Inventory", rows=rows)
+
+
+def sheet_panel(world: "GameWorld") -> Panel:
+    hero = world.party[0]
+    rows = list(stat_numbers(hero, world.registry).items())
+    return Panel(panel="sheet", title=f"{hero.name} L{hero.level}", rows=rows)
+
+
+def help_panel() -> Panel:
+    return Panel(panel="help", title="Commands", rows=list(COMMANDS))

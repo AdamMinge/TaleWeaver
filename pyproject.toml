@@ -39,6 +39,9 @@ testpaths = ["tests", "packages"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["tests", "tools", "packages/engine/tests", "packages/engine/tests/combat", "packages/server/tests"]
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
 markers = [
     "docker: starts containers (needs a running Docker daemon)",
     "slow: slow checks such as the mypy run",
