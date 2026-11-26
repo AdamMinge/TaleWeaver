@@ -14,7 +14,7 @@ from taleweaver_server.adapters.db.unit_of_work import sql_uow_factory
 from taleweaver_server.adapters.security import Argon2Hasher
 from taleweaver_server.config import Settings, SettingsError, load_settings
 
-from .wiring import build_llm, build_services, build_worker
+from .wiring import build_embedder, build_llm, build_services, build_worker
 
 POLL_SECONDS = 2.0
 EXIT_BAD_SETTINGS = 2
@@ -38,7 +38,13 @@ async def run_worker(
 async def _serve(settings: Settings) -> None:
     engine = create_db_engine(settings.database_url)
     uow_factory = sql_uow_factory(engine)
-    services = build_services(settings, uow_factory, Argon2Hasher(), llm=build_llm(settings))
+    services = build_services(
+        settings,
+        uow_factory,
+        Argon2Hasher(),
+        llm=build_llm(settings),
+        embedder=build_embedder(settings),
+    )
     stopping = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):

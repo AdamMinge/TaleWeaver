@@ -36,3 +36,22 @@ def test_services_expose_models_and_check_spend() -> None:
     assert services.models == ("claude-opus-5-5", "claude-haiku-5-5")
     assert services.llm is None
     assert services.check_spend is not None
+
+
+def test_build_embedder_none_and_fastembed() -> None:
+    from taleweaver_server.adapters.embeddings.fastembed import FastEmbedder
+    from taleweaver_server.config import load_settings
+    from taleweaver_server.entrypoints.wiring import build_embedder
+
+    def settings(**over: object):  # type: ignore[no-untyped-def]
+        return load_settings(
+            database_url="postgresql+asyncpg://u:p@h/d",
+            token_secret="t" * 40,
+            _env_file=None,
+            **over,
+        )
+
+    assert build_embedder(settings(embedder="none")) is None
+    embedder = build_embedder(settings(embed_cache_dir="/models"))
+    assert isinstance(embedder, FastEmbedder)
+    assert embedder.loaded is False  # nothing downloads until the first embedding

@@ -709,3 +709,7 @@ class FakeEmbedder:
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
         self.calls.append(list(texts))
         return [self.vector(t) for t in texts]
+
+    async def embed_query(self, text: str) -> list[float]:
+        self.calls.append([text])
+        return self.vector(text)

@@ -187,6 +187,14 @@ class MemoryRepository(Protocol):
         ...
 
 
+class Embedder(Protocol):
+    """Text to vectors of EMBED_DIM floats. Documents and search queries are embedded
+    differently (retrieval models prefix queries)."""
+
+    async def embed(self, texts: Sequence[str]) -> list[list[float]]: ...
+    async def embed_query(self, text: str) -> list[float]: ...
+
+
 class JobRepository(Protocol):
     async def enqueue(  # noqa: PLR0913 - a job's whole identity and schedule
         self,

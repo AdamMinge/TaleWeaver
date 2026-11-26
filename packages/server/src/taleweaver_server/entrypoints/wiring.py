@@ -7,6 +7,7 @@ from uuid import UUID
 
 import anthropic
 
+from taleweaver_server.adapters.embeddings.fastembed import FastEmbedder
 from taleweaver_server.adapters.llm.anthropic import AnthropicLLM
 from taleweaver_server.application.accounts import (
     Authenticate,
@@ -19,6 +20,7 @@ from taleweaver_server.application.accounts import (
     TokenCodec,
 )
 from taleweaver_server.application.brain.game_master import GameMaster
+from taleweaver_server.application.brain.memory import EmbedDocs
 from taleweaver_server.application.catalog import ListArchetypes, ListPacks
 from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGames, LoadGameWorld
 from taleweaver_server.application.jobs import Handler, RunNextJob
@@ -27,7 +29,13 @@ from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.config import Settings
 from taleweaver_server.domain.llm import LLMClient
 from taleweaver_server.domain.memory import JobKind
-from taleweaver_server.domain.ports import Clock, PasswordHasher, SeedSource, UnitOfWorkFactory
+from taleweaver_server.domain.ports import (
+    Clock,
+    Embedder,
+    PasswordHasher,
+    SeedSource,
+    UnitOfWorkFactory,
+)
 
 from .bootstrap import utc_now
 
@@ -58,6 +66,7 @@ class Services:
     play_commands: PlayCommands
     llm: LLMClient | None  # None: no model configured, the GM is off
     game_master: GameMaster | None  # None when the GM is off
+    embedder: Embedder | None  # None: memory search is full-text only
     models: tuple[str, str]  # (main, cheap)
     clock: Clock
 
@@ -71,6 +80,13 @@ def build_llm(settings: Settings) -> LLMClient | None:
     return AnthropicLLM(anthropic.AsyncAnthropic(api_key=key.get_secret_value()))
 
 
+def build_embedder(settings: Settings) -> Embedder | None:
+    """The configured embedder; it loads its model on first use, not here."""
+    if settings.embedder == "none":
+        return None
+    return FastEmbedder(cache_dir=settings.embed_cache_dir or None)
+
+
 def build_services(  # noqa: PLR0913 - the composition root takes the whole configuration
     settings: Settings,
     uow_factory: UnitOfWorkFactory,
@@ -79,6 +95,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     clock: Clock = utc_now,
     seed_source: SeedSource = random_seed,
     llm: LLMClient | None = None,
+    embedder: Embedder | None = None,
 ) -> Services:
     codec = TokenCodec(settings.token_secret.get_secret_value().encode())
     load_world = LoadGameWorld(uow_factory)
@@ -112,6 +129,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         play_commands=PlayCommands(load_world, cost_report, uow_factory, clock),
         llm=llm,
         game_master=game_master,
+        embedder=embedder,
         models=models,
         clock=clock,
     )
@@ -120,4 +138,6 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
 def build_worker(services: Services, uow_factory: UnitOfWorkFactory) -> RunNextJob:
     """The worker's job runner, with a handler for every kind it can do."""
     handlers: dict[JobKind, Handler] = {}
+    if services.embedder is not None:
+        handlers["embed"] = EmbedDocs(uow_factory, services.embedder).handle
     return RunNextJob(uow_factory, handlers, services.clock)

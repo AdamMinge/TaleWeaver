@@ -25,6 +25,7 @@ RULES: dict[str, list[str]] = {
     "httpx": ["taleweaver_client.api", "taleweaver_client.server_check"],
     "httpx2": ["taleweaver_server.adapters.llm.anthropic"],  # the SDK's transport errors
     "pgvector": ["taleweaver_server.adapters.db"],
+    "fastembed": ["taleweaver_server.adapters.embeddings.fastembed"],
     "websockets": ["taleweaver_client.connection"],
 }
 

@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     cheap_model: str = "claude-haiku-5-5"
     default_daily_limit_usd: Decimal = Decimal("2.00")
     default_monthly_limit_usd: Decimal = Decimal("20.00")
+    embedder: Literal["fastembed", "none"] = "fastembed"  # "none": memory search is full-text
+    embed_cache_dir: str = ""  # where the embedding model is kept ("": the library's default)
     host: str = "0.0.0.0"  # listens on all interfaces inside its container
     port: int = 8000
 
