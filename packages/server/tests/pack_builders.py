@@ -1,0 +1,37 @@
+"""Tiny packs as text, for publishing tests."""
+
+from taleweaver_engine.packs import PackFiles
+
+BASE_ENTRIES = """
+- {kind: status, id: guard, negative: false, modifiers: {defense: 4}}
+- {kind: status, id: broken, modifiers: {damage_taken_pct: 25}}
+- {kind: source, id: slash, category: physical}
+- {kind: source, id: fire, category: magical}
+- {kind: skill, id: melee, attribute: might}
+- {kind: item, id: sword, slot: main_hand, value: 10, attack: {source: slash, power: 4}}
+- {kind: item, id: potion, slot: consumable, value: 8, use: {target: self, effects: [{heal: {power: 10}}]}}
+- kind: archetype
+  id: soldier
+  attributes: {might: 4, agility: 3}
+  skills: {melee: 2}
+  equipment: {main_hand: sword}
+  inventory: [potion, potion]
+- {kind: archetype, id: scout, attributes: {agility: 4}}
+"""
+
+
+def pack_files(
+    pack_id: str = "base",
+    *,
+    extends: str = "",
+    entries: str = BASE_ENTRIES,
+    setting: str = "# A world",
+    currency: str = "",
+    version: int = 1,
+) -> PackFiles:
+    manifest = f"schema_version: 1\nid: {pack_id}\nname: {pack_id.title()}\nversion: {version}\n"
+    if extends:
+        manifest += f"extends: [{extends}]\n"
+    if currency:
+        manifest += f"currency: {currency}\n"
+    return PackFiles(manifest=manifest, entries={"core.yaml": entries}, setting=setting)

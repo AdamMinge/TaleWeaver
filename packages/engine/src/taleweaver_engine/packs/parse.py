@@ -59,6 +59,15 @@ def _manifest(text: str, errors: list[str]) -> PackManifest | None:
         return None
 
 
+def parse_manifest(text: str) -> PackManifest:
+    """Only the manifest (cheap: no entry files); raises PackError on a bad one."""
+    errors: list[str] = []
+    manifest = _manifest(text, errors)
+    if manifest is None:
+        raise PackError(errors)
+    return manifest
+
+
 def _entries(
     name: str, text: str, seen: dict[tuple[str, str], str], errors: list[str]
 ) -> list[tuple[ContentEntry, str]]:
