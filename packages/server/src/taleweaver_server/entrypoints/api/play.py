@@ -203,6 +203,8 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
         for block in await commands.backlog(game_id, hello.after_seq):  # after attaching
             await _send(ws, block)
         table = _Table(ws, world, commands, services.game_master, sessions)
+        recap = services.show_recap.execute(game_id, table.owner_id, table.sink())
+        await _gm(sessions, game_id, recap)  # "Previously: …" after a while away
         if table.gm is not None:  # a new game opens on its first connection
             await _gm(sessions, game_id, table.gm.opening(game_id, table.owner_id, table.sink()))
         while True:  # one message at a time: an action sent mid-turn waits for the turn

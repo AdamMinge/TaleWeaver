@@ -27,3 +27,4 @@ DECIDE = Role("decide", "main", "medium", 16_000)  # structured: TurnPlan
 OPENING = Role("opening", "main", "medium", 16_000)  # structured: TurnPlan
 NARRATE = Role("narrate", "main", "low", 6_000)  # streamed prose
 MEMORY = Role("memory", "cheap", "low", 8_000)  # structured: MemoryReply
+RECAP = Role("recap", "cheap", "low", 2_000)  # structured: RecapReply

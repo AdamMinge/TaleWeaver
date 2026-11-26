@@ -21,6 +21,7 @@ from taleweaver_server.application.accounts import (
 )
 from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.brain.memory import EmbedDocs, MemoryPass
+from taleweaver_server.application.brain.recap import PrepareRecap, ShowRecap
 from taleweaver_server.application.catalog import ListArchetypes, ListPacks
 from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGames, LoadGameWorld
 from taleweaver_server.application.jobs import Handler, RunNextJob
@@ -67,6 +68,7 @@ class Services:
     llm: LLMClient | None  # None: no model configured, the GM is off
     game_master: GameMaster | None  # None when the GM is off
     embedder: Embedder | None  # None: memory search is full-text only
+    show_recap: ShowRecap
     models: tuple[str, str]  # (main, cheap)
     clock: Clock
 
@@ -132,6 +134,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         llm=llm,
         game_master=game_master,
         embedder=embedder,
+        show_recap=ShowRecap(uow_factory, clock),
         models=models,
         clock=clock,
     )
@@ -150,4 +153,6 @@ def build_worker(services: Services, uow_factory: UnitOfWorkFactory) -> RunNextJ
 
         keeper = MemoryPass(uow_factory, llm_for, services.check_spend, services.models, clock)
         handlers["memory_pass"] = keeper.handle
+        recap = PrepareRecap(uow_factory, llm_for, services.check_spend, services.models, clock)
+        handlers["recap"] = recap.handle
     return RunNextJob(uow_factory, handlers, services.clock)

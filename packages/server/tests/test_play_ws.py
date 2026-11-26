@@ -530,3 +530,33 @@ async def test_taking_over_a_socket_that_already_dropped_does_not_fail() -> None
     await sessions.attach(game_id, fresh)  # type: ignore[arg-type]
     await sessions.send(game_id, TurnDone())
     assert [parse_server_message(t).type for t in fresh.sent] == ["turn_done"]
+
+
+def test_connect_shows_previously_after_the_backlog() -> None:
+    from fakes import memory_uow_factory
+
+    table, _ = gm_table(*OPENING, plan(), "You wait.")
+
+    async def recap_ready() -> None:
+        async with memory_uow_factory(table.m.store)() as uow:
+            s = await uow.games.get_state(table.game_id)
+            await uow.games.save_state(
+                s.model_copy(update={"recap": "Rain fell.", "recap_turn": 1})
+            )
+            await uow.commit()
+
+    with TestClient(table.m.app) as client:
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            hello(ws)
+            until_done(ws)  # the opening
+            ws.send_text(Action(text="I wait").model_dump_json())
+            until_done(ws)
+        asyncio.run(recap_ready())
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            assert isinstance(hello(ws), Welcome)
+            seen = [receive(ws) for _ in range(5)]  # opening 2 + turn 2 blocks, then the recap
+            ws.send_text(Command(name="party").model_dump_json())
+            assert isinstance(receive(ws), Panel)
+    recap = seen[-1]
+    assert isinstance(recap, StoryBlock) and recap.text == "Previously: Rain fell."
+    assert all(isinstance(m, StoryBlock) for m in seen)

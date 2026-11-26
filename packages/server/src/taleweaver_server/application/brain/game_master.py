@@ -9,6 +9,7 @@ narration and the committed blocks go to a `TurnSink`, which never fails the tur
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from datetime import timedelta
 from typing import Protocol
 from uuid import UUID
 
@@ -27,7 +28,7 @@ from ..metering import CheckSpend
 from ..views import story_block
 from .context import RECENT_TURNS, ContextBuilder, Remembered
 from .lookups import MemorySearch, lookup_tools
-from .memory import BEHIND_AFTER, MEMORY_WINDOW
+from .memory import BEHIND_AFTER, IDLE_MINUTES, MEMORY_WINDOW
 from .narration import LiveFilter, parse_narration
 from .prompts import decide_instructions, narrate_instructions, opening_instructions
 from .resolve import MAX_PARTY, Resolution, resolve
@@ -242,6 +243,8 @@ class GameMaster:
         before = original.state
         if number - before.memory_next + 1 >= MEMORY_WINDOW:  # dedupes while one is pending
             await uow.jobs.enqueue("memory_pass", game.id, "pass", {}, now)
+        idle = now + timedelta(minutes=IDLE_MINUTES)  # each turn pushes the recap back
+        await uow.jobs.enqueue("recap", game.id, "recap", {}, idle, reschedule=True)
         await uow.games.touch(game.id, now)
         return _Played(stored, suggestions, before.memory_failures >= BEHIND_AFTER)
 

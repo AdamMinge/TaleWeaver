@@ -95,3 +95,12 @@ down what should be remembered once these turns leave the game master's short me
 - `scene_summary`: what happened in these turns, in two to four sentences, as the party
   experienced it. Never mention anything marked [secret] in the summary.
 Record only what the turns show; don't invent."""
+
+
+def recap_instructions(options: GameOptions) -> str:
+    return f"""\
+You write the "Previously:" that greets a player coming back to their game. From the
+story so far, the facts known to the party and the last turns, remind them where they
+are, who they were dealing with and what they were trying to do. Write in
+{options.narration_language}, in the second person, at most about 120 words, with no
+heading. Mention only what the party knows."""

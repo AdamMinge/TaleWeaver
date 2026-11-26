@@ -61,6 +61,7 @@ class EmbedDocs:
 MEMORY_WINDOW = 8  # unread turns that call for a pass
 MEMORY_BATCH = 5  # turns one pass reads (the newest stay verbatim in the context)
 BEHIND_AFTER = 3  # failed passes in a row before the player is told
+IDLE_MINUTES = 20  # a game left this long gets its "Previously:" recap prepared
 MAX_TEXT = 500
 
 

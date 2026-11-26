@@ -346,3 +346,16 @@ async def test_the_embedder_shapes_the_search_when_present() -> None:
     t.script(plan(), "You wait.")
     await t.gm.take_turn(t.game_id, t.owner_id, "I wait by the river", Sink())
     assert any("I wait by the river" in q for (q,) in embedder.calls)
+
+
+async def test_each_turn_pushes_the_recap_back() -> None:
+    from datetime import timedelta
+
+    t = await table()
+    for minutes in (0, 7):
+        t.gm._clock.advance(minutes=minutes)  # type: ignore[attr-defined]
+        t.script(plan(), "Quiet.")
+        await t.gm.take_turn(t.game_id, t.owner_id, "I wait", Sink())
+    recaps = [j for j in t.store.data.jobs.values() if j.kind == "recap"]
+    assert len(recaps) == 1
+    assert recaps[0].run_after == t.gm._clock() + timedelta(minutes=20)  # type: ignore[attr-defined]
