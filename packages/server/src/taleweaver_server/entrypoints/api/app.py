@@ -5,15 +5,20 @@ from fastapi import FastAPI
 from taleweaver_server import __version__
 from taleweaver_server.adapters.db.engine import AsyncEngine
 from taleweaver_server.config import Settings
+from taleweaver_server.entrypoints.wiring import Services
 
-from . import health
+from . import auth, catalog, games, health
+from .errors import install_error_handlers
 
 API_PREFIX = "/api/v1"
 
 
-def create_app(settings: Settings, engine: AsyncEngine) -> FastAPI:
+def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> FastAPI:
     app = FastAPI(title="TaleWeaver", version=__version__)
     app.state.settings = settings
     app.state.engine = engine
-    app.include_router(health.router, prefix=API_PREFIX)
+    app.state.services = services
+    for module in (health, auth, catalog, games):
+        app.include_router(module.router, prefix=API_PREFIX)
+    install_error_handlers(app)
     return app

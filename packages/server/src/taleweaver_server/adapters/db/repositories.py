@@ -22,6 +22,7 @@ from taleweaver_server.domain.models import (
     GameClock,
     GameOptions,
     GameState,
+    GameStatus,
     Invite,
     PackFilesModel,
     PackSummary,
@@ -280,6 +281,9 @@ class SqlGames:
 
     async def touch(self, id: UUID, at: datetime) -> None:
         await self.conn.execute(update(games).where(games.c.id == id).values(last_played_at=at))
+
+    async def set_status(self, id: UUID, status: GameStatus) -> None:
+        await self.conn.execute(update(games).where(games.c.id == id).values(status=status.value))
 
 
 class SqlContent:

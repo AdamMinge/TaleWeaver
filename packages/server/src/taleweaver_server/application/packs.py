@@ -4,8 +4,15 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from uuid import uuid4
 
-from taleweaver_engine.packs import PackFiles, load_pack, pack_fingerprint, parse_manifest
+from taleweaver_engine.packs import (
+    PackFiles,
+    ResolvedPack,
+    load_pack,
+    pack_fingerprint,
+    parse_manifest,
+)
 
+from taleweaver_server.domain.errors import NotFoundError
 from taleweaver_server.domain.models import PackFilesModel, PackVersion
 from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 
@@ -31,6 +38,21 @@ async def published_chain(uow: UnitOfWork, extends: Iterable[str]) -> dict[str, 
         found[pack_id] = version
         pending += parse_manifest(version.files.manifest).extends
     return found
+
+
+async def resolve_latest(
+    uow: UnitOfWork, pack_id: str, *, validate: bool
+) -> tuple[dict[str, PackVersion], ResolvedPack]:
+    """The pack's latest published version with its ancestors', merged (PackError if they
+    no longer fit together). Raises NotFoundError for an unpublished pack."""
+    top = await uow.packs.latest_published(pack_id)
+    if top is None:
+        raise NotFoundError("pack", pack_id)
+    chain = {**await published_chain(uow, parse_manifest(top.files.manifest).extends), pack_id: top}
+    resolved = load_pack(
+        pack_id, {i: v.files.to_pack_files() for i, v in chain.items()}, validate=validate
+    )
+    return chain, resolved
 
 
 class PublishPackVersion:

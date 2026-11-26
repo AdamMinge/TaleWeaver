@@ -10,7 +10,16 @@ from taleweaver_engine.character import CharacterSheet
 from taleweaver_engine.content import ContentEntry
 from taleweaver_engine.registry import Registry
 
-from .models import AuthToken, Game, GameState, Invite, PackSummary, PackVersion, User
+from .models import (
+    AuthToken,
+    Game,
+    GameState,
+    GameStatus,
+    Invite,
+    PackSummary,
+    PackVersion,
+    User,
+)
 
 Clock = Callable[[], datetime]
 SeedSource = Callable[[], int]
@@ -44,6 +53,7 @@ class GameRepository(Protocol):
     async def get_state(self, id: UUID) -> GameState: ...
     async def save_state(self, state: GameState) -> None: ...
     async def touch(self, id: UUID, at: datetime) -> None: ...
+    async def set_status(self, id: UUID, status: GameStatus) -> None: ...
 
 
 class ContentRepository(Protocol):

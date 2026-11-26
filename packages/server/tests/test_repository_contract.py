@@ -13,6 +13,7 @@ from taleweaver_server.domain.models import (
     AuthToken,
     GameClock,
     GameOptions,
+    GameStatus,
     Invite,
     RollFrequency,
     UserRole,
@@ -373,3 +374,13 @@ async def test_invites_round_trip_and_single_use(uow_factory: UnitOfWorkFactory)
         assert used is not None and (used.used_by, used.used_at) == (newcomer.id, at(3))
         with pytest.raises(DomainError, match="invite already used"):
             await uow.invites.mark_used(invite.id, admin.id, at(4))
+
+
+async def test_game_status_change(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        await uow.games.set_status(g.id, GameStatus.ARCHIVED)
+        await uow.commit()
+    async with uow_factory() as uow:
+        loaded = await uow.games.get(g.id)
+    assert loaded is not None and loaded.status == GameStatus.ARCHIVED

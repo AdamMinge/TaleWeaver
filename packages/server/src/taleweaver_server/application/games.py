@@ -9,8 +9,9 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from taleweaver_engine.character import CharacterSheet, from_archetype, starting_inventory
 from taleweaver_engine.content import Archetype
 from taleweaver_engine.dice import Dice
-from taleweaver_engine.packs import PackError, load_pack, parse_manifest
+from taleweaver_engine.packs import PackError
 from taleweaver_engine.registry import Registry
+from taleweaver_protocol import GameSummary
 
 from taleweaver_server.domain.errors import DomainError, NotFoundError
 from taleweaver_server.domain.models import (
@@ -19,10 +20,12 @@ from taleweaver_server.domain.models import (
     GameClock,
     GameOptions,
     GameState,
+    GameStatus,
 )
-from taleweaver_server.domain.ports import Clock, SeedSource, UnitOfWorkFactory
+from taleweaver_server.domain.ports import Clock, SeedSource, UnitOfWork, UnitOfWorkFactory
 
-from .packs import published_chain
+from .packs import resolve_latest
+from .views import game_summary
 
 STARTING_COINS = 50  # a new party's purse (InfinityRoll's)
 START_TIME = GameClock(day=1, hour=8)
@@ -58,17 +61,8 @@ class CreateGame:
                 raise NotFoundError("user", new.owner_id)
             if owner.disabled:
                 raise DomainError("account disabled")
-            top = await uow.packs.latest_published(new.pack_id)
-            if top is None:
-                raise NotFoundError("pack", new.pack_id)
-            chain = {
-                **await published_chain(uow, parse_manifest(top.files.manifest).extends),
-                top.pack_id: top,
-            }
             try:  # validated again: a parent may have changed since the pack was published
-                resolved = load_pack(
-                    new.pack_id, {i: v.files.to_pack_files() for i, v in chain.items()}
-                )
+                chain, resolved = await resolve_latest(uow, new.pack_id, validate=True)
             except PackError as e:
                 raise DomainError(
                     f"pack {new.pack_id} no longer resolves with its parents: {e.errors[0]}"
@@ -79,7 +73,7 @@ class CreateGame:
                 owner_id=owner.id,
                 title=new.title,
                 premise=new.premise,
-                pack_version_id=top.id,
+                pack_version_id=chain[new.pack_id].id,
                 chain=tuple(
                     ChainLink(pack_id=ref.id, revision=chain[ref.id].revision)
                     for ref in resolved.chain
@@ -120,16 +114,49 @@ class GameWorld:
     inventory: Mapping[str, int]
 
 
+async def owned_game(uow: UnitOfWork, game_id: UUID, owner_id: UUID) -> Game:
+    """The caller's own, unarchived game; anything else is 'unknown game' (no leak)."""
+    game = await uow.games.get(game_id)
+    if game is None or game.owner_id != owner_id or game.status == GameStatus.ARCHIVED:
+        raise NotFoundError("game", game_id)
+    return game
+
+
+class ListGames:
+    def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
+        self._uow_factory = uow_factory
+
+    async def execute(self, owner_id: UUID) -> list[GameSummary]:
+        async with self._uow_factory() as uow:
+            games = [
+                g
+                for g in await uow.games.list_for_owner(owner_id)
+                if g.status != GameStatus.ARCHIVED
+            ]
+            return [game_summary(g, await uow.party.hero(g.id)) for g in games]
+
+
+class ArchiveGame:
+    def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
+        self._uow_factory = uow_factory
+
+    async def execute(self, game_id: UUID, owner_id: UUID) -> None:
+        async with self._uow_factory() as uow:
+            await uow.lock_game(game_id)
+            await owned_game(uow, game_id, owner_id)
+            await uow.games.set_status(game_id, GameStatus.ARCHIVED)
+            await uow.commit()
+
+
 class LoadGameWorld:
     def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
         self._uow_factory = uow_factory
 
     async def execute(self, game_id: UUID, *, owner_id: UUID) -> GameWorld:
-        """The whole game for its owner; anyone else gets 'unknown game' (no leak)."""
+        """The whole game for its owner; anyone else (or an archived game) is 'unknown game'."""
         async with self._uow_factory() as uow:
-            game = await uow.games.get(game_id)
-            if game is None or game.owner_id != owner_id:
-                raise NotFoundError("game", game_id)
+            await uow.lock_game(game_id)  # never read a turn half-committed
+            game = await owned_game(uow, game_id, owner_id)
             return GameWorld(
                 game=game,
                 state=await uow.games.get_state(game_id),

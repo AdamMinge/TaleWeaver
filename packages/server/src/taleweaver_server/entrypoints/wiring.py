@@ -1,0 +1,71 @@
+"""The composition root: every use case built once, with its collaborators."""
+
+import secrets
+from dataclasses import dataclass
+
+from taleweaver_server.application.accounts import (
+    Authenticate,
+    BootstrapAdmin,
+    CreateInvite,
+    Login,
+    LoginThrottle,
+    Logout,
+    RedeemInvite,
+    TokenCodec,
+)
+from taleweaver_server.application.catalog import ListArchetypes, ListPacks
+from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGames, LoadGameWorld
+from taleweaver_server.config import Settings
+from taleweaver_server.domain.ports import Clock, PasswordHasher, SeedSource, UnitOfWorkFactory
+
+from .bootstrap import utc_now
+
+SEED_BITS = 32
+
+
+def random_seed() -> int:
+    return secrets.randbits(SEED_BITS)
+
+
+@dataclass(frozen=True)
+class Services:
+    login: Login
+    logout: Logout
+    authenticate: Authenticate
+    create_invite: CreateInvite
+    redeem_invite: RedeemInvite
+    bootstrap_admin: BootstrapAdmin
+    list_packs: ListPacks
+    list_archetypes: ListArchetypes
+    list_games: ListGames
+    create_game: CreateGame
+    archive_game: ArchiveGame
+    load_world: LoadGameWorld
+    clock: Clock
+
+
+def build_services(
+    settings: Settings,
+    uow_factory: UnitOfWorkFactory,
+    hasher: PasswordHasher,
+    *,
+    clock: Clock = utc_now,
+    seed_source: SeedSource = random_seed,
+) -> Services:
+    codec = TokenCodec(settings.token_secret.get_secret_value().encode())
+    load_world = LoadGameWorld(uow_factory)
+    return Services(
+        login=Login(uow_factory, hasher, codec, LoginThrottle(clock), clock),
+        logout=Logout(uow_factory, codec),
+        authenticate=Authenticate(uow_factory, codec, clock),
+        create_invite=CreateInvite(uow_factory, codec, clock),
+        redeem_invite=RedeemInvite(uow_factory, hasher, codec, clock),
+        bootstrap_admin=BootstrapAdmin(uow_factory, hasher, clock),
+        list_packs=ListPacks(uow_factory),
+        list_archetypes=ListArchetypes(uow_factory),
+        list_games=ListGames(uow_factory),
+        create_game=CreateGame(uow_factory, clock, seed_source),
+        archive_game=ArchiveGame(uow_factory),
+        load_world=load_world,
+        clock=clock,
+    )

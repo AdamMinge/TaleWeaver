@@ -16,6 +16,7 @@ from taleweaver_server.domain.models import (
     AuthToken,
     Game,
     GameState,
+    GameStatus,
     Invite,
     PackSummary,
     PackVersion,
@@ -168,6 +169,9 @@ class MemoryGames:
 
     async def touch(self, id: UUID, at: datetime) -> None:
         self.d.games[id] = self.d.games[id].model_copy(update={"last_played_at": at})
+
+    async def set_status(self, id: UUID, status: GameStatus) -> None:
+        self.d.games[id] = self.d.games[id].model_copy(update={"status": status})
 
 
 class MemoryContent:
