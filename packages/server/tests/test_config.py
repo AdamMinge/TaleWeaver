@@ -26,7 +26,7 @@ def test_prod_accepts_strong_secrets() -> None:
     load_settings(**BASE, environment="prod", **STRONG)
 
 
-@pytest.mark.parametrize("admin_password", [None, "change-me", "short"])
+@pytest.mark.parametrize("admin_password", [None, "change-me", "short", "change-me-admin-pw"])
 def test_prod_requires_a_strong_admin_password(admin_password: str | None) -> None:
     with pytest.raises(SettingsError) as e:
         load_settings(

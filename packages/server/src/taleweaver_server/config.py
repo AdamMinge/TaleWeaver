@@ -32,15 +32,21 @@ class Settings(BaseSettings):
     port: int = 8000
 
 
+def _placeholder(value: str, known: frozenset[str]) -> bool:
+    """A known placeholder, or anything still saying "change-me" (as .env.example does)."""
+    lowered = value.lower()
+    return lowered in known or "change-me" in lowered or "changeme" in lowered
+
+
 def check_production(settings: Settings) -> None:
     secret = settings.token_secret.get_secret_value()
-    if len(secret) < MIN_PROD_SECRET_LENGTH or secret.lower() in _PLACEHOLDER_SECRETS:
+    if len(secret) < MIN_PROD_SECRET_LENGTH or _placeholder(secret, _PLACEHOLDER_SECRETS):
         raise SettingsError(
             f"token_secret is too weak for prod: use at least {MIN_PROD_SECRET_LENGTH} "
             "random characters (e.g. `openssl rand -hex 32`)"
         )
     admin = settings.admin_password.get_secret_value() if settings.admin_password else ""
-    if len(admin) < MIN_PROD_ADMIN_PASSWORD_LENGTH or admin.lower() in _PLACEHOLDER_PASSWORDS:
+    if len(admin) < MIN_PROD_ADMIN_PASSWORD_LENGTH or _placeholder(admin, _PLACEHOLDER_PASSWORDS):
         raise SettingsError(
             f"admin_password must be set for prod: at least {MIN_PROD_ADMIN_PASSWORD_LENGTH} "
             "characters, not a placeholder"
