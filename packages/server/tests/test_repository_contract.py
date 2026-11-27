@@ -1224,3 +1224,35 @@ def test_cells_are_strings_cut_at_300() -> None:
     assert cell(None) == "" and cell(3) == "3" and cell({"a": [1, 2]}) == '{"a":[1,2]}'
     long = cell("x" * 400)
     assert len(long) == 300 and long.endswith("…")
+
+
+async def test_browse_pages_through_ties_without_losing_rows(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    """Paging over a column with ties (Postgres orders ties freely) sees every row once."""
+    from taleweaver_server.domain.browse import table_named
+    from taleweaver_server.domain.world import Entity, EntityKind
+
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        for i in range(260):
+            await uow.entities.put(
+                Entity(
+                    game_id=g.id,
+                    id=f"e{i:03}",
+                    kind=EntityKind.PERSON,
+                    name=f"E{i}",
+                    summary="-",
+                    created_turn=0,
+                    updated_turn=i % 3,
+                )
+            )
+        await uow.commit()
+    table = table_named("entities")
+    assert table is not None
+    seen: list[str] = []
+    async with uow_factory() as uow:
+        for page in range(6):
+            got = await uow.browse.rows(table, g.id, 50, page * 50)
+            seen += [r[table.columns.index("id")] for r in got.rows]
+    assert len(seen) == 260 and len(set(seen)) == 260

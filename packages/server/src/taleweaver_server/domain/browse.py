@@ -13,7 +13,7 @@ class BrowseTable:
     name: str
     columns: tuple[str, ...]
     scope: str | None  # the column holding the game's id, or None (not per game)
-    order: str  # newest first by this column
+    order: tuple[str, ...]  # newest first by these, ending in the key (stable pages)
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ ALLOWED: tuple[BrowseTable, ...] = (
             "monthly_limit_usd",
         ),
         None,
-        "created_at",
+        ("created_at", "id"),
     ),
     BrowseTable(
         "games",
@@ -52,7 +52,7 @@ ALLOWED: tuple[BrowseTable, ...] = (
             "last_played_at",
         ),
         "id",
-        "last_played_at",
+        ("last_played_at", "id"),
     ),
     BrowseTable(
         "game_state",
@@ -72,15 +72,15 @@ ALLOWED: tuple[BrowseTable, ...] = (
             "recap_shown_turn",
         ),
         "game_id",
-        "turn",
+        ("turn", "game_id"),
     ),
     BrowseTable(
         "party_members",
         ("game_id", "character_id", "position", "is_hero", "sheet"),
         "game_id",
-        "position",
+        ("position", "game_id", "character_id"),
     ),
-    BrowseTable("inventory", ("game_id", "item_id", "count"), "game_id", "item_id"),
+    BrowseTable("inventory", ("game_id", "item_id", "count"), "game_id", ("item_id", "game_id")),
     BrowseTable(
         "entities",
         (
@@ -99,13 +99,13 @@ ALLOWED: tuple[BrowseTable, ...] = (
             "updated_turn",
         ),
         "game_id",
-        "updated_turn",
+        ("updated_turn", "game_id", "id"),
     ),
     BrowseTable(
         "facts",
         ("id", "game_id", "subject_id", "text", "secret", "created_turn", "superseded_by"),
         "game_id",
-        "created_turn",
+        ("created_turn", "id"),
     ),
     BrowseTable(
         "memory_docs",
@@ -121,7 +121,7 @@ ALLOWED: tuple[BrowseTable, ...] = (
             "created_at",
         ),
         "game_id",
-        "created_at",
+        ("created_at", "id"),
     ),
     BrowseTable(
         "turns",
@@ -136,15 +136,17 @@ ALLOWED: tuple[BrowseTable, ...] = (
             "created_at",
         ),
         "game_id",
-        "number",
+        ("number", "game_id"),
     ),
     BrowseTable(
         "story_blocks",
         ("game_id", "seq", "turn", "kind", "speaker", "text", "tone", "created_at"),
         "game_id",
-        "seq",
+        ("seq", "game_id"),
     ),
-    BrowseTable("notes", ("game_id", "number", "text", "created_at"), "game_id", "number"),
+    BrowseTable(
+        "notes", ("game_id", "number", "text", "created_at"), "game_id", ("number", "game_id")
+    ),
     BrowseTable(
         "usage",
         (
@@ -162,7 +164,7 @@ ALLOWED: tuple[BrowseTable, ...] = (
             "created_at",
         ),
         "game_id",
-        "created_at",
+        ("created_at", "id"),
     ),
     BrowseTable(
         "jobs",
@@ -180,15 +182,17 @@ ALLOWED: tuple[BrowseTable, ...] = (
             "updated_at",
         ),
         "game_id",
-        "created_at",
+        ("created_at", "id"),
     ),
     BrowseTable(
         "invites",
         ("id", "role", "created_by", "created_at", "expires_at", "used_by", "used_at"),
         None,
-        "created_at",
+        ("created_at", "id"),
     ),
-    BrowseTable("audit_log", ("id", "at", "admin_id", "action", "target", "detail"), None, "at"),
+    BrowseTable(
+        "audit_log", ("id", "at", "admin_id", "action", "target", "detail"), None, ("at", "id")
+    ),
 )
 
 

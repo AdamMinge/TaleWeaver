@@ -1,6 +1,7 @@
 """The games inspector: find games, see everything about one (secrets included, marked),
 archive, delete, and export a game as one JSON bundle. Each change and export is audited."""
 
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -161,6 +162,16 @@ class ArchiveGameAsAdmin:
             await uow.commit()
 
 
+def same_title(typed: str, title: str) -> bool:
+    """What an admin can type for a title: whitespace collapsed (a page shows a double space
+    or a tab as one space), Unicode normalised; case still matters."""
+
+    def plain(text: str) -> str:
+        return " ".join(unicodedata.normalize("NFC", text).split())
+
+    return plain(typed) == plain(title)
+
+
 class DeleteGame:
     def __init__(self, uow_factory: UnitOfWorkFactory, clock: Clock) -> None:
         self._uow_factory, self._clock = uow_factory, clock
@@ -171,7 +182,7 @@ class DeleteGame:
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
             game = await _game(uow, game_id)
-            if typed_title != game.title:
+            if not same_title(typed_title, game.title):
                 raise DomainError(WRONG_TITLE)
             owner = await uow.users.get(game.owner_id)
             await uow.games.delete(game_id)

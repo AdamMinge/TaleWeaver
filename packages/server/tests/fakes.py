@@ -838,7 +838,7 @@ class MemoryBrowse:
         found = self._dicts(table.name)
         if game_id is not None and table.scope is not None:
             found = [r for r in found if str(r.get(table.scope)) == str(game_id)]
-        found.sort(key=lambda r: _newest(r.get(table.order)), reverse=True)
+        found.sort(key=lambda r: tuple(_newest(r.get(c)) for c in table.order), reverse=True)
         window = found[offset : offset + limit + 1]
         rows = [[cell(r.get(c)) for c in table.columns] for r in window[:limit]]
         return BrowsePage(table.columns, rows, more=len(window) > limit)

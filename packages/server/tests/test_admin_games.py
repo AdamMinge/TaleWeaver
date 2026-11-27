@@ -177,3 +177,23 @@ async def test_players_are_forbidden_and_unknown_games_not_found() -> None:
         await InspectGame(d.factory).execute(d.owner, d.game_id, 1, 1)
     with pytest.raises(NotFoundError):
         await ExportGame(d.factory, d.m.clock).execute(d.admin, uuid4())
+
+
+async def test_delete_matches_titles_with_odd_whitespace() -> None:
+    d = await desk()
+    odd = await d.m.services.create_game.execute(
+        NewGame(
+            owner_id=d.owner.id,
+            pack_id="base",
+            archetype_id="soldier",
+            hero_name="Mira",
+            title="Drowned  Road\tPart 2",
+        )
+    )
+    delete = DeleteGame(d.factory, d.m.clock)
+    with pytest.raises(DomainError):
+        await delete.execute(d.admin, odd, "Drowned Road Part 3")
+    # What an admin can type: the whitespace collapses, as the page shows it.
+    assert await delete.execute(d.admin, odd, " Drowned Road Part 2 ") == "Drowned  Road\tPart 2"
+    with pytest.raises(DomainError):  # case still matters
+        await delete.execute(d.admin, d.game_id, "drowned road")

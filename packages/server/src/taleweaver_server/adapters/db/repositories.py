@@ -1044,7 +1044,8 @@ class SqlBrowse:
         query = select(*(t.c[c] for c in table.columns))
         if game_id is not None and table.scope is not None:
             query = query.where(t.c[table.scope] == game_id)
-        query = query.order_by(t.c[table.order].desc()).limit(limit + 1).offset(offset)
+        query = query.order_by(*(t.c[c].desc() for c in table.order))
+        query = query.limit(limit + 1).offset(offset)
         found = (await self.conn.execute(query)).all()
         rows = [[cell(v) for v in r] for r in found[:limit]]
         return BrowsePage(table.columns, rows, more=len(found) > limit)
