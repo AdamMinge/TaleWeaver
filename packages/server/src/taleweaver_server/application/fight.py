@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 from taleweaver_engine.character import CharacterSheet, from_creature
 from taleweaver_engine.combat import (
     AbilityAction,
@@ -47,6 +47,9 @@ LAST_LINES = 10  # of the fight's log, for the aftermath
 NO_FIGHT = "There's no fight going on."
 NOT_A_CHOICE = "That isn't one of the choices."
 NOT_YOUR_TURN = "It isn't the party's turn."
+OUT_OF_DATE = "That screen is out of date — choose again."
+CALLED_OFF = "The fight was interrupted and has been called off."
+STORY_ENDED = "This story has ended."
 
 MoveKind = Literal["attack", "ability", "item", "defend", "flee"]
 ChosenBy = Literal["player", "policy", "tactician"]
@@ -133,6 +136,13 @@ class PendingFight(BaseModel):
     rating: str
     started_turn: int
     seen: int = 0  # log events the player had seen before their last choice
+
+    @field_validator("inventory")
+    @classmethod
+    def _in_key_order(cls, bag: dict[str, int]) -> dict[str, int]:
+        """Item choices follow the bag's order: keep it the same however it was stored
+        (Postgres JSONB reorders object keys)."""
+        return dict(sorted(bag.items()))
 
 
 def foe_ids(foes: Sequence[CharacterSheet]) -> list[str]:
@@ -257,6 +267,7 @@ def fight_view(engine: CombatEngine, actor: Combatant | None, fight: PendingFigh
         log=[e.text for e in engine.state.log[fight.seen :]],
         outcome=engine.state.outcome or "",
         rating=fight.rating,
+        step=len(fight.moves),
     )
 
 
@@ -369,6 +380,13 @@ async def _finish(uow: UnitOfWork, game_id: UUID, engine: CombatEngine) -> Fight
     )
 
 
+async def _call_off(uow: UnitOfWork, game_id: UUID) -> None:
+    """Drop a fight that no longer replays (a bug, or rules changed under it): nothing of it
+    was kept yet, so the party, bag and dice are as they were before it began."""
+    state = await uow.games.get_state(game_id)
+    await uow.games.save_state(state.model_copy(update={"pending_fight": None}))
+
+
 # --- the service -----------------------------------------------------------------------
 
 
@@ -406,21 +424,51 @@ class FightService:
             fight = pending_of((await uow.games.get_state(game_id)).pending_fight)
             if fight is None:
                 return None
-            engine, actor = rebuild(fight, await uow.content.registry(game_id))
-        return screen(engine, actor, fight)
+            try:
+                engine, actor = rebuild(fight, await uow.content.registry(game_id))
+            except FightReplayError:
+                log.exception(
+                    "a stored fight no longer replays in game %s; calling it off", game_id
+                )
+                broken = fight
+            else:
+                return screen(engine, actor, fight)
+        async with self._uow_factory() as uow:
+            await uow.lock_game(game_id)
+            if pending_of((await uow.games.get_state(game_id)).pending_fight) == broken:
+                await _call_off(uow, game_id)
+                await uow.commit()
+        return None
 
     async def act(
-        self, game_id: UUID, owner_id: UUID, choice: int, sink: StorySink | None = None
+        self,
+        game_id: UUID,
+        owner_id: UUID,
+        choice: int,
+        step: int,
+        sink: StorySink | None = None,
     ) -> FightStep:
         """Play the party's choice and the foes' turns after it. Once committed, the screen
         goes to `sink`; a fight that ended is then told there."""
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
-            await owned_game(uow, game_id, owner_id)
+            game = await owned_game(uow, game_id, owner_id)
+            if game.status == GameStatus.ENDED:
+                raise FightError(STORY_ENDED)
             fight = pending_of((await uow.games.get_state(game_id)).pending_fight)
             if fight is None:
                 raise FightError(NO_FIGHT)
-            engine, actor = rebuild(fight, await uow.content.registry(game_id))
+            if step != len(fight.moves):
+                raise FightError(OUT_OF_DATE)
+            try:
+                engine, actor = rebuild(fight, await uow.content.registry(game_id))
+            except FightReplayError:
+                log.exception(
+                    "a stored fight no longer replays in game %s; calling it off", game_id
+                )
+                await _call_off(uow, game_id)
+                await uow.commit()
+                raise FightError(CALLED_OFF) from None
             if actor is None or actor.side != "party":
                 raise FightError(NOT_YOUR_TURN)
             legal = engine.legal_actions(actor)
@@ -431,13 +479,13 @@ class FightService:
             fight = fight.model_copy(
                 update={"moves": (*fight.moves, Move.of(actor.id, legal[choice]))}
             )
-            step = await self._play_on(uow, owner_id, game_id, engine, engine.next_turn(), fight)
+            played = await self._play_on(uow, owner_id, game_id, engine, engine.next_turn(), fight)
             await uow.commit()
         sink = sink or _NoSink()
-        await sink.send(step.screen)
-        if step.ended is not None:
-            await self.tell(game_id, owner_id, step.ended, sink)
-        return step
+        await sink.send(played.screen)
+        if played.ended is not None:
+            await self.tell(game_id, owner_id, played.ended, sink)
+        return played
 
     async def _play_on(  # noqa: PLR0913, PLR0917 - one step of a fight, and whose it is
         self,

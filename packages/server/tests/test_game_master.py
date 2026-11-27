@@ -506,3 +506,48 @@ async def test_a_fight_lost_before_anyone_chooses_is_told_after_the_turn() -> No
     state, *_ = await t.snapshot()
     assert state.pending_fight is None
     assert [e.outcome for e in told] == ["defeat"]
+
+
+async def test_retry_after_a_fight_is_refused() -> None:
+    from datetime import UTC, datetime
+
+    from taleweaver_server.domain.plan import TurnRecord
+
+    t = await table()
+    async with memory_uow_factory(t.store)() as uow:
+        state = await uow.games.get_state(t.game_id)
+        await uow.turns.add(
+            TurnRecord(
+                game_id=t.game_id,
+                number=state.turn + 1,
+                kind="fight",
+                player_input="",
+                plans=(),
+                results=(),
+                narration="The wolf lies still.",
+                created_at=datetime.now(UTC),
+            )
+        )
+        await uow.games.save_state(state.model_copy(update={"turn": state.turn + 1}))
+        await uow.commit()
+    asked = len(t.llm.calls)
+    with pytest.raises(DomainError, match="aftermath can't be retold"):
+        await t.gm.retell(t.game_id, t.owner_id, Sink())
+    assert len(t.llm.calls) == asked
+    turn = await t.last_turn()
+    assert turn.narration == "The wolf lies still."
+
+
+async def test_an_ended_story_takes_no_more_turns() -> None:
+    from taleweaver_server.domain.models import GameStatus
+
+    t = await table()
+    async with memory_uow_factory(t.store)() as uow:
+        await uow.games.set_status(t.game_id, GameStatus.ENDED)
+        await uow.commit()
+    asked = len(t.llm.calls)
+    with pytest.raises(DomainError, match="This story has ended"):
+        await t.gm.take_turn(t.game_id, t.owner_id, "I get up", Sink())
+    with pytest.raises(DomainError, match="This story has ended"):
+        await t.gm.retell(t.game_id, t.owner_id, Sink())
+    assert len(t.llm.calls) == asked

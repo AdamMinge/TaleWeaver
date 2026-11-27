@@ -20,6 +20,7 @@ from taleweaver_server.application.brain.fight_story import FightStory, TacticRe
 from taleweaver_server.application.fight import (
     FightError,
     FightService,
+    Move,
     PendingFight,
     rebuild,
     settle,
@@ -84,7 +85,7 @@ class Arena:
         view = await self.service.view(self.game_id, self.owner_id)
         assert view is not None
         index = next(c.index for c in view.view.choices if c.label.startswith(label))
-        return await self.service.act(self.game_id, self.owner_id, index, self.sink)
+        return await self.service.act(self.game_id, self.owner_id, index, view.view.step, self.sink)
 
     async def until_over(self, label: str) -> Any:
         if self.opening is not None and self.opening.ended is not None:
@@ -189,11 +190,24 @@ async def test_replay_equals_the_live_engine() -> None:
 async def test_bad_choice_and_no_fight_are_fight_errors() -> None:
     a = await arena()
     with pytest.raises(FightError, match="no fight"):
-        await a.service.act(a.game_id, a.owner_id, 0)
+        await a.service.act(a.game_id, a.owner_id, 0, 0)
     await a.begin(("wolf", "", False))
     before = await a.pending()
+    assert before is not None
     with pytest.raises(FightError, match="isn't one of the choices"):
-        await a.service.act(a.game_id, a.owner_id, 99)
+        await a.service.act(a.game_id, a.owner_id, 99, len(before.moves))
+    assert await a.pending() == before
+
+
+async def test_a_stale_screen_is_refused_and_changes_nothing() -> None:
+    a = await arena()
+    await a.begin(("wolf", "", False), ("wolf", "", False))
+    screen = await a.service.view(a.game_id, a.owner_id)
+    assert screen is not None and screen.view.step == len((await a.pending()).moves)  # type: ignore[union-attr]
+    await a.choose("Defend")
+    before = await a.pending()
+    with pytest.raises(FightError, match="out of date"):
+        await a.service.act(a.game_id, a.owner_id, 0, screen.view.step)
     assert await a.pending() == before
 
 
@@ -433,3 +447,81 @@ async def test_a_failed_aftermath_keeps_the_results_and_says_so_plainly() -> Non
         hero = await uow.party.hero(a.game_id)
     assert turn is not None and turn.kind == "fight" and state.pending_fight is None
     assert hero.xp == 25 and state.coins == 55
+
+
+async def test_first_screen_choices_match_the_stored_fight(uow_factory: Any) -> None:
+    """The bag's order survives storage (Postgres JSONB reorders object keys)."""
+    clock = FakeClock()
+    owner = user()
+    async with uow_factory() as uow:
+        await uow.users.add(owner)
+        await uow.commit()
+    await PublishPackVersion(uow_factory, clock).execute(pack_files(entries=FIGHT_ENTRIES))
+    game_id = await CreateGame(uow_factory, clock, lambda: 7).execute(
+        NewGame(
+            owner_id=owner.id, pack_id="base", archetype_id="soldier", hero_name="Mira", title="T"
+        )
+    )
+    service = FightService(uow_factory, clock)
+    async with uow_factory() as uow:
+        await uow.lock_game(game_id)
+        await uow.inventory.change(game_id, "bandage", 1)
+        state = await uow.games.get_state(game_id)
+        fight = setup_fight(
+            await uow.content.registry(game_id),
+            await uow.party.members(game_id),
+            {"bandage": 1, "potion": 2},  # JSONB gives these back shorter key first
+            [("wolf", "", False)],
+            state.dice,
+            can_flee=True,
+            started_turn=0,
+            rating="easy",
+        )
+        first = await service.start(uow, game_id, fight)
+        await uow.commit()
+    again = await service.view(game_id, owner.id)
+    assert again is not None
+    assert [c.label for c in again.view.choices] == [c.label for c in first.screen.view.choices]
+    assert [c.label for c in again.view.choices if c.label.startswith("Use")] == [
+        "Use Bandage on Mira",
+        "Use Potion on Mira",
+    ]
+
+
+async def test_a_fight_that_no_longer_replays_is_called_off() -> None:
+    a = await arena()
+    await a.begin(("wolf", "", False), ("wolf", "", False))
+    await a.choose("Defend")
+    stored = await a.pending()
+    assert stored is not None and stored.moves
+    broken = stored.model_copy(
+        update={
+            "moves": (stored.moves[0].model_copy(update={"actor": "nobody"}), *stored.moves[1:])
+        }
+    )
+    async with memory_uow_factory(a.store)() as uow:
+        state = await uow.games.get_state(a.game_id)
+        await uow.games.save_state(
+            state.model_copy(update={"pending_fight": broken.model_dump(mode="json")})
+        )
+        await uow.commit()
+    with pytest.raises(FightError, match="called off"):
+        await a.service.act(a.game_id, a.owner_id, 0, len(broken.moves))
+    assert await a.pending() is None
+    async with memory_uow_factory(a.store)() as uow:
+        after = await uow.games.get_state(a.game_id)
+    assert after.dice == state.dice  # nothing of the fight was kept
+
+
+async def test_viewing_a_fight_that_no_longer_replays_calls_it_off() -> None:
+    a = await arena()
+    stored = await a.begin(("wolf", "", False))
+    async with memory_uow_factory(a.store)() as uow:
+        state = await uow.games.get_state(a.game_id)
+        bad = stored.model_copy(update={"moves": (Move(actor="nobody", kind="defend"),)})
+        await uow.games.save_state(
+            state.model_copy(update={"pending_fight": bad.model_dump(mode="json")})
+        )
+        await uow.commit()
+    assert await a.service.view(a.game_id, a.owner_id) is None
+    assert await a.pending() is None

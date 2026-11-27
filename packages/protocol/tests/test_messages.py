@@ -43,7 +43,7 @@ SUMMARY = GameSummary(
         Hello(protocol_version="1.0"),
         Action(text="look around"),
         Command(name="party", args=["mira"]),
-        ScreenIntent(screen="fight", choice=2),
+        ScreenIntent(screen="fight", choice=2, step=5),
     ],
 )
 def test_client_messages_round_trip_by_type(message: BaseModel) -> None:
@@ -90,6 +90,7 @@ def test_client_messages_round_trip_by_type(message: BaseModel) -> None:
                         statuses=[],
                     ),
                 ],
+                step=5,
                 next_up=["Mira", "Wolf"],
                 choices=[
                     FightChoice(index=0, label="Attack Wolf"),
@@ -155,3 +156,9 @@ def test_panel_rows_survive_json() -> None:
     parsed = parse_server_message(panel.model_dump_json())
     assert isinstance(parsed, Panel)
     assert parsed.rows == [("Potion", "2"), ("Purse", "50 gold")]
+
+
+def test_an_intent_names_the_step_it_answers() -> None:
+    raw = '{"type": "intent", "screen": "fight", "choice": 1, "step": 3}'
+    intent = parse_client_message(raw)
+    assert isinstance(intent, ScreenIntent) and intent.step == 3

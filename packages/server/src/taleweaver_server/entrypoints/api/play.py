@@ -167,7 +167,7 @@ async def _status(t: _Table) -> None:
 async def _intent(t: _Table, intent: ScreenIntent) -> None:
     """A fight choice: the screen (and an ending's aftermath) go out through the sink."""
     try:
-        await t.fights.act(t.game_id, t.owner_id, intent.choice, t.sink())
+        await t.fights.act(t.game_id, t.owner_id, intent.choice, intent.step, t.sink())
     except DomainError as e:  # FightError among them: written for players
         await _send(t.ws, ErrorMessage(code="bad_intent", message=str(e)))
     except Exception:

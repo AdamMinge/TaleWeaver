@@ -43,6 +43,7 @@ class ScreenIntent(WireModel):
     type: Literal["intent"] = "intent"
     screen: Literal["fight"]
     choice: int
+    step: int  # the step of the screen it answers: a stale one is refused
 
 
 ClientMessage = Annotated[Hello | Action | Command | ScreenIntent, Field(discriminator="type")]
@@ -135,6 +136,7 @@ class FightView(WireModel):
     log: list[str]  # what happened since the last view
     outcome: Literal["", "victory", "defeat", "fled"]
     rating: str  # how dangerous it looked at the start
+    step: int  # moves made so far: an intent echoes it back
 
 
 class ScreenState(WireModel):

@@ -20,6 +20,7 @@ BASE_ENTRIES = """
 """
 
 CREATURE_ENTRIES = """
+- {kind: item, id: bandage, slot: consumable, value: 3, use: {target: self, effects: [{heal: {power: 4}}]}}
 - kind: creature
   id: wolf
   level: 1

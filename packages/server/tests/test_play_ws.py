@@ -659,16 +659,19 @@ def fight_table(*replies: object) -> tuple[Table, ScriptedLLM]:
 
 def intent(ws, label: str) -> ServerMessage:  # type: ignore[no-untyped-def]
     """Pick the first choice starting with `label` on the screen last seen."""
-    ws.send_text(ScreenIntent(screen="fight", choice=fight_choices[label]).model_dump_json())
+    intent = ScreenIntent(screen="fight", choice=fight_choices[label], step=fight_step[0])
+    ws.send_text(intent.model_dump_json())
     return receive(ws)
 
 
 fight_choices: dict[str, int] = {}
+fight_step = [0]
 
 
 def remember(screen: ServerMessage) -> ScreenState:
     assert isinstance(screen, ScreenState)
     fight_choices.clear()
+    fight_step[0] = screen.view.step
     for c in reversed(screen.view.choices):
         fight_choices[c.label.split()[0]] = c.index
     return screen
@@ -735,12 +738,12 @@ def test_bad_intents_keep_the_connection() -> None:
     ):
         hello(ws)
         until_done(ws)
-        ws.send_text(ScreenIntent(screen="fight", choice=0).model_dump_json())
+        ws.send_text(ScreenIntent(screen="fight", choice=0, step=0).model_dump_json())
         no_fight = receive(ws)
         ws.send_text(Action(text="I walk on").model_dump_json())
         until_done(ws)
         remember(receive(ws))
-        ws.send_text(ScreenIntent(screen="fight", choice=99).model_dump_json())
+        ws.send_text(ScreenIntent(screen="fight", choice=99, step=fight_step[0]).model_dump_json())
         out_of_range = receive(ws)
         ws.send_text(Command(name="party").model_dump_json())
         still_here = receive(ws)
