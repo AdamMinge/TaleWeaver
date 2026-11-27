@@ -4,7 +4,7 @@ from typing import Final
 
 PROTOCOL_VERSION: Final[str] = "1.6"
 # 1.1: NarrationChunk; 1.2: StoryBlock.tone, StatusLine; 1.3: ScreenState, ScreenIntent (fights)
-# 1.4: fight details, LootView; 1.5: ShopIntent, ShopView; 1.6: GearIntent, GearView
+# 1.4: fight details, LootView; 1.5: ShopIntent, ShopView; 1.6: gear, level-up and camp
 _PARTS: Final = 2  # MAJOR.MINOR
 
 

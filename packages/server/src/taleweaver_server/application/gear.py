@@ -53,7 +53,8 @@ def _member(world: GameWorld, wanted: str) -> CharacterSheet:
         raise GearError(str(e)) from None
 
 
-def _numbers(sheet: CharacterSheet, world: GameWorld) -> tuple[str, str]:
+def hp_mp(sheet: CharacterSheet, world: GameWorld) -> tuple[str, str]:
+    """ "30/44", "5/11": HP and MP as a member's row shows them."""
     stats = sheet_stats(sheet, world.registry)
     hp, mp = current_hp_mp(sheet, stats)
     return f"{hp}/{stats.max_hp}", f"{mp}/{stats.max_mp}"
@@ -97,7 +98,7 @@ def gear_view(world: GameWorld, member_id: str, *, done: str = "") -> GearView:
                 compare=compare,
             )
         )
-    hp, mp = _numbers(sheet, world)
+    hp, mp = hp_mp(sheet, world)
     return GearView(
         member=sheet.id,
         members=[(s.id, s.name) for s in world.party],

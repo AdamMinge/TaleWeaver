@@ -31,6 +31,7 @@ from taleweaver_server.application.fight import FightService
 from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGames, LoadGameWorld
 from taleweaver_server.application.gear import GearService
 from taleweaver_server.application.jobs import Handler, RunNextJob
+from taleweaver_server.application.levelup import LevelUpService
 from taleweaver_server.application.metering import CheckSpend, CostReport, MeteredLLM
 from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.application.trade import TradeService
@@ -78,6 +79,7 @@ class Services:
     fights: FightService  # bosses by the tactician and a told aftermath when the GM is on
     trade: TradeService
     gear: GearService
+    levelup: LevelUpService
     embedder: Embedder | None  # None: memory search is full-text only
     show_recap: ShowRecap
     models: tuple[str, str]  # (main, cheap)
@@ -176,6 +178,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         fights=fights,
         trade=TradeService(uow_factory, clock),
         gear=GearService(uow_factory, clock),
+        levelup=LevelUpService(uow_factory, clock),
         embedder=embedder,
         show_recap=ShowRecap(uow_factory, clock),
         models=models,

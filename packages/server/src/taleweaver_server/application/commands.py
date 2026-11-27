@@ -28,6 +28,7 @@ from .command_base import (
 from .games import LoadGameWorld
 from .gear import GearCommand
 from .knowledge import knowledge_commands
+from .levelup import levelling_commands
 from .metering import CostReport
 from .trade import ShopCommand
 from .views import (
@@ -70,6 +71,7 @@ def default_commands(cost_report: CostReport) -> list[Command]:
         ),
         PanelCommand("worn", "/worn [who]", "what they wear", of_member(gear_panel)),
         GearCommand(),
+        *levelling_commands(),
         PanelCommand("cost", "/cost", "what your play has cost today and this month", cost),
         *knowledge_commands(),
         ShopCommand(),

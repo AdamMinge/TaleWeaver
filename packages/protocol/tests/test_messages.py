@@ -5,6 +5,8 @@ import pytest
 from pydantic import BaseModel, ValidationError
 from taleweaver_protocol import (
     Action,
+    CampMember,
+    CampView,
     Command,
     ErrorMessage,
     FightChoice,
@@ -15,6 +17,9 @@ from taleweaver_protocol import (
     GearLine,
     GearView,
     Hello,
+    LevelRow,
+    LevelUpIntent,
+    LevelUpView,
     LoginRequest,
     LootItem,
     LootView,
@@ -265,3 +270,49 @@ def test_a_gear_intent_and_screen_round_trip() -> None:
     )
     message = ScreenState(screen="gear", view=view)
     assert parse_server_message(message.model_dump_json()) == message
+
+
+def test_level_up_and_camp_round_trip() -> None:
+    intent = LevelUpIntent(member="hero", action="save", raises={"might": 1}, learn=["cleave"])
+    assert parse_client_message(intent.model_dump_json()) == intent
+    row = LevelRow(id="might", name="Might", value=4, staged=1, can_add=True, note="")
+    view = LevelUpView(
+        member="hero",
+        members=[("hero", "Mira")],
+        level=2,
+        xp="10/200",
+        attribute_points=1,
+        skill_points=2,
+        ability_picks=1,
+        attributes=[row],
+        skills=[],
+        abilities=[],
+        raises={"might": 1},
+        ranks={},
+        learn=[],
+        preview=[("Might", "4 -> 5")],
+        problem="",
+        done="",
+    )
+    camp = CampView(
+        members=[
+            CampMember(
+                id="hero",
+                name="Mira",
+                level=2,
+                hp="44/44",
+                mp="11/11",
+                xp="10/200",
+                points=4,
+                down=False,
+            )
+        ],
+        when="Day 1, 08:00",
+        place="Wendt",
+        usable=["Potion"],
+    )
+    for message in (
+        ScreenState(screen="levelup", view=view),
+        ScreenState(screen="camp", view=camp),
+    ):
+        assert parse_server_message(message.model_dump_json()) == message

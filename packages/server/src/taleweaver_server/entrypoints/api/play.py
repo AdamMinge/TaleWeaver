@@ -19,6 +19,7 @@ from taleweaver_protocol import (
     ErrorMessage,
     GearIntent,
     Hello,
+    LevelUpIntent,
     ScreenIntent,
     ShopIntent,
     Welcome,
@@ -31,6 +32,7 @@ from taleweaver_server.application.commands import CommandRegistry
 from taleweaver_server.application.fight import FightService
 from taleweaver_server.application.games import GameWorld, LoadGameWorld
 from taleweaver_server.application.gear import GearService, GearStep
+from taleweaver_server.application.levelup import LevelUpService, LevelUpStep
 from taleweaver_server.application.metering import SpendLimitError
 from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.application.trade import TradeService, TradeStep
@@ -152,6 +154,7 @@ class _Table:
     fights: FightService
     trade: TradeService
     gear: GearService
+    levelup: LevelUpService
 
     @property
     def game_id(self) -> UUID:
@@ -185,13 +188,16 @@ async def _intent(t: _Table, intent: ScreenIntent) -> None:
         await _send(t.ws, ErrorMessage(code="turn_failed", message=TURN_FAILED))
 
 
-async def _screen_step(t: _Table, intent: ShopIntent | GearIntent) -> None:
-    """A shop or gear change: the story lines it left, then the screen."""
+async def _screen_step(t: _Table, intent: ShopIntent | GearIntent | LevelUpIntent) -> None:
+    """A shop, gear or level-up change: the story lines it left, then the screen."""
     try:
+        step: TradeStep | GearStep | LevelUpStep
         if isinstance(intent, ShopIntent):
-            step: TradeStep | GearStep = await t.trade.act(t.game_id, t.owner_id, intent)
-        else:
+            step = await t.trade.act(t.game_id, t.owner_id, intent)
+        elif isinstance(intent, GearIntent):
             step = await t.gear.act(t.game_id, t.owner_id, intent)
+        else:
+            step = await t.levelup.act(t.game_id, t.owner_id, intent)
     except DomainError as e:  # TradeError among them: written for players
         await _send(t.ws, ErrorMessage(code="bad_intent", message=str(e)))
         return
@@ -242,7 +248,7 @@ async def _answer(t: _Table, raw: str | None) -> None:
         await _command(t, message)
     elif isinstance(message, ScreenIntent):
         await _intent(t, message)
-    elif isinstance(message, ShopIntent | GearIntent):
+    elif isinstance(message, ShopIntent | GearIntent | LevelUpIntent):
         await _screen_step(t, message)
     else:
         await _send(t.ws, ErrorMessage(code="bad_message", message="already said hello"))
@@ -282,6 +288,7 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
             services.fights,
             services.trade,
             services.gear,
+            services.levelup,
         )
         recap = services.show_recap.execute(game_id, table.owner_id, table.sink())
         await _gm(sessions, game_id, recap)  # "Previously: …" after a while away

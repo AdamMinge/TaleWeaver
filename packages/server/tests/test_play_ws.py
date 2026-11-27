@@ -24,6 +24,7 @@ from taleweaver_protocol import (
     ErrorMessage,
     GearIntent,
     Hello,
+    LevelUpIntent,
     NarrationChunk,
     Notice,
     Panel,
@@ -884,3 +885,35 @@ def test_gear_over_the_wire() -> None:
     assert isinstance(changed, ScreenState) and changed.view.done == line.text  # type: ignore[union-attr]
     assert isinstance(status, StatusLine)
     assert isinstance(refused, ErrorMessage) and refused.code == "bad_intent"
+
+
+async def _levelled_setup() -> Table:
+    table = await _setup(entries=FIGHT_ENTRIES)
+    async with memory_uow_factory(table.m.store)() as uow:
+        hero = await uow.party.hero(table.game_id)
+        await uow.party.save(table.game_id, hero.model_copy(update={"attribute_points": 1}))
+        await uow.commit()
+    return table
+
+
+def test_levelup_over_the_wire() -> None:
+    table = asyncio.run(_levelled_setup())
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        ws.send_text(Command(name="levelup").model_dump_json())
+        opened = receive(ws)
+        intent = LevelUpIntent(member="hero", action="look", raises={"might": 1})
+        ws.send_text(intent.model_dump_json())
+        looked = receive(ws)
+        ws.send_text(intent.model_copy(update={"action": "save"}).model_dump_json())
+        line, saved = receive(ws), receive(ws)
+        ws.send_text(Command(name="camp").model_dump_json())
+        camp = receive(ws)
+    assert isinstance(opened, ScreenState) and opened.screen == "levelup"
+    assert isinstance(looked, ScreenState) and looked.view.attribute_points == 0  # type: ignore[union-attr]
+    assert isinstance(line, StoryBlock) and line.text == "Mira: Might 4\u21925."
+    assert isinstance(saved, ScreenState) and saved.view.done == line.text  # type: ignore[union-attr]
+    assert isinstance(camp, ScreenState) and camp.screen == "camp"

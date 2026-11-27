@@ -68,8 +68,19 @@ class GearIntent(WireModel):
     slot: str = ""  # take_off: the slot
 
 
+class LevelUpIntent(WireModel):
+    """A staged level-up plan: looked at, or saved all at once."""
+
+    type: Literal["levelup"] = "levelup"
+    member: str
+    action: Literal["look", "save"]
+    raises: dict[str, int] = Field(default_factory=dict)  # attribute -> points
+    ranks: dict[str, int] = Field(default_factory=dict)  # skill id -> ranks
+    learn: list[str] = Field(default_factory=list)  # ability ids
+
+
 ClientMessage = Annotated[
-    Hello | Action | Command | ScreenIntent | ShopIntent | GearIntent,
+    Hello | Action | Command | ScreenIntent | ShopIntent | GearIntent | LevelUpIntent,
     Field(discriminator="type"),
 ]
 
@@ -264,11 +275,65 @@ class GearView(WireModel):
     done: str  # the last change's line
 
 
+class LevelRow(WireModel):
+    id: str
+    name: str
+    value: int  # the attribute's value or the skill's rank (0 for abilities)
+    staged: int
+    can_add: bool
+    note: str  # "max", "needs level 3", an ability's cost and description, or ""
+
+
+class LevelUpView(WireModel):
+    """One member's points and what a staged plan would do."""
+
+    kind: Literal["levelup"] = "levelup"
+    member: str
+    members: list[tuple[str, str]]
+    level: int
+    xp: str  # "40/100"
+    attribute_points: int  # left after the staged plan
+    skill_points: int
+    ability_picks: int
+    attributes: list[LevelRow]
+    skills: list[LevelRow]
+    abilities: list[LevelRow]
+    raises: dict[str, int]  # the staged plan as the server took it
+    ranks: dict[str, int]
+    learn: list[str]
+    preview: list[tuple[str, str]]  # (stat, "before -> after"), what changes
+    problem: str  # why it can't be saved, or ""
+    done: str
+
+
+class CampMember(WireModel):
+    id: str
+    name: str
+    level: int
+    hp: str
+    mp: str
+    xp: str
+    points: int  # to spend
+    down: bool
+
+
+class CampView(WireModel):
+    """The party at a glance."""
+
+    kind: Literal["camp"] = "camp"
+    members: list[CampMember]
+    when: str  # "Day 3, 18:00"
+    place: str  # "" when unknown
+    usable: list[str]  # what in the bag can be used now: "Potion x2"
+
+
 ScreenView = Annotated[
     Annotated[FightView, Tag("fight")]
     | Annotated[LootView, Tag("loot")]
     | Annotated[ShopView, Tag("shop")]
-    | Annotated[GearView, Tag("gear")],
+    | Annotated[GearView, Tag("gear")]
+    | Annotated[LevelUpView, Tag("levelup")]
+    | Annotated[CampView, Tag("camp")],
     Discriminator(_view_kind),
 ]
 
@@ -277,7 +342,7 @@ class ScreenState(WireModel):
     """An open mechanic screen and everything it shows."""
 
     type: Literal["screen"] = "screen"
-    screen: Literal["fight", "loot", "shop", "gear"]
+    screen: Literal["fight", "loot", "shop", "gear", "levelup", "camp"]
     view: ScreenView
 
     @model_validator(mode="after")
