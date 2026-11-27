@@ -76,7 +76,7 @@ def test_players_and_disabled_admins_are_refused() -> None:
 
     async def disable() -> None:
         async with memory_uow_factory(s.m.store)() as uow:
-            await uow.users.save(s.admin.model_copy(update={"disabled": True}))
+            await uow.users.set_disabled(s.admin.id, True)
             await uow.commit()
 
     asyncio.run(disable())
@@ -318,3 +318,21 @@ def test_admin_pages_send_hardening_headers() -> None:
         assert headers["x-content-type-options"] == "nosniff"
     s.login()
     assert s.client.get("/admin").headers["cache-control"] == "no-store"
+
+
+def test_limits_check_scale_and_range() -> None:
+    s = site()
+    s.login()
+    tiny = post(s, "/admin/users/mira/limits", daily="0.005", monthly="")
+    assert "A limit can have at most two decimals." in s.client.get(tiny.headers["location"]).text
+    huge = post(s, "/admin/users/mira/limits", daily="1e9", monthly="")
+    assert "A limit must be below 100,000,000." in s.client.get(huge.headers["location"]).text
+    ok = post(s, "/admin/users/mira/limits", daily="99999999.99", monthly="")
+    assert "Limits saved." in s.client.get(ok.headers["location"]).text
+
+
+def test_non_ascii_csrf_is_refused_not_a_500() -> None:
+    s = site()
+    s.login()
+    refused = s.client.post("/admin/logout", data={"csrf": "\u00e9" * 64}, follow_redirects=False)
+    assert refused.status_code == 403

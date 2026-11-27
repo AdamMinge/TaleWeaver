@@ -64,6 +64,8 @@ class MemoryData:
     jobs: dict[UUID, Job] = field(default_factory=dict)
     notes: dict[UUID, dict[int, Note]] = field(default_factory=dict)
     audit: dict[UUID, AuditEntry] = field(default_factory=dict)
+    # Single-field user updates, applied at commit onto the newest row (like SQL's UPDATE).
+    user_patches: list[tuple[UUID, dict[str, Any]]] = field(default_factory=list)
 
     def clone(self) -> "MemoryData":
         """A copy whose containers are new (the values are immutable models)."""
@@ -87,6 +89,7 @@ class MemoryData:
             jobs=dict(self.jobs),
             notes={k: dict(v) for k, v in self.notes.items()},
             audit=dict(self.audit),
+            user_patches=list(self.user_patches),
         )
 
 
@@ -107,13 +110,20 @@ NESTED = ("content", "party", "inventory", "story", "entities", "turns", "facts"
 
 def merge(store: MemoryData, base: MemoryData, work: MemoryData) -> None:
     """Apply only what this unit of work changed (key by key), like rows in Postgres."""
+    patches = work.user_patches[len(base.user_patches) :]
+    patched = {id for id, _ in patches}
     for name in FLAT:
         target, before, after = getattr(store, name), getattr(base, name), getattr(work, name)
         for key in before.keys() - after.keys():
             target.pop(key, None)
         for key, value in after.items():
+            if name == "users" and key in patched:
+                continue  # its fields are patched below, onto the newest row
             if key not in before or before[key] != value:
                 target[key] = value
+    for id, fields in patches:
+        store.users[id] = store.users[id].model_copy(update=fields)
+    store.user_patches = []
     for name in NESTED:
         target, before, after = getattr(store, name), getattr(base, name), getattr(work, name)
         for game_id in before.keys() | after.keys():
@@ -149,10 +159,20 @@ class MemoryUsers:
     async def list(self) -> list[User]:
         return sorted(self.d.users.values(), key=lambda u: u.username.lower())
 
-    async def save(self, user: User) -> None:
-        if user.id not in self.d.users:
-            raise NotFoundError("user", user.id)
-        self.d.users[user.id] = user
+    def _patch(self, id: UUID, **fields: Any) -> None:
+        if id not in self.d.users:
+            raise NotFoundError("user", id)
+        self.d.users[id] = self.d.users[id].model_copy(update=fields)
+        self.d.user_patches.append((id, fields))
+
+    async def set_disabled(self, id: UUID, disabled: bool) -> None:
+        self._patch(id, disabled=disabled)
+
+    async def set_password_hash(self, id: UUID, password_hash: str) -> None:
+        self._patch(id, password_hash=password_hash)
+
+    async def set_limits(self, id: UUID, daily: Decimal | None, monthly: Decimal | None) -> None:
+        self._patch(id, daily_limit_usd=daily, monthly_limit_usd=monthly)
 
     async def by_username(self, username: str) -> User | None:
         return next(

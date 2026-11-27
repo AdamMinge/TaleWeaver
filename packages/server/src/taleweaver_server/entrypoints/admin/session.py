@@ -58,5 +58,5 @@ async def admin_session(request: Request) -> AdminSession:
 
 
 def check_csrf(session: AdminSession, posted: str | None) -> None:
-    if not posted or not hmac.compare_digest(posted, session.csrf):
+    if not posted or not hmac.compare_digest(posted.encode(), session.csrf.encode()):
         raise BadCsrfError

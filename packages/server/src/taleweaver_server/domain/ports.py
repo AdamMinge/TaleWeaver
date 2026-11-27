@@ -52,8 +52,11 @@ class UserRepository(Protocol):
         """Every user, by username."""
         ...
 
-    async def save(self, user: User) -> None:
-        """Replace an existing user's row (role, hash, limits, disabled)."""
+    # Single-field updates: concurrent admin changes to one user never undo each other.
+    async def set_disabled(self, id: UUID, disabled: bool) -> None: ...
+    async def set_password_hash(self, id: UUID, password_hash: str) -> None: ...
+    async def set_limits(self, id: UUID, daily: Decimal | None, monthly: Decimal | None) -> None:
+        """None: the server's default."""
         ...
 
 

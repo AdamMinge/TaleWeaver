@@ -918,23 +918,37 @@ async def test_audit_add_and_recent_newest_first(uow_factory: UnitOfWorkFactory)
         assert await uow.audit.recent(2, 2) == [entries[0]]
 
 
-async def test_users_list_and_save(uow_factory: UnitOfWorkFactory) -> None:
-    from decimal import Decimal
-
-    bob, alice = user("bob"), user("alice")
+async def test_users_list(uow_factory: UnitOfWorkFactory) -> None:
     async with uow_factory() as uow:
-        await uow.users.add(bob)
-        await uow.users.add(alice)
+        await uow.users.add(user("bob"))
+        await uow.users.add(user("alice"))
         await uow.commit()
-    changed = alice.model_copy(
-        update={"disabled": True, "daily_limit_usd": Decimal("1.50"), "password_hash": "h2"}
-    )
     async with uow_factory() as uow:
         assert [u.username for u in await uow.users.list()] == ["alice", "bob"]
-        await uow.users.save(changed)
+
+
+async def test_single_field_updates_keep_the_rest(uow_factory: UnitOfWorkFactory) -> None:
+    from decimal import Decimal
+
+    alice = user("alice", password_hash="h1", daily_limit_usd=Decimal("3"))
+    async with uow_factory() as uow:
+        await uow.users.add(alice)
         await uow.commit()
     async with uow_factory() as uow:
-        assert await uow.users.get(alice.id) == changed
+        await uow.users.set_disabled(alice.id, True)
+        await uow.commit()
+    async with uow_factory() as uow:
+        await uow.users.set_password_hash(alice.id, "h2")
+        await uow.commit()
+    async with uow_factory() as uow:
+        await uow.users.set_limits(alice.id, None, Decimal("9.50"))
+        await uow.commit()
+    async with uow_factory() as uow:
+        got = await uow.users.get(alice.id)
+    assert got is not None
+    assert (got.disabled, got.password_hash) == (True, "h2")
+    assert (got.daily_limit_usd, got.monthly_limit_usd) == (None, Decimal("9.50"))
+    assert (got.username, got.created_at) == (alice.username, alice.created_at)
 
 
 async def test_spent_all_sums_every_user(uow_factory: UnitOfWorkFactory) -> None:

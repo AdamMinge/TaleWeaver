@@ -1,5 +1,6 @@
 """The admin's use cases: the dashboard, users, limits, and the audit log behind them."""
 
+import asyncio
 import re
 from dataclasses import dataclass
 from datetime import timedelta
@@ -224,3 +225,29 @@ async def test_players_are_forbidden() -> None:
             await call
     with pytest.raises(DomainError, match="No user called"):
         await UserDetail(o.factory, o.clock, DEFAULTS).execute(o.admin, "nobody")
+
+
+async def test_a_stale_reset_cannot_re_enable() -> None:
+    """A reset that read the user before a disable committed leaves them disabled."""
+    o = await office()
+    await o.add(user("mira", password_hash=f"plain:{PASSWORD}"))
+    hashing, release = asyncio.Event(), asyncio.Event()
+
+    class SlowHasher(PlainHasher):
+        async def hash(self, password: str) -> str:
+            hashing.set()
+            await release.wait()
+            return await super().hash(password)
+
+    reset = asyncio.create_task(
+        ResetPassword(o.factory, SlowHasher(), o.clock).execute(
+            o.admin, "mira", "a brand new secret"
+        )
+    )
+    await hashing.wait()  # the reset has read mira (still enabled) and is hashing
+    await SetDisabled(o.factory, o.clock).execute(o.admin, "mira", True)
+    release.set()
+    await reset
+    async with o.factory() as uow:
+        mira = await uow.users.by_username("mira")
+    assert mira is not None and mira.disabled and mira.password_hash == "plain:a brand new secret"

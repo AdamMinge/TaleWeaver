@@ -30,6 +30,22 @@ NOT_YOURSELF = "You can't disable your own account."
 RECENT_GAMES = 20
 
 
+MAX_LIMIT = Decimal("100000000")  # the column is NUMERIC(10, 2)
+CENTS = Decimal("0.01")
+
+
+def check_limit(value: Decimal | None) -> None:
+    """A spending limit the database can hold exactly (None: the server's default)."""
+    if value is None:
+        return
+    if not value.is_finite() or value < 0:
+        raise DomainError("A limit can't be negative.")
+    if value >= MAX_LIMIT:
+        raise DomainError("A limit must be below 100,000,000.")
+    if value != value.quantize(CENTS):
+        raise DomainError("A limit can have at most two decimals.")
+
+
 def require_admin(user: User) -> None:
     if user.role != UserRole.ADMIN or user.disabled:
         raise ForbiddenError(ADMINS_ONLY)
@@ -183,13 +199,10 @@ class SetLimits(_Limits):
         """None means the server's default."""
         require_admin(admin)
         for value in (daily, monthly):
-            if value is not None and value < 0:
-                raise DomainError("A limit can't be negative.")
+            check_limit(value)
         async with self._uow_factory() as uow:
             user = await _user(uow, username)
-            await uow.users.save(
-                user.model_copy(update={"daily_limit_usd": daily, "monthly_limit_usd": monthly})
-            )
+            await uow.users.set_limits(user.id, daily, monthly)
             detail = {"daily": str(daily) if daily is not None else "default"}
             detail["monthly"] = str(monthly) if monthly is not None else "default"
             await audit(uow, self._clock, admin, "set_limits", user.username, detail)
@@ -230,7 +243,7 @@ class SetDisabled:
             user = await _user(uow, username)
             if disabled and user.id == admin.id:
                 raise DomainError(NOT_YOURSELF)
-            await uow.users.save(user.model_copy(update={"disabled": disabled}))
+            await uow.users.set_disabled(user.id, disabled)
             if disabled:
                 await uow.tokens.delete_for_user(user.id)
             action = "disable_user" if disabled else "enable_user"
@@ -251,7 +264,7 @@ class ResetPassword:
             user = await _user(uow, username)
             check_credentials_shape(user.username, password)
             hashed = await self._hasher.hash(password)
-            await uow.users.save(user.model_copy(update={"password_hash": hashed}))
+            await uow.users.set_password_hash(user.id, hashed)
             await uow.tokens.delete_for_user(user.id)
             await audit(uow, self._clock, admin, "reset_password", user.username)
             await uow.commit()

@@ -97,13 +97,19 @@ class SqlUsers:
         query = select(users).order_by(func.lower(users.c.username))
         return [User.model_validate(r._asdict()) for r in await self.conn.execute(query)]
 
-    async def save(self, user: User) -> None:
-        values = user.model_dump(exclude={"id", "created_at"})
-        result = await self.conn.execute(
-            update(users).where(users.c.id == user.id).values(**values)
-        )
+    async def _set(self, id: UUID, **values: Any) -> None:
+        result = await self.conn.execute(update(users).where(users.c.id == id).values(**values))
         if result.rowcount == 0:
-            raise NotFoundError("user", user.id)
+            raise NotFoundError("user", id)
+
+    async def set_disabled(self, id: UUID, disabled: bool) -> None:
+        await self._set(id, disabled=disabled)
+
+    async def set_password_hash(self, id: UUID, password_hash: str) -> None:
+        await self._set(id, password_hash=password_hash)
+
+    async def set_limits(self, id: UUID, daily: Decimal | None, monthly: Decimal | None) -> None:
+        await self._set(id, daily_limit_usd=daily, monthly_limit_usd=monthly)
 
 
 def _version(row: Row[Any]) -> PackVersion:
