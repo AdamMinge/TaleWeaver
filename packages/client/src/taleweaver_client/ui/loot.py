@@ -12,6 +12,8 @@ from textual.widgets import Static
 
 from .fight import CONTINUE
 
+GEAR = " \u00b7 g gear"
+
 
 def render_loot(view: LootView) -> Text:
     text = Text("Loot", style="bold reverse")
@@ -22,14 +24,15 @@ def render_loot(view: LootView) -> Text:
         text.append(f"\n\n{name}", style="bold")
         for label, value in item.rows:
             text.append(f"\n  {label}  {value}")
-    text.append(f"\n\n{CONTINUE}", style="dim")
+    text.append(f"\n\n{CONTINUE}{GEAR}", style="dim")
     return text
 
 
-class LootScreen(Screen[None]):
+class LootScreen(Screen[str | None]):
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("enter", "close", "Continue", show=False, priority=True),
         Binding("escape", "close", "Continue", show=False, priority=True),
+        Binding("g", "gear", "Gear", show=False, priority=True),
     ]
     DEFAULT_CSS = """
     LootScreen { padding: 1 2; }
@@ -45,3 +48,7 @@ class LootScreen(Screen[None]):
 
     def action_close(self) -> None:
         self.dismiss()
+
+    def action_gear(self) -> None:
+        """To the gear screen, to wear or drink what dropped (the play screen opens it)."""
+        self.dismiss("gear")

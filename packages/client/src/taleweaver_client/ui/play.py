@@ -14,6 +14,8 @@ from taleweaver_protocol import (
     Command,
     ErrorMessage,
     FightView,
+    GearIntent,
+    GearView,
     LootView,
     NarrationChunk,
     Notice,
@@ -44,6 +46,7 @@ from ..connection import (
 from ..input import RunLocal, Send, parse_input
 from .base import BaseScreen
 from .fight import FightScreen
+from .gear import GearScreen
 from .loot import LootScreen
 from .shop import ShopScreen
 from .side_panel import LABELS, LEGACY_ALT_DIGITS, TABS, SidePanel
@@ -54,6 +57,7 @@ DEFAULT_BACKOFF = (1.0, 2.0, 5.0, 10.0)  # then every 10 s
 THINKING = "The game master is thinking…"
 WAIT = "Wait for the game master to finish."
 FIGHT_OVER = "The fight is over."
+TAB_COMMANDS = {"gear": "worn"}  # /gear opens the gear screen; the tab's panel is /worn
 NOT_CONNECTED = "Not connected — one moment."
 
 
@@ -146,6 +150,7 @@ class PlayScreen(BaseScreen):
         self._quiet: set[str] = set()  # tabs refreshed by the client: their replies don't pop up
         self._fight: FightScreen | None = None  # the open fight screen
         self._shop: ShopScreen | None = None  # the open shop screen
+        self._gear: GearScreen | None = None  # the open gear screen
         self._loot_waiting: LootView | None = None  # shown once the fight screen closes
         self._rejoined = False  # a reconnect whose first status line hasn't come yet
         self._fight_resent = False  # this connection sent the fight's screen
@@ -178,7 +183,7 @@ class PlayScreen(BaseScreen):
             if connected:  # a fresh drop: start the backoff from its first step again
                 delays = _schedule(self._backoff)
             reconnecting = True
-            for screen in (self._fight, self._shop):
+            for screen in (self._fight, self._shop, self._gear):
                 if screen is not None:
                     screen.set_waiting("Reconnecting…")
             self._write(Text(reason.message, style="yellow"))
@@ -204,8 +209,9 @@ class PlayScreen(BaseScreen):
             self._write(Text("Reconnected.", style="green"))
             self._quiet.clear()  # replies to the old connection's requests won't come
             self._refresh_tab()
-            if self._shop is not None:  # the shop's answer may have been lost with them
-                self._shop.resync()
+            for open_screen in (self._shop, self._gear):  # answers may be lost with them
+                if open_screen is not None:
+                    open_screen.resync()
         try:
             async for message in conn.messages():
                 self._show(message)
@@ -263,7 +269,7 @@ class PlayScreen(BaseScreen):
         self._quiet.clear()  # it may answer a refresh: don't let that tag linger
         self._turn_over()
         self._write(Text(message.message, style="red"))
-        for screen in (self._fight, self._shop):  # an open screen shows it too
+        for screen in (self._fight, self._shop, self._gear):  # an open screen shows it too
             if screen is not None:
                 screen.show_error(message.message)
 
@@ -285,14 +291,35 @@ class PlayScreen(BaseScreen):
             elif self._fight is None:  # never over a fight (the server refuses that anyway)
                 self._shop = ShopScreen(view, self._send_shop)
                 self.app.push_screen(self._shop, self._shop_closed)
+        elif isinstance(view, GearView):
+            if self._gear is not None:
+                self._gear.update_view(view)
+            elif self._fight is None:  # never over a fight (the server refuses that anyway)
+                self._gear = GearScreen(view, self._send_gear)
+                self.app.push_screen(self._gear, self._gear_closed)
         elif isinstance(view, LootView):
             if self._fight is not None:  # the loot of the fight on screen: after it
                 self._loot_waiting = view
             else:
-                self.app.push_screen(LootScreen(view))
+                self.app.push_screen(LootScreen(view), self._loot_closed)
 
     def _shop_closed(self, _: None = None) -> None:
         self._shop = None
+
+    def _gear_closed(self, _: None = None) -> None:
+        self._gear = None
+
+    def _loot_closed(self, choice: str | None = None) -> None:
+        if choice == "gear":  # screens never open screens: the play screen asks for it
+            self.start(self._send(Send(Command(name="gear"))), group="send", exclusive=False)
+
+    async def _send_gear(self, intent: GearIntent) -> None:
+        if self._conn is None:
+            if self._gear is not None:
+                self._gear.show_error(NOT_CONNECTED)
+            return
+        with contextlib.suppress(ConnectionLostError):  # the connection loop reconnects
+            await self._conn.send(intent)
 
     async def _send_shop(self, intent: ShopIntent) -> None:
         if self._conn is None:
@@ -306,7 +333,7 @@ class PlayScreen(BaseScreen):
         self._fight = None
         if self._loot_waiting is not None:
             loot, self._loot_waiting = self._loot_waiting, None
-            self.app.push_screen(LootScreen(loot))
+            self.app.push_screen(LootScreen(loot), self._loot_closed)
 
     def _check_fight_still_on(self) -> None:
         """After a reconnect the server sends a fight's screen before the status line:
@@ -375,7 +402,8 @@ class PlayScreen(BaseScreen):
             self._quiet.add(tab)
         # Its own group, never exclusive: a fetch must never cancel what the player is doing
         # (leaving, sending) nor be cancelled by it.
-        self.start(self._send(Send(Command(name=tab))), group="fetch", exclusive=False)
+        command = Command(name=TAB_COMMANDS.get(tab, tab))
+        self.start(self._send(Send(command)), group="fetch", exclusive=False)
 
     def _refresh_tab(self) -> None:
         """After a turn or a reconnect: refetch the open tab, so it matches the status bar."""

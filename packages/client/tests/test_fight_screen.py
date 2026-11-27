@@ -231,3 +231,22 @@ async def test_loot_screen_lists_items_and_coin_and_closes() -> None:
         await pilot.press("enter")
         await pilot.pause()
         assert app.screen is not screen
+
+
+async def test_loot_g_asks_for_gear() -> None:
+    results: list[object] = []
+
+    class Picker(App[None]):
+        def on_mount(self) -> None:
+            self.push_screen(
+                LootScreen(LootView(items=[], coins=5, currency="gold")), results.append
+            )
+
+    app = Picker()
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        shown = str(app.screen.query_one("#loot", Static).render())
+        assert "g gear" in shown
+        await pilot.press("g")
+        await pilot.pause()
+    assert results == ["gear"]

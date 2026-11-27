@@ -9,16 +9,20 @@ from taleweaver_client.connection import ConnectionLostError, reason_for
 from taleweaver_client.ui.app import TaleWeaverApp
 from taleweaver_client.ui.fight import FightScreen
 from taleweaver_client.ui.games import GamesScreen
+from taleweaver_client.ui.gear import GearScreen
 from taleweaver_client.ui.login import LoginScreen
 from taleweaver_client.ui.loot import LootScreen
 from taleweaver_client.ui.play import PlayScreen
 from taleweaver_client.ui.shop import ShopScreen
 from taleweaver_protocol import (
     Action,
+    Command,
     ErrorMessage,
     FightChoice,
     FightCombatant,
     FightView,
+    GearLine,
+    GearView,
     LootItem,
     LootView,
     NarrationChunk,
@@ -31,6 +35,7 @@ from taleweaver_protocol import (
     StatusLine,
     StoryBlock,
     TurnDone,
+    WornLine,
 )
 from textual.events import Key
 from textual.pilot import Pilot
@@ -884,3 +889,74 @@ async def test_a_shop_resyncs_after_a_reconnect(tmp_path: Path) -> None:
         await pilot.press("p")
         await settle(pilot)
     assert second.sent[-1].action == "pay"  # type: ignore[union-attr]
+
+
+# --- gear ---------------------------------------------------------------------------
+
+
+def gear_state() -> ScreenState:
+    view = GearView(
+        member="hero",
+        members=[("hero", "Mira")],
+        worn=[
+            WornLine(
+                slot="main_hand",
+                label="Main hand",
+                item="sword",
+                name="Sword",
+                about=[],
+                compare=[],
+            )
+        ],
+        bag=[
+            GearLine(
+                item="potion", name="Potion", count=2, action="drink", note="", about=[], compare=[]
+            )
+        ],
+        stats=[],
+        hp="30/44",
+        mp="11/11",
+        done="",
+    )
+    return ScreenState(screen="gear", view=view)
+
+
+async def test_a_gear_state_opens_the_gear_screen(tmp_path: Path) -> None:
+    conn = FakeConnection([gear_state()])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        gear = app.screen
+        assert isinstance(gear, GearScreen)
+        conn.queue.put_nowait(
+            ErrorMessage(code="bad_intent", message="Mira is already at full health")
+        )
+        await settle(pilot)
+        assert "full health" in str(gear.query_one("#notice", Static).render())
+        conn.queue.put_nowait(gear_state())
+        await settle(pilot)
+        assert app.screen is gear
+
+
+async def test_loot_g_opens_gear(tmp_path: Path) -> None:
+    conn = FakeConnection([fight_state(4, outcome="victory"), LOOT])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await pilot.press("enter")  # close the fight screen
+        await settle(pilot)
+        assert isinstance(app.screen, LootScreen)
+        await pilot.press("g")
+        await settle(pilot)
+    assert Command(name="gear") in conn.sent
+
+
+async def test_the_gear_tab_fetches_worn(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await pilot.press("alt+4")  # the Gear tab
+        await settle(pilot)
+    names = [m.name for m in conn.sent if isinstance(m, Command)]
+    assert "worn" in names and "gear" not in names
