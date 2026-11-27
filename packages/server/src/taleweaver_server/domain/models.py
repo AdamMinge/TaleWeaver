@@ -196,3 +196,23 @@ class StoredBlock(_Model):
     speaker: str | None
     created_at: datetime
     tone: Tone | None = None
+
+
+class AuditEntry(_Model):
+    """One admin action: who, what, on whom, and a little detail (never a secret)."""
+
+    id: UUID
+    at: datetime
+    admin_id: UUID
+    action: str  # "invite", "create_user", "disable_user", "enable_user", ...
+    target: str  # a username, or an invite's role
+    detail: dict[str, Any] = {}
+
+
+class JobCounts(_Model):
+    """The job queue at a glance."""
+
+    queued: int
+    running: int
+    failed: int
+    oldest_queued_seconds: int  # how overdue the oldest due job is (0: none is due)

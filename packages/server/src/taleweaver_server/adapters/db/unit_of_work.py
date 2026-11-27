@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncTransactio
 from taleweaver_server.domain.ports import UnitOfWorkFactory
 
 from .repositories import (
+    SqlAudit,
     SqlContent,
     SqlEntities,
     SqlGames,
@@ -52,6 +53,7 @@ class SqlUnitOfWork:
         self.memory = SqlMemory(self._conn)
         self.jobs = SqlJobs(self._conn)
         self.notes = SqlNotes(self._conn)
+        self.audit = SqlAudit(self._conn)
         return self
 
     async def lock_game(self, game_id: UUID) -> None:

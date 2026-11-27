@@ -1,6 +1,7 @@
 """One behaviour, two implementations: every test runs on the in-memory fakes and Postgres."""
 
 import asyncio
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -883,3 +884,127 @@ async def test_deleting_an_impossible_note_number_is_just_false(
     _, g = await setup_game(uow_factory)
     async with uow_factory() as uow:
         assert await uow.notes.delete(g.id, 99_999_999_999) is False
+
+
+# --- the admin's views ---------------------------------------------------------------
+
+
+async def test_audit_add_and_recent_newest_first(uow_factory: UnitOfWorkFactory) -> None:
+    from datetime import timedelta
+    from uuid import uuid4
+
+    from builders import T0
+    from taleweaver_server.domain.models import AuditEntry
+
+    admin = user("root", role=UserRole.ADMIN)
+    entries = [
+        AuditEntry(
+            id=uuid4(),
+            at=T0 + timedelta(minutes=i),
+            admin_id=admin.id,
+            action="invite",
+            target=f"t{i}",
+            detail={"role": "player"},
+        )
+        for i in range(3)
+    ]
+    async with uow_factory() as uow:
+        await uow.users.add(admin)
+        for e in entries:
+            await uow.audit.add(e)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert [e.target for e in await uow.audit.recent(2, 0)] == ["t2", "t1"]
+        assert await uow.audit.recent(2, 2) == [entries[0]]
+
+
+async def test_users_list_and_save(uow_factory: UnitOfWorkFactory) -> None:
+    from decimal import Decimal
+
+    bob, alice = user("bob"), user("alice")
+    async with uow_factory() as uow:
+        await uow.users.add(bob)
+        await uow.users.add(alice)
+        await uow.commit()
+    changed = alice.model_copy(
+        update={"disabled": True, "daily_limit_usd": Decimal("1.50"), "password_hash": "h2"}
+    )
+    async with uow_factory() as uow:
+        assert [u.username for u in await uow.users.list()] == ["alice", "bob"]
+        await uow.users.save(changed)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.users.get(alice.id) == changed
+
+
+async def test_spent_all_sums_every_user(uow_factory: UnitOfWorkFactory) -> None:
+    from datetime import timedelta
+    from decimal import Decimal
+    from uuid import uuid4
+
+    from builders import T0
+    from taleweaver_server.domain.llm import LLMUsage
+    from taleweaver_server.domain.models import UsageRecord
+
+    a, b = user("ann"), user("ben")
+
+    def spend(who: Any, cost: str, minutes: int) -> UsageRecord:
+        return UsageRecord(
+            id=uuid4(),
+            user_id=who.id,
+            game_id=None,
+            role="decide",
+            provider="x",
+            model="m",
+            usage=LLMUsage(input_tokens=1, output_tokens=1),
+            cost_usd=Decimal(cost),
+            created_at=T0 + timedelta(minutes=minutes),
+        )
+
+    async with uow_factory() as uow:
+        await uow.users.add(a)
+        await uow.users.add(b)
+        for record in (spend(a, "0.10", 0), spend(b, "0.25", 5), spend(a, "1.00", -60)):
+            await uow.usage.add(record)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.usage.spent_all(T0) == Decimal("0.35")
+        assert await uow.usage.spent_all(T0 + timedelta(days=1)) == Decimal("0")
+
+
+async def test_recent_games_across_owners_skip_archived(uow_factory: UnitOfWorkFactory) -> None:
+    from taleweaver_server.domain.models import GameStatus
+
+    _, old = await setup_game(uow_factory, minutes=0)
+    _, new = await setup_game(uow_factory, minutes=5)
+    async with uow_factory() as uow:
+        assert [g.id for g in await uow.games.recent(10)] == [new.id, old.id]
+        await uow.games.set_status(old.id, GameStatus.ARCHIVED)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert [g.id for g in await uow.games.recent(10)] == [new.id]
+        assert len(await uow.games.recent(0)) == 0
+
+
+async def test_job_counts(uow_factory: UnitOfWorkFactory) -> None:
+    from datetime import timedelta
+
+    from builders import T0
+
+    async with uow_factory() as uow:
+        for key in ("a", "b", "c"):
+            await uow.jobs.enqueue("embed", None, key, {}, T0)
+        await uow.commit()
+    async with uow_factory() as uow:
+        running = await uow.jobs.claim(T0 + timedelta(seconds=1), T0 - timedelta(hours=1))
+        assert running is not None
+        await uow.commit()
+    async with uow_factory() as uow:
+        failed = await uow.jobs.claim(T0 + timedelta(seconds=2), T0 - timedelta(hours=1))
+        assert failed is not None
+        await uow.jobs.give_up(failed.id, "boom", T0 + timedelta(seconds=3))
+        await uow.commit()
+    async with uow_factory() as uow:
+        counts = await uow.jobs.counts(T0 + timedelta(seconds=42))
+    assert (counts.queued, counts.running, counts.failed) == (1, 1, 1)
+    assert counts.oldest_queued_seconds == 42

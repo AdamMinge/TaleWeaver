@@ -333,3 +333,15 @@ notes = Table(
     Column("created_at", TIMESTAMP, nullable=False),
     PrimaryKeyConstraint("game_id", "number", name="pk_notes"),
 )
+
+audit_log = Table(
+    "audit_log",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("at", DateTime(timezone=True), nullable=False),
+    Column("admin_id", UUID(as_uuid=True), ForeignKey("users.id"), nullable=False),
+    Column("action", Text, nullable=False),
+    Column("target", Text, nullable=False),
+    Column("detail", JSONB, nullable=False, server_default=text("'{}'::jsonb")),
+)
+Index("ix_audit_log_at", audit_log.c.at)

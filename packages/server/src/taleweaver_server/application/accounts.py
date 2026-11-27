@@ -17,7 +17,7 @@ from taleweaver_server.domain.errors import (
     TooManyAttemptsError,
     UnauthorizedError,
 )
-from taleweaver_server.domain.models import AuthToken, Invite, User, UserRole
+from taleweaver_server.domain.models import AuditEntry, AuthToken, Invite, User, UserRole
 from taleweaver_server.domain.ports import Clock, PasswordHasher, UnitOfWork, UnitOfWorkFactory
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
@@ -194,6 +194,11 @@ class CreateInvite:
                     created_by=admin.id,
                     created_at=now,
                     expires_at=expires,
+                )
+            )
+            await uow.audit.add(  # the code itself is never logged
+                AuditEntry(
+                    id=uuid4(), at=now, admin_id=admin.id, action="invite", target=role.value
                 )
             )
             await uow.commit()

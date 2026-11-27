@@ -27,6 +27,7 @@ from taleweaver_server.domain.memory import (
     search_words,
 )
 from taleweaver_server.domain.models import (
+    AuditEntry,
     AuthToken,
     ChainLink,
     Game,
@@ -35,6 +36,7 @@ from taleweaver_server.domain.models import (
     GameState,
     GameStatus,
     Invite,
+    JobCounts,
     NewBlock,
     Note,
     PackFilesModel,
@@ -48,6 +50,7 @@ from taleweaver_server.domain.plan import TurnRecord
 from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 
 from .tables import (
+    audit_log,
     auth_tokens,
     entities,
     facts,
@@ -89,6 +92,18 @@ class SqlUsers:
         query = select(users).where(func.lower(users.c.username) == username.lower())
         row = (await self.conn.execute(query)).one_or_none()
         return User.model_validate(row._asdict()) if row else None
+
+    async def list(self) -> list[User]:
+        query = select(users).order_by(func.lower(users.c.username))
+        return [User.model_validate(r._asdict()) for r in await self.conn.execute(query)]
+
+    async def save(self, user: User) -> None:
+        values = user.model_dump(exclude={"id", "created_at"})
+        result = await self.conn.execute(
+            update(users).where(users.c.id == user.id).values(**values)
+        )
+        if result.rowcount == 0:
+            raise NotFoundError("user", user.id)
 
 
 def _version(row: Row[Any]) -> PackVersion:
@@ -320,6 +335,15 @@ class SqlGames:
     async def set_status(self, id: UUID, status: GameStatus) -> None:
         await self.conn.execute(update(games).where(games.c.id == id).values(status=status.value))
 
+    async def recent(self, limit: int) -> list[Game]:
+        query = (
+            select(games)
+            .where(games.c.status != GameStatus.ARCHIVED.value)
+            .order_by(games.c.last_played_at.desc())
+            .limit(limit)
+        )
+        return [_game(r) for r in await self.conn.execute(query)]
+
 
 class SqlContent:
     def __init__(self, conn: AsyncConnection) -> None:
@@ -515,6 +539,9 @@ class SqlUsage:
 
     async def spent(self, user_id: UUID, since: datetime) -> Decimal:
         return await self._sum(usage.c.user_id == user_id, usage.c.created_at >= since)
+
+    async def spent_all(self, since: datetime) -> Decimal:
+        return await self._sum(usage.c.created_at >= since)
 
     async def records(self, game_id: UUID, since: datetime) -> list[UsageRecord]:
         query = (
@@ -875,8 +902,48 @@ class SqlJobs:
     async def give_up(self, id: UUID, error: str, now: datetime) -> None:
         await self._set(id, status="failed", last_error=error[:MAX_ERROR], updated_at=now)
 
+    async def counts(self, now: datetime) -> JobCounts:
+        query = select(jobs.c.status, func.count()).group_by(jobs.c.status)
+        by_status = {r[0]: r[1] for r in await self.conn.execute(query)}
+        due = select(func.min(jobs.c.run_after)).where(
+            jobs.c.status == "queued", jobs.c.run_after <= now
+        )
+        oldest = (await self.conn.execute(due)).scalar_one()
+        return JobCounts(
+            queued=by_status.get("queued", 0),
+            running=by_status.get("running", 0),
+            failed=by_status.get("failed", 0),
+            oldest_queued_seconds=int((now - oldest).total_seconds()) if oldest else 0,
+        )
+
 
 MAX_NOTE_NUMBER = 2**31 - 1
+
+
+class SqlAudit:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+
+    async def add(self, entry: AuditEntry) -> None:
+        await self.conn.execute(
+            insert(audit_log).values(
+                id=entry.id,
+                at=entry.at,
+                admin_id=entry.admin_id,
+                action=entry.action,
+                target=entry.target,
+                detail=entry.detail,
+            )
+        )
+
+    async def recent(self, limit: int, offset: int) -> list[AuditEntry]:
+        query = (
+            select(audit_log)
+            .order_by(audit_log.c.at.desc(), audit_log.c.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return [AuditEntry.model_validate(r._asdict()) for r in await self.conn.execute(query)]
 
 
 class SqlNotes:

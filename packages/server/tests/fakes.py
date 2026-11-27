@@ -23,11 +23,13 @@ from taleweaver_server.domain.memory import (
     search_words,
 )
 from taleweaver_server.domain.models import (
+    AuditEntry,
     AuthToken,
     Game,
     GameState,
     GameStatus,
     Invite,
+    JobCounts,
     NewBlock,
     Note,
     PackSummary,
@@ -61,6 +63,7 @@ class MemoryData:
     embeddings: dict[UUID, tuple[float, ...]] = field(default_factory=dict)
     jobs: dict[UUID, Job] = field(default_factory=dict)
     notes: dict[UUID, dict[int, Note]] = field(default_factory=dict)
+    audit: dict[UUID, AuditEntry] = field(default_factory=dict)
 
     def clone(self) -> "MemoryData":
         """A copy whose containers are new (the values are immutable models)."""
@@ -83,10 +86,22 @@ class MemoryData:
             embeddings=dict(self.embeddings),
             jobs=dict(self.jobs),
             notes={k: dict(v) for k, v in self.notes.items()},
+            audit=dict(self.audit),
         )
 
 
-FLAT = ("users", "versions", "games", "states", "tokens", "invites", "usage", "embeddings", "jobs")
+FLAT = (
+    "users",
+    "versions",
+    "games",
+    "states",
+    "tokens",
+    "invites",
+    "usage",
+    "embeddings",
+    "jobs",
+    "audit",
+)
 NESTED = ("content", "party", "inventory", "story", "entities", "turns", "facts", "docs", "notes")
 
 
@@ -130,6 +145,14 @@ class MemoryUsers:
 
     async def get(self, id: UUID) -> User | None:
         return self.d.users.get(id)
+
+    async def list(self) -> list[User]:
+        return sorted(self.d.users.values(), key=lambda u: u.username.lower())
+
+    async def save(self, user: User) -> None:
+        if user.id not in self.d.users:
+            raise NotFoundError("user", user.id)
+        self.d.users[user.id] = user
 
     async def by_username(self, username: str) -> User | None:
         return next(
@@ -203,6 +226,10 @@ class MemoryGames:
 
     async def touch(self, id: UUID, at: datetime) -> None:
         self.d.games[id] = self.d.games[id].model_copy(update={"last_played_at": at})
+
+    async def recent(self, limit: int) -> list[Game]:
+        live = [g for g in self.d.games.values() if g.status != GameStatus.ARCHIVED]
+        return sorted(live, key=lambda g: g.last_played_at, reverse=True)[:limit]
 
     async def set_status(self, id: UUID, status: GameStatus) -> None:
         self.d.games[id] = self.d.games[id].model_copy(update={"status": status})
@@ -334,6 +361,9 @@ class MemoryUsage:
             ),
             Decimal(0),
         )
+
+    async def spent_all(self, since: datetime) -> Decimal:
+        return sum((r.cost_usd for r in self.d.usage.values() if r.created_at >= since), Decimal(0))
 
     async def for_game(self, game_id: UUID) -> Decimal:
         return sum((r.cost_usd for r in self.d.usage.values() if r.game_id == game_id), Decimal(0))
@@ -611,6 +641,17 @@ class MemoryJobs:
             attempts=attempts,
         )
 
+    async def counts(self, now: datetime) -> JobCounts:
+        listed = list(self.d.jobs.values())
+        queued = [j for j in listed if j.status == "queued"]
+        oldest = min((j.run_after for j in queued if j.run_after <= now), default=None)
+        return JobCounts(
+            queued=len(queued),
+            running=sum(j.status == "running" for j in listed),
+            failed=sum(j.status == "failed" for j in listed),
+            oldest_queued_seconds=max(0, int((now - oldest).total_seconds())) if oldest else 0,
+        )
+
     async def give_up(self, id: UUID, error: str, now: datetime) -> None:
         self._set(id, status="failed", last_error=error[:200], updated_at=now)
 
@@ -632,6 +673,18 @@ class MemoryNotes:
         if not 0 < number <= 2**31 - 1:
             return False
         return self.d.notes.get(game_id, {}).pop(number, None) is not None
+
+
+class MemoryAudit:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def add(self, entry: AuditEntry) -> None:
+        self.d.audit[entry.id] = entry
+
+    async def recent(self, limit: int, offset: int) -> list[AuditEntry]:
+        ordered = sorted(self.d.audit.values(), key=lambda e: (-e.at.timestamp(), str(e.id)))
+        return ordered[offset : offset + limit]
 
 
 class InMemoryUnitOfWork:
@@ -665,6 +718,7 @@ class InMemoryUnitOfWork:
         self.memory = MemoryMemory(self._data)
         self.jobs = MemoryJobs(self._data)
         self.notes = MemoryNotes(self._data)
+        self.audit = MemoryAudit(self._data)
 
     async def _lock(self, key: str) -> None:
         if key in self._held:
