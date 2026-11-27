@@ -80,6 +80,21 @@ class GameRepository(Protocol):
         """Every owner's games, most recently played first, archived ones left out."""
         ...
 
+    async def search(
+        self,
+        status: GameStatus | None,
+        owner_id: UUID | None,
+        text: str,
+        limit: int,
+        offset: int,
+    ) -> list[Game]:
+        """Games most recently played first; `text` is found in the title, any case."""
+        ...
+
+    async def delete(self, id: UUID) -> None:
+        """The game and everything it owns; its usage stays, with no game."""
+        ...
+
 
 class ContentRepository(Protocol):
     """A game's frozen content: the pack snapshot plus what the GM made during play."""
@@ -156,6 +171,10 @@ class StoryRepository(Protocol):
         ...
 
     async def last_seq(self, game_id: UUID) -> int: ...
+    async def page(self, game_id: UUID, limit: int, offset: int) -> list[StoredBlock]:
+        """Newest first."""
+        ...
+
     async def search(self, game_id: UUID, words: Sequence[str], limit: int) -> list[StoredBlock]:
         """Blocks containing every word (any case), newest first."""
         ...
@@ -186,6 +205,9 @@ class TurnRepository(Protocol):
         ...
 
     async def set_narration(self, game_id: UUID, number: int, narration: str) -> None: ...
+    async def page(self, game_id: UUID, limit: int, offset: int) -> list[TurnRecord]:
+        """Newest first."""
+        ...
 
 
 class MemoryRepository(Protocol):
@@ -208,6 +230,10 @@ class MemoryRepository(Protocol):
         ...
 
     async def unembedded(self, limit: int) -> list[MemoryDoc]: ...
+    async def all_docs(self, game_id: UUID) -> list[MemoryDoc]:
+        """Every memory doc of a game, oldest first (no embeddings)."""
+        ...
+
     async def set_embedding(self, doc_id: UUID, vector: Sequence[float]) -> None: ...
     async def search(
         self,

@@ -31,7 +31,7 @@ from taleweaver_server.application.accounts import Authenticate
 from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.commands import CommandRegistry
 from taleweaver_server.application.fight import FightService
-from taleweaver_server.application.games import GameWorld, LoadGameWorld
+from taleweaver_server.application.games import GameWorld, LoadGameWorld, OwnedGame
 from taleweaver_server.application.gear import GearService, GearStep
 from taleweaver_server.application.levelup import LevelUpService, LevelUpStep
 from taleweaver_server.application.metering import SpendLimitError
@@ -159,6 +159,7 @@ class _Table:
     levelup: LevelUpService
     token: str  # checked again before each message: a disabled or reset player is closed
     authenticate: Authenticate
+    owned_game: OwnedGame  # and a deleted (or archived) game
 
     @property
     def game_id(self) -> UUID:
@@ -179,6 +180,11 @@ async def _still_signed_in(t: _Table) -> bool:
         await t.authenticate.execute(t.token)
     except UnauthorizedError as e:
         await _refuse(t.ws, CLOSE_UNAUTHORIZED, "unauthorized", str(e))
+        return False
+    try:
+        await t.owned_game.execute(t.game_id, t.owner_id)
+    except NotFoundError as e:
+        await _refuse(t.ws, CLOSE_NOT_FOUND, "not_found", str(e))
         return False
     return True
 
@@ -306,6 +312,7 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
             services.levelup,
             token,
             services.authenticate,
+            services.owned_game,
         )
         recap = services.show_recap.execute(game_id, table.owner_id, table.sink())
         await _gm(sessions, game_id, recap)  # "Previously: …" after a while away

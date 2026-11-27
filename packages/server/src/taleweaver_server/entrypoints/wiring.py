@@ -31,6 +31,13 @@ from taleweaver_server.application.admin import (
     SetLimits,
     UserDetail,
 )
+from taleweaver_server.application.admin_games import (
+    ArchiveGameAsAdmin,
+    DeleteGame,
+    ExportGame,
+    InspectGame,
+    SearchGames,
+)
 from taleweaver_server.application.brain.fight_story import FightStory
 from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.brain.memory import EmbedDocs, MemoryPass
@@ -38,7 +45,13 @@ from taleweaver_server.application.brain.recap import PrepareRecap, ShowRecap
 from taleweaver_server.application.catalog import ListArchetypes, ListPacks
 from taleweaver_server.application.commands import CommandRegistry, default_commands
 from taleweaver_server.application.fight import FightService
-from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGames, LoadGameWorld
+from taleweaver_server.application.games import (
+    ArchiveGame,
+    CreateGame,
+    ListGames,
+    LoadGameWorld,
+    OwnedGame,
+)
 from taleweaver_server.application.gear import GearService
 from taleweaver_server.application.jobs import Handler, RunNextJob
 from taleweaver_server.application.levelup import LevelUpService
@@ -98,6 +111,12 @@ class Services:
     reset_password: ResetPassword
     set_limits: SetLimits
     audit_log: AuditLog
+    search_games: SearchGames
+    inspect_game: InspectGame
+    archive_game_admin: ArchiveGameAsAdmin
+    delete_game: DeleteGame
+    export_game: ExportGame
+    owned_game: OwnedGame
     embedder: Embedder | None  # None: memory search is full-text only
     show_recap: ShowRecap
     models: tuple[str, str]  # (main, cheap)
@@ -205,6 +224,12 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         reset_password=ResetPassword(uow_factory, hasher, clock),
         set_limits=SetLimits(uow_factory, clock, limits),
         audit_log=AuditLog(uow_factory),
+        search_games=SearchGames(uow_factory),
+        inspect_game=InspectGame(uow_factory),
+        archive_game_admin=ArchiveGameAsAdmin(uow_factory, clock),
+        delete_game=DeleteGame(uow_factory, clock),
+        export_game=ExportGame(uow_factory, clock),
+        owned_game=OwnedGame(uow_factory),
         embedder=embedder,
         show_recap=ShowRecap(uow_factory, clock),
         models=models,

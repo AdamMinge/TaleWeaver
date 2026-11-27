@@ -150,6 +150,17 @@ def closed_reason(world: GameWorld) -> str | None:
     return None
 
 
+class OwnedGame:
+    """The caller's own game, or NotFoundError: a cheap check a connection repeats."""
+
+    def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
+        self._uow_factory = uow_factory
+
+    async def execute(self, game_id: UUID, owner_id: UUID) -> Game:
+        async with self._uow_factory() as uow:
+            return await owned_game(uow, game_id, owner_id)
+
+
 class ListGames:
     def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
         self._uow_factory = uow_factory

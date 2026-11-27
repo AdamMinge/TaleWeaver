@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ seen.game.title }} · TaleWeaver admin{% endblock %}
+{% block content %}
+{% set g = seen.game %}
+<h1>{{ g.title }} <span class="muted">{{ g.status.value }} · {{ seen.owner }}</span></h1>
+<p class="muted">{{ g.id }} · premise: {{ g.premise or "—" }}</p>
+<section class="cards">
+  <div class="card"><h2>State</h2>
+    <p>Turn {{ seen.state.turn }} · day {{ seen.state.clock.day }}, {{ "%02d"|format(seen.state.clock.hour) }}:00
+       · at {{ seen.state.location_id or "—" }} · {{ seen.state.coins }} {{ g.currency }}
+       {% if seen.state.pending_fight %} · <strong>a fight is going on</strong>{% endif %}</p></div>
+  <div class="card"><h2>Spend</h2><p>${{ "%.4f"|format(seen.usage_total) }} in all</p></div>
+  <div class="card"><h2>Actions</h2>
+    <p><a href="/admin/games/{{ g.id }}/export">Export JSON</a></p>
+    {% if g.status.value != "archived" %}
+    <form method="post" action="/admin/games/{{ g.id }}/archive">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <button type="submit">Archive</button>
+    </form>
+    {% endif %}
+    <p><a href="/admin/games/{{ g.id }}/delete">Delete…</a></p></div>
+</section>
+<h2>Party</h2>
+<section class="cards">
+{% for p in seen.party %}
+  <div class="card"><h3>{{ p.title }}</h3>
+  <table>{% for label, value in p.rows %}<tr><td>{{ label }}</td><td>{{ value }}</td></tr>{% endfor %}</table></div>
+{% endfor %}
+</section>
+<h2>Bag</h2>
+<p>{% for item, n in seen.inventory.items() %}{{ item }} ×{{ n }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">empty</span>{% endfor %}</p>
+<h2>Entities</h2>
+<table>
+  <thead><tr><th>Id</th><th>Kind</th><th>Name</th><th>Status</th><th>Summary</th></tr></thead>
+  <tbody>{% for e in seen.entities %}<tr><td>{{ e.id }}</td><td>{{ e.kind.value }}</td>
+    <td>{% if e.secret %}<strong>[secret]</strong> {% endif %}{{ e.name }}</td><td>{{ e.status.value }}</td><td>{{ e.summary }}</td></tr>{% endfor %}</tbody>
+</table>
+<h2>Facts</h2>
+<ul>{% for f in seen.facts %}<li>{% if f.secret %}<strong>[secret]</strong> {% endif %}{{ f.text }} <span class="muted">({{ f.subject_id or "—" }}, turn {{ f.created_turn }})</span></li>{% else %}<li class="muted">none</li>{% endfor %}</ul>
+<h2>Memory</h2>
+<ul>{% for d in seen.docs %}<li>{{ d.kind }} {{ d.turn_from }}–{{ d.turn_to }}: {% if d.secret %}<strong>[secret]</strong> {% endif %}{{ d.text }}</li>{% else %}<li class="muted">none</li>{% endfor %}</ul>
+<h2>Turns <span class="muted">(newest first)</span></h2>
+{% for t, plans, results in turns %}
+<details><summary>Turn {{ t.number }} · {{ t.kind }} · {{ t.player_input or "—" }}</summary>
+  <h4>Plans</h4><pre>{{ plans }}</pre>
+  <h4>Results</h4><pre>{{ results }}</pre>
+  <h4>Narration</h4><pre>{{ t.narration }}</pre>
+</details>
+{% else %}<p class="muted">No turns.</p>{% endfor %}
+<p>{% if turn_page > 1 %}<a href="/admin/games/{{ g.id }}?turns={{ turn_page - 1 }}">Newer turns</a>{% endif %}
+   {% if seen.turns_more %}<a href="/admin/games/{{ g.id }}?turns={{ turn_page + 1 }}">Older turns</a>{% endif %}</p>
+<h2>Story <span class="muted">(newest first)</span></h2>
+<table>{% for b in seen.story %}<tr><td class="muted">{{ b.seq }}</td><td>{{ b.kind }}</td><td>{% if b.speaker %}{{ b.speaker }}: {% endif %}{{ b.text }}</td></tr>{% else %}<tr><td class="muted">empty</td></tr>{% endfor %}</table>
+<p>{% if story_page > 1 %}<a href="/admin/games/{{ g.id }}?story={{ story_page - 1 }}">Newer</a>{% endif %}
+   {% if seen.story_more %}<a href="/admin/games/{{ g.id }}?story={{ story_page + 1 }}">Older</a>{% endif %}</p>
+<h2>Recent usage</h2>
+<table>
+  <thead><tr><th>When</th><th>Role</th><th>Model</th><th>In</th><th>Out</th><th>Cost</th></tr></thead>
+  <tbody>{% for u in seen.usage %}<tr><td>{{ u.created_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ u.role }}</td><td>{{ u.model }}</td>
+    <td>{{ u.usage.input_tokens }}</td><td>{{ u.usage.output_tokens }}</td><td>${{ "%.4f"|format(u.cost_usd) }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

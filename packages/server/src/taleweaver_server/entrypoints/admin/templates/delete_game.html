@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Delete · TaleWeaver admin{% endblock %}
+{% block content %}
+<h1>Delete “{{ seen.game.title }}”?</h1>
+<p>This deletes the game, its story, turns, memory, party and notes for good. Its spend history stays.</p>
+<form method="post" action="/admin/games/{{ seen.game.id }}/delete" class="stack">
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <label>Type the title to confirm <input name="title" autocomplete="off" required></label>
+  <button type="submit">Delete for good</button>
+</form>
+<p><a href="/admin/games/{{ seen.game.id }}">Cancel</a></p>
+{% endblock %}

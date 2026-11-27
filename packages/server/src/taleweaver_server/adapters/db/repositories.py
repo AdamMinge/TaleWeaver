@@ -341,6 +341,31 @@ class SqlGames:
     async def set_status(self, id: UUID, status: GameStatus) -> None:
         await self.conn.execute(update(games).where(games.c.id == id).values(status=status.value))
 
+    async def search(
+        self,
+        status: GameStatus | None,
+        owner_id: UUID | None,
+        text: str,
+        limit: int,
+        offset: int,
+    ) -> list[Game]:
+        query = select(games)
+        if status is not None:
+            query = query.where(games.c.status == status.value)
+        if owner_id is not None:
+            query = query.where(games.c.owner_id == owner_id)
+        if text.strip():
+            query = query.where(
+                func.lower(games.c.title).contains(text.strip().lower(), autoescape=True)
+            )
+        query = (
+            query.order_by(games.c.last_played_at.desc(), games.c.id).limit(limit).offset(offset)
+        )
+        return [_game(r) for r in await self.conn.execute(query)]
+
+    async def delete(self, id: UUID) -> None:
+        await self.conn.execute(delete(games).where(games.c.id == id))
+
     async def recent(self, limit: int) -> list[Game]:
         query = (
             select(games)
@@ -612,6 +637,16 @@ class SqlStory:
         rows = (await self.conn.execute(newest)).all()
         return [StoredBlock.model_validate(r._asdict()) for r in reversed(rows)]
 
+    async def page(self, game_id: UUID, limit: int, offset: int) -> list[StoredBlock]:
+        query = (
+            select(story_blocks)
+            .where(story_blocks.c.game_id == game_id)
+            .order_by(story_blocks.c.seq.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        return [StoredBlock.model_validate(r._asdict()) for r in await self.conn.execute(query)]
+
     async def search(self, game_id: UUID, words: Sequence[str], limit: int) -> list[StoredBlock]:
         query = select(story_blocks).where(story_blocks.c.game_id == game_id)
         for word in words:
@@ -687,6 +722,16 @@ class SqlTurns:
         rows = (await self.conn.execute(query)).all()
         return [TurnRecord.model_validate(r._asdict()) for r in reversed(rows)]
 
+    async def page(self, game_id: UUID, limit: int, offset: int) -> list[TurnRecord]:
+        query = (
+            select(turns)
+            .where(turns.c.game_id == game_id)
+            .order_by(turns.c.number.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        return [TurnRecord.model_validate(r._asdict()) for r in await self.conn.execute(query)]
+
     async def set_narration(self, game_id: UUID, number: int, narration: str) -> None:
         result = await self.conn.execute(
             update(turns)
@@ -756,6 +801,14 @@ class SqlMemory:
         )
         rows = (await self.conn.execute(query)).all()
         return [MemoryDoc.model_validate(r._asdict()) for r in reversed(rows)]
+
+    async def all_docs(self, game_id: UUID) -> list[MemoryDoc]:
+        query = (
+            select(*_DOC_COLUMNS)
+            .where(memory_docs.c.game_id == game_id)
+            .order_by(memory_docs.c.turn_to, memory_docs.c.created_at, memory_docs.c.id)
+        )
+        return [MemoryDoc.model_validate(r._asdict()) for r in await self.conn.execute(query)]
 
     async def unembedded(self, limit: int) -> list[MemoryDoc]:
         query = (

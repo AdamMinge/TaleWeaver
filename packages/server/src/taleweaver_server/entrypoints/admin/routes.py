@@ -9,18 +9,25 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import quote
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from taleweaver_server.domain.errors import DomainError, TooManyAttemptsError, UnauthorizedError
+from taleweaver_server.domain.errors import (
+    DomainError,
+    NotFoundError,
+    TooManyAttemptsError,
+    UnauthorizedError,
+)
 from taleweaver_server.domain.models import UserRole
 from taleweaver_server.entrypoints.wiring import Services
 
 from .session import COOKIE, LOGIN, PATH, AdminSession, admin_session, check_csrf
 
 WRONG = "Wrong username or password."
+NO_GAME = "No such game."
 ADMINS_ONLY = "Admins only."
 
 HERE = Path(__file__).parent
@@ -283,4 +290,141 @@ async def audit(request: Request, session: Session) -> HTMLResponse:
         names=names,
         number=number,
         more=len(entries) > AUDIT_PAGE,
+    )
+
+
+# --- the games inspector ---------------------------------------------------------------
+
+STATUSES = ("", "active", "ended", "archived")
+
+
+def _uuid(text: str) -> UUID | None:
+    try:
+        return UUID(text)
+    except ValueError:
+        return None
+
+
+def not_found(request: Request, session: AdminSession, message: str) -> HTMLResponse:
+    response = page(request, "forbidden.html", session, message=message)
+    response.status_code = 404
+    return response
+
+
+def _pretty(value: Any) -> str:
+    return json.dumps(value, indent=2, ensure_ascii=False, default=str)
+
+
+@router.get("/games")
+async def games(request: Request, session: Session) -> HTMLResponse:
+    query = request.query_params
+    status = query.get("status", "")
+    status = status if status in STATUSES else ""
+    owner, text = query.get("owner", "")[:64], query.get("q", "")[:100]
+    number = _page_number(query.get("page"))
+    found = await _services(request).search_games.execute(session.user, status, owner, text, number)
+    return page(
+        request,
+        "games.html",
+        session,
+        found=found,
+        status=status,
+        owner=owner,
+        q=text,
+        number=number,
+        statuses=STATUSES,
+    )
+
+
+@router.get("/games/{game_id}")
+async def game(request: Request, session: Session, game_id: str) -> HTMLResponse:
+    wanted = _uuid(game_id)
+    query = request.query_params
+    if wanted is None:
+        return not_found(request, session, NO_GAME)
+    try:
+        seen = await _services(request).inspect_game.execute(
+            session.user, wanted, _page_number(query.get("story")), _page_number(query.get("turns"))
+        )
+    except NotFoundError:
+        return not_found(request, session, NO_GAME)
+    turns = [
+        (
+            t,
+            _pretty([p.model_dump(mode="json") for p in t.plans]),
+            _pretty([r.model_dump(mode="json") for r in t.results]),
+        )
+        for t in seen.turns
+    ]
+    return page(
+        request,
+        "game.html",
+        session,
+        seen=seen,
+        turns=turns,
+        story_page=_page_number(query.get("story")),
+        turn_page=_page_number(query.get("turns")),
+    )
+
+
+@router.post("/games/{game_id}/archive")
+async def archive_game(
+    request: Request, session: Session, game_id: str, csrf: CsrfField = None
+) -> Response:
+    check_csrf(session, csrf)
+    wanted = _uuid(game_id)
+    if wanted is None:
+        return not_found(request, session, NO_GAME)
+    try:
+        await _services(request).archive_game_admin.execute(session.user, wanted)
+    except NotFoundError:
+        return not_found(request, session, NO_GAME)
+    return back(f"{PATH}/games/{wanted}", done="Archived.")
+
+
+@router.get("/games/{game_id}/delete")
+async def delete_form(request: Request, session: Session, game_id: str) -> HTMLResponse:
+    wanted = _uuid(game_id)
+    if wanted is None:
+        return not_found(request, session, NO_GAME)
+    try:
+        seen = await _services(request).inspect_game.execute(session.user, wanted, 1, 1)
+    except NotFoundError:
+        return not_found(request, session, NO_GAME)
+    return page(request, "delete_game.html", session, seen=seen)
+
+
+@router.post("/games/{game_id}/delete")
+async def delete_game(
+    request: Request,
+    session: Session,
+    game_id: str,
+    title: Annotated[str, Form()] = "",
+    csrf: CsrfField = None,
+) -> Response:
+    check_csrf(session, csrf)
+    wanted = _uuid(game_id)
+    if wanted is None:
+        return not_found(request, session, NO_GAME)
+    try:
+        gone = await _services(request).delete_game.execute(session.user, wanted, title)
+    except NotFoundError:
+        return not_found(request, session, NO_GAME)
+    except DomainError as e:
+        return back(f"{PATH}/games/{wanted}/delete", error=str(e))
+    return back(f"{PATH}/games", done=f"Deleted {gone}.")
+
+
+@router.get("/games/{game_id}/export")
+async def export_game(request: Request, session: Session, game_id: str) -> Response:
+    wanted = _uuid(game_id)
+    if wanted is None:
+        return not_found(request, session, NO_GAME)
+    try:
+        bundle = await _services(request).export_game.execute(session.user, wanted)
+    except NotFoundError:
+        return not_found(request, session, NO_GAME)
+    filename = f"taleweaver-game-{wanted}.json"
+    return JSONResponse(
+        bundle, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
     )

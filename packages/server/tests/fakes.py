@@ -247,6 +247,48 @@ class MemoryGames:
     async def touch(self, id: UUID, at: datetime) -> None:
         self.d.games[id] = self.d.games[id].model_copy(update={"last_played_at": at})
 
+    async def search(
+        self,
+        status: GameStatus | None,
+        owner_id: UUID | None,
+        text: str,
+        limit: int,
+        offset: int,
+    ) -> list[Game]:
+        wanted = text.strip().lower()
+        found = [
+            g
+            for g in self.d.games.values()
+            if (status is None or g.status == status)
+            and (owner_id is None or g.owner_id == owner_id)
+            and wanted in g.title.lower()
+        ]
+        found.sort(key=lambda g: (g.last_played_at, str(g.id)), reverse=True)
+        return found[offset : offset + limit]
+
+    async def delete(self, id: UUID) -> None:
+        d = self.d
+        d.games.pop(id, None)
+        d.states.pop(id, None)
+        for nested in (
+            d.content,
+            d.party,
+            d.inventory,
+            d.story,
+            d.entities,
+            d.turns,
+            d.facts,
+            d.notes,
+        ):
+            nested.pop(id, None)
+        for doc in d.docs.pop(id, {}).values():
+            d.embeddings.pop(doc.id, None)
+        for job_id in [j.id for j in d.jobs.values() if j.game_id == id]:
+            d.jobs.pop(job_id)
+        for key, record in list(d.usage.items()):
+            if record.game_id == id:
+                d.usage[key] = record.model_copy(update={"game_id": None})
+
     async def recent(self, limit: int) -> list[Game]:
         live = [g for g in self.d.games.values() if g.status != GameStatus.ARCHIVED]
         return sorted(live, key=lambda g: g.last_played_at, reverse=True)[:limit]
@@ -422,6 +464,10 @@ class MemoryStory:
             bucket[block.seq] = block
         return stored
 
+    async def page(self, game_id: UUID, limit: int, offset: int) -> list[StoredBlock]:
+        newest = sorted(self.d.story.get(game_id, {}).values(), key=lambda b: -(b.seq or 0))
+        return newest[offset : offset + limit]
+
     async def after(self, game_id: UUID, after_seq: int, limit: int = 200) -> list[StoredBlock]:
         later = sorted(
             (b for seq, b in self.d.story.get(game_id, {}).items() if seq > after_seq),
@@ -481,6 +527,10 @@ class MemoryTurns:
         ordered = sorted(self.d.turns.get(game_id, {}).values(), key=lambda t: t.number)
         return ordered[-n:] if n > 0 else []
 
+    async def page(self, game_id: UUID, limit: int, offset: int) -> list[TurnRecord]:
+        newest = sorted(self.d.turns.get(game_id, {}).values(), key=lambda t: -t.number)
+        return newest[offset : offset + limit]
+
     async def set_narration(self, game_id: UUID, number: int, narration: str) -> None:
         bucket = self.d.turns.get(game_id, {})
         if number not in bucket:
@@ -536,6 +586,10 @@ class MemoryMemory:
         found = [d for d in self.d.docs.get(game_id, {}).values() if d.kind == "summary"]
         found.sort(key=lambda d: (d.turn_to, d.created_at))
         return found[-limit:] if limit > 0 else []
+
+    async def all_docs(self, game_id: UUID) -> list[MemoryDoc]:
+        docs = list(self.d.docs.get(game_id, {}).values())
+        return sorted(docs, key=lambda d: (d.turn_to, d.created_at, str(d.id)))
 
     async def unembedded(self, limit: int) -> list[MemoryDoc]:
         found = [

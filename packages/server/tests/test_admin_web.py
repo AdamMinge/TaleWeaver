@@ -336,3 +336,124 @@ def test_non_ascii_csrf_is_refused_not_a_500() -> None:
     s.login()
     refused = s.client.post("/admin/logout", data={"csrf": "\u00e9" * 64}, follow_redirects=False)
     assert refused.status_code == 403
+
+
+# --- the games inspector ---------------------------------------------------------------
+
+
+def with_game(title: str = "Drowned Road") -> tuple[Site, str]:
+    s = site()
+
+    async def make() -> str:
+        await s.m.publish_base_pack()
+        owner = next(u for u in await _users(s) if u.username == "mira")
+        game_id = await s.m.services.create_game.execute(
+            NewGame(
+                owner_id=owner.id,
+                pack_id="base",
+                archetype_id="soldier",
+                hero_name="Mira",
+                title=title,
+            )
+        )
+        from taleweaver_server.domain.models import NewBlock
+
+        async with memory_uow_factory(s.m.store)() as uow:
+            await uow.story.append(
+                game_id, 0, [NewBlock(kind="narration", text="<b>bold</b> words")], s.m.clock()
+            )
+            await uow.commit()
+        return str(game_id)
+
+    return s, asyncio.run(make())
+
+
+def test_games_page_filters() -> None:
+    s, game_id = with_game()
+    s.login()
+    assert game_id in s.client.get("/admin/games").text
+    assert game_id not in s.client.get("/admin/games?status=ended").text
+    assert game_id in s.client.get("/admin/games?owner=mira&q=drown").text
+    assert game_id not in s.client.get("/admin/games?owner=nobody").text
+    assert s.client.get("/admin/games?page=abc&status=weird").status_code == 200
+
+
+def test_game_page_escapes_story_plans_and_titles() -> None:
+    s, game_id = with_game("<i>Road</i>")
+    s.login()
+    page = s.client.get(f"/admin/games/{game_id}").text
+    assert "&lt;i&gt;Road&lt;/i&gt;" in page and "<i>Road</i>" not in page
+    assert "&lt;b&gt;bold&lt;/b&gt; words" in page
+    assert "Mira" in page and "potion" in page
+
+
+def test_export_downloads_as_an_attachment() -> None:
+    s, game_id = with_game()
+    s.login()
+    got = s.client.get(f"/admin/games/{game_id}/export")
+    assert got.status_code == 200 and got.headers["content-type"].startswith("application/json")
+    assert (
+        got.headers["content-disposition"]
+        == f'attachment; filename="taleweaver-game-{game_id}.json"'
+    )
+    assert got.json()["game"]["id"] == game_id
+
+
+def test_delete_flow_with_a_wrong_then_right_title() -> None:
+    s, game_id = with_game()
+    s.login()
+    form = s.client.get(f"/admin/games/{game_id}/delete").text
+    assert "Drowned Road" in form and 'name="csrf"' in form
+    wrong = post(s, f"/admin/games/{game_id}/delete", title="drowned road")
+    assert "Type the game&#39;s title to delete it." in s.client.get(wrong.headers["location"]).text
+    right = post(s, f"/admin/games/{game_id}/delete", title="Drowned Road")
+    assert right.headers["location"] == "/admin/games"
+    assert "Deleted" in s.client.get("/admin/games").text
+    assert s.client.get(f"/admin/games/{game_id}").status_code == 404
+
+
+def test_archive_from_the_game_page() -> None:
+    s, game_id = with_game()
+    s.login()
+    done = post(s, f"/admin/games/{game_id}/archive")
+    assert done.status_code == 303
+    assert "archived" in s.client.get(f"/admin/games/{game_id}").text
+
+
+def test_bad_game_ids_are_404_pages() -> None:
+    s = site()
+    s.login()
+    for path in ("/admin/games/not-a-uuid", f"/admin/games/{'0' * 8}-0000-0000-0000-{'0' * 12}"):
+        got = s.client.get(path)
+        assert got.status_code == 404 and "No such game" in got.text, path
+
+
+def test_an_open_connection_to_a_deleted_game_gets_not_found() -> None:
+    from starlette.websockets import WebSocketDisconnect
+    from taleweaver_protocol import (
+        CLOSE_NOT_FOUND,
+        PROTOCOL_VERSION,
+        Command,
+        ErrorMessage,
+        Hello,
+        parse_server_message,
+    )
+
+    s, game_id = with_game()
+    _, token = asyncio.run(s.m.services.login.execute("mira", PASSWORD))
+    with s.client.websocket_connect(
+        f"/api/v1/games/{game_id}/play", headers={"Authorization": f"Bearer {token}"}
+    ) as ws:
+        ws.send_text(Hello(protocol_version=PROTOCOL_VERSION).model_dump_json())
+        ws.receive_text()  # welcome
+        s.login()
+        post(s, f"/admin/games/{game_id}/delete", title="Drowned Road")
+        ws.send_text(Command(name="party").model_dump_json())
+        seen = []
+        try:
+            while True:
+                seen.append(parse_server_message(ws.receive_text()))
+        except WebSocketDisconnect as e:
+            code = e.code
+    assert code == CLOSE_NOT_FOUND
+    assert any(isinstance(m, ErrorMessage) and m.code == "not_found" for m in seen)

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Games · TaleWeaver admin{% endblock %}
+{% block content %}
+<h1>Games</h1>
+<form method="get" action="/admin/games" class="inline-form">
+  <label>Status <select name="status">
+    {% for s in statuses %}<option value="{{ s }}"{% if s == status %} selected{% endif %}>{{ s or "any" }}</option>{% endfor %}
+  </select></label>
+  <label>Owner <input name="owner" value="{{ owner }}"></label>
+  <label>Title <input name="q" value="{{ q }}"></label>
+  <button type="submit">Filter</button>
+</form>
+{% if found.rows %}
+<table>
+  <thead><tr><th>Title</th><th>Owner</th><th>Hero</th><th>Turn</th><th>Last played</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for g in found.rows %}
+    <tr><td><a href="/admin/games/{{ g.game_id }}">{{ g.title }}</a></td><td>{{ g.owner }}</td><td>{{ g.hero }}</td>
+        <td>{{ g.turn }}</td><td>{{ g.last_played_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ g.status.value }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">No games match.</p>{% endif %}
+<p>
+  {% if number > 1 %}<a href="/admin/games?status={{ status|urlencode }}&owner={{ owner|urlencode }}&q={{ q|urlencode }}&page={{ number - 1 }}">Newer</a>{% endif %}
+  {% if found.more %}<a href="/admin/games?status={{ status|urlencode }}&owner={{ owner|urlencode }}&q={{ q|urlencode }}&page={{ number + 1 }}">Older</a>{% endif %}
+</p>
+{% endblock %}

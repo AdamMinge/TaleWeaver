@@ -1022,3 +1022,126 @@ async def test_job_counts(uow_factory: UnitOfWorkFactory) -> None:
         counts = await uow.jobs.counts(T0 + timedelta(seconds=42))
     assert (counts.queued, counts.running, counts.failed) == (1, 1, 1)
     assert counts.oldest_queued_seconds == 42
+
+
+# --- the games inspector's reads and the delete ---------------------------------------
+
+
+def _turn(game_id: Any, n: int) -> Any:
+    from taleweaver_server.domain.plan import TurnRecord
+
+    return TurnRecord(
+        game_id=game_id,
+        number=n,
+        kind="action",
+        player_input=f"act {n}",
+        plans=(),
+        results=(),
+        narration=f"told {n}",
+        created_at=at(n),
+    )
+
+
+async def test_games_search_filters_by_status_owner_and_title(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    from taleweaver_server.domain.models import GameStatus
+
+    _, a = await setup_game(uow_factory, minutes=0)
+    owner_b, b = await setup_game(uow_factory, minutes=5)
+    async with uow_factory() as uow:
+        await uow.games.set_status(a.id, GameStatus.ENDED)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert [g.id for g in await uow.games.search(None, None, "", 10, 0)] == [b.id, a.id]
+        assert [g.id for g in await uow.games.search(GameStatus.ENDED, None, "", 10, 0)] == [a.id]
+        assert [g.id for g in await uow.games.search(None, owner_b.id, "", 10, 0)] == [b.id]
+        assert [g.id for g in await uow.games.search(None, None, "drowned", 10, 0)] == [b.id, a.id]
+        assert await uow.games.search(None, None, "nothing like it", 10, 0) == []
+        assert [g.id for g in await uow.games.search(None, None, "", 1, 1)] == [a.id]
+        assert await uow.games.search(None, None, "%", 10, 0) == []  # no LIKE wildcards
+
+
+async def test_delete_game_cascades_and_keeps_usage(uow_factory: UnitOfWorkFactory) -> None:
+    from decimal import Decimal
+
+    from taleweaver_server.domain.llm import LLMUsage
+    from taleweaver_server.domain.models import NewBlock, UsageRecord
+
+    owner, g = await setup_game(uow_factory)
+    record = UsageRecord(
+        id=uuid4(),
+        user_id=owner.id,
+        game_id=g.id,
+        role="decide",
+        provider="x",
+        model="m",
+        usage=LLMUsage(input_tokens=1, output_tokens=1),
+        cost_usd=Decimal("0.10"),
+        created_at=at(1),
+    )
+    async with uow_factory() as uow:
+        await uow.usage.add(record)
+        await uow.turns.add(_turn(g.id, 1))
+        await uow.story.append(g.id, 1, [NewBlock(kind="narration", text="x")], at(1))
+        await uow.jobs.enqueue("recap", g.id, "recap", {}, at(1))
+        await uow.commit()
+    async with uow_factory() as uow:
+        await uow.games.delete(g.id)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.games.get(g.id) is None
+        assert await uow.turns.last(g.id) is None and await uow.story.after(g.id, 0) == []
+        assert await uow.usage.spent(owner.id, at(0)) == Decimal("0.10")  # spend history stays
+        assert (await uow.jobs.counts(at(2))).queued == 0
+        with pytest.raises(NotFoundError):
+            await uow.games.get_state(g.id)
+
+
+async def test_turns_and_story_pages_newest_first(uow_factory: UnitOfWorkFactory) -> None:
+    from taleweaver_server.domain.models import NewBlock
+
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        for n in range(1, 6):
+            await uow.turns.add(_turn(g.id, n))
+            await uow.story.append(g.id, n, [NewBlock(kind="narration", text=f"b{n}")], at(n))
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert [t.number for t in await uow.turns.page(g.id, 2, 0)] == [5, 4]
+        assert [t.number for t in await uow.turns.page(g.id, 2, 4)] == [1]
+        assert [b.text for b in await uow.story.page(g.id, 2, 1)] == ["b4", "b3"]
+
+
+async def test_all_docs(uow_factory: UnitOfWorkFactory) -> None:
+    from taleweaver_server.domain.memory import Fact, MemoryDoc
+
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        await uow.memory.add_fact(
+            Fact(
+                id=uuid4(),
+                game_id=g.id,
+                subject_id=None,
+                text="a secret",
+                secret=True,
+                created_turn=1,
+            )
+        )
+        await uow.memory.add_summary(
+            MemoryDoc(
+                id=uuid4(),
+                game_id=g.id,
+                kind="summary",
+                fact_id=None,
+                text="they met",
+                secret=False,
+                turn_from=1,
+                turn_to=2,
+                created_at=at(2),
+            )
+        )
+        await uow.commit()
+    async with uow_factory() as uow:
+        docs = await uow.memory.all_docs(g.id)
+    assert sorted(d.text for d in docs) == ["a secret", "they met"]
