@@ -532,6 +532,8 @@ def _teach_ability(op: TeachAbility, state: TurnState) -> Applied:
 
 @resolves(StartCombat)
 def _start_combat(op: StartCombat, state: TurnState) -> Applied:
+    if state.number == 0:
+        raise OpRejectedError("no fight in the opening scene")
     if state.fight is not None:
         raise OpRejectedError("only one fight can start in a turn")
     if state.state.pending_fight is not None:

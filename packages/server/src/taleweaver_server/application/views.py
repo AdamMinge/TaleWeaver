@@ -10,8 +10,10 @@ from taleweaver_engine.character import (
     sheet_stats,
 )
 from taleweaver_engine.content import Ability, Item, Skill, Slot
+from taleweaver_engine.economy.prices import price_of
 from taleweaver_engine.equipment import stat_numbers
 from taleweaver_engine.progression import xp_to_next
+from taleweaver_engine.registry import Registry
 from taleweaver_engine.stats import Attribute
 from taleweaver_protocol import GameSummary, Panel, StatusLine, StoryBlock, UserInfo
 
@@ -163,3 +165,20 @@ def status_line(world: "GameWorld") -> StatusLine:
         hour=world.state.clock.hour,
         place=here.name if here is not None and not here.secret else "",
     )
+
+
+def item_rows(item: Item, registry: Registry) -> list[tuple[str, str]]:
+    """What an item is and does, as label/value rows (a look, the loot screen)."""
+    rows = [("Slot", item.slot.value.replace("_", " "))]
+    if item.attack is not None:
+        rows.append(("Attack", f"{item.attack.source} {item.attack.power}"))
+    if item.modifiers:
+        rows.append(("Modifiers", ", ".join(f"{k} {v:+d}" for k, v in item.modifiers.items())))
+    if item.use is not None:
+        uses = [
+            f"{e.effect_key} {power}" if (power := getattr(e, "power", None)) else e.effect_key
+            for e in item.use.effects
+        ]
+        rows.append(("Use", ", ".join(uses)))
+    rows.append(("Price", str(price_of(item, registry))))
+    return rows

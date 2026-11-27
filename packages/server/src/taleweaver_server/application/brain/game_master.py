@@ -178,6 +178,8 @@ class GameMaster:
             await sink.send(Notice(text=BEHIND_TEXT))
         if played.fight is not None:  # the turn started a fight: its screen comes next
             await sink.send(played.fight.screen)
+            if played.fight.loot is not None:
+                await sink.send(played.fight.loot)
             if played.fight.ended is not None:  # over before the party could choose
                 await self._fights.tell(game_id, owner_id, played.fight.ended, sink)
 

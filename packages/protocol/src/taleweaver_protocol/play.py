@@ -1,8 +1,8 @@
 """The play WebSocket: JSON text frames, discriminated by `type`."""
 
-from typing import Annotated, Final, Literal
+from typing import Annotated, Any, Final, Literal
 
-from pydantic import Field, StringConstraints, TypeAdapter
+from pydantic import Discriminator, Field, StringConstraints, Tag, TypeAdapter, model_validator
 
 from ._base import WireModel
 from .games import GameSummary
@@ -118,33 +118,77 @@ class FightCombatant(WireModel):
     max_mp: int
     alive: bool
     boss: bool
-    statuses: list[str]
+    statuses: list[str]  # "Bleeding x2" (a multiplication sign) when stacked
+    known: list[str] = Field(
+        default_factory=list
+    )  # weaknesses and resistances learned so far: "weak: Fire"
 
 
 class FightChoice(WireModel):
     index: int
     label: str  # "Attack Wolf A", "Fireball → all foes", "Defend", "Flee"
+    group: Literal["actions", "abilities", "items"] = "actions"
+    detail: str = ""  # "4 MP · cooldown 2 · Strikes every foe", "2 left"
 
 
 class FightView(WireModel):
     """A fight as the server sees it, every number computed: the client only draws it."""
 
+    kind: Literal["fight"] = "fight"
     actor: str  # whose turn (a party member's name); "" when the fight is over
     combatants: list[FightCombatant]
     next_up: list[str]  # the next names on the timeline
     choices: list[FightChoice]
-    log: list[str]  # what happened since the last view
+    log: list[str]  # what happened since the last choice (at most 30 lines)
     outcome: Literal["", "victory", "defeat", "fled"]
     rating: str  # how dangerous it looked at the start
     step: int  # moves made so far: an intent echoes it back
+    turn_order: list[str] = Field(
+        default_factory=list
+    )  # combatant ids, in the same order as next_up
+    taunt: str = ""  # the boss's latest shouted line, as logged
+
+
+class LootItem(WireModel):
+    name: str
+    count: int
+    rows: list[tuple[str, str]]  # what it does: ("Slot", "consumable"), ("Use", "heal 10")
+
+
+class LootView(WireModel):
+    """What a won fight dropped (already in the bag)."""
+
+    kind: Literal["loot"] = "loot"
+    items: list[LootItem]  # in the order they dropped, each item once
+    coins: int
+    currency: str
+
+
+def _view_kind(view: Any) -> str:
+    """A view's kind; a 1.3 server's fight view has none, so "fight" is the default."""
+    if isinstance(view, dict):
+        return str(view.get("kind", "fight"))
+    return str(getattr(view, "kind", "fight"))
+
+
+ScreenView = Annotated[
+    Annotated[FightView, Tag("fight")] | Annotated[LootView, Tag("loot")],
+    Discriminator(_view_kind),
+]
 
 
 class ScreenState(WireModel):
     """An open mechanic screen and everything it shows."""
 
     type: Literal["screen"] = "screen"
-    screen: Literal["fight"]
-    view: FightView
+    screen: Literal["fight", "loot"]
+    view: ScreenView
+
+    @model_validator(mode="after")
+    def _screen_matches_view(self) -> "ScreenState":
+        if self.screen != self.view.kind:
+            raise ValueError(f"a {self.screen} screen can't show a {self.view.kind} view")
+        return self
 
 
 class Notice(WireModel):

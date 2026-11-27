@@ -15,13 +15,15 @@ from taleweaver_engine.combat import CombatEngine, DefendAction, choose_action
 from taleweaver_engine.combat.results import CombatResult
 from taleweaver_engine.dice import Dice
 from taleweaver_engine.stats import Attributes
-from taleweaver_protocol import ServerMessage, StoryBlock
+from taleweaver_protocol import LootView, ScreenState, ServerMessage, StoryBlock
 from taleweaver_server.application.brain.fight_story import FightStory, TacticReply
 from taleweaver_server.application.fight import (
     FightError,
     FightService,
+    FightStep,
     Move,
     PendingFight,
+    fight_view,
     rebuild,
     settle,
     setup_fight,
@@ -525,3 +527,144 @@ async def test_viewing_a_fight_that_no_longer_replays_calls_it_off() -> None:
         await uow.commit()
     assert await a.service.view(a.game_id, a.owner_id) is None
     assert await a.pending() is None
+
+
+async def learn_cleave(a: Arena) -> None:
+    async with memory_uow_factory(a.store)() as uow:
+        hero = await uow.party.hero(a.game_id)
+        await uow.party.save(a.game_id, hero.model_copy(update={"abilities": ("cleave",)}))
+        await uow.commit()
+
+
+async def test_choices_are_grouped_and_detailed() -> None:
+    a = await arena()
+    await learn_cleave(a)
+    await a.begin(("wolf", "", False), ("wolf", "", False))
+    screen = await a.service.view(a.game_id, a.owner_id)
+    assert screen is not None
+    view = screen.view
+    assert view.kind == "fight"
+    assert [c.label for c in view.choices] == [
+        "Attack Wolf A",
+        "Attack Wolf B",
+        "Cleave → all foes",
+        "Use Potion on Mira",
+        "Defend",
+        "Flee",
+    ]
+    groups = ["actions", "actions", "abilities", "items", "actions", "actions"]
+    assert [c.group for c in view.choices] == groups
+    details = {c.label: c.detail for c in view.choices}
+    assert details["Cleave → all foes"] == "2 MP · cooldown 2 · Strikes every foe."
+    assert details["Use Potion on Mira"] == "2 left" and details["Defend"] == ""
+    names = {c.id: c.name for c in view.combatants}
+    assert [names[i] for i in view.turn_order] == view.next_up
+
+
+async def test_stacks_known_weaknesses_and_the_log_cap() -> None:
+    from taleweaver_engine.combat.combatant import ActiveStatus
+    from taleweaver_engine.content import Status
+
+    a = await arena()
+    fight = await a.begin(("wolf", "", False))
+    async with memory_uow_factory(a.store)() as uow:
+        registry = await uow.content.registry(a.game_id)
+    stored = await a.pending()
+    assert stored is not None
+    engine, actor = rebuild(stored, registry)
+    hero = engine.state.by_id("hero")
+    hero.statuses.append(ActiveStatus(registry.get(Status, "guard"), duration=2, stacks=2))
+    engine.state.known_affinities.add(("wolf", "fire"))
+    for n in range(40):
+        engine.state.emit("note", f"line {n}")
+    view = fight_view(engine, actor, fight.model_copy(update={"seen": 0}))
+    by_id = {c.id: c for c in view.combatants}
+    assert by_id["hero"].statuses == ["Guard \u00d72"]
+    assert by_id["wolf#1"].known == ["weak: Fire"] and by_id["hero"].known == []
+    assert len(view.log) == 30 and view.log[-1] == "line 39"
+
+
+async def test_replay_holds_through_cooldowns_and_stuns() -> None:
+    a = await arena()
+    await learn_cleave(a)
+    fight = await a.begin(("howler", "", False), ("howler", "", False))
+    picks: list[str] = []
+    for wanted in ("Cleave", "Defend", "Defend", "Cleave", "Defend", "Defend", "Defend"):
+        screen = await a.service.view(a.game_id, a.owner_id)
+        assert screen is not None
+        offered = any(c.label.startswith(wanted) for c in screen.view.choices)
+        label = wanted if offered else "Defend"  # cleave cooling down
+        step = await a.choose(label)
+        picks.append(label)
+        if step.ended is not None:
+            break
+    stored = await a.pending()
+    assert stored is not None, "the howlers fell too soon for this test"
+    assert any(m.kind == "ability" and m.ability == "howl" for m in stored.moves)
+    async with memory_uow_factory(a.store)() as uow:
+        registry = await uow.content.registry(a.game_id)
+    rebuilt, actor = rebuild(stored, registry)
+    live = CombatEngine(
+        registry,
+        Dice.restore(fight.dice),
+        list(fight.party),
+        list(fight.foes),
+        inventory=fight.inventory,
+        can_flee=fight.can_flee,
+    )
+    played = iter([m for m in stored.moves if m.by == "player"])
+    while (mover := live.next_turn()) is not None:
+        if mover.side == "party":
+            move = next(played, None)
+            if move is None:
+                break
+            live.act(mover, move.to_action())
+        else:
+            live.act(mover, choose_action(live, mover))
+    assert actor is not None and mover is not None and actor.id == mover.id
+    assert [
+        (c.id, c.hp, c.mp, c.next_turn_at, dict(c.cooldowns)) for c in rebuilt.state.combatants
+    ] == [(c.id, c.hp, c.mp, c.next_turn_at, dict(c.cooldowns)) for c in live.state.combatants]
+    assert [e.text for e in rebuilt.state.log] == [e.text for e in live.state.log]
+    assert any(e.kind == "skip" for e in live.state.log)  # someone was stunned
+
+
+async def test_a_won_fight_sends_the_loot_screen_before_the_aftermath() -> None:
+    llm = ScriptedLLM(["The wolf lies still."], model=MODELS[0])
+    a = await arena(llm=llm)
+    await a.begin(("wolf", "", False))
+    await a.until_over("Attack")
+    kinds = [
+        m.screen if isinstance(m, ScreenState) else m.type
+        for m in a.sink.sent
+        if not (isinstance(m, ScreenState) and m.screen == "fight" and not m.view.outcome)  # type: ignore[union-attr]
+    ]
+    assert kinds[:3] == ["fight", "loot", "story"] and kinds[-1] == "turn_done"
+    loot = next(m.view for m in a.sink.sent if isinstance(m, ScreenState) and m.screen == "loot")
+    assert isinstance(loot, LootView) and (loot.coins, loot.currency) == (5, "gold")
+    assert [(i.name, i.count) for i in loot.items] == [("Potion", 1)]
+    assert ("Price", "8") in loot.items[0].rows
+
+
+async def test_a_lost_fight_sends_no_loot() -> None:
+    llm = ScriptedLLM(["You fall."], model=MODELS[0])
+    a = await arena(llm=llm)
+    await a.begin(("alpha", "", False), can_flee=False)
+    step: FightStep = await a.until_over("Defend")
+    assert step.ended is not None and step.ended.outcome == "defeat"
+    assert not [m for m in a.sink.sent if isinstance(m, ScreenState) and m.screen == "loot"]
+
+
+async def test_a_long_battle_cry_is_cut() -> None:
+    async def shouter(engine, boss, legal):  # type: ignore[no-untyped-def]
+        return 0, "Raa" * 100
+
+    a = await arena(tactician=shouter)
+    await a.begin(("wolf", "Pack Leader", True))
+    await a.choose("Defend")
+    stored = await a.pending()
+    assert stored is not None
+    says = [m.say for m in stored.moves if m.say]
+    assert says and all(len(s) == 120 for s in says)
+    screen = await a.service.view(a.game_id, a.owner_id)
+    assert screen is not None and screen.view.taunt == f'Pack Leader: "{says[-1]}"'

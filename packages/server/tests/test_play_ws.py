@@ -701,6 +701,7 @@ def test_a_fight_from_start_to_victory_over_the_wire() -> None:
             if screen.view.outcome:
                 break
         assert screen.view.outcome == "victory" and screen.view.choices == []
+        loot = receive(ws)  # what was won, before the aftermath
         aftermath = until_done(ws)
         status = receive_any(ws)
     assert shape(aftermath) == ["narration_chunk", "story", "turn_done"]
@@ -712,6 +713,8 @@ def test_a_fight_from_start_to_victory_over_the_wire() -> None:
         ("narration", "The wolf lies still."),
     ]
     assert isinstance(status, StatusLine) and status.coins == 55
+    assert isinstance(loot, ScreenState) and loot.screen == "loot"
+    assert [(i.name, i.count) for i in loot.view.items] == [("Potion", 1)]  # type: ignore[union-attr]
     assert [call.role for call, _ in llm.calls][-1] == "aftermath"
 
 

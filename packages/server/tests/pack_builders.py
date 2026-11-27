@@ -20,12 +20,32 @@ BASE_ENTRIES = """
 """
 
 CREATURE_ENTRIES = """
+- kind: ability
+  id: cleave
+  description: Strikes every foe.
+  cost: {mp: 2, cooldown: 2}
+  target: all_enemies
+  effects: [{damage: {source: slash, power: 3}}]
+- {kind: status, id: stun, duration: 1, skip_turn: true}
+- kind: ability
+  id: howl
+  cost: {cooldown: 2}
+  target: one_enemy
+  effects: [{damage: {source: slash, power: 1}}, {apply_status: {status: stun}}]
+- kind: creature
+  id: howler
+  level: 1
+  attributes: {might: 1, agility: 4}
+  abilities: [howl]
+  attack: {source: slash, power: 1}
+  ai: caster
 - {kind: item, id: bandage, slot: consumable, value: 3, use: {target: self, effects: [{heal: {power: 4}}]}}
 - kind: creature
   id: wolf
   level: 1
   attributes: {might: 1, agility: 1}
   attack: {source: slash, power: 1}
+  affinities: {fire: weak}
   loot: [{item: potion, chance: 100}]
   coins: [5, 5]
 - kind: creature

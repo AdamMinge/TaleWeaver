@@ -13,6 +13,8 @@ from taleweaver_protocol import (
     GameSummary,
     Hello,
     LoginRequest,
+    LootItem,
+    LootView,
     NarrationChunk,
     Notice,
     Panel,
@@ -162,3 +164,34 @@ def test_an_intent_names_the_step_it_answers() -> None:
     raw = '{"type": "intent", "screen": "fight", "choice": 1, "step": 3}'
     intent = parse_client_message(raw)
     assert isinstance(intent, ScreenIntent) and intent.step == 3
+
+
+def _loot() -> LootView:
+    return LootView(
+        items=[LootItem(name="Potion", count=2, rows=[("Use", "heal 10")])],
+        coins=5,
+        currency="gold",
+    )
+
+
+def test_a_loot_screen_round_trips() -> None:
+    message = ScreenState(screen="loot", view=_loot())
+    assert parse_server_message(message.model_dump_json()) == message
+
+
+def test_a_screen_must_match_its_view() -> None:
+    with pytest.raises(ValidationError):
+        ScreenState(screen="fight", view=_loot())
+
+
+def test_a_1_3_fight_screen_still_parses() -> None:
+    raw = (
+        '{"type": "screen", "screen": "fight", "view": {"actor": "Mira", "combatants": [], '
+        '"next_up": [], "choices": [{"index": 0, "label": "Defend"}], "log": [], '
+        '"outcome": "", "rating": "easy", "step": 0}}'
+    )
+    message = parse_server_message(raw)
+    assert isinstance(message, ScreenState) and message.view.kind == "fight"
+    choice = message.view.choices[0]  # type: ignore[union-attr]
+    assert (choice.group, choice.detail) == ("actions", "")
+    assert message.view.turn_order == [] and message.view.taunt == ""  # type: ignore[union-attr]

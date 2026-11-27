@@ -340,3 +340,9 @@ def test_a_dropped_start_rolls_no_dice_and_copies_carry_the_fight() -> None:
     assert state.dice.snapshot() == before
     resolve(plan(start_combat(foe("wolf"))), state, 1)
     assert state.copy().fight == state.fight is not None
+
+
+def test_no_fight_in_the_opening() -> None:
+    state = fight_state(number=0)
+    r = resolve(plan(start_combat(foe("wolf"))), state, 1)
+    assert "no fight in the opening scene" in r.errors[0] and state.fight is None

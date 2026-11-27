@@ -50,7 +50,7 @@ def tactic_message(engine: CombatEngine, boss: Combatant, legal: Sequence[Action
     sheet = boss.sheet
     abilities = ", ".join(engine.abilities_of(boss)) or "none"
     everyone = "\n".join(_combatant_line(c) for c in engine.state.combatants)
-    actions = "\n".join(f"{i}. {action_label(engine, a)}" for i, a in enumerate(legal))
+    actions = "\n".join(f"{i}. {action_label(engine, boss, a)}" for i, a in enumerate(legal))
     return (
         f"## The boss\n{boss.name}, level {sheet.level}; abilities: {abilities}\n\n"
         f"## In the fight\n{everyone}\n\n## Legal actions\n{actions}"

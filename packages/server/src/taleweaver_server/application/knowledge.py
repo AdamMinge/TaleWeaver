@@ -9,7 +9,6 @@ import logging
 from collections.abc import Sequence
 
 from taleweaver_engine.content import Item
-from taleweaver_engine.economy.prices import price_of
 from taleweaver_protocol import Panel
 
 from taleweaver_server.domain.memory import search_words
@@ -18,7 +17,7 @@ from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 from .brain.memory import names_a_secret
 from .command_base import CommandContext, CommandError, PanelCommand, echo, member
 from .games import GameWorld
-from .views import sheet_panel
+from .views import item_rows, sheet_panel
 
 log = logging.getLogger(__name__)
 
@@ -147,19 +146,7 @@ def places_panel(world: GameWorld) -> Panel:
 
 
 def item_text(item: Item, world: GameWorld) -> list[tuple[str, str]]:
-    rows = [("Slot", item.slot.value.replace("_", " "))]
-    if item.attack is not None:
-        rows.append(("Attack", f"{item.attack.source} {item.attack.power}"))
-    if item.modifiers:
-        rows.append(("Modifiers", ", ".join(f"{k} {v:+d}" for k, v in item.modifiers.items())))
-    if item.use is not None:
-        uses = [
-            f"{e.effect_key} {power}" if (power := getattr(e, "power", None)) else e.effect_key
-            for e in item.use.effects
-        ]
-        rows.append(("Use", ", ".join(uses)))
-    rows.append(("Price", str(price_of(item, world.registry))))
-    return rows
+    return item_rows(item, world.registry)
 
 
 def _held(world: GameWorld) -> list[Item]:
