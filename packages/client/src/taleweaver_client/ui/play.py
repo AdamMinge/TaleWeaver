@@ -178,8 +178,9 @@ class PlayScreen(BaseScreen):
             if connected:  # a fresh drop: start the backoff from its first step again
                 delays = _schedule(self._backoff)
             reconnecting = True
-            if self._fight is not None:
-                self._fight.set_waiting("Reconnecting…")
+            for screen in (self._fight, self._shop):
+                if screen is not None:
+                    screen.set_waiting("Reconnecting…")
             self._write(Text(reason.message, style="yellow"))
             self._set_status("Reconnecting…")
             await self._sleep(next(delays))
@@ -203,6 +204,8 @@ class PlayScreen(BaseScreen):
             self._write(Text("Reconnected.", style="green"))
             self._quiet.clear()  # replies to the old connection's requests won't come
             self._refresh_tab()
+            if self._shop is not None:  # the shop's answer may have been lost with them
+                self._shop.resync()
         try:
             async for message in conn.messages():
                 self._show(message)

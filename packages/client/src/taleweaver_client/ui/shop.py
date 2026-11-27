@@ -158,6 +158,12 @@ class ShopScreen(Screen[None]):
         if self.is_mounted:
             self._draw()
 
+    def resync(self) -> None:
+        """After a reconnect: ask again with the basket the server last confirmed (an answer
+        lost on the old connection would otherwise leave the screen waiting)."""
+        self._waiting = False
+        self._intent("look")
+
     def show_error(self, text: str) -> None:
         self._waiting = False
         self._notice(text, "red")

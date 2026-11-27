@@ -22,10 +22,13 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Refuses while any merchant has wares: downgrades never drop data casually."""
+    """Refuses while any merchant has a shop: downgrades never drop data casually.
+
+    An entity without one holds the JSON value null (how the repository writes None), so
+    only an object counts.
+    """
     conn = op.get_bind()
-    if conn.execute(
-        sa.text("SELECT EXISTS (SELECT 1 FROM entities WHERE shop IS NOT NULL)")
-    ).scalar():
+    query = "SELECT EXISTS (SELECT 1 FROM entities WHERE jsonb_typeof(shop) = 'object')"
+    if conn.execute(sa.text(query)).scalar():
         raise RuntimeError("entities.shop holds data: export or delete it before downgrading")
     op.drop_column("entities", "shop")

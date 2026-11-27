@@ -149,6 +149,38 @@ async def test_world_downgrade_refuses_while_holding_data(pg_url: str) -> None:
     await admin.dispose()
 
 
+ENTITY = (
+    "insert into entities (game_id, id, kind, name, summary, secret, status, shop,"
+    " created_turn, updated_turn) values ('00000000-0000-0000-0000-000000000003',"
+    " '{id}', '{kind}', 'X', '-', false, 'active', '{shop}'::jsonb, 0, 0)"
+)
+
+
+async def test_shops_downgrade_refuses_only_with_wares(pg_url: str) -> None:
+    admin = create_db_engine(pg_url).execution_options(isolation_level="AUTOCOMMIT")
+    async with admin.connect() as conn:
+        await conn.execute(text("drop database if exists shops_check with (force)"))
+        await conn.execute(text("create database shops_check"))
+    url = pg_url.rsplit("/", 1)[0] + "/shops_check"
+    await asyncio.to_thread(migrate, url)
+    engine = create_db_engine(url)
+    async with engine.begin() as conn:
+        for statement in SEED_GAME.strip().split(";\n"):
+            await conn.execute(text(statement))
+        # The repository writes shop=None as the JSON value null, not SQL NULL.
+        await conn.execute(text(ENTITY.format(id="wendt", kind="place", shop="null")))
+    await asyncio.to_thread(_alembic, url, "downgrade", "0008")  # no merchant: allowed
+    await asyncio.to_thread(migrate, url)
+    async with engine.begin() as conn:
+        await conn.execute(text(ENTITY.format(id="oda", kind="person", shop='{"potion": 3}')))
+    with pytest.raises(RuntimeError, match=r"entities\.shop holds data"):
+        await asyncio.to_thread(_alembic, url, "downgrade", "0008")
+    await engine.dispose()
+    async with admin.connect() as conn:
+        await conn.execute(text("drop database shops_check with (force)"))
+    await admin.dispose()
+
+
 async def test_two_concurrent_migrations_both_succeed(pg_url: str) -> None:
     admin = create_db_engine(pg_url).execution_options(isolation_level="AUTOCOMMIT")
     async with admin.connect() as conn:

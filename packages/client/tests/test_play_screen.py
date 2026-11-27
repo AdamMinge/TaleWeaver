@@ -862,3 +862,25 @@ async def test_no_shop_over_a_fight(tmp_path: Path) -> None:
     async with app.run_test(size=(100, 30)) as pilot:
         await open_play(app, pilot, game.id)
         assert isinstance(app.screen, FightScreen)
+
+
+async def test_a_shop_resyncs_after_a_reconnect(tmp_path: Path) -> None:
+    first = FakeConnection([shop_state()])
+    second = FakeConnection([STATUS])
+    app, (game, _) = await play(tmp_path, [first, second])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        shop = app.screen
+        assert isinstance(shop, ShopScreen)
+        await pilot.press("enter")  # a look in flight...
+        await settle(pilot)
+        first.queue.put_nowait(ConnectionLostError(reason_for(None)))  # ...and the line drops
+        await settle(pilot)
+        assert app.screen is shop
+        # The new connection asks again with the basket the server last confirmed.
+        assert second.sent[-1] == ShopIntent(merchant="oda", action="look", member="hero")
+        second.queue.put_nowait(shop_state())
+        await settle(pilot)
+        await pilot.press("p")
+        await settle(pilot)
+    assert second.sent[-1].action == "pay"  # type: ignore[union-attr]
