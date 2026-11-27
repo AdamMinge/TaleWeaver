@@ -1,5 +1,6 @@
 import pytest
-from taleweaver_client.input import Local, Send, parse_input
+from taleweaver_client.commands import LOCAL_COMMANDS
+from taleweaver_client.input import RunLocal, Send, parse_input
 from taleweaver_protocol import Action, Command
 
 TWO = ["Take the marsh road", "Ask about Haske"]
@@ -15,8 +16,11 @@ TWO = ["Take the marsh road", "Ask about Haske"]
         ("/party", [], Send(Command(name="party"))),
         ("/inv  potion", [], Send(Command(name="inv", args=["potion"]))),
         ("/", [], Send(Command(name=""))),
-        ("/q", [], Local("quit")),
-        ("/QUIT", [], Local("quit")),
+        ("/q", [], RunLocal(LOCAL_COMMANDS["quit"], [])),
+        ("/QUIT", [], RunLocal(LOCAL_COMMANDS["quit"], [])),
+        ("/exit", [], RunLocal(LOCAL_COMMANDS["quit"], [])),
+        ("/clear", [], RunLocal(LOCAL_COMMANDS["clear"], [])),
+        ("/journal", [], Send(Command(name="journal"))),
         ("2", TWO, Send(Action(text="Ask about Haske"))),
         ("3", TWO, Send(Action(text="3"))),
         ("1", [], Send(Action(text="1"))),

@@ -26,6 +26,7 @@ from textual.containers import Horizontal
 from textual.events import Key, Resize
 from textual.widgets import Input, RichLog, Static
 
+from ..commands import local_help
 from ..connection import (
     CloseReason,
     ConnectionLostError,
@@ -33,7 +34,7 @@ from ..connection import (
     PlayConnection,
     reason_for,
 )
-from ..input import Local, Send, parse_input
+from ..input import RunLocal, Send, parse_input
 from .base import BaseScreen
 from .status import render_status
 from .story import render_block
@@ -58,6 +59,10 @@ class StoryLog(RichLog):
     def add(self, text: Text) -> None:
         self._kept.append(text)
         self.write(text)
+
+    def forget(self) -> None:
+        """Drop what's shown (a resize no longer brings it back)."""
+        self._kept.clear()
 
     def on_resize(self, event: Resize) -> None:
         self.clear()
@@ -200,6 +205,8 @@ class PlayScreen(BaseScreen):
             self._write(Text(message.message, style="red"))
 
     def _show_panel(self, panel: Panel) -> None:
+        if panel.panel == "help":  # the server's commands, then the client's own
+            panel = panel.model_copy(update={"rows": [*panel.rows, *local_help()]})
         body = Text(panel.title + "\n", style="bold")
         width = max((len(label) for label, _ in panel.rows), default=0)
         for label, value in panel.rows:
@@ -253,10 +260,20 @@ class PlayScreen(BaseScreen):
         parsed = parse_input(text, self._suggestions)  # ValidationError: too long → a message
         if parsed is None:
             return
-        if isinstance(parsed, Local):
-            await self._leave()
+        if isinstance(parsed, RunLocal):
+            await parsed.command.run(self, parsed.args)
             return
         await self._send(parsed)
+
+    # --- what local commands may ask --------------------------------------------------
+
+    async def leave(self) -> None:
+        await self._leave()
+
+    def clear_story(self) -> None:
+        log = self.query_one("#story", StoryLog)
+        log.clear()
+        log.forget()
 
     async def _send(self, parsed: Send) -> None:
         action = isinstance(parsed.message, Action)
@@ -267,6 +284,7 @@ class PlayScreen(BaseScreen):
             self._write(Text("Not connected — one moment.", style="yellow"))
             return
         if isinstance(parsed.message, Action):
+            self._suggestions = []  # acted on: a number typed now means just that number
             self._busy, self._pending, self._streamed = True, parsed.message.text, ""
             self._show_live()
             self._set_status(THINKING)

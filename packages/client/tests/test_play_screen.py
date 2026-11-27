@@ -336,3 +336,46 @@ async def test_status_bar_follows_status_lines(tmp_path: Path) -> None:
         conn.queue.put_nowait(TurnDone(suggestions=[]))
         await settle(pilot)
         assert "thinking" not in status(app) and "HP 30/44" in status(app)
+
+
+async def test_help_panel_gets_the_local_commands(tmp_path: Path) -> None:
+    conn = FakeConnection([Panel(panel="help", title="Commands", rows=[("/party", "your party")])])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        shown = str(app.screen.query_one("#panel").render())
+    assert "/party" in shown and "/quit" in shown and "/clear" in shown
+
+
+async def test_clear_empties_the_story_view(tmp_path: Path) -> None:
+    conn = FakeConnection([StoryBlock(seq=1, kind="narration", text="Rain on the river.")])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        assert "Rain on the river." in story(app)
+        await submit(app, pilot, "/clear")
+        assert "Rain on the river." not in story(app)
+    assert conn.sent == []  # the client's own command: nothing goes to the server
+
+
+async def test_suggestions_are_cleared_once_acted_on(tmp_path: Path) -> None:
+    conn = FakeConnection([TurnDone(suggestions=["Take the marsh road"])])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await submit(app, pilot, "1")
+        conn.queue.put_nowait(TurnDone(suggestions=[]))  # the turn ends with no new moves
+        await settle(pilot)
+        await submit(app, pilot, "1")
+    assert conn.sent == [Action(text="Take the marsh road"), Action(text="1")]
+
+
+async def test_a_suggestion_picked_while_busy_is_held(tmp_path: Path) -> None:
+    conn = FakeConnection([TurnDone(suggestions=["Take the marsh road", "Wait"])])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await submit(app, pilot, "look")
+        await submit(app, pilot, "2")
+        assert "Wait for the game master to finish." in story(app)
+    assert conn.sent == [Action(text="look")]
