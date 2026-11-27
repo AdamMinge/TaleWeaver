@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -47,8 +48,25 @@ def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> F
     return app
 
 
+ADMIN_HEADERS = {
+    "Cache-Control": "no-store",  # no admin page from the back button after signing out
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+    "Referrer-Policy": "same-origin",
+    "X-Content-Type-Options": "nosniff",
+}
+
+
 def _mount_admin(app: FastAPI) -> None:
     app.include_router(admin_routes.router, prefix=PATH)
+
+    @app.middleware("http")
+    async def harden(request: Request, call_next: Any) -> Any:
+        response = await call_next(request)
+        if request.url.path == PATH or request.url.path.startswith(f"{PATH}/"):
+            response.headers.update(ADMIN_HEADERS)
+        return response
+
     app.mount(f"{PATH}/static", StaticFiles(directory=admin_routes.STATIC_DIR), name="admin-static")
 
     async def signed_out(request: Request, exc: Exception) -> RedirectResponse:

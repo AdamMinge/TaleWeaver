@@ -27,6 +27,7 @@ from taleweaver_protocol import (
     parse_client_message,
 )
 
+from taleweaver_server.application.accounts import Authenticate
 from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.commands import CommandRegistry
 from taleweaver_server.application.fight import FightService
@@ -84,19 +85,20 @@ def _compatible(version: str) -> bool:
 
 async def _authorize(
     ws: WebSocket, services: Services, game_id: UUID
-) -> tuple[User, GameWorld] | None:
-    """The caller and their game, or None after refusing (bad token: 4003; not theirs:
-    4004)."""
+) -> tuple[User, GameWorld, str] | None:
+    """The caller, their game and their token, or None after refusing (bad token: 4003;
+    not theirs: 4004)."""
     header = ws.headers.get("authorization", "")
+    token = header[len(BEARER) :].strip()
     try:
         if not header.lower().startswith(BEARER):
             raise UnauthorizedError("not logged in")
-        user = await services.authenticate.execute(header[len(BEARER) :].strip())
+        user = await services.authenticate.execute(token)
     except UnauthorizedError as e:
         await _refuse(ws, CLOSE_UNAUTHORIZED, "unauthorized", str(e))
         return None
     try:
-        return user, await services.load_world.execute(game_id, owner_id=user.id)
+        return user, await services.load_world.execute(game_id, owner_id=user.id), token
     except NotFoundError as e:
         await _refuse(ws, CLOSE_NOT_FOUND, "not_found", str(e))
         return None
@@ -155,6 +157,8 @@ class _Table:
     trade: TradeService
     gear: GearService
     levelup: LevelUpService
+    token: str  # checked again before each message: a disabled or reset player is closed
+    authenticate: Authenticate
 
     @property
     def game_id(self) -> UUID:
@@ -166,6 +170,17 @@ class _Table:
 
     def sink(self) -> SessionSink:
         return SessionSink(self.sessions, self.game_id)
+
+
+async def _still_signed_in(t: _Table) -> bool:
+    """A disabled player, or one whose password was reset, is closed at their next message
+    (the socket was authorized once, at connect)."""
+    try:
+        await t.authenticate.execute(t.token)
+    except UnauthorizedError as e:
+        await _refuse(t.ws, CLOSE_UNAUTHORIZED, "unauthorized", str(e))
+        return False
+    return True
 
 
 async def _status(t: _Table) -> None:
@@ -263,7 +278,7 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
     authorized = await _authorize(ws, services, game_id)
     if authorized is None:
         return
-    user, world = authorized
+    user, world, token = authorized
     hello = await _handshake(ws)
     if hello is None:
         return
@@ -289,6 +304,8 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
             services.trade,
             services.gear,
             services.levelup,
+            token,
+            services.authenticate,
         )
         recap = services.show_recap.execute(game_id, table.owner_id, table.sink())
         await _gm(sessions, game_id, recap)  # "Previously: …" after a while away
@@ -297,7 +314,10 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
         await _gm(sessions, game_id, _show_fight(table))  # a fight going on: back to it
         await _status(table)
         while True:  # one message at a time: an action sent mid-turn waits for the turn
-            await _answer(table, await _receive_text(ws))
+            raw = await _receive_text(ws)
+            if not await _still_signed_in(table):
+                return
+            await _answer(table, raw)
             await _status(table)
     except (WebSocketDisconnect, RuntimeError):  # closed by the client, or taken over
         pass

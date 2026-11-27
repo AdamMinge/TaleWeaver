@@ -3,10 +3,12 @@
 Every POST but the sign-in checks the session's CSRF token before anything else.
 """
 
+import base64
+import json
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Annotated, Any
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -34,17 +36,28 @@ def _services(request: Request) -> Services:
     return services
 
 
+FLASH = "tw_flash"  # one message for the next page, never in a URL (it could be forged)
+FLASH_SECONDS = 60
+
+
+def _read_flash(request: Request) -> tuple[str, str]:
+    """(done, problem) left by the previous request, if any."""
+    raw = request.cookies.get(FLASH, "")
+    try:
+        data = json.loads(base64.urlsafe_b64decode(raw.encode()).decode()) if raw else {}
+    except (ValueError, UnicodeDecodeError):
+        return "", ""
+    return str(data.get("done", ""))[:300], str(data.get("error", ""))[:300]
+
+
 def page(request: Request, name: str, session: AdminSession | None, **context: Any) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request,
-        name,
-        {
-            "session": session,
-            "done": request.query_params.get("done", ""),
-            "problem": request.query_params.get("error", ""),
-            **context,
-        },
+    done, problem = _read_flash(request) if session else ("", "")
+    response = templates.TemplateResponse(
+        request, name, {"session": session, "done": done, "problem": problem, **context}
     )
+    if FLASH in request.cookies:
+        response.delete_cookie(FLASH, path=PATH)
+    return response
 
 
 @router.get("/login")
@@ -100,9 +113,19 @@ ROLES = {"player": UserRole.PLAYER, "admin": UserRole.ADMIN}
 
 
 def back(path: str, *, done: str = "", error: str = "") -> RedirectResponse:
-    """Back to a page with a message (shown escaped)."""
-    query = urlencode({k: v for k, v in (("done", done), ("error", error)) if v})
-    return RedirectResponse(f"{path}?{query}" if query else path, status_code=303)
+    """Back to a page, with a message for it in a short-lived cookie (shown escaped)."""
+    response = RedirectResponse(path, status_code=303)
+    if done or error:
+        message = json.dumps({"done": done, "error": error}).encode()
+        response.set_cookie(
+            FLASH,
+            base64.urlsafe_b64encode(message).decode(),
+            max_age=FLASH_SECONDS,
+            httponly=True,
+            samesite="strict",
+            path=PATH,
+        )
+    return response
 
 
 def _user_path(username: str) -> str:

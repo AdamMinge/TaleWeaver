@@ -917,3 +917,28 @@ def test_levelup_over_the_wire() -> None:
     assert isinstance(line, StoryBlock) and line.text == "Mira: Might 4\u21925."
     assert isinstance(saved, ScreenState) and saved.view.done == line.text  # type: ignore[union-attr]
     assert isinstance(camp, ScreenState) and camp.screen == "camp"
+
+
+@pytest.mark.parametrize("how", ["disable", "reset"])
+def test_a_disabled_or_reset_player_is_closed_on_their_next_message(table: Table, how: str) -> None:
+    from taleweaver_server.domain.models import UserRole
+
+    admin = asyncio.run(table.m.add_user("root", role=UserRole.ADMIN))
+
+    async def act() -> None:
+        services = table.m.services
+        if how == "disable":
+            await services.set_disabled.execute(admin, "mira", True)
+        else:
+            await services.reset_password.execute(admin, "mira", "a brand new password")
+
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        asyncio.run(act())
+        ws.send_text(Action(text="I keep playing").model_dump_json())
+        refused = receive(ws)
+        assert isinstance(refused, ErrorMessage) and refused.code == "unauthorized"
+        closes_with(ws, CLOSE_UNAUTHORIZED)

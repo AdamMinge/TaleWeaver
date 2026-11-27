@@ -291,3 +291,30 @@ def test_audit_page_tolerates_a_bad_page_number() -> None:
     s.login()
     for bad in ("abc", "-3", "0", "99999999999999999999"):
         assert s.client.get(f"/admin/audit?page={bad}").status_code == 200, bad
+
+
+def test_messages_never_come_from_the_url() -> None:
+    s = site()
+    phish = s.client.get("/admin/login?error=Your+password+was+reset;+use+the+emailed+one").text
+    assert "emailed" not in phish
+    s.login()
+    assert "Hacked" not in s.client.get("/admin?done=Hacked").text
+    refused = post(s, "/admin/users/root/disable")
+    assert "?" not in refused.headers["location"]  # no message in the URL
+    shown = s.client.get(refused.headers["location"]).text
+    assert "You can&#39;t disable your own account." in shown
+    again = s.client.get(refused.headers["location"]).text  # shown once
+    assert "disable your own account" not in again
+
+
+def test_admin_pages_send_hardening_headers() -> None:
+    s = site()
+    for path in ("/admin/login", "/admin/static/admin.css"):
+        headers = s.client.get(path).headers
+        assert headers["cache-control"] == "no-store", path
+        assert headers["x-frame-options"] == "DENY"
+        assert headers["content-security-policy"] == "default-src 'self'; frame-ancestors 'none'"
+        assert headers["referrer-policy"] == "same-origin"
+        assert headers["x-content-type-options"] == "nosniff"
+    s.login()
+    assert s.client.get("/admin").headers["cache-control"] == "no-store"
