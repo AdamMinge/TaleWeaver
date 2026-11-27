@@ -14,7 +14,10 @@ RULES: dict[str, list[str]] = {
         "taleweaver_server.adapters.llm.anthropic",
         "taleweaver_server.entrypoints.wiring",  # the composition root builds the SDK client
     ],
-    "openai": ["taleweaver_server.adapters.llm.openai"],
+    "openai": [
+        "taleweaver_server.adapters.llm.openai",
+        "taleweaver_server.entrypoints.wiring",  # the composition root builds the SDK client
+    ],
     "sqlalchemy": ["taleweaver_server.adapters.db"],
     "alembic": ["taleweaver_server.adapters.db"],
     "asyncpg": ["taleweaver_server.adapters.db"],

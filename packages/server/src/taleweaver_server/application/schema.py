@@ -27,8 +27,9 @@ def _literals(node: dict[str, Any], out: dict[str, Any]) -> None:
     for key in ("enum", "const"):
         value = node.get(key)
         literal = all(map(_primitive, value)) if isinstance(value, list) else _primitive(value)
-        if key in node and literal:
-            out[key] = node.pop(key)
+        if key in node and literal:  # a const is a one-value enum: every provider takes that
+            value = node.pop(key)
+            out["enum"] = value if key == "enum" else [value]
 
 
 def _object(node: dict[str, Any], out: dict[str, Any], path: str) -> None:

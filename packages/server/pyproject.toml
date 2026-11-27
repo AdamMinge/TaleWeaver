@@ -17,6 +17,7 @@ dependencies = [
     "httpx2>=2.16",
     "pgvector>=0.5",
     "fastembed>=0.9",
+    "openai>=3.60",
 ]
 
 [project.scripts]

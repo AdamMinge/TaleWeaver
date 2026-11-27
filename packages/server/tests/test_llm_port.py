@@ -164,3 +164,12 @@ def test_llm_error_messages_are_player_safe() -> None:
     assert LLMUnavailableError().retryable and not LLMRefusalError("cyber").retryable
     assert LLMRefusalError("cyber").category == "cyber"
     assert isinstance(LLMCutOffError(), LLMError)
+
+
+def test_strict_schema_writes_const_as_a_one_value_enum() -> None:
+    class Tagged(BaseModel):
+        kind: Literal["cat"]
+
+    schema = strict_json_schema(Tagged)
+    assert "const" not in json.dumps(schema)
+    assert schema["properties"]["kind"]["enum"] == ["cat"]
