@@ -9,7 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 from taleweaver_engine.economy.rewards import RewardTables
 from taleweaver_engine.packs import PackFiles
-from taleweaver_protocol import StoryKind
+from taleweaver_protocol import StoryKind, Tone
 
 from .llm import LLMUsage
 
@@ -175,6 +175,7 @@ class NewBlock(_Model):
     kind: StoryKind
     text: str
     speaker: str | None = None
+    tone: Tone | None = None  # rolls: how it went
 
 
 class StoredBlock(_Model):
@@ -185,3 +186,4 @@ class StoredBlock(_Model):
     text: str
     speaker: str | None
     created_at: datetime
+    tone: Tone | None = None

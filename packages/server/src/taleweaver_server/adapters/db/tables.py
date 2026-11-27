@@ -215,6 +215,7 @@ story_blocks = Table(
     Column("text", Text, nullable=False),
     Column("speaker", Text, nullable=True),
     Column("created_at", TIMESTAMP, nullable=False),
+    Column("tone", Text, nullable=True),
     PrimaryKeyConstraint("game_id", "seq", name="pk_story_blocks"),
 )
 
@@ -318,4 +319,16 @@ Index(
     jobs.c.key,
     unique=True,
     postgresql_where=jobs.c.status.in_(["queued", "running"]),
+)
+
+notes = Table(
+    "notes",
+    metadata,
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("number", Integer, nullable=False),
+    Column("text", Text, nullable=False),
+    Column("created_at", TIMESTAMP, nullable=False),
+    PrimaryKeyConstraint("game_id", "number", name="pk_notes"),
 )

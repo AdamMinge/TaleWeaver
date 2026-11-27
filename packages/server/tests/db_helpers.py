@@ -6,7 +6,7 @@ from taleweaver_server.adapters.db.engine import create_db_engine
 
 CORE_TABLES = (
     "users, packs, pack_versions, games, game_content, game_state, party_members, inventory,"
-    " auth_tokens, invites, usage, story_blocks, entities, turns, facts, memory_docs, jobs"
+    " auth_tokens, invites, usage, story_blocks, entities, turns, facts, memory_docs, jobs, notes"
 )
 
 

@@ -32,6 +32,7 @@ CORE_TABLES = {
     "facts",
     "memory_docs",
     "jobs",
+    "notes",
 }
 
 

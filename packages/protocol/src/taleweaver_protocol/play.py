@@ -49,6 +49,7 @@ class Welcome(WireModel):
 
 
 StoryKind = Literal["narration", "dialogue", "roll", "change", "system", "player"]
+Tone = Literal["good", "mixed", "bad"]  # how a roll went, for colouring it
 
 
 class StoryBlock(WireModel):
@@ -57,6 +58,7 @@ class StoryBlock(WireModel):
     kind: StoryKind
     text: str
     speaker: str | None = None
+    tone: Tone | None = None
 
 
 class NarrationChunk(WireModel):
@@ -80,6 +82,23 @@ class Panel(WireModel):
     rows: list[tuple[str, str]]
 
 
+class StatusLine(WireModel):
+    """The hero at a glance, computed by the server; the newest one is current."""
+
+    type: Literal["status"] = "status"
+    hero: str
+    level: int
+    hp: int
+    max_hp: int
+    mp: int
+    max_mp: int
+    coins: int
+    currency: str
+    day: int
+    hour: int
+    place: str  # "" when unknown or secret
+
+
 class Notice(WireModel):
     type: Literal["notice"] = "notice"
     text: str
@@ -92,7 +111,7 @@ class ErrorMessage(WireModel):
 
 
 ServerMessage = Annotated[
-    Welcome | StoryBlock | NarrationChunk | TurnDone | Panel | Notice | ErrorMessage,
+    Welcome | StoryBlock | NarrationChunk | TurnDone | Panel | StatusLine | Notice | ErrorMessage,
     Field(discriminator="type"),
 ]
 

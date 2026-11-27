@@ -26,6 +26,7 @@ from taleweaver_engine.economy.haggle import Attitude
 from taleweaver_engine.economy.rewards import coin_amount, reward_item, xp_amount
 from taleweaver_engine.progression import add_xp
 from taleweaver_engine.stats import Attribute
+from taleweaver_protocol import Tone
 
 from taleweaver_server.domain.models import GameClock, NewBlock
 from taleweaver_server.domain.plan import (
@@ -167,8 +168,16 @@ def resolve(
 # --- shared checks ------------------------------------------------------------------
 
 
-def _roll(text: str) -> NewBlock:
-    return NewBlock(kind="roll", text=text)
+TONE_BY_OUTCOME: dict[Outcome, Tone] = {
+    Outcome.CRITICAL: "good",
+    Outcome.SUCCESS: "good",
+    Outcome.PARTIAL: "mixed",
+    Outcome.FAIL: "bad",
+}
+
+
+def _roll(text: str, outcome: Outcome) -> NewBlock:
+    return NewBlock(kind="roll", text=text, tone=TONE_BY_OUTCOME[outcome])
 
 
 def _change(text: str) -> NewBlock:
@@ -265,7 +274,7 @@ def _check(op: Check, state: TurnState) -> Applied:
     value, rank, tested = _bonus(state, sheet, op.attribute, op.skill)
     r = resolve_check(state.dice, value, rank, DC_TIERS[op.dc], label=op.label)
     line = f"{sheet.name} — {tested} {r.total} vs {r.dc}: {r.outcome}"
-    return Applied(f"{line} ({op.reason})", (_roll(line),), r.outcome)
+    return Applied(f"{line} ({op.reason})", (_roll(line, r.outcome),), r.outcome)
 
 
 @resolves(OpposedCheck)
@@ -282,7 +291,7 @@ def _opposed(op: OpposedCheck, state: TurnState) -> Applied:
     winner = sheet.name if r.attacker_wins else them.name
     line = f"{sheet.name} {r.attacker_total} vs {them.name} {r.defender_total}: {winner} wins"
     outcome = Outcome.SUCCESS if r.attacker_wins else Outcome.FAIL
-    return Applied(f"{line} ({op.reason})", (_roll(line),), outcome)
+    return Applied(f"{line} ({op.reason})", (_roll(line, outcome),), outcome)
 
 
 # --- items, coin and XP -------------------------------------------------------------

@@ -23,6 +23,7 @@ from taleweaver_server.domain.models import (
     GameStatus,
 )
 from taleweaver_server.domain.ports import Clock, SeedSource, UnitOfWork, UnitOfWorkFactory
+from taleweaver_server.domain.world import Entity
 
 from .packs import resolve_latest
 from .views import game_summary
@@ -112,6 +113,7 @@ class GameWorld:
     registry: Registry
     party: tuple[CharacterSheet, ...]
     inventory: Mapping[str, int]
+    entities: tuple[Entity, ...] = ()  # people, places, leads: secret ones included
 
 
 async def owned_game(uow: UnitOfWork, game_id: UUID, owner_id: UUID) -> Game:
@@ -163,4 +165,5 @@ class LoadGameWorld:
                 registry=await uow.content.registry(game_id),
                 party=tuple(await uow.party.members(game_id)),
                 inventory=await uow.inventory.counts(game_id),
+                entities=tuple(await uow.entities.list(game_id)),
             )

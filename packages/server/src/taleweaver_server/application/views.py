@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from taleweaver_engine.character import CharacterSheet, current_hp_mp, sheet_stats
 from taleweaver_engine.content import Item
 from taleweaver_engine.equipment import stat_numbers
-from taleweaver_protocol import GameSummary, Panel, StoryBlock, UserInfo
+from taleweaver_protocol import GameSummary, Panel, StatusLine, StoryBlock, UserInfo
 
 from taleweaver_server.domain.models import Game, StoredBlock, User
 
@@ -82,4 +82,26 @@ def cost_panel(report: "SpendReport") -> Panel:
 
 
 def story_block(block: StoredBlock) -> StoryBlock:
-    return StoryBlock(seq=block.seq, kind=block.kind, text=block.text, speaker=block.speaker)
+    return StoryBlock(
+        seq=block.seq, kind=block.kind, text=block.text, speaker=block.speaker, tone=block.tone
+    )
+
+
+def status_line(world: "GameWorld") -> StatusLine:
+    hero = world.party[0]
+    stats = sheet_stats(hero, world.registry)
+    hp, mp = current_hp_mp(hero, stats)
+    here = next((e for e in world.entities if e.id == world.state.location_id), None)
+    return StatusLine(
+        hero=hero.name,
+        level=hero.level,
+        hp=hp,
+        max_hp=stats.max_hp,
+        mp=mp,
+        max_mp=stats.max_mp,
+        coins=world.state.coins,
+        currency=world.game.currency,
+        day=world.state.clock.day,
+        hour=world.state.clock.hour,
+        place=here.name if here is not None and not here.secret else "",
+    )

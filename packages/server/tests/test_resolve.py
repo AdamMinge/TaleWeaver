@@ -273,3 +273,17 @@ def test_secret_creations_are_marked_for_the_narrator_like_the_context() -> None
         1,
     )
     assert "[secret]" in r.results[0].summary and "(secret)" not in r.results[0].summary
+
+
+def test_roll_lines_carry_their_tone() -> None:
+    from taleweaver_server.application.brain.resolve import TONE_BY_OUTCOME
+
+    r = resolve(plan(TALK, {"op": "give_item", "item": "potion", "count": 1}), turn_state(), 1)
+    roll, change = r.lines
+    assert roll.tone == TONE_BY_OUTCOME[seeded_talk()] and change.tone is None
+    assert TONE_BY_OUTCOME == {
+        Outcome.CRITICAL: "good",
+        Outcome.SUCCESS: "good",
+        Outcome.PARTIAL: "mixed",
+        Outcome.FAIL: "bad",
+    }

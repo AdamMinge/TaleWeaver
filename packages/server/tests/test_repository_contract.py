@@ -801,3 +801,15 @@ async def test_claim_skips_locked_rows(uow_factory: UnitOfWorkFactory) -> None:
         mine = await first.jobs.claim(at(5), at(5) - stale)  # not committed: row still locked
         theirs = await second.jobs.claim(at(5), at(5) - stale)
         assert mine is not None and theirs is not None and mine.id != theirs.id
+
+
+async def test_story_tone_survives(uow_factory: UnitOfWorkFactory) -> None:
+    from taleweaver_server.domain.models import NewBlock
+
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        await uow.story.append(g.id, 1, [NewBlock(kind="roll", text="r", tone="bad")], at(1))
+        await uow.commit()
+    async with uow_factory() as uow:
+        (block,) = await uow.story.after(g.id, 0)
+    assert block.tone == "bad"
