@@ -3,14 +3,16 @@
 Every POST but the sign-in checks the session's CSRF token before anything else.
 """
 
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from taleweaver_server.domain.errors import TooManyAttemptsError, UnauthorizedError
+from taleweaver_server.domain.errors import DomainError, TooManyAttemptsError, UnauthorizedError
 from taleweaver_server.domain.models import UserRole
 from taleweaver_server.entrypoints.wiring import Services
 
@@ -36,7 +38,12 @@ def page(request: Request, name: str, session: AdminSession | None, **context: A
     return templates.TemplateResponse(
         request,
         name,
-        {"session": session, "done": request.query_params.get("done", ""), **context},
+        {
+            "session": session,
+            "done": request.query_params.get("done", ""),
+            "problem": request.query_params.get("error", ""),
+            **context,
+        },
     )
 
 
@@ -84,3 +91,173 @@ async def logout(request: Request, session: Session, csrf: CsrfField = None) -> 
 async def dashboard(request: Request, session: Session) -> HTMLResponse:
     view = await _services(request).dashboard.execute(session.user)
     return page(request, "dashboard.html", session, view=view)
+
+
+# --- users ------------------------------------------------------------------------------
+
+AUDIT_PAGE = 50
+ROLES = {"player": UserRole.PLAYER, "admin": UserRole.ADMIN}
+
+
+def back(path: str, *, done: str = "", error: str = "") -> RedirectResponse:
+    """Back to a page with a message (shown escaped)."""
+    query = urlencode({k: v for k, v in (("done", done), ("error", error)) if v})
+    return RedirectResponse(f"{path}?{query}" if query else path, status_code=303)
+
+
+def _user_path(username: str) -> str:
+    return f"{PATH}/users/{quote(username, safe='')}"
+
+
+def _amount(text: str) -> Decimal | None:
+    """A limit from a form: blank means the server's default."""
+    if not text.strip():
+        return None
+    try:
+        value = Decimal(text.strip())
+    except InvalidOperation:
+        raise DomainError(f"{text.strip()[:20]!r} isn't an amount.") from None
+    if not value.is_finite():
+        raise DomainError(f"{text.strip()[:20]!r} isn't an amount.")
+    return value
+
+
+@router.get("/users")
+async def users(request: Request, session: Session) -> HTMLResponse:
+    rows = await _services(request).list_users.execute(session.user)
+    return page(request, "users.html", session, rows=rows)
+
+
+@router.post("/users")
+async def create_user(  # noqa: PLR0913, PLR0917 - the form's fields
+    request: Request,
+    session: Session,
+    username: Annotated[str, Form()],
+    password: Annotated[str, Form()],
+    role: Annotated[str, Form()] = "player",
+    csrf: CsrfField = None,
+) -> RedirectResponse:
+    check_csrf(session, csrf)
+    try:
+        made = await _services(request).create_user.execute(
+            session.user, username, password, ROLES.get(role, UserRole.PLAYER)
+        )
+    except DomainError as e:
+        return back(f"{PATH}/users", error=str(e))
+    return back(f"{PATH}/users", done=f"Created {made.username}.")
+
+
+@router.post("/invites")
+async def invite(
+    request: Request,
+    session: Session,
+    role: Annotated[str, Form()] = "player",
+    csrf: CsrfField = None,
+) -> HTMLResponse:
+    """The code is shown on this page once: no redirect, so it is never in a URL."""
+    check_csrf(session, csrf)
+    chosen = ROLES.get(role, UserRole.PLAYER)
+    code, expires = await _services(request).create_invite.execute(session.user.id, chosen)
+    return page(request, "invite.html", session, code=code, expires=expires, role=chosen.value)
+
+
+@router.get("/users/{username}")
+async def user_page(request: Request, session: Session, username: str) -> Response:
+    try:
+        detail = await _services(request).user_detail.execute(session.user, username)
+    except DomainError as e:
+        return back(f"{PATH}/users", error=str(e))
+    return page(request, "user.html", session, detail=detail)
+
+
+@router.post("/users/{username}/limits")
+async def set_limits(  # noqa: PLR0913, PLR0917 - the form's fields
+    request: Request,
+    session: Session,
+    username: str,
+    daily: Annotated[str, Form()] = "",
+    monthly: Annotated[str, Form()] = "",
+    csrf: CsrfField = None,
+) -> RedirectResponse:
+    check_csrf(session, csrf)
+    try:
+        await _services(request).set_limits.execute(
+            session.user, username, _amount(daily), _amount(monthly)
+        )
+    except DomainError as e:
+        return back(_user_path(username), error=str(e))
+    return back(_user_path(username), done="Limits saved.")
+
+
+@router.post("/users/{username}/disable")
+async def disable(
+    request: Request, session: Session, username: str, csrf: CsrfField = None
+) -> RedirectResponse:
+    return await _set_disabled(request, session, username, csrf, disabled=True)
+
+
+@router.post("/users/{username}/enable")
+async def enable(
+    request: Request, session: Session, username: str, csrf: CsrfField = None
+) -> RedirectResponse:
+    return await _set_disabled(request, session, username, csrf, disabled=False)
+
+
+async def _set_disabled(
+    request: Request, session: AdminSession, username: str, csrf: str | None, *, disabled: bool
+) -> RedirectResponse:
+    check_csrf(session, csrf)
+    try:
+        await _services(request).set_disabled.execute(session.user, username, disabled)
+    except DomainError as e:
+        return back(_user_path(username), error=str(e))
+    return back(_user_path(username), done="Disabled." if disabled else "Enabled.")
+
+
+@router.post("/users/{username}/password")
+async def reset_password(
+    request: Request,
+    session: Session,
+    username: str,
+    password: Annotated[str, Form()],
+    csrf: CsrfField = None,
+) -> RedirectResponse:
+    check_csrf(session, csrf)
+    try:
+        await _services(request).reset_password.execute(session.user, username, password)
+    except DomainError as e:
+        return back(_user_path(username), error=str(e))
+    return back(_user_path(username), done="Password reset; they were signed out everywhere.")
+
+
+# --- the audit log ---------------------------------------------------------------------
+
+
+MAX_PAGE = 10_000
+
+
+def _page_number(text: str | None) -> int:
+    """A page number from the query: anything odd is the first page."""
+    try:
+        return min(MAX_PAGE, max(1, int(text or "1")))
+    except ValueError:
+        return 1
+
+
+@router.get("/audit")
+async def audit(request: Request, session: Session) -> HTMLResponse:
+    number = _page_number(request.query_params.get("page"))
+    services = _services(request)
+    entries = await services.audit_log.execute(
+        session.user, AUDIT_PAGE + 1, (number - 1) * AUDIT_PAGE
+    )
+    names = {r.user.id: r.user.username for r in await services.list_users.execute(session.user)}
+    return page(
+        request,
+        "audit.html",
+        session,
+        entries=entries[:AUDIT_PAGE],
+        names=names,
+        number=number,
+        more=len(entries) > AUDIT_PAGE,
+    )

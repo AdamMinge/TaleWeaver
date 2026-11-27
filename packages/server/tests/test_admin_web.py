@@ -144,3 +144,150 @@ def test_dashboard_shows_spend_jobs_and_games_escaped() -> None:
 async def _users(s: Site) -> list[User]:
     async with memory_uow_factory(s.m.store)() as uow:
         return await uow.users.list()
+
+
+# --- users, invites and the audit log --------------------------------------------------
+
+
+def post(s: Site, path: str, **form: str) -> Any:
+    return s.client.post(path, data={"csrf": s.csrf(), **form}, follow_redirects=False)
+
+
+def test_users_page_lists_spend_and_limits() -> None:
+    s = site()
+    s.login()
+    page = s.client.get("/admin/users").text
+    assert "mira" in page and "root" in page and "$2.00" in page and "$20.00" in page
+    assert "default" in page
+
+
+def test_create_user_from_the_form_then_log_in_as_them() -> None:
+    s = site()
+    s.login()
+    made = post(s, "/admin/users", username="bram", password="a fine password", role="player")
+    assert made.status_code == 303 and "/admin/users" in made.headers["location"]
+    user, _ = asyncio.run(s.m.services.login.execute("bram", "a fine password"))
+    assert user.username == "bram" and user.role == UserRole.PLAYER
+    taken = post(s, "/admin/users", username="bram", password="a fine password", role="player")
+    assert "already taken" in s.client.get(taken.headers["location"]).text
+
+
+def test_invite_shows_the_code_once() -> None:
+    s = site()
+    s.login()
+    shown = post(s, "/admin/invites", role="player")
+    assert shown.status_code == 200
+    code = re.search(r'<code class="secret">([^<]+)</code>', shown.text)
+    assert code, shown.text[:800]
+    assert "won't be shown again" in shown.text
+    for path in ("/admin/users", "/admin/audit", "/admin"):
+        assert code.group(1) not in s.client.get(path).text
+    assert "invite" in s.client.get("/admin/audit").text
+
+
+def test_limits_form_sets_and_clears() -> None:
+    s = site()
+    s.login()
+    done = post(s, "/admin/users/mira/limits", daily="5", monthly="")
+    assert done.status_code == 303
+    page = s.client.get("/admin/users/mira").text
+    assert "$5.00" in page and "$20.00" in page
+    post(s, "/admin/users/mira/limits", daily="", monthly="")
+    assert "$5.00" not in s.client.get("/admin/users/mira").text
+    bad = post(s, "/admin/users/mira/limits", daily="lots", monthly="")
+    assert "isn&#39;t an amount" in s.client.get(bad.headers["location"]).text
+
+
+def test_disable_enable_and_reset_from_the_user_page() -> None:
+    s = site()
+    s.login()
+    _, mira_token = asyncio.run(s.m.services.login.execute("mira", PASSWORD))
+    reset = post(s, "/admin/users/mira/password", password="another fine password")
+    assert reset.status_code == 303
+    from taleweaver_server.domain.errors import UnauthorizedError
+
+    try:
+        asyncio.run(s.m.services.authenticate.execute(mira_token))
+        raise AssertionError("the old token still works")
+    except UnauthorizedError:
+        pass
+    assert s.client.get("/admin").status_code == 200  # the admin's own session survives
+    post(s, "/admin/users/mira/disable")
+    assert "disabled" in s.client.get("/admin/users/mira").text.lower()
+    post(s, "/admin/users/mira/enable")
+    user, _ = asyncio.run(s.m.services.login.execute("mira", "another fine password"))
+    assert user.username == "mira"
+
+
+def test_cannot_disable_yourself_shows_the_message() -> None:
+    s = site()
+    s.login()
+    refused = post(s, "/admin/users/root/disable")
+    assert (
+        "You can&#39;t disable your own account." in s.client.get(refused.headers["location"]).text
+    )
+    assert s.client.get("/admin").status_code == 200
+
+
+def test_audit_page_pages_newest_first() -> None:
+    from datetime import timedelta
+    from uuid import uuid4
+
+    from taleweaver_server.domain.models import AuditEntry
+
+    s = site()
+
+    async def many() -> None:
+        async with memory_uow_factory(s.m.store)() as uow:
+            for i in range(60):
+                await uow.audit.add(
+                    AuditEntry(
+                        id=uuid4(),
+                        at=s.m.clock() + timedelta(minutes=i),
+                        admin_id=s.admin.id,
+                        action="set_limits",
+                        target=f"user{i:02}",
+                    )
+                )
+            await uow.commit()
+
+    asyncio.run(many())
+    s.login()
+    first = s.client.get("/admin/audit").text
+    assert "user59" in first and "user10" in first and "user09" not in first
+    assert first.index("user59") < first.index("user58")
+    second = s.client.get("/admin/audit?page=2").text
+    assert "user09" in second and "user00" in second and "user10" not in second
+
+
+def test_no_hash_in_any_page() -> None:
+    s = site()
+    s.login()
+    post(s, "/admin/users", username="bram", password="a fine password", role="player")
+    for path in (
+        "/admin",
+        "/admin/users",
+        "/admin/users/mira",
+        "/admin/users/bram",
+        "/admin/audit",
+    ):
+        page = s.client.get(path).text
+        assert "plain:" not in page and "$argon2" not in page, path
+
+
+def test_every_form_has_csrf() -> None:
+    s = site()
+    s.login()
+    for path in ("/admin", "/admin/users", "/admin/users/mira", "/admin/audit"):
+        page = s.client.get(path).text
+        forms = re.findall(r'<form method="post".*?</form>', page, re.S)
+        assert forms, path
+        for form in forms:
+            assert 'name="csrf"' in form, (path, form[:200])
+
+
+def test_audit_page_tolerates_a_bad_page_number() -> None:
+    s = site()
+    s.login()
+    for bad in ("abc", "-3", "0", "99999999999999999999"):
+        assert s.client.get(f"/admin/audit?page={bad}").status_code == 200, bad

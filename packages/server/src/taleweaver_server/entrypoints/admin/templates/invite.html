@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Invite · TaleWeaver admin{% endblock %}
+{% block content %}
+<h1>A {{ role }} invite</h1>
+<p>Give this code to the player. It works once, until {{ expires.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
+<p><code class="secret">{{ code }}</code></p>
+<p class="muted">The code won't be shown again: copy it now.</p>
+<p><a href="/admin/users">Back to users</a></p>
+{% endblock %}

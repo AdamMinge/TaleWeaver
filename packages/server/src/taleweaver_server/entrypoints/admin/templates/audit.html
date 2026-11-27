@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Audit · TaleWeaver admin{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+{% if entries %}
+<table>
+  <thead><tr><th>When (UTC)</th><th>Admin</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+    <tr><td>{{ e.at.strftime("%Y-%m-%d %H:%M:%S") }}</td><td>{{ names.get(e.admin_id, "?") }}</td>
+        <td>{{ e.action }}</td><td>{{ e.target }}</td>
+        <td>{% for k, v in e.detail.items() %}{{ k }}={{ v }} {% endfor %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">Nothing yet.</p>{% endif %}
+<p>
+  {% if number > 1 %}<a href="/admin/audit?page={{ number - 1 }}">Newer</a>{% endif %}
+  {% if more %}<a href="/admin/audit?page={{ number + 1 }}">Older</a>{% endif %}
+</p>
+{% endblock %}

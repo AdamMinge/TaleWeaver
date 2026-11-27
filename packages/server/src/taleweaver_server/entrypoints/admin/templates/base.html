@@ -24,6 +24,7 @@
   </header>
   <main>
     {% if done %}<p class="done">{{ done }}</p>{% endif %}
+    {% if problem %}<p class="error">{{ problem }}</p>{% endif %}
     {% block content %}{% endblock %}
   </main>
 </body>

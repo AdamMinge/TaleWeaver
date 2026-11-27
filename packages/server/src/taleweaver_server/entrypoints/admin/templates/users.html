@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Users · TaleWeaver admin{% endblock %}
+{% block content %}
+<h1>Users</h1>
+<table>
+  <thead><tr><th>Username</th><th>Role</th><th>State</th><th>Today</th><th>This month</th><th>Daily limit</th><th>Monthly limit</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><a href="/admin/users/{{ r.user.username|urlencode }}">{{ r.user.username }}</a></td>
+      <td>{{ r.user.role.value }}</td>
+      <td>{{ "disabled" if r.user.disabled else "active" }}</td>
+      <td>${{ "%.2f"|format(r.spent_today) }}</td>
+      <td>${{ "%.2f"|format(r.spent_month) }}</td>
+      <td>${{ "%.2f"|format(r.daily_limit) }}{% if r.daily_is_default %} <span class="muted">(default)</span>{% endif %}</td>
+      <td>${{ "%.2f"|format(r.monthly_limit) }}{% if r.monthly_is_default %} <span class="muted">(default)</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<section class="cards">
+  <div class="card">
+    <h2>Create a user</h2>
+    <form method="post" action="/admin/users" class="stack">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label>Username <input name="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="new-password" required></label>
+      <label>Role <select name="role"><option>player</option><option>admin</option></select></label>
+      <button type="submit">Create</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Invite</h2>
+    <form method="post" action="/admin/invites" class="stack">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label>Role <select name="role"><option>player</option><option>admin</option></select></label>
+      <button type="submit">Create an invite code</button>
+    </form>
+  </div>
+</section>
+{% endblock %}
