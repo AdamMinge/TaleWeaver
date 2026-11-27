@@ -38,7 +38,7 @@ def hero(**update: object) -> CharacterSheet:
 def test_apply_plan_reports_changes() -> None:
     plan = LevelPlan(raises={"might": 2}, ranks={"melee": 1}, learn=["bash"])
     new, changes = apply_plan(hero(), plan, REG)
-    assert changes == ["Might 4→6", "melee 2→3", "learns Shield Bash"]
+    assert changes == ["Might 4→6", "Melee 2→3", "learns Shield Bash"]
     assert (new.attribute_points, new.skill_points, new.ability_picks) == (0, 1, 0)
 
 

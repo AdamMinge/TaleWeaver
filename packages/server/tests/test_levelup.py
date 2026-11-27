@@ -81,7 +81,7 @@ async def test_view_counts_points_and_previews_a_staged_plan() -> None:
     empty = levelup_view(w, "", {}, {}, [])
     assert (empty.attribute_points, empty.skill_points, empty.ability_picks) == (2, 2, 1)
     assert [r.id for r in empty.attributes] == ["might", "agility", "wits", "spirit", "presence"]
-    assert [r.name for r in empty.skills] == ["Melee", "Persuade"]
+    assert [r.name for r in empty.skills] == ["Melee", "Melee (Fencing)", "Persuade"]
     assert [r.id for r in empty.abilities] == ["cleave"]
     assert row(empty.abilities, "cleave").note.startswith("2 MP")
     assert empty.preview == [] and empty.problem == "" and empty.xp == "0/100"
@@ -95,7 +95,7 @@ async def test_view_counts_points_and_previews_a_staged_plan() -> None:
 async def test_save_applies_all_and_stores_the_line() -> None:
     h = await hall()
     step = await h.act("save", raises={"might": 2}, ranks={"melee": 1}, learn=["cleave"])
-    assert [b.text for b in step.blocks] == ["Mira: Might 4→6, melee 2→3, learns Cleave."]
+    assert [b.text for b in step.blocks] == ["Mira: Might 4→6, Melee 2→3, learns Cleave."]
     hero = await h.hero()
     assert hero.attributes.might == 6 and hero.skills["melee"] == 3 and "cleave" in hero.abilities
     assert (hero.attribute_points, hero.skill_points, hero.ability_picks) == (0, 1, 0)
@@ -149,11 +149,17 @@ async def test_raise_train_learn_commands() -> None:
     h = await hall()
     (raised,) = await h.command("/raise might")
     assert isinstance(raised, StoryBlock) and raised.text == "Mira: Might 4→5."
-    (trained,) = await h.command("/train persuade mira")
-    assert trained.text == "Mira: persuade 0→1."
+    (trained,) = await h.command("/train persuade on mira")
+    assert trained.text == "Mira: Persuade 0→1."
+    (fenced,) = await h.command("/train Melee (Fencing) on Mira")
+    assert fenced.text == "Mira: Melee (Fencing) 0→1."
+    (vague,) = await h.command("/train mele")
+    assert vague.code == "bad_command"
+    assert vague.message == "Which skill? Melee, Melee (Fencing)"
     (learned,) = await h.command("/learn Cleave on mira")
     assert learned.text == "Mira: learns Cleave."
-    await h.command("/raise might")
+    (again,) = await h.command("/raise might on Mira")
+    assert again.text == "Mira: Might 5→6."
     (refused,) = await h.command("/raise might")
     assert refused.code == "bad_command" and refused.message == "no attribute points left"
 

@@ -12,6 +12,8 @@ from textual.containers import Horizontal, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Static
 
+from .scroll import keep_in_view
+
 HELP = "↑↓ choose · ←→ worn/bag · Enter wear/drink/take off · [ ] member · Esc close"
 TIMES = chr(0xD7)  # the multiplication sign
 Column = Literal["worn", "bag"]
@@ -148,6 +150,11 @@ class GearScreen(Screen[None]):
         self._waiting = True
         self._notice(text, "dim")
 
+    @property
+    def waiting(self) -> bool:
+        """A request is with the server (closing now leaves its answer unasked-for)."""
+        return self._waiting
+
     def resync(self) -> None:
         """After a reconnect: ask again (an answer lost with the old connection)."""
         self._waiting = False
@@ -206,6 +213,7 @@ class GearScreen(Screen[None]):
         if lines:
             self._cursor[self.column] = (self._cursor[self.column] + step) % len(lines)
             self._draw()
+            keep_in_view(self.query_one(f"#{self.column}-box"), self._cursor[self.column] + 1)
 
     def action_switch(self) -> None:
         self.column = "bag" if self.column == "worn" else "worn"

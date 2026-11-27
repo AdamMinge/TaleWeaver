@@ -307,16 +307,23 @@ class CampCommand:
         return [ScreenState(screen="camp", view=camp_view(ctx.world))]
 
 
+MAX_NAMED = 6  # names listed when a prefix fits several
+
+
 def _pick(wanted: str, options: Sequence[tuple[str, str]], what: str) -> str:
-    """An id from (id, name) pairs, by id or name, exact then prefix."""
-    q = wanted.lower()
-    for test in (
-        lambda i, n: q in (i, n.lower()),
-        lambda i, n: i.startswith(q) or n.lower().startswith(q),
-    ):
-        found = [i for i, n in options if test(i, n)]
-        if found:
-            return found[0]
+    """An id from (id, name) pairs, by id or name: an exact match, else the one prefix
+    match; several prefix matches are asked about, never guessed (a point is permanent)."""
+    q = wanted.strip().lower()
+    exact = [i for i, n in options if q in (i.lower(), n.lower())]
+    if exact:
+        return exact[0]
+    found = [(i, n) for i, n in options if i.lower().startswith(q) or n.lower().startswith(q)]
+    if len(found) == 1:
+        return found[0][0]
+    if found:
+        names = sorted(n for _, n in found)
+        more = ", …" if len(names) > MAX_NAMED else ""
+        raise CommandError(f"Which {what}? {', '.join(names[:MAX_NAMED])}{more}")
     raise CommandError(f"There's no {what} called {echo(wanted)}.")
 
 
@@ -335,22 +342,20 @@ class SpendCommand:
         if not args:
             raise CommandError(f"Try {self.usage}.")
         world = ctx.world
-        if self.name == "learn":  # "/learn Shield Bash on Haske": names may be several words
-            text = " ".join(args)
-            thing, _, who = text.partition(" on ")
-            sheet = member(world, who.split() if who else [])
+        # "/train Melee (Fencing) on Haske": names may be several words; "on" names who.
+        thing, _, who = " ".join(args).partition(" on ")
+        sheet = member(world, who.split() if who else [])
+        if self.name == "learn":
             options = [
                 (a, world.registry.get(Ability, a).name) for a in learnable(sheet, world.registry)
             ]
             staged = Staged.of({}, {}, [_pick(thing, options, "ability to learn")])
+        elif self.name == "raise":
+            options = [(a.value, a.value.title()) for a in Attribute]
+            staged = Staged.of({_pick(thing, options, "attribute"): 1}, {}, [])
         else:
-            sheet = member(world, args[1:])
-            if self.name == "raise":
-                options = [(a.value, a.value.title()) for a in Attribute]
-                staged = Staged.of({_pick(args[0], options, "attribute"): 1}, {}, [])
-            else:
-                options = [(s.id, s.name) for s in world.registry.all_of(Skill)]
-                staged = Staged.of({}, {_pick(args[0], options, "skill"): 1}, [])
+            options = [(s.id, s.name) for s in world.registry.all_of(Skill)]
+            staged = Staged.of({}, {_pick(thing, options, "skill"): 1}, [])
         async with ctx.uow_factory() as uow:
             await uow.lock_game(world.game.id)
             fresh = await world_in(uow, world.game.id, world.game.owner_id)
@@ -366,8 +371,8 @@ class SpendCommand:
 def levelling_commands() -> list[SpendCommand | LevelUpCommand | CampCommand]:
     return [
         LevelUpCommand(),
-        SpendCommand("raise", "/raise <attribute> [who]", "spend an attribute point now"),
-        SpendCommand("train", "/train <skill> [who]", "spend a skill point now"),
+        SpendCommand("raise", "/raise <attribute> [on who]", "spend an attribute point now"),
+        SpendCommand("train", "/train <skill> [on who]", "spend a skill point now"),
         SpendCommand("learn", "/learn <ability> [on who]", "learn an ability now"),
         CampCommand(),
     ]

@@ -21,6 +21,7 @@ BASE_ENTRIES = """
 
 CREATURE_ENTRIES = """
 - {kind: skill, id: persuade, name: Persuade, attribute: presence}
+- {kind: skill, id: melee_fencing, name: Melee (Fencing), attribute: agility}
 - {kind: item, id: pebble, slot: misc, value: 0}
 - {kind: item, id: mail, slot: armor, value: 20, modifiers: {max_hp: 10}}
 - {kind: item, id: axe, slot: main_hand, value: 12, attack: {source: slash, power: 6}}

@@ -46,7 +46,8 @@ def apply_plan(
         for _ in range(n):
             trial = spend_skill_point(trial, skill_id, registry)
         if n:
-            changes.append(f"{skill_id} {old}→{trial.skills[skill_id]}")
+            name = registry.get(Skill, skill_id).name
+            changes.append(f"{name} {old}→{trial.skills[skill_id]}")
     for ability_id in plan.learn:
         trial = learn_ability(trial, ability_id, registry)
         changes.append(f"learns {registry.get(Ability, ability_id).name}")

@@ -1043,3 +1043,21 @@ async def test_a_levelup_state_opens_the_levelup_screen(tmp_path: Path) -> None:
         conn.queue.put_nowait(ErrorMessage(code="bad_intent", message="no attribute points left"))
         await settle(pilot)
         assert "no attribute points" in str(screen.query_one("#notice", Static).render())
+
+
+async def test_a_screen_closed_while_waiting_stays_closed(tmp_path: Path) -> None:
+    conn = FakeConnection([gear_state()])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        assert isinstance(app.screen, GearScreen)
+        await pilot.press("enter", "escape")  # take off the sword... and leave at once
+        await settle(pilot)
+        assert isinstance(app.screen, PlayScreen)
+        conn.queue.put_nowait(gear_state())  # the late answer
+        await settle(pilot)
+        assert isinstance(app.screen, PlayScreen)
+        await submit(app, pilot, "/gear")  # asked for again: it opens
+        conn.queue.put_nowait(gear_state())
+        await settle(pilot)
+        assert isinstance(app.screen, GearScreen)

@@ -12,6 +12,8 @@ from textual.containers import Horizontal, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Static
 
+from .scroll import keep_in_view
+
 HELP = "↑↓ choose · Tab section · + add · - remove · s save · [ ] member · Esc cancel"
 LEAVE_FIRST = "Leave without saving? Esc again to leave."
 NO_POINTS = "No points left for that."
@@ -122,6 +124,11 @@ class LevelUpScreen(Screen[None]):
         self._waiting = True
         self._notice(text, "dim")
 
+    @property
+    def waiting(self) -> bool:
+        """A request is with the server (closing now leaves its answer unasked-for)."""
+        return self._waiting
+
     def resync(self) -> None:
         self._waiting = False
         self._send_plan("look")
@@ -175,6 +182,7 @@ class LevelUpScreen(Screen[None]):
         if rows:
             self._cursor[self.section] = (self._cursor[self.section] + step) % len(rows)
             self._draw()
+            keep_in_view(self.query_one(f"#{self.section}-box"), self._cursor[self.section] + 1)
 
     def action_section(self) -> None:
         self.section = SECTIONS[(SECTIONS.index(self.section) + 1) % len(SECTIONS)]

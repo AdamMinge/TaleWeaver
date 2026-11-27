@@ -15,6 +15,8 @@ from textual.containers import Horizontal, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Static
 
+from .scroll import keep_in_view
+
 HELP = "↑↓ choose · ←→ wares/bag · Enter add · - remove · h haggle · m compare · p pay · Esc leave"
 LEAVE_FIRST = "Leave without paying? Esc again to leave."
 TIMES = chr(0xD7)  # the multiplication sign
@@ -158,6 +160,11 @@ class ShopScreen(Screen[None]):
         if self.is_mounted:
             self._draw()
 
+    @property
+    def waiting(self) -> bool:
+        """A request is with the server (closing now leaves its answer unasked-for)."""
+        return self._waiting
+
     def resync(self) -> None:
         """After a reconnect: ask again with the basket the server last confirmed (an answer
         lost on the old connection would otherwise leave the screen waiting)."""
@@ -232,6 +239,7 @@ class ShopScreen(Screen[None]):
         if lines:
             self._cursor[self.column] = (self._cursor[self.column] + step) % len(lines)
             self._draw()
+            keep_in_view(self.query_one(f"#{self.column}-box"), self._cursor[self.column] + 1)
 
     def action_switch(self) -> None:
         self.column = "bag" if self.column == "wares" else "wares"

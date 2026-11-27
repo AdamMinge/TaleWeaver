@@ -188,3 +188,16 @@ async def test_camp_keys_dismiss_with_choices() -> None:
             await pilot.press(*keys)
             await pilot.pause()
         assert app.results == [expected], keys
+
+
+async def test_a_long_section_follows_the_cursor() -> None:
+    skills = [lrow(f"s{i:03}", f"Skill {i:03}", 0) for i in range(150)]
+    app, screen, _ = level_host(a_view(skills=skills))
+    async with app.run_test(size=(100, 30)) as pilot:
+        await pilot.press("tab")
+        for _ in range(60):
+            await pilot.press("down")
+        await pilot.pause()
+        box = screen.query_one("#skills-box")
+        line = 61  # the title, then 60 rows down
+        assert box.scroll_y <= line < box.scroll_y + box.size.height, (box.scroll_y, box.size)

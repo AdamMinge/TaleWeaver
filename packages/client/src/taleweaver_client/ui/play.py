@@ -158,6 +158,8 @@ class PlayScreen(BaseScreen):
         self._shop: ShopScreen | None = None  # the open shop screen
         self._gear: GearScreen | None = None  # the open gear screen
         self._levelup: LevelUpScreen | None = None  # the open level-up screen
+        # Screens closed while a request was out: their late answer must not reopen them.
+        self._dropping: set[str] = set()
         self._loot_waiting: LootView | None = None  # shown once the fight screen closes
         self._rejoined = False  # a reconnect whose first status line hasn't come yet
         self._fight_resent = False  # this connection sent the fight's screen
@@ -309,7 +311,11 @@ class PlayScreen(BaseScreen):
 
     def _show_form(self, view: ShopView | GearView | LevelUpView) -> None:
         """A shop, gear or level-up view: update the open screen, or open one (never over a
-        fight; the server refuses those anyway)."""
+        fight; the server refuses those anyway). A late answer to a screen the player closed
+        while it waited is dropped."""
+        if view.kind in self._dropping and self._form(view.kind) is None:
+            self._dropping.discard(view.kind)
+            return
         if isinstance(view, ShopView):
             if self._shop is not None:
                 self._shop.update_view(view)
@@ -328,13 +334,24 @@ class PlayScreen(BaseScreen):
             self._levelup = LevelUpScreen(view, self._send_levelup)
             self.app.push_screen(self._levelup, self._levelup_closed)
 
+    def _form(self, kind: str) -> ShopScreen | GearScreen | LevelUpScreen | None:
+        return {"shop": self._shop, "gear": self._gear, "levelup": self._levelup}.get(kind)
+
+    def _closed_while_waiting(self, kind: str) -> None:
+        screen = self._form(kind)
+        if screen is not None and screen.waiting:
+            self._dropping.add(kind)
+
     def _shop_closed(self, _: None = None) -> None:
+        self._closed_while_waiting("shop")
         self._shop = None
 
     def _gear_closed(self, _: None = None) -> None:
+        self._closed_while_waiting("gear")
         self._gear = None
 
     def _levelup_closed(self, _: None = None) -> None:
+        self._closed_while_waiting("levelup")
         self._levelup = None
 
     def _camp_closed(self, choice: Choice = None) -> None:
@@ -504,6 +521,8 @@ class PlayScreen(BaseScreen):
         if self._conn is None:
             self._write(Text("Not connected — one moment.", style="yellow"))
             return
+        if isinstance(parsed.message, Command):  # asked for again: its screen may open
+            self._dropping.discard(parsed.message.name.lstrip("/").lower())
         if isinstance(parsed.message, Action):
             self._suggestions = []  # acted on: a number typed now means just that number
             self._busy, self._pending, self._streamed = True, parsed.message.text, ""
