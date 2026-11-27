@@ -40,6 +40,7 @@ from .deps import BEARER
 from .sessions import PlaySessions, SessionSink
 
 HELLO_TIMEOUT_SECONDS = 10
+OLDEST_CLIENT = (1, 4)  # the first client with the fight screen: older ones get stuck in fights
 GM_OFF = "The game master is off on this server."
 TURN_FAILED = "Something went wrong with that turn — nothing changed. Please try again."
 log = logging.getLogger(__name__)
@@ -67,9 +68,12 @@ async def _receive_text(ws: WebSocket) -> str | None:
 
 def _compatible(version: str) -> bool:
     try:
-        return is_compatible(PROTOCOL_VERSION, version)
+        if not is_compatible(PROTOCOL_VERSION, version):
+            return False
+        major, minor = (int(part) for part in version.split("."))
     except ValueError:
         return False
+    return (major, minor) >= OLDEST_CLIENT
 
 
 async def _authorize(

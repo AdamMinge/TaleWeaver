@@ -749,3 +749,40 @@ async def test_reconnect_after_the_fight_ended_says_so(tmp_path: Path) -> None:
         told = play_story(app)
     assert told.rstrip().endswith("The fight is over.")
     assert not [m for m in first.sent + second.sent if isinstance(m, ScreenIntent)]
+
+
+async def test_a_connection_ended_for_good_mid_fight_lets_the_player_out(tmp_path: Path) -> None:
+    conn = FakeConnection([fight_state(0)])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        fight = app.screen
+        assert isinstance(fight, FightScreen)
+        conn.queue.put_nowait(ConnectionLostError(reason_for(4001)))  # opened elsewhere
+        await settle(pilot)
+        shown = str(fight.query_one("#tabs", Static).render())
+        assert reason_for(4001).message in shown and "Enter: continue" in shown
+        await pilot.press("enter")
+        await settle(pilot)
+        assert isinstance(app.screen, PlayScreen)
+        await pilot.press("space")  # the play screen's "any key" takes over
+        await settle(pilot)
+        assert isinstance(app.screen, GamesScreen)
+    assert not [m for m in conn.sent if isinstance(m, ScreenIntent)]
+
+
+async def test_a_status_line_before_the_fight_on_reconnect_keeps_the_fight(tmp_path: Path) -> None:
+    first = FakeConnection([fight_state(0)])
+    second = FakeConnection([STATUS, fight_state(1)])  # a late status from the old socket
+    app, (game, _) = await play(tmp_path, [first, second])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        fight = app.screen
+        assert isinstance(fight, FightScreen)
+        first.queue.put_nowait(ConnectionLostError(reason_for(None)))
+        await settle(pilot)
+        assert app.screen is fight
+        assert "The fight is over." not in str(fight.query_one("#tabs", Static).render())
+        await pilot.press("enter")
+        await settle(pilot)
+    assert second.sent[-1] == ScreenIntent(screen="fight", choice=0, step=1)

@@ -17,6 +17,7 @@ from taleweaver_protocol import (
     CLOSE_NOT_FOUND,
     CLOSE_REPLACED,
     CLOSE_UNAUTHORIZED,
+    PROTOCOL_VERSION,
     Action,
     Command,
     ErrorMessage,
@@ -84,7 +85,7 @@ def receive(ws) -> ServerMessage:  # type: ignore[no-untyped-def]
     return message
 
 
-def hello(ws, version: str = "1.0") -> ServerMessage:  # type: ignore[no-untyped-def]
+def hello(ws, version: str = PROTOCOL_VERSION) -> ServerMessage:  # type: ignore[no-untyped-def]
     ws.send_text(Hello(protocol_version=version).model_dump_json())
     return receive(ws)
 
@@ -161,6 +162,17 @@ def test_incompatible_protocol_closes_4009(table: Table) -> None:
     ):
         reply = hello(ws, "2.0")
         assert isinstance(reply, ErrorMessage) and reply.code == "incompatible_protocol"
+        closes_with(ws, CLOSE_INCOMPATIBLE)
+
+
+def test_a_client_without_the_fight_screen_is_told_to_update(table: Table) -> None:
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        reply = hello(ws, "1.3")  # it would skip the fight screen and be stuck in a fight
+        assert isinstance(reply, ErrorMessage) and reply.code == "incompatible_protocol"
+        assert "update" in reply.message
         closes_with(ws, CLOSE_INCOMPATIBLE)
 
 
@@ -264,7 +276,7 @@ def story_after(ws, count: int) -> list[StoryBlock]:  # type: ignore[no-untyped-
 
 
 def hello_after(ws, after_seq: int) -> ServerMessage:  # type: ignore[no-untyped-def]
-    ws.send_text(Hello(protocol_version="1.0", after_seq=after_seq).model_dump_json())
+    ws.send_text(Hello(protocol_version=PROTOCOL_VERSION, after_seq=after_seq).model_dump_json())
     return receive(ws)
 
 

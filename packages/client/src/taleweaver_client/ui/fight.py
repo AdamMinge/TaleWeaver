@@ -152,6 +152,7 @@ class FightScreen(Screen[None]):
 
     def update_view(self, view: FightView) -> None:
         self._view = view
+        self._ended = ""  # the fight goes on after all (a reconnect's late status line)
         self._take_log(view)
         self._waiting = False
         self._notice("")

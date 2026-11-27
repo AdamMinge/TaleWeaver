@@ -210,6 +210,9 @@ class PlayScreen(BaseScreen):
 
     def _end(self, reason: CloseReason) -> None:
         self._ended = True
+        self._loot_waiting = None
+        if self._fight is not None:  # its Enter closes it; then any key leaves, as below
+            self._fight.end(reason.message)
         self._end_reason = reason
         self.query_one("#input", Input).disabled = True  # keys now reach the screen
         self._write(Text(reason.message, style="bold red"))
