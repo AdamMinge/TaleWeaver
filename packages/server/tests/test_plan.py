@@ -91,3 +91,26 @@ def test_a_decide_request_fits_the_structured_output_limits() -> None:
     schemas = [strict_json_schema(TurnPlan)] + [strict_json_schema(t.input_model) for t in tools]
     assert sum(union_params(s) for s in schemas) <= MAX_UNION_PARAMS
     assert sum(optional_params(s) for s in schemas) <= MAX_OPTIONAL_PARAMS
+
+
+def test_a_fight_turn_reads_as_the_fights_end_not_the_opening() -> None:
+    from datetime import UTC, datetime
+    from uuid import uuid4
+
+    from taleweaver_server.domain.plan import TurnRecord
+
+    def turn(kind: str, text: str) -> TurnRecord:
+        return TurnRecord(
+            game_id=uuid4(),
+            number=3,
+            kind=kind,  # type: ignore[arg-type]
+            player_input=text,
+            plans=(),
+            results=(),
+            narration="",
+            created_at=datetime.now(UTC),
+        )
+
+    assert turn("fight", "").asked() == "(the fight is over)"
+    assert turn("opening", "").asked() == "(the game begins)"
+    assert turn("action", "I swim").asked() == "I swim"

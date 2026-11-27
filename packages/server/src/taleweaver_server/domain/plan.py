@@ -238,9 +238,15 @@ class TurnRecord(BaseModel):
 
     game_id: UUID
     number: int  # 0 is the opening
-    kind: Literal["opening", "action"]
+    kind: Literal["opening", "action", "fight"]  # a fight turn is its aftermath
     player_input: str
     plans: tuple[TurnPlan, ...]
     results: tuple[OpResult, ...]
     narration: str  # the latest telling (/retry replaces it)
     created_at: datetime
+
+    def asked(self) -> str:
+        """What the turn answered, as the GM's context shows it."""
+        if self.kind == "fight":
+            return "(the fight is over)"
+        return self.player_input or "(the game begins)"

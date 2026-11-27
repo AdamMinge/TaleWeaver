@@ -10,7 +10,7 @@ import logging
 from collections import Counter
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -31,7 +31,7 @@ from taleweaver_engine.content import Ability, Creature, Item
 from taleweaver_engine.dice import Dice
 from taleweaver_engine.progression import add_xp
 from taleweaver_engine.registry import Registry
-from taleweaver_protocol import FightChoice, FightCombatant, FightView, ScreenState
+from taleweaver_protocol import FightChoice, FightCombatant, FightView, ScreenState, ServerMessage
 
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.models import GameStatus
@@ -43,6 +43,7 @@ from .games import owned_game
 log = logging.getLogger(__name__)
 
 PREVIEW = 8
+LAST_LINES = 10  # of the fight's log, for the aftermath
 NO_FIGHT = "There's no fight going on."
 NOT_A_CHOICE = "That isn't one of the choices."
 NOT_YOUR_TURN = "It isn't the party's turn."
@@ -51,6 +52,22 @@ MoveKind = Literal["attack", "ability", "item", "defend", "flee"]
 ChosenBy = Literal["player", "policy", "tactician"]
 Tactician = Callable[[CombatEngine, Combatant, list[Action]], Awaitable[tuple[int, str]]]
 """A boss's pick: an index into its legal actions, and a line it shouts (or "")."""
+TacticianFor = Callable[[UUID, UUID], Tactician]  # (owner, game): metered for that player
+
+
+class StorySink(Protocol):
+    """Where the aftermath's narration goes (the game master's `TurnSink` is one)."""
+
+    async def chunk(self, text: str) -> None: ...
+    async def send(self, message: ServerMessage) -> None: ...
+
+
+class _NoSink:
+    async def chunk(self, text: str) -> None:
+        pass
+
+    async def send(self, message: ServerMessage) -> None:
+        pass
 
 
 class FightError(DomainError):
@@ -293,6 +310,12 @@ class FightEnd:
     fallen: tuple[str, ...]
     level_ups: tuple[str, ...]
     game_over: bool
+    foes: tuple[str, ...] = ()  # names, as the fight showed them
+    log: tuple[str, ...] = ()  # the fight's last lines
+
+
+Aftermath = Callable[[UUID, UUID, FightEnd, StorySink], Awaitable[None]]
+"""Tell and record how a fight ended (game, owner, end, sink); it never raises."""
 
 
 @dataclass(frozen=True)
@@ -341,6 +364,8 @@ async def _finish(uow: UnitOfWork, game_id: UUID, engine: CombatEngine) -> Fight
         fallen=settled.fallen,
         level_ups=settled.level_ups,
         game_over=settled.game_over,
+        foes=tuple(c.name for c in engine.state.combatants if c.side == "enemy"),
+        log=tuple(e.text for e in engine.state.log[-LAST_LINES:]),
     )
 
 
@@ -349,18 +374,31 @@ async def _finish(uow: UnitOfWork, game_id: UUID, engine: CombatEngine) -> Fight
 
 class FightService:
     def __init__(
-        self, uow_factory: UnitOfWorkFactory, clock: Clock, tactician: Tactician | None
+        self,
+        uow_factory: UnitOfWorkFactory,
+        clock: Clock,
+        *,
+        tactician_for: TacticianFor | None = None,
+        aftermath: Aftermath | None = None,
     ) -> None:
         self._uow_factory = uow_factory
         self._clock = clock
-        self._tactician = tactician
+        self._tactician_for = tactician_for
+        self._aftermath = aftermath
+
+    async def tell(self, game_id: UUID, owner_id: UUID, end: FightEnd, sink: StorySink) -> None:
+        """Narrate and record a fight that just ended (a plain summary if the model fails)."""
+        if self._aftermath is not None:
+            await self._aftermath(game_id, owner_id, end, sink)
 
     async def start(self, uow: UnitOfWork, game_id: UUID, fight: PendingFight) -> FightStep:
         """Store a new fight inside the caller's (locked) unit of work; foes who are quicker
         than the party move at once."""
-        registry = await uow.content.registry(game_id)
-        engine, actor = rebuild(fight, registry)
-        return await self._play_on(uow, game_id, engine, actor, fight)
+        game = await uow.games.get(game_id)
+        if game is None:
+            raise FightError(NO_FIGHT)
+        engine, actor = rebuild(fight, await uow.content.registry(game_id))
+        return await self._play_on(uow, game.owner_id, game_id, engine, actor, fight)
 
     async def view(self, game_id: UUID, owner_id: UUID) -> ScreenState | None:
         async with self._uow_factory() as uow:
@@ -371,7 +409,11 @@ class FightService:
             engine, actor = rebuild(fight, await uow.content.registry(game_id))
         return screen(engine, actor, fight)
 
-    async def act(self, game_id: UUID, owner_id: UUID, choice: int) -> FightStep:
+    async def act(
+        self, game_id: UUID, owner_id: UUID, choice: int, sink: StorySink | None = None
+    ) -> FightStep:
+        """Play the party's choice and the foes' turns after it; a fight that ends is told
+        (through `sink`) after its results are committed."""
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
             await owned_game(uow, game_id, owner_id)
@@ -389,13 +431,16 @@ class FightService:
             fight = fight.model_copy(
                 update={"moves": (*fight.moves, Move.of(actor.id, legal[choice]))}
             )
-            step = await self._play_on(uow, game_id, engine, engine.next_turn(), fight)
+            step = await self._play_on(uow, owner_id, game_id, engine, engine.next_turn(), fight)
             await uow.commit()
+        if step.ended is not None:
+            await self.tell(game_id, owner_id, step.ended, sink or _NoSink())
         return step
 
-    async def _play_on(
+    async def _play_on(  # noqa: PLR0913, PLR0917 - one step of a fight, and whose it is
         self,
         uow: UnitOfWork,
+        owner_id: UUID,
         game_id: UUID,
         engine: CombatEngine,
         actor: Combatant | None,
@@ -403,8 +448,9 @@ class FightService:
     ) -> FightStep:
         """Enemies move until it's the party's turn or the fight is over; then store it."""
         moves = list(fight.moves)
+        tactician = self._tactician_for(owner_id, game_id) if self._tactician_for else None
         while actor is not None and actor.side == "enemy":
-            moves.append(await self._enemy_move(engine, actor, fight))
+            moves.append(await self._enemy_move(engine, actor, fight, tactician))
             actor = engine.next_turn()
         fight = fight.model_copy(update={"moves": tuple(moves)})
         view = screen(engine, actor, fight)
@@ -416,13 +462,14 @@ class FightService:
         )
         return FightStep(view, None)
 
+    @staticmethod
     async def _enemy_move(
-        self, engine: CombatEngine, actor: Combatant, fight: PendingFight
+        engine: CombatEngine, actor: Combatant, fight: PendingFight, tactician: Tactician | None
     ) -> Move:
         legal = engine.legal_actions(actor)
-        if actor.id in fight.bosses and self._tactician is not None:
+        if actor.id in fight.bosses and tactician is not None:
             try:
-                index, line = await self._tactician(engine, actor, legal)
+                index, line = await tactician(engine, actor, legal)
                 if 0 <= index < len(legal):
                     action, say = legal[index], " ".join(line.split())
                     if say:

@@ -28,3 +28,5 @@ OPENING = Role("opening", "main", "medium", 16_000)  # structured: TurnPlan
 NARRATE = Role("narrate", "main", "low", 6_000)  # streamed prose
 MEMORY = Role("memory", "cheap", "low", 8_000)  # structured: MemoryReply
 RECAP = Role("recap", "cheap", "low", 2_000)  # structured: RecapReply
+TACTICIAN = Role("tactician", "main", "low", 4_000)  # structured: TacticReply
+AFTERMATH = Role("aftermath", "main", "low", 4_000)  # streamed prose

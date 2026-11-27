@@ -108,3 +108,27 @@ story so far, the facts known to the party and the last turns, remind them where
 are, who they were dealing with and what they were trying to do. Write in
 {options.narration_language}, in the second person, at most about 120 words, with no
 heading. Mention only what the party knows."""
+
+
+def tactician_instructions() -> str:
+    return """\
+Your role now: play a boss in a fight the rules engine is running. You are given the
+boss, everyone in the fight, and the boss's legal actions, numbered. Pick the action this
+boss would take: cunning, in character, and aiming to win. `choice` is the action's
+number. `line` is something short the boss shouts as it acts, or "" (most turns)."""
+
+
+def aftermath_instructions(options: GameOptions) -> str:
+    suggestions = (
+        "\nEnd with a line `[[suggestions]]` followed by up to 3 lines, each `- a next move` "
+        "the player might make, in a few words."
+        if options.suggestions
+        else ""
+    )
+    return f"""\
+Your role now: narrate the aftermath of a fight the rules engine just played out.
+Write in {options.narration_language}, in the second person, at most about 150 words.
+The fight is over and its results are settled: tell how it ended and the moment after,
+not blow by blow. Never change the outcome, add rewards, or state numbers.
+Put each line of spoken dialogue on its own line as `@Speaker Name: words`.
+Never mention anything marked [secret].{suggestions}"""

@@ -13,7 +13,7 @@ from taleweaver_engine.checks import Outcome, resolve_check
 from taleweaver_engine.dice import Dice
 from taleweaver_protocol import ServerMessage, StoryBlock, TurnDone
 from taleweaver_server.application.brain.game_master import GameMaster
-from taleweaver_server.application.fight import PendingFight
+from taleweaver_server.application.fight import FightEnd, FightService, PendingFight
 from taleweaver_server.application.games import CreateGame, NewGame
 from taleweaver_server.application.metering import CheckSpend, MeteredLLM, SpendLimitError
 from taleweaver_server.application.packs import PublishPackVersion
@@ -81,7 +81,7 @@ class Table:
             )
 
 
-async def table(*, opened: bool = True, entries: str = BASE_ENTRIES) -> Table:
+async def table(*, opened: bool = True, entries: str = BASE_ENTRIES, fights: Any = None) -> Table:
     store, clock = MemoryStore(), FakeClock()
     factory = memory_uow_factory(store)
     owner = user()
@@ -106,6 +106,7 @@ async def table(*, opened: bool = True, entries: str = BASE_ENTRIES) -> Table:
         CheckSpend(factory, clock, LIMITS),
         MODELS,
         clock,
+        fights=fights(factory, clock) if fights else None,
     )
     t = Table(gm, llm, store, game_id, owner.id)
     if opened:
@@ -488,3 +489,20 @@ async def test_the_fight_starts_from_the_turns_last_dice_and_party() -> None:
     # The fight's dice are the game's after the whole turn (the talk roll after the start).
     assert fight.dice == state.dice  # the start never touches the game's own dice
     assert all(s.hp is None for s in fight.party)  # rested after the start: full
+
+
+async def test_a_fight_lost_before_anyone_chooses_is_told_after_the_turn() -> None:
+    told: list[FightEnd] = []
+
+    async def aftermath(game_id, owner_id, end, sink):  # type: ignore[no-untyped-def]
+        told.append(end)
+
+    t = await table(
+        entries=FIGHT_ENTRIES,
+        fights=lambda factory, clock: FightService(factory, clock, aftermath=aftermath),
+    )
+    t.script(plan(start_combat(*[foe("alpha")] * 6, can_flee=False)), "The pack closes in.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I walk on", Sink())
+    state, *_ = await t.snapshot()
+    assert state.pending_fight is None
+    assert [e.outcome for e in told] == ["defeat"]

@@ -203,7 +203,7 @@ class MemoryPass:
         )
         facts = "\n".join(f"- {f.id}: {f.text}{mark(f.secret)}" for f in batch.facts)
         turns = "\n\n".join(
-            f"### Turn {t.number}\n> {t.player_input or '(the game begins)'}\n"
+            f"### Turn {t.number}\n> {t.asked()}\n"
             + "".join(f"- {r.summary}\n" for r in t.results)
             + t.narration
             for t in batch.turns

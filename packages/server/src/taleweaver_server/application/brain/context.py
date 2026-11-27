@@ -51,7 +51,7 @@ def _mark(entity: Entity) -> str:
 
 
 def _told(turn: TurnRecord) -> str:
-    return f"> {turn.player_input or '(the game begins)'}\n{turn.narration}"
+    return f"> {turn.asked()}\n{turn.narration}"
 
 
 def _sheet_line(sheet: CharacterSheet, state: TurnState) -> str:

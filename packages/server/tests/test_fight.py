@@ -1,18 +1,22 @@
 """Fights: stored as moves, replayed, viewed, played and settled."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 import pytest
 from builders import FakeClock, user
 from fakes import MemoryStore, memory_uow_factory
+from llm_fakes import ScriptedLLM
 from pack_builders import FIGHT_ENTRIES, pack_files
 from taleweaver_engine.character import CharacterSheet
 from taleweaver_engine.combat import CombatEngine, DefendAction, choose_action
 from taleweaver_engine.combat.results import CombatResult
 from taleweaver_engine.dice import Dice
 from taleweaver_engine.stats import Attributes
+from taleweaver_protocol import ServerMessage, StoryBlock
+from taleweaver_server.application.brain.fight_story import FightStory, TacticReply
 from taleweaver_server.application.fight import (
     FightError,
     FightService,
@@ -22,9 +26,25 @@ from taleweaver_server.application.fight import (
     setup_fight,
 )
 from taleweaver_server.application.games import CreateGame, NewGame
+from taleweaver_server.application.metering import CheckSpend, MeteredLLM
 from taleweaver_server.application.packs import PublishPackVersion
+from taleweaver_server.domain.llm import LLMUnavailableError
 from taleweaver_server.domain.models import GameOptions, GameStatus
 from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
+
+MODELS = ("claude-opus-5-5", "claude-haiku-5-5")
+
+
+@dataclass
+class Sink:
+    chunks: list[str] = field(default_factory=list)
+    sent: list[ServerMessage] = field(default_factory=list)
+
+    async def chunk(self, text: str) -> None:
+        self.chunks.append(text)
+
+    async def send(self, message: ServerMessage) -> None:
+        self.sent.append(message)
 
 
 @dataclass
@@ -34,6 +54,7 @@ class Arena:
     owner_id: UUID
     service: FightService
     opening: Any = None  # the step `start` returned
+    sink: Sink = field(default_factory=Sink)
 
     async def begin(self, *foes: tuple[str, str, bool], can_flee: bool = True) -> PendingFight:
         async with memory_uow_factory(self.store)() as uow:
@@ -63,7 +84,7 @@ class Arena:
         view = await self.service.view(self.game_id, self.owner_id)
         assert view is not None
         index = next(c.index for c in view.view.choices if c.label.startswith(label))
-        return await self.service.act(self.game_id, self.owner_id, index)
+        return await self.service.act(self.game_id, self.owner_id, index, self.sink)
 
     async def until_over(self, label: str) -> Any:
         if self.opening is not None and self.opening.ended is not None:
@@ -75,7 +96,10 @@ class Arena:
         raise AssertionError("the fight never ended")
 
 
-async def arena(*, permadeath: bool = False, tactician: Any = None) -> Arena:
+async def arena(
+    *, permadeath: bool = False, tactician: Any = None, llm: ScriptedLLM | None = None
+) -> Arena:
+    """A game with Mira and no opening; `llm` plays bosses and tells the aftermath."""
     store, clock = MemoryStore(), FakeClock()
     factory = memory_uow_factory(store)
     owner = user()
@@ -93,7 +117,21 @@ async def arena(*, permadeath: bool = False, tactician: Any = None) -> Arena:
             options=GameOptions(permadeath=permadeath),
         )
     )
-    return Arena(store, game_id, owner.id, FightService(factory, clock, tactician))
+    if llm is not None:
+        story = FightStory(
+            factory,
+            lambda u, g: MeteredLLM(llm, factory, clock, user_id=u, game_id=g),
+            CheckSpend(factory, clock, (Decimal("2.00"), Decimal("20.00"))),
+            MODELS,
+            clock,
+        )
+        service = FightService(
+            factory, clock, tactician_for=story.tactician, aftermath=story.aftermath
+        )
+    else:
+        tactician_for = (lambda u, g: tactician) if tactician is not None else None
+        service = FightService(factory, clock, tactician_for=tactician_for)
+    return Arena(store, game_id, owner.id, service)
 
 
 async def test_view_lists_the_heroes_choices() -> None:
@@ -329,3 +367,69 @@ async def test_a_fallen_companion_gets_up_or_leaves(permadeath: bool) -> None:
     else:
         assert party["haske"].hp == 1 and party["haske"].xp == 0
         assert entity.status == EntityStatus.ACTIVE
+
+
+async def test_boss_turns_ask_the_tactician() -> None:
+    llm = ScriptedLLM([TacticReply(choice=0, line="Die!")] * 20, model=MODELS[0])
+    a = await arena(llm=llm)
+    await a.begin(("wolf", "Pack Leader", True))
+    await a.choose("Defend")
+    stored = await a.pending()
+    assert stored is not None
+    boss = [m for m in stored.moves if m.actor == "wolf#1"]
+    assert boss and all(m.by == "tactician" and m.kind == "attack" for m in boss)
+    assert all(m.target == "hero" and m.say == "Die!" for m in boss)
+    call, prompt = llm.calls[0]
+    assert call.role == "tactician" and call.effort == "low"
+    text = prompt.messages[0].text
+    assert "0. Attack Mira" in text and "Pack Leader" in text and "Mira" in text
+    screen = await a.service.view(a.game_id, a.owner_id)
+    assert screen is not None and 'Pack Leader: "Die!"' in screen.view.log
+
+
+async def stored_story(a: Arena) -> list[Any]:
+    async with memory_uow_factory(a.store)() as uow:
+        return await uow.story.after(a.game_id, 0)
+
+
+async def test_victory_is_narrated_and_recorded() -> None:
+    llm = ScriptedLLM(["The wolf lies still in the reeds."], model=MODELS[0])
+    a = await arena(llm=llm)
+    await a.begin(("wolf", "", False))
+    step = await a.until_over("Attack")
+    assert step.ended.outcome == "victory"
+    assert "".join(a.sink.chunks) == "The wolf lies still in the reeds."
+    story = await stored_story(a)
+    assert [(b.kind, b.text) for b in story] == [
+        ("change", "+25 XP"),
+        ("change", "+1 Potion"),
+        ("change", "+5 gold"),
+        ("narration", "The wolf lies still in the reeds."),
+    ]
+    sent = [m for m in a.sink.sent if isinstance(m, StoryBlock)]
+    assert [b.text for b in sent] == [b.text for b in story]
+    async with memory_uow_factory(a.store)() as uow:
+        turn = await uow.turns.last(a.game_id)
+        state = await uow.games.get_state(a.game_id)
+    assert turn is not None and turn.kind == "fight" and turn.number == 1 == state.turn
+    assert turn.narration == "The wolf lies still in the reeds."
+    call, prompt = llm.calls[0]
+    text = prompt.messages[0].text
+    assert call.role == "aftermath" and "victory" in text and "Wolf" in text
+    assert "Potion" in text and "Combat ends: victory." in text
+
+
+async def test_a_failed_aftermath_keeps_the_results_and_says_so_plainly() -> None:
+    llm = ScriptedLLM([LLMUnavailableError()], model=MODELS[0])
+    a = await arena(llm=llm)
+    await a.begin(("wolf", "", False))
+    step = await a.until_over("Attack")
+    assert step.ended.outcome == "victory"
+    story = await stored_story(a)
+    assert story[-1].kind == "system" and story[-1].text == "Victory. +25 XP, +1 Potion, +5 gold."
+    async with memory_uow_factory(a.store)() as uow:
+        turn = await uow.turns.last(a.game_id)
+        state = await uow.games.get_state(a.game_id)
+        hero = await uow.party.hero(a.game_id)
+    assert turn is not None and turn.kind == "fight" and state.pending_fight is None
+    assert hero.xp == 25 and state.coins == 55
