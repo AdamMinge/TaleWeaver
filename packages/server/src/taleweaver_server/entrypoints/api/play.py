@@ -25,10 +25,10 @@ from taleweaver_protocol import (
 
 from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.commands import CommandRegistry
-from taleweaver_server.application.games import GameWorld
+from taleweaver_server.application.games import GameWorld, LoadGameWorld
 from taleweaver_server.application.metering import SpendLimitError
 from taleweaver_server.application.play import PlayCommands
-from taleweaver_server.application.views import game_summary
+from taleweaver_server.application.views import game_summary, status_line
 from taleweaver_server.domain.errors import DomainError, NotFoundError, UnauthorizedError
 from taleweaver_server.domain.llm import LLMError, LLMUnavailableError
 from taleweaver_server.domain.models import User
@@ -138,6 +138,7 @@ class _Table:
     registry: CommandRegistry
     gm: GameMaster | None
     sessions: PlaySessions
+    load_world: LoadGameWorld
 
     @property
     def game_id(self) -> UUID:
@@ -149,6 +150,15 @@ class _Table:
 
     def sink(self) -> SessionSink:
         return SessionSink(self.sessions, self.game_id)
+
+
+async def _status(t: _Table) -> None:
+    """The hero at a glance, freshly computed: after anything that may have changed it."""
+    try:
+        world = await t.load_world.execute(t.game_id, owner_id=t.owner_id)
+    except NotFoundError:  # archived meanwhile: nothing to show
+        return
+    await t.sessions.send(t.game_id, status_line(world))
 
 
 async def _command(t: _Table, command: Command) -> None:
@@ -206,13 +216,24 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
     try:
         for block in await commands.backlog(game_id, hello.after_seq):  # after attaching
             await _send(ws, block)
-        table = _Table(ws, user, world, commands, services.commands, services.game_master, sessions)
+        table = _Table(
+            ws,
+            user,
+            world,
+            commands,
+            services.commands,
+            services.game_master,
+            sessions,
+            services.load_world,
+        )
         recap = services.show_recap.execute(game_id, table.owner_id, table.sink())
         await _gm(sessions, game_id, recap)  # "Previously: …" after a while away
         if table.gm is not None:  # a new game opens on its first connection
             await _gm(sessions, game_id, table.gm.opening(game_id, table.owner_id, table.sink()))
+        await _status(table)
         while True:  # one message at a time: an action sent mid-turn waits for the turn
             await _answer(table, await _receive_text(ws))
+            await _status(table)
     except (WebSocketDisconnect, RuntimeError):  # closed by the client, or taken over
         pass
     finally:

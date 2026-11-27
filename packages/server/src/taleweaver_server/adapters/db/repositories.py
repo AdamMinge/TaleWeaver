@@ -16,6 +16,7 @@ from taleweaver_engine.economy.rewards import RewardTables
 from taleweaver_engine.registry import Registry
 
 from taleweaver_server.domain.errors import DomainError, NotFoundError
+from taleweaver_server.domain.llm import LLMUsage
 from taleweaver_server.domain.memory import (
     SEARCH_DEPTH,
     Fact,
@@ -514,6 +515,24 @@ class SqlUsage:
 
     async def spent(self, user_id: UUID, since: datetime) -> Decimal:
         return await self._sum(usage.c.user_id == user_id, usage.c.created_at >= since)
+
+    async def records(self, game_id: UUID, since: datetime) -> list[UsageRecord]:
+        query = (
+            select(usage)
+            .where(usage.c.game_id == game_id, usage.c.created_at >= since)
+            .order_by(usage.c.created_at)
+        )
+        found = []
+        for r in await self.conn.execute(query):
+            d = r._asdict()
+            tokens = LLMUsage(
+                d.pop("input_tokens"),
+                d.pop("output_tokens"),
+                d.pop("cache_read_tokens"),
+                d.pop("cache_write_tokens"),
+            )
+            found.append(UsageRecord(**d, usage=tokens))
+        return found
 
     async def for_game(self, game_id: UUID) -> Decimal:
         return await self._sum(usage.c.game_id == game_id)

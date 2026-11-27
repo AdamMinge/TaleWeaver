@@ -338,6 +338,10 @@ class MemoryUsage:
     async def for_game(self, game_id: UUID) -> Decimal:
         return sum((r.cost_usd for r in self.d.usage.values() if r.game_id == game_id), Decimal(0))
 
+    async def records(self, game_id: UUID, since: datetime) -> list[UsageRecord]:
+        found = [r for r in self.d.usage.values() if r.game_id == game_id and r.created_at >= since]
+        return sorted(found, key=lambda r: r.created_at)
+
 
 class MemoryStory:
     def __init__(self, d: MemoryData) -> None:

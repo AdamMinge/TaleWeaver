@@ -351,3 +351,67 @@ async def test_find_groups_sources_caps_and_hides_secrets() -> None:
     nothing = await t.panel("/find zzzz")
     assert nothing.rows == [("—", "Nothing found for zzzz.")]
     assert "three letters" in (await t.error("/find a")).message
+
+
+async def test_debug_for_admin_only() -> None:
+    from decimal import Decimal
+
+    from builders import at
+    from taleweaver_server.domain.llm import LLMUsage
+    from taleweaver_server.domain.models import UsageRecord
+    from taleweaver_server.domain.plan import OpResult, TurnPlan, TurnRecord
+
+    t = await world_table()
+    async with memory_uow_factory(t.m.store)() as uow:
+        await uow.turns.add(
+            TurnRecord(
+                game_id=t.game_id,
+                number=1,
+                kind="action",
+                player_input="I wait",
+                plans=(
+                    TurnPlan.model_validate(
+                        {
+                            "interpretation": "waits",
+                            "narration_notes": "",
+                            "follow_up": False,
+                            "operations": [
+                                {
+                                    "op": "pass_time",
+                                    "hours": 2,
+                                    "when": {"check": "", "outcomes": []},
+                                }
+                            ],
+                        }
+                    ),
+                ),
+                results=(
+                    OpResult(
+                        round=1, index=0, op="pass_time", status="applied", summary="2 hours pass"
+                    ),
+                ),
+                narration="Time passes.",
+                created_at=at(1),
+            )
+        )
+        await uow.usage.add(
+            UsageRecord(
+                id=uuid4(),
+                user_id=t.player.id,
+                game_id=t.game_id,
+                role="decide",
+                provider="anthropic",
+                model="claude-opus-5-5",
+                usage=LLMUsage(100, 20, 50, 0),
+                cost_usd=Decimal("0.001400"),
+                created_at=at(1),
+            )
+        )
+        await uow.commit()
+    assert (await t.error("/debug")).code == "unknown_command"
+    admin = t.player.model_copy(update={"role": UserRole.ADMIN})
+    (panel,) = await t.run("/debug", admin)
+    assert isinstance(panel, Panel) and panel.panel == "debug"
+    labels = [label for label, _ in panel.rows]
+    assert "op 1.0" in labels and "→ applied" in labels and "tokens decide" in labels
+    assert "in 100 · out 20 · cached 50" in dict(panel.rows)["tokens decide"]

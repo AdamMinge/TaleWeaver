@@ -64,7 +64,44 @@ def default_commands(cost_report: CostReport) -> list[Command]:
         PanelCommand("gear", "/gear [who]", "what they wear", of_member(gear_panel)),
         PanelCommand("cost", "/cost", "what your play has cost today and this month", cost),
         *knowledge_commands(),
+        PanelCommand(
+            "debug",
+            "/debug",
+            "the last turn's plan, results and tokens (admins)",
+            debug,
+            admin_only=True,
+        ),
     ]
+
+
+DEBUG_TEXT = 200
+
+
+async def debug(ctx: CommandContext, args: Sequence[str]) -> Panel:
+    """For the operator: the last turn as the GM saw it, secrets and all."""
+    game_id = ctx.world.game.id
+    async with ctx.uow_factory() as uow:
+        turn = await uow.turns.last(game_id)
+        spent = await uow.usage.records(game_id, turn.created_at) if turn else []
+    if turn is None:
+        return Panel(panel="debug", title="Debug", rows=[("—", "no turns yet")])
+    rows: list[tuple[str, str]] = []
+    for round_number, plan in enumerate(turn.plans, 1):
+        rows += [
+            (f"op {round_number}.{i}", op.model_dump_json()[:DEBUG_TEXT])
+            for i, op in enumerate(plan.operations)
+        ]
+    rows += [(f"→ {r.status}", r.summary) for r in turn.results]
+    for record in spent:
+        u = record.usage
+        rows.append(
+            (
+                f"tokens {record.role}",
+                f"{record.model}: in {u.input_tokens} · out {u.output_tokens} · "
+                f"cached {u.cache_read_tokens} · ${record.cost_usd}",
+            )
+        )
+    return Panel(panel="debug", title=f"Turn {turn.number}: {echo(turn.player_input)}", rows=rows)
 
 
 class CommandRegistry:

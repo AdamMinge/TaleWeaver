@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 import httpx
@@ -22,7 +23,7 @@ from taleweaver_client.ui.games import GamesScreen
 from taleweaver_client.ui.login import LoginScreen
 from taleweaver_client.ui.new_game import NewGameScreen
 from taleweaver_client.ui.play import PlayScreen
-from taleweaver_protocol import Action, Command, NewGameRequest, Panel
+from taleweaver_protocol import Action, Command, NewGameRequest, Panel, StatusLine
 from taleweaver_server.application.games import NewGame
 from taleweaver_server.domain.models import UserRole
 from textual.widgets import Input, OptionList, RichLog, Static
@@ -50,6 +51,13 @@ async def test_api_client_against_the_real_server() -> None:
         await player.archive_game(game_id)
         assert await player.games() == []
         await player.logout()
+
+
+async def not_status(messages: AsyncIterator[Any]) -> AsyncIterator[Any]:
+    """The server's messages without the status lines it sends after everything."""
+    async for message in messages:
+        if not isinstance(message, StatusLine):
+            yield message
 
 
 @asynccontextmanager
@@ -92,7 +100,7 @@ async def test_connection_handshake_and_commands() -> None:
         conn, welcome = await PlayConnection.open(base, token, game_id)
         assert welcome.game.hero_name == "Mira"
         await conn.send(Command(name="party"))
-        first = await anext(aiter(conn.messages()))
+        first = await anext(not_status(conn.messages()))
         assert isinstance(first, Panel)
         await conn.close()
 
@@ -206,12 +214,12 @@ async def test_reopened_game_shows_the_story_so_far() -> None:
     async with serving(m.app) as base:
         conn, _ = await PlayConnection.open(base, token, game_id)
         await conn.send(Action(text="I look around"))
-        stream = aiter(conn.messages())
+        stream = not_status(conn.messages())
         first = [await anext(stream) for _ in range(3)]
         await conn.close()
         assert [type(x).__name__ for x in first] == ["StoryBlock", "StoryBlock", "TurnDone"]
         again, _ = await PlayConnection.open(base, token, game_id)
-        replay = aiter(again.messages())
+        replay = not_status(again.messages())
         blocks = [await anext(replay) for _ in range(2)]
         await again.close()
     assert [(b.seq, b.kind) for b in blocks] == [(1, "player"), (2, "system")]  # type: ignore[union-attr]

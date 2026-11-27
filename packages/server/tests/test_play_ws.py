@@ -24,6 +24,7 @@ from taleweaver_protocol import (
     Notice,
     Panel,
     ServerMessage,
+    StatusLine,
     StoryBlock,
     TurnDone,
     Welcome,
@@ -69,8 +70,15 @@ def table() -> Table:
     return asyncio.run(_setup())
 
 
-def receive(ws) -> ServerMessage:  # type: ignore[no-untyped-def]
+def receive_any(ws) -> ServerMessage:  # type: ignore[no-untyped-def]
     return parse_server_message(ws.receive_text())
+
+
+def receive(ws) -> ServerMessage:  # type: ignore[no-untyped-def]
+    """The next message that isn't a status line (most tests don't care about those)."""
+    while isinstance(message := receive_any(ws), StatusLine):
+        pass
+    return message
 
 
 def hello(ws, version: str = "1.0") -> ServerMessage:  # type: ignore[no-untyped-def]
@@ -594,3 +602,43 @@ def test_bad_command_arguments_keep_the_connection(table: Table) -> None:
         still_here = receive(ws)
     assert isinstance(bad, ErrorMessage) and bad.code == "bad_command"
     assert isinstance(still_here, Panel)
+
+
+def test_status_line_after_welcome_and_each_turn() -> None:
+    coin = {"op": "give_coin", "size": "small", "reason": "a tip"}
+    table, _ = gm_table(*OPENING, plan(coin), "You get a tip.")
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        assert isinstance(hello(ws), Welcome)
+        opening = [receive_any(ws) for _ in range(5)]  # chunks, 2 blocks, TurnDone, status
+        while not isinstance(opening[-1], StatusLine):
+            opening.append(receive_any(ws))
+        first = opening[-1]
+        assert isinstance(first, StatusLine)
+        assert (first.hero, first.coins, first.currency, first.place) == (
+            "Mira",
+            50,
+            "gold",
+            "Wendt",
+        )
+        ws.send_text(Action(text="I ask for a tip").model_dump_json())
+        turn = [receive_any(ws)]
+        while not isinstance(turn[-1], StatusLine):
+            turn.append(receive_any(ws))
+    assert isinstance(turn[-2], TurnDone)
+    after = turn[-1]
+    assert isinstance(after, StatusLine) and after.coins > 50
+
+
+def test_status_line_after_a_command(table: Table) -> None:
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        assert isinstance(hello(ws), Welcome)
+        assert isinstance(receive_any(ws), StatusLine)  # after the (empty) start-up
+        ws.send_text(Command(name="party").model_dump_json())
+        assert isinstance(receive_any(ws), Panel)
+        assert isinstance(receive_any(ws), StatusLine)
