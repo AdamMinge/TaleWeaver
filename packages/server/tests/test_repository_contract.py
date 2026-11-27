@@ -813,3 +813,51 @@ async def test_story_tone_survives(uow_factory: UnitOfWorkFactory) -> None:
     async with uow_factory() as uow:
         (block,) = await uow.story.after(g.id, 0)
     assert block.tone == "bad"
+
+
+async def test_notes_number_list_delete(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory, 1)
+    _, other = await setup_game(uow_factory, 2)
+    async with uow_factory() as uow:
+        await uow.lock_game(g.id)
+        first = await uow.notes.add(g.id, "Haske owes money", at(1))
+        second = await uow.notes.add(g.id, "ask about the ferry", at(2))
+        await uow.notes.add(other.id, "elsewhere", at(2))
+        await uow.commit()
+    assert (first.number, second.number) == (1, 2)
+    async with uow_factory() as uow:
+        assert await uow.notes.delete(g.id, 1) is True
+        assert await uow.notes.delete(g.id, 1) is False
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert [(n.number, n.text) for n in await uow.notes.list(g.id)] == [
+            (2, "ask about the ferry")
+        ]
+        assert [n.text for n in await uow.notes.list(other.id)] == ["elsewhere"]
+        third = await uow.notes.add(g.id, "third", at(3))
+    assert third.number == 3  # #2 keeps its number
+
+
+async def test_story_search_matches_all_words_in_one_game(uow_factory: UnitOfWorkFactory) -> None:
+    from taleweaver_server.domain.models import NewBlock
+
+    _, g = await setup_game(uow_factory, 1)
+    _, other = await setup_game(uow_factory, 2)
+    async with uow_factory() as uow:
+        await uow.story.append(
+            g.id,
+            1,
+            [
+                NewBlock(kind="narration", text="The Ferry creaks in the rain."),
+                NewBlock(kind="narration", text="The ferry is gone."),
+                NewBlock(kind="narration", text="Rain again."),
+            ],
+            at(1),
+        )
+        await uow.story.append(other.id, 1, [NewBlock(kind="narration", text="ferry rain")], at(1))
+        await uow.commit()
+    async with uow_factory() as uow:
+        found = await uow.story.search(g.id, ["ferry", "rain"], limit=5)
+        assert [b.text for b in found] == ["The Ferry creaks in the rain."]
+        newest = await uow.story.search(g.id, ["ferry"], limit=5)
+        assert [b.text for b in newest] == ["The ferry is gone.", "The Ferry creaks in the rain."]

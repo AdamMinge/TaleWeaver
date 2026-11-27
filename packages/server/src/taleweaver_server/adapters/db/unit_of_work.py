@@ -17,6 +17,7 @@ from .repositories import (
     SqlInvites,
     SqlJobs,
     SqlMemory,
+    SqlNotes,
     SqlPacks,
     SqlParty,
     SqlStory,
@@ -50,6 +51,7 @@ class SqlUnitOfWork:
         self.turns = SqlTurns(self._conn)
         self.memory = SqlMemory(self._conn)
         self.jobs = SqlJobs(self._conn)
+        self.notes = SqlNotes(self._conn)
         return self
 
     async def lock_game(self, game_id: UUID) -> None:

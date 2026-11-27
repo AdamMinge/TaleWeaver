@@ -35,6 +35,7 @@ from taleweaver_server.domain.models import (
     GameStatus,
     Invite,
     NewBlock,
+    Note,
     PackFilesModel,
     PackSummary,
     PackVersion,
@@ -56,6 +57,7 @@ from .tables import (
     invites,
     jobs,
     memory_docs,
+    notes,
     pack_versions,
     packs,
     party_members,
@@ -558,6 +560,14 @@ class SqlStory:
         rows = (await self.conn.execute(newest)).all()
         return [StoredBlock.model_validate(r._asdict()) for r in reversed(rows)]
 
+    async def search(self, game_id: UUID, words: Sequence[str], limit: int) -> list[StoredBlock]:
+        query = select(story_blocks).where(story_blocks.c.game_id == game_id)
+        for word in words:
+            literal = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            query = query.where(story_blocks.c.text.ilike(f"%{literal}%", escape="\\"))
+        query = query.order_by(story_blocks.c.seq.desc()).limit(limit)
+        return [StoredBlock.model_validate(r._asdict()) for r in await self.conn.execute(query)]
+
 
 def _entity_values(entity: Entity) -> dict[str, Any]:
     values = entity.model_dump(mode="json", exclude={"sheet"})
@@ -845,3 +855,27 @@ class SqlJobs:
 
     async def give_up(self, id: UUID, error: str, now: datetime) -> None:
         await self._set(id, status="failed", last_error=error[:MAX_ERROR], updated_at=now)
+
+
+class SqlNotes:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+
+    async def add(self, game_id: UUID, text: str, at: datetime) -> Note:
+        highest = select(func.coalesce(func.max(notes.c.number), 0)).where(
+            notes.c.game_id == game_id
+        )
+        number = int((await self.conn.execute(highest)).scalar_one()) + 1
+        note = Note(game_id=game_id, number=number, text=text, created_at=at)
+        await self.conn.execute(insert(notes).values(note.model_dump()))
+        return note
+
+    async def list(self, game_id: UUID) -> list[Note]:
+        query = select(notes).where(notes.c.game_id == game_id).order_by(notes.c.number)
+        return [Note.model_validate(r._asdict()) for r in await self.conn.execute(query)]
+
+    async def delete(self, game_id: UUID, number: int) -> bool:
+        result = await self.conn.execute(
+            delete(notes).where(notes.c.game_id == game_id, notes.c.number == number)
+        )
+        return bool(result.rowcount)

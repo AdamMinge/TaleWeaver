@@ -29,6 +29,7 @@ from taleweaver_server.domain.models import (
     GameStatus,
     Invite,
     NewBlock,
+    Note,
     PackSummary,
     PackVersion,
     StoredBlock,
@@ -59,6 +60,7 @@ class MemoryData:
     docs: dict[UUID, dict[UUID, MemoryDoc]] = field(default_factory=dict)
     embeddings: dict[UUID, tuple[float, ...]] = field(default_factory=dict)
     jobs: dict[UUID, Job] = field(default_factory=dict)
+    notes: dict[UUID, dict[int, Note]] = field(default_factory=dict)
 
     def clone(self) -> "MemoryData":
         """A copy whose containers are new (the values are immutable models)."""
@@ -80,11 +82,12 @@ class MemoryData:
             docs={k: dict(v) for k, v in self.docs.items()},
             embeddings=dict(self.embeddings),
             jobs=dict(self.jobs),
+            notes={k: dict(v) for k, v in self.notes.items()},
         )
 
 
 FLAT = ("users", "versions", "games", "states", "tokens", "invites", "usage", "embeddings", "jobs")
-NESTED = ("content", "party", "inventory", "story", "entities", "turns", "facts", "docs")
+NESTED = ("content", "party", "inventory", "story", "entities", "turns", "facts", "docs", "notes")
 
 
 def merge(store: MemoryData, base: MemoryData, work: MemoryData) -> None:
@@ -372,6 +375,14 @@ class MemoryStory:
         )
         return later[-limit:] if limit else []
 
+    async def search(self, game_id: UUID, words: Sequence[str], limit: int) -> list[StoredBlock]:
+        hits = [
+            b
+            for b in self.d.story.get(game_id, {}).values()
+            if all(w.lower() in b.text.lower() for w in words)
+        ]
+        return sorted(hits, key=lambda b: -b.seq)[:limit]
+
 
 class MemoryEntities:
     def __init__(self, d: MemoryData) -> None:
@@ -600,6 +611,23 @@ class MemoryJobs:
         self._set(id, status="failed", last_error=error[:200], updated_at=now)
 
 
+class MemoryNotes:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def add(self, game_id: UUID, text: str, at: datetime) -> Note:
+        bucket = self.d.notes.setdefault(game_id, {})
+        note = Note(game_id=game_id, number=max(bucket, default=0) + 1, text=text, created_at=at)
+        bucket[note.number] = note
+        return note
+
+    async def list(self, game_id: UUID) -> list[Note]:
+        return [n for _, n in sorted(self.d.notes.get(game_id, {}).items())]
+
+    async def delete(self, game_id: UUID, number: int) -> bool:
+        return self.d.notes.get(game_id, {}).pop(number, None) is not None
+
+
 class InMemoryUnitOfWork:
     """Postgres-like: reads see committed data as of the start (or of the last lock taken
     before any write); commit merges only this unit's changes; locks are re-entrant and
@@ -630,6 +658,7 @@ class InMemoryUnitOfWork:
         self.turns = MemoryTurns(self._data)
         self.memory = MemoryMemory(self._data)
         self.jobs = MemoryJobs(self._data)
+        self.notes = MemoryNotes(self._data)
 
     async def _lock(self, key: str) -> None:
         if key in self._held:

@@ -178,6 +178,15 @@ class NewBlock(_Model):
     tone: Tone | None = None  # rolls: how it went
 
 
+class Note(_Model):
+    """The player's own note: the GM never sees these."""
+
+    game_id: UUID
+    number: int  # 1, 2, 3 … per game; a note keeps its number
+    text: str
+    created_at: datetime
+
+
 class StoredBlock(_Model):
     game_id: UUID
     seq: int  # 1, 2, 3 … per game, in the order things happened

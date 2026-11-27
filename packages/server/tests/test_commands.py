@@ -302,3 +302,52 @@ async def test_revealing_makes_it_show() -> None:
         await uow.entities.put(smuggler.model_copy(update={"secret": False}))
         await uow.commit()
     assert "The Smuggler" in str((await t.panel("/codex")).rows)
+
+
+async def test_note_notes_unnote_and_errors() -> None:
+    t = await table()
+    noted = await t.panel("/note Haske owes money")
+    assert noted.rows == [("Noted", "#1: Haske owes money")]
+    await t.panel("/note ask about the ferry")
+    assert (await t.panel("/notes")).rows == [
+        ("#1", "Haske owes money"),
+        ("#2", "ask about the ferry"),
+    ]
+    assert (await t.panel("/unnote 1")).rows == [("Removed", "#1")]
+    assert (await t.panel("/notes")).rows == [("#2", "ask about the ferry")]
+    assert (await t.error("/unnote 9")).message == "There's no note #9."
+    assert (await t.error("/unnote x")).message == "There's no note #x."
+    assert "Note what" in (await t.error("/note")).message
+    assert "500" in (await t.error("/note " + "y" * 501)).message
+    assert (await t.panel("/unnote 2")).rows == [("Removed", "#2")]
+    assert (await t.panel("/notes")).rows == [("—", "no notes yet")]
+
+
+async def test_find_groups_sources_caps_and_hides_secrets() -> None:
+    from builders import at
+    from taleweaver_server.domain.models import NewBlock
+
+    t = await world_table()
+    await t.panel("/note Haske owes the guild")
+    async with memory_uow_factory(t.m.store)() as uow:
+        await uow.story.append(
+            t.game_id,
+            1,
+            [NewBlock(kind="narration", text=f"Haske waves, time {i}.") for i in range(8)]
+            + [
+                NewBlock(kind="narration", text="Haske sank the wagons, you think.")
+            ],  # in the story: seen
+            at(1),
+        )
+        await uow.commit()
+    found = await t.panel("/find haske")
+    sources = [label for label, _ in found.rows]
+    assert sources[0] == "note" and "codex" in sources and "memory" in sources
+    assert sources.count("story") == 5
+    texts = str(found.rows)
+    assert "Haske owes the guild money" in texts  # the memory fact
+    assert "The Smuggler" not in texts
+    assert not any(source == "memory" and "sank" in text for source, text in found.rows)
+    nothing = await t.panel("/find zzzz")
+    assert nothing.rows == [("—", "Nothing found for zzzz.")]
+    assert "three letters" in (await t.error("/find a")).message

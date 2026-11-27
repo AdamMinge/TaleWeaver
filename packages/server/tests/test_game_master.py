@@ -444,3 +444,16 @@ async def test_secret_summaries_are_marked_in_the_story_so_far() -> None:
     t.script(plan(), "You wait.")
     await t.gm.take_turn(t.game_id, t.owner_id, "I wait", Sink())
     assert "[secret] Mira saw the Smuggler." in t.prompt_text(-2)
+
+
+async def test_notes_never_reach_the_gm() -> None:
+    from builders import at
+
+    t = await table()
+    async with memory_uow_factory(t.store)() as uow:
+        await uow.lock_game(t.game_id)
+        await uow.notes.add(t.game_id, "my private plan: betray Haske", at(1))
+        await uow.commit()
+    t.script(plan(), "Quiet.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I wait for Haske", Sink())
+    assert all("betray" not in t.prompt_text(i) for i in range(len(t.llm.calls)))

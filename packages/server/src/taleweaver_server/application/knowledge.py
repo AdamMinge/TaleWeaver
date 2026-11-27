@@ -12,6 +12,7 @@ from taleweaver_engine.content import Item
 from taleweaver_engine.economy.prices import price_of
 from taleweaver_protocol import Panel
 
+from taleweaver_server.domain.memory import search_words
 from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 
 from .command_base import CommandContext, CommandError, PanelCommand, echo, member
@@ -199,6 +200,84 @@ async def recall(ctx: CommandContext, args: Sequence[str]) -> Panel:
     return Panel(panel="recall", title="You recall", rows=rows)
 
 
+# --- the player's notes, and finding things ------------------------------------------
+
+MAX_NOTE = 500
+FIND_PER_SOURCE = 5
+FIND_TEXT = 120
+
+
+async def note(ctx: CommandContext, args: Sequence[str]) -> Panel:
+    text = " ".join(args).strip()
+    if not text:
+        raise CommandError("Note what? Try /note <text>.")
+    if len(text) > MAX_NOTE:
+        raise CommandError(f"A note can be at most {MAX_NOTE} characters.")
+    async with ctx.uow_factory() as uow:
+        await uow.lock_game(ctx.world.game.id)
+        added = await uow.notes.add(ctx.world.game.id, text, ctx.clock())
+        await uow.commit()
+    return Panel(panel="notes", title="Notes", rows=[("Noted", f"#{added.number}: {text}")])
+
+
+async def notes(ctx: CommandContext, args: Sequence[str]) -> Panel:
+    async with ctx.uow_factory() as uow:
+        mine = await uow.notes.list(ctx.world.game.id)
+    rows = [(f"#{n.number}", n.text) for n in mine] or [("—", "no notes yet")]
+    return Panel(panel="notes", title="Notes", rows=rows)
+
+
+async def unnote(ctx: CommandContext, args: Sequence[str]) -> Panel:
+    which = " ".join(args).strip().lstrip("#")
+    missing = CommandError(f"There's no note #{echo(which)}.")
+    if not which.isdecimal():
+        raise missing
+    async with ctx.uow_factory() as uow:
+        await uow.lock_game(ctx.world.game.id)
+        removed = await uow.notes.delete(ctx.world.game.id, int(which))
+        await uow.commit()
+    if not removed:
+        raise missing
+    return Panel(panel="notes", title="Notes", rows=[("Removed", f"#{int(which)}")])
+
+
+def _short(text: str) -> str:
+    return text if len(text) <= FIND_TEXT else text[: FIND_TEXT - 1] + "…"
+
+
+async def find(ctx: CommandContext, args: Sequence[str]) -> Panel:
+    query = " ".join(args)
+    words = search_words(query)
+    if not words:
+        raise CommandError("Find what? Give a word of three letters or more.")
+    game_id = ctx.world.game.id
+
+    def has(text: str) -> bool:
+        lowered = text.lower()
+        return any(w in lowered for w in words)
+
+    async with ctx.uow_factory() as uow:
+        mine = [n.text for n in await uow.notes.list(game_id) if has(n.text)]
+        memory = await uow.memory.search(game_id, query, None, limit=FIND_PER_SOURCE, secrets=False)
+        story = await uow.story.search(game_id, words, limit=FIND_PER_SOURCE * 4)
+    codex_hits = [
+        f"{e.name}: {e.summary}" for e in known(ctx.world) if has(f"{e.name} {e.summary}")
+    ]
+    told = [b.text for b in story if b.kind in ("narration", "dialogue")]  # every word
+    sources = (
+        ("note", mine),
+        ("codex", codex_hits),
+        ("memory", [d.text for d in memory]),
+        ("story", told),
+    )
+    rows = [(name, _short(text)) for name, texts in sources for text in texts[:FIND_PER_SOURCE]]
+    return Panel(
+        panel="find",
+        title=f"Found: {echo(query)}",
+        rows=rows or [("—", f"Nothing found for {echo(query)}.")],
+    )
+
+
 def knowledge_commands() -> list[PanelCommand]:
     async def journal(ctx: CommandContext, args: Sequence[str]) -> Panel:
         return journal_panel(ctx.world)
@@ -212,4 +291,10 @@ def knowledge_commands() -> list[PanelCommand]:
         PanelCommand("places", "/places", "places you know, and who is there", places),
         PanelCommand("look", "/look <thing>", "a closer look at someone or something", look),
         PanelCommand("recall", "/recall <words>", "what you remember about something", recall),
+        PanelCommand("note", "/note <text>", "write yourself a note (the GM never sees it)", note),
+        PanelCommand("notes", "/notes", "your notes", notes),
+        PanelCommand("unnote", "/unnote <n>", "remove note number n", unnote),
+        PanelCommand(
+            "find", "/find <words>", "search your notes, the codex, memory and story", find
+        ),
     ]
