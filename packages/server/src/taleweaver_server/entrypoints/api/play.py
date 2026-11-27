@@ -24,12 +24,14 @@ from taleweaver_protocol import (
 )
 
 from taleweaver_server.application.brain.game_master import GameMaster
+from taleweaver_server.application.commands import CommandRegistry
 from taleweaver_server.application.games import GameWorld
 from taleweaver_server.application.metering import SpendLimitError
 from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.application.views import game_summary
 from taleweaver_server.domain.errors import DomainError, NotFoundError, UnauthorizedError
 from taleweaver_server.domain.llm import LLMError, LLMUnavailableError
+from taleweaver_server.domain.models import User
 from taleweaver_server.entrypoints.wiring import Services
 
 from .deps import BEARER
@@ -68,8 +70,11 @@ def _compatible(version: str) -> bool:
         return False
 
 
-async def _authorize(ws: WebSocket, services: Services, game_id: UUID) -> GameWorld | None:
-    """The caller's game, or None after refusing (bad token: 4003; not theirs: 4004)."""
+async def _authorize(
+    ws: WebSocket, services: Services, game_id: UUID
+) -> tuple[User, GameWorld] | None:
+    """The caller and their game, or None after refusing (bad token: 4003; not theirs:
+    4004)."""
     header = ws.headers.get("authorization", "")
     try:
         if not header.lower().startswith(BEARER):
@@ -79,7 +84,7 @@ async def _authorize(ws: WebSocket, services: Services, game_id: UUID) -> GameWo
         await _refuse(ws, CLOSE_UNAUTHORIZED, "unauthorized", str(e))
         return None
     try:
-        return await services.load_world.execute(game_id, owner_id=user.id)
+        return user, await services.load_world.execute(game_id, owner_id=user.id)
     except NotFoundError as e:
         await _refuse(ws, CLOSE_NOT_FOUND, "not_found", str(e))
         return None
@@ -127,8 +132,10 @@ class _Table:
     """One connection's view: who plays which game, and what answers them."""
 
     ws: WebSocket
+    user: User
     world: GameWorld
     commands: PlayCommands
+    registry: CommandRegistry
     gm: GameMaster | None
     sessions: PlaySessions
 
@@ -151,12 +158,8 @@ async def _command(t: _Table, command: Command) -> None:
         else:
             await _gm(t.sessions, t.game_id, t.gm.retell(t.game_id, t.owner_id, t.sink()))
         return
-    try:
-        panel = await t.commands.panel(t.game_id, t.owner_id, command.name)
-    except DomainError as e:
-        await _send(t.ws, ErrorMessage(code="unknown_command", message=str(e)))
-    else:
-        await _send(t.ws, panel)
+    for reply in await t.registry.run(t.game_id, t.user, command.name, command.args):
+        await _send(t.ws, reply)
 
 
 async def _answer(t: _Table, raw: str | None) -> None:
@@ -187,9 +190,10 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
     sessions: PlaySessions = ws.app.state.sessions
     commands: PlayCommands = ws.app.state.play_commands
     await ws.accept()
-    world = await _authorize(ws, services, game_id)
-    if world is None:
+    authorized = await _authorize(ws, services, game_id)
+    if authorized is None:
         return
+    user, world = authorized
     hello = await _handshake(ws)
     if hello is None:
         return
@@ -202,7 +206,7 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
     try:
         for block in await commands.backlog(game_id, hello.after_seq):  # after attaching
             await _send(ws, block)
-        table = _Table(ws, world, commands, services.game_master, sessions)
+        table = _Table(ws, user, world, commands, services.commands, services.game_master, sessions)
         recap = services.show_recap.execute(game_id, table.owner_id, table.sink())
         await _gm(sessions, game_id, recap)  # "Previously: …" after a while away
         if table.gm is not None:  # a new game opens on its first connection

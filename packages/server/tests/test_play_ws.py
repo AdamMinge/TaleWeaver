@@ -580,3 +580,17 @@ def test_the_app_warms_the_embedder_at_start() -> None:
     with TestClient(table.m.app):
         pass
     assert Warmable.warmed
+
+
+def test_bad_command_arguments_keep_the_connection(table: Table) -> None:
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        ws.send_text(Command(name="sheet", args=["nobody"]).model_dump_json())
+        bad = receive(ws)
+        ws.send_text(Command(name="party").model_dump_json())
+        still_here = receive(ws)
+    assert isinstance(bad, ErrorMessage) and bad.code == "bad_command"
+    assert isinstance(still_here, Panel)

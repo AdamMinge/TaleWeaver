@@ -2,9 +2,17 @@
 
 from typing import TYPE_CHECKING
 
-from taleweaver_engine.character import CharacterSheet, current_hp_mp, sheet_stats
-from taleweaver_engine.content import Item
+from taleweaver_engine.character import (
+    CharacterSheet,
+    current_hp_mp,
+    effective_attribute,
+    equipment_modifiers,
+    sheet_stats,
+)
+from taleweaver_engine.content import Ability, Item, Skill, Slot
 from taleweaver_engine.equipment import stat_numbers
+from taleweaver_engine.progression import xp_to_next
+from taleweaver_engine.stats import Attribute
 from taleweaver_protocol import GameSummary, Panel, StatusLine, StoryBlock, UserInfo
 
 from taleweaver_server.domain.models import Game, StoredBlock, User
@@ -12,15 +20,6 @@ from taleweaver_server.domain.models import Game, StoredBlock, User
 if TYPE_CHECKING:
     from .games import GameWorld
     from .metering import SpendReport
-
-COMMANDS: tuple[tuple[str, str], ...] = (
-    ("/party", "your party: HP and MP"),
-    ("/inventory, /inv", "the party's bag and purse"),
-    ("/sheet", "your hero's stats"),
-    ("/retry", "tell the last turn again, in new words"),
-    ("/cost", "what your play has cost today and this month"),
-    ("/help", "this list"),
-)
 
 
 def user_info(user: User) -> UserInfo:
@@ -60,14 +59,73 @@ def inventory_panel(world: "GameWorld") -> Panel:
     return Panel(panel="inventory", title="Inventory", rows=rows)
 
 
-def sheet_panel(world: "GameWorld") -> Panel:
-    hero = world.party[0]
-    rows = list(stat_numbers(hero, world.registry).items())
-    return Panel(panel="sheet", title=f"{hero.name} L{hero.level}", rows=rows)
+def sheet_panel(world: "GameWorld", sheet: CharacterSheet) -> Panel:
+    stats = sheet_stats(sheet, world.registry)
+    hp, mp = current_hp_mp(sheet, stats)
+    rows = [
+        ("Level", str(sheet.level)),
+        ("XP", f"{sheet.xp} / {xp_to_next(sheet.level)}"),
+        ("HP", f"{hp}/{stats.max_hp}"),
+        ("MP", f"{mp}/{stats.max_mp}"),
+        *stat_numbers(sheet, world.registry).items(),
+        ("Attribute points", str(sheet.attribute_points)),
+        ("Skill points", str(sheet.skill_points)),
+        ("Ability picks", str(sheet.ability_picks)),
+    ]
+    return Panel(panel="sheet", title=_title(sheet), rows=rows)
 
 
-def help_panel() -> Panel:
-    return Panel(panel="help", title="Commands", rows=list(COMMANDS))
+def _title(sheet: CharacterSheet) -> str:
+    return f"{sheet.name} L{sheet.level}"
+
+
+def stats_panel(world: "GameWorld", sheet: CharacterSheet) -> Panel:
+    mods = equipment_modifiers(sheet, world.registry)
+    rows = []
+    for attr in Attribute:
+        base, worn = sheet.attributes.get(attr), effective_attribute(sheet, attr, mods)
+        rows.append((attr.value.title(), str(base) if base == worn else f"{base} ({worn})"))
+    return Panel(panel="stats", title=_title(sheet), rows=rows)
+
+
+def skills_panel(world: "GameWorld", sheet: CharacterSheet) -> Panel:
+    rows = []
+    for skill_id, rank in sheet.skills.items():
+        skill = world.registry.find(Skill, skill_id)
+        name = skill.name if skill else skill_id
+        rows.append((name, f"{rank} · {skill.attribute.value}" if skill else str(rank)))
+    return Panel(panel="skills", title=_title(sheet), rows=rows or [("—", "no skills yet")])
+
+
+def abilities_panel(world: "GameWorld", sheet: CharacterSheet) -> Panel:
+    def describe(ability_id: str) -> tuple[str, str]:
+        ability = world.registry.find(Ability, ability_id)
+        if ability is None:
+            return ability_id, "?"
+        return ability.name, f"{ability.cost.mp} MP · {ability.target.value.replace('_', ' ')}"
+
+    rows = [describe(a) for a in sheet.abilities]
+    rows += [
+        (describe(a)[0], "can learn") for a in sheet.known_abilities if a not in sheet.abilities
+    ]
+    return Panel(panel="abilities", title=_title(sheet), rows=rows or [("—", "no abilities yet")])
+
+
+WORN_SLOTS = (Slot.MAIN_HAND, Slot.OFF_HAND, Slot.ARMOR, Slot.ACCESSORY)
+
+
+def gear_panel(world: "GameWorld", sheet: CharacterSheet) -> Panel:
+    def name(item_id: str | None) -> str:
+        if item_id is None:
+            return "—"
+        item = world.registry.find(Item, item_id)
+        return item.name if item else item_id
+
+    rows = [
+        (slot.value.replace("_", " ").capitalize(), name(sheet.equipment.get(slot)))
+        for slot in WORN_SLOTS
+    ]
+    return Panel(panel="gear", title=_title(sheet), rows=rows)
 
 
 def cost_panel(report: "SpendReport") -> Panel:

@@ -25,6 +25,7 @@ from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.brain.memory import EmbedDocs, MemoryPass
 from taleweaver_server.application.brain.recap import PrepareRecap, ShowRecap
 from taleweaver_server.application.catalog import ListArchetypes, ListPacks
+from taleweaver_server.application.commands import CommandRegistry, default_commands
 from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGames, LoadGameWorld
 from taleweaver_server.application.jobs import Handler, RunNextJob
 from taleweaver_server.application.metering import CheckSpend, CostReport, MeteredLLM
@@ -67,6 +68,7 @@ class Services:
     check_spend: CheckSpend
     cost_report: CostReport
     play_commands: PlayCommands
+    commands: CommandRegistry
     llm: LLMClient | None  # None: no model configured, the GM is off
     game_master: GameMaster | None  # None when the GM is off
     embedder: Embedder | None  # None: memory search is full-text only
@@ -153,7 +155,10 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         load_world=load_world,
         check_spend=check_spend,
         cost_report=cost_report,
-        play_commands=PlayCommands(load_world, cost_report, uow_factory, clock),
+        play_commands=PlayCommands(uow_factory, clock),
+        commands=CommandRegistry(
+            default_commands(cost_report), load_world, uow_factory, clock, embedder
+        ),
         llm=llm,
         game_master=game_master,
         embedder=embedder,
