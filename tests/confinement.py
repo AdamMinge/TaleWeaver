@@ -30,6 +30,8 @@ RULES: dict[str, list[str]] = {
     "pgvector": ["taleweaver_server.adapters.db"],
     "fastembed": ["taleweaver_server.adapters.embeddings.fastembed"],
     "websockets": ["taleweaver_client.connection"],
+    "jinja2": ["taleweaver_server.entrypoints"],  # the admin pages' templates
+    "multipart": ["taleweaver_server.entrypoints"],  # the admin pages' form posts
 }
 
 

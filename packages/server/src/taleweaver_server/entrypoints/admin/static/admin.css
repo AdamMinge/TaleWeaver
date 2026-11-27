@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; --accent: #6b4fbb; --muted: #888; }
+body { font-family: system-ui, sans-serif; margin: 0; }
+header { display: flex; gap: 1.5rem; align-items: center; padding: .6rem 1rem; border-bottom: 2px solid var(--accent); }
+header nav { display: flex; gap: 1rem; }
+header .inline { margin-left: auto; display: flex; gap: .5rem; align-items: center; }
+main { padding: 1rem; max-width: 72rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .3rem .6rem; border-bottom: 1px solid #8884; }
+.cards { display: flex; gap: 1rem; flex-wrap: wrap; }
+.card { border: 1px solid #8886; border-radius: .4rem; padding: .2rem 1rem; }
+.stack { display: grid; gap: .6rem; max-width: 24rem; }
+.error { color: #c33; }
+.done { color: #2a7; }
+.muted { color: var(--muted); }
+code.secret { font-size: 1.2rem; padding: .2rem .4rem; border: 1px dashed var(--accent); }

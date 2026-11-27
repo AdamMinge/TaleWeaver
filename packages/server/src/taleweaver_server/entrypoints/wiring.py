@@ -21,6 +21,16 @@ from taleweaver_server.application.accounts import (
     RedeemInvite,
     TokenCodec,
 )
+from taleweaver_server.application.admin import (
+    AuditLog,
+    CreateUser,
+    Dashboard,
+    ListUsers,
+    ResetPassword,
+    SetDisabled,
+    SetLimits,
+    UserDetail,
+)
 from taleweaver_server.application.brain.fight_story import FightStory
 from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.brain.memory import EmbedDocs, MemoryPass
@@ -80,6 +90,14 @@ class Services:
     trade: TradeService
     gear: GearService
     levelup: LevelUpService
+    dashboard: Dashboard
+    list_users: ListUsers
+    user_detail: UserDetail
+    create_user: CreateUser
+    set_disabled: SetDisabled
+    reset_password: ResetPassword
+    set_limits: SetLimits
+    audit_log: AuditLog
     embedder: Embedder | None  # None: memory search is full-text only
     show_recap: ShowRecap
     models: tuple[str, str]  # (main, cheap)
@@ -179,6 +197,14 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         trade=TradeService(uow_factory, clock),
         gear=GearService(uow_factory, clock),
         levelup=LevelUpService(uow_factory, clock),
+        dashboard=Dashboard(uow_factory, clock),
+        list_users=ListUsers(uow_factory, clock, limits),
+        user_detail=UserDetail(uow_factory, clock, limits),
+        create_user=CreateUser(uow_factory, hasher, clock),
+        set_disabled=SetDisabled(uow_factory, clock),
+        reset_password=ResetPassword(uow_factory, hasher, clock),
+        set_limits=SetLimits(uow_factory, clock, limits),
+        audit_log=AuditLog(uow_factory),
         embedder=embedder,
         show_recap=ShowRecap(uow_factory, clock),
         models=models,

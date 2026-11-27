@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dashboard</h1>
+<section class="cards">
+  <div class="card"><h2>Spend</h2>
+    <p>Today ${{ "%.2f"|format(view.spend_today) }} · This month ${{ "%.2f"|format(view.spend_month) }}</p></div>
+  <div class="card"><h2>Jobs</h2>
+    <p>{{ view.jobs.queued }} queued · {{ view.jobs.running }} running · {{ view.jobs.failed }} failed
+    · oldest overdue {{ view.jobs.oldest_queued_seconds }} s</p></div>
+</section>
+<h2>Recent games</h2>
+{% if view.games %}
+<table>
+  <thead><tr><th>Title</th><th>Owner</th><th>Hero</th><th>Turn</th><th>Last played</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for g in view.games %}
+    <tr><td>{{ g.title }}</td><td>{{ g.owner }}</td><td>{{ g.hero }}</td><td>{{ g.turn }}</td>
+        <td>{{ g.last_played_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ g.status.value }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">No games yet.</p>{% endif %}
+{% endblock %}

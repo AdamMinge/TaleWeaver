@@ -4,18 +4,23 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from taleweaver_server import __version__
 from taleweaver_server.adapters.db.engine import AsyncEngine
 from taleweaver_server.config import Settings
 from taleweaver_server.entrypoints.wiring import Services
 
+from ..admin import routes as admin_routes
+from ..admin.session import COOKIE, LOGIN, PATH, BadCsrfError, NotAdminError, NotSignedInError
 from . import auth, catalog, games, health, play
 from .errors import install_error_handlers
 from .sessions import PlaySessions
 
 API_PREFIX = "/api/v1"
+EXPIRED = "The form expired — reload the page."
 
 
 @asynccontextmanager
@@ -38,4 +43,25 @@ def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> F
     for module in (health, auth, catalog, games, play):
         app.include_router(module.router, prefix=API_PREFIX)
     install_error_handlers(app)
+    _mount_admin(app)
     return app
+
+
+def _mount_admin(app: FastAPI) -> None:
+    app.include_router(admin_routes.router, prefix=PATH)
+    app.mount(f"{PATH}/static", StaticFiles(directory=admin_routes.STATIC_DIR), name="admin-static")
+
+    async def signed_out(request: Request, exc: Exception) -> RedirectResponse:
+        response = RedirectResponse(LOGIN, status_code=303)
+        response.delete_cookie(COOKIE, path=PATH)
+        return response
+
+    async def refused(request: Request, exc: Exception) -> HTMLResponse:
+        message = admin_routes.ADMINS_ONLY if isinstance(exc, NotAdminError) else EXPIRED
+        response = admin_routes.page(request, "forbidden.html", None, message=message)
+        response.status_code = 403
+        return response
+
+    app.add_exception_handler(NotSignedInError, signed_out)
+    app.add_exception_handler(NotAdminError, refused)
+    app.add_exception_handler(BadCsrfError, refused)
