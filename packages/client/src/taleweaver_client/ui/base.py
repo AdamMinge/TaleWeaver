@@ -41,5 +41,7 @@ class BaseScreen(Screen[None]):
         except Exception as e:
             self.show_error(f"Something went wrong ({type(e).__name__}).")
 
-    def start(self, work: Coroutine[Any, Any, None], *, group: str = "default") -> None:
-        self.run_worker(self.guarded(work), exclusive=True, group=group)
+    def start(
+        self, work: Coroutine[Any, Any, None], *, group: str = "default", exclusive: bool = True
+    ) -> None:
+        self.run_worker(self.guarded(work), exclusive=exclusive, group=group)

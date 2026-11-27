@@ -13,6 +13,18 @@ from textual.widgets import Static
 
 TABS = ("stats", "skills", "abilities", "gear", "inventory", "journal", "codex", "notes")
 LABELS = {tab: tab.capitalize() for tab in TABS}
+# What Textual makes of Alt+1…8 from terminals without the kitty keyboard protocol (xterm,
+# VTE, Windows Terminal send ESC 1…8, which it reads as macOS Option characters).
+LEGACY_ALT_DIGITS = (
+    "inverted_exclamation_mark",
+    "trade_mark_sign",
+    "pound_sign",
+    "cent_sign",
+    "infinity",
+    "section_sign",
+    "pilcrow_sign",
+    "bullet",
+)
 VIEW = "view"
 
 

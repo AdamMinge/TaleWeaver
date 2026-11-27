@@ -37,7 +37,7 @@ from ..connection import (
 )
 from ..input import RunLocal, Send, parse_input
 from .base import BaseScreen
-from .side_panel import LABELS, TABS, SidePanel
+from .side_panel import LABELS, LEGACY_ALT_DIGITS, TABS, SidePanel
 from .status import render_status
 from .story import render_block
 
@@ -72,6 +72,20 @@ class StoryLog(RichLog):
             self.write(text)
 
 
+class PlayInput(Input):
+    """The play line. Terminals without the kitty keyboard protocol send Alt+1…8 as
+    ESC 1…8, which Textual reads as printable characters (¡ ™ £ …) that an Input would
+    type before any binding sees them: here they open the side panel's tabs instead."""
+
+    async def _on_key(self, event: Key) -> None:
+        if event.key in LEGACY_ALT_DIGITS:
+            event.stop()
+            event.prevent_default()
+            await self.screen.run_action(f"open_tab({LEGACY_ALT_DIGITS.index(event.key) + 1})")
+            return
+        await super()._on_key(event)
+
+
 class PlayScreen(BaseScreen):
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("tab", "toggle_panel", "Panel", priority=True),
@@ -79,7 +93,7 @@ class PlayScreen(BaseScreen):
         Binding("left", "step_tab(-1)", "Previous tab", show=False, priority=True),
         Binding("right", "step_tab(1)", "Next tab", show=False, priority=True),
         *(
-            Binding(f"alt+{n}", f"open_tab({n})", LABELS[tab], show=False)
+            Binding(f"alt+{n}", f"open_tab({n})", LABELS[tab], show=False, priority=True)
             for n, tab in enumerate(TABS, 1)
         ),
     ]
@@ -125,7 +139,7 @@ class PlayScreen(BaseScreen):
             yield StoryLog(id="story")
             yield SidePanel(id="panel")
         yield Static("", id="live")
-        yield Input(placeholder="What do you do?", id="input")
+        yield PlayInput(placeholder="What do you do?", id="input")
         yield Static("", id="status")
 
     def on_mount(self) -> None:
@@ -168,6 +182,7 @@ class PlayScreen(BaseScreen):
         self._turn_over()  # whatever was streaming comes back as stored blocks, if it committed
         if reconnecting:
             self._write(Text("Reconnected.", style="green"))
+            self._quiet.clear()  # replies to the old connection's requests won't come
             self._refresh_tab()
         try:
             async for message in conn.messages():
@@ -214,6 +229,7 @@ class PlayScreen(BaseScreen):
         elif isinstance(message, Notice):
             self._write(Text(message.text, style="dim italic"))
         elif isinstance(message, ErrorMessage):
+            self._quiet.clear()  # it may answer a refresh: don't let that tag linger
             self._turn_over()
             self._write(Text(message.message, style="red"))
 
@@ -266,7 +282,9 @@ class PlayScreen(BaseScreen):
         """Ask the server for a tab's panel (quiet: the reply must not pop the panel up)."""
         if quiet:
             self._quiet.add(tab)
-        self.start(self._send(Send(Command(name=tab))), group="send")
+        # Its own group, never exclusive: a fetch must never cancel what the player is doing
+        # (leaving, sending) nor be cancelled by it.
+        self.start(self._send(Send(Command(name=tab))), group="fetch", exclusive=False)
 
     def _refresh_tab(self) -> None:
         """After a turn or a reconnect: refetch the open tab, so it matches the status bar."""
@@ -299,6 +317,8 @@ class PlayScreen(BaseScreen):
         if isinstance(parsed, RunLocal):
             await parsed.command.run(self, parsed.args)
             return
+        if isinstance(parsed.message, Command):  # the player's own ask is never quiet
+            self._quiet.discard(parsed.message.name.lstrip("/").lower())
         await self._send(parsed)
 
     # --- what local commands may ask --------------------------------------------------
@@ -351,10 +371,16 @@ class PlayScreen(BaseScreen):
         side = self.query_one("#panel", SidePanel)
         if self._panel_shown():
             self._set_panel(False)
-        elif side.current in TABS and not side.has(side.current):
-            self._open_tab(side.current)  # nothing fetched yet
-        else:
-            self._set_panel(True)
+            return
+        self._set_panel(True)
+        if side.current in TABS:  # show what's kept, and fetch it fresh
+            self._fetch(side.current, quiet=True)
+
+    _PANEL_ACTIONS = frozenset({"toggle_panel", "hide_panel", "step_tab", "open_tab"})
+
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        """Once the game has ended, every key means "back to your games" (see on_key)."""
+        return not (self._ended and action in self._PANEL_ACTIONS)
 
     def action_open_tab(self, n: int) -> None:
         self._open_tab(TABS[n - 1])

@@ -1,6 +1,8 @@
+import asyncio
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
 from client_fakes import FakeConnection, FakeServer, a_game, fake_services, scripted_factory
 from taleweaver_client.config import Credentials
 from taleweaver_client.connection import ConnectionLostError, reason_for
@@ -465,3 +467,94 @@ async def test_narrow_terminal_panel_takes_at_most_half(tmp_path: Path) -> None:
     async with app.run_test(size=(60, 30)) as pilot:
         await open_play(app, pilot, game.id)
         assert app.screen.query_one("#panel").size.width <= 30
+
+
+async def press_raw(app: TaleWeaverApp, pilot: Pilot[None], raw: str) -> None:
+    """Feed what a real terminal sends through Textual's own parser, as its driver does."""
+    from textual._xterm_parser import XTermParser
+
+    for event in XTermParser(debug=False).feed(raw):
+        app.post_message(event)
+    await settle(pilot)
+
+
+async def test_legacy_alt_digits_open_tabs(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await press_raw(app, pilot, "\x1b6")  # Alt+6 in xterm, VTE and Windows Terminal
+        assert app.screen.query_one("#input", Input).value == ""  # not "§"
+        await press_raw(app, pilot, "\x1b1")
+    assert commands_sent(conn) == ["journal", "stats"]
+
+
+class SlowClose(FakeConnection):
+    def __init__(self, script: list[object]) -> None:
+        super().__init__(script)
+        self.release = asyncio.Event()
+
+    async def close(self) -> None:
+        await self.release.wait()
+        self.closed = True
+
+
+async def test_a_refresh_never_cancels_leaving(tmp_path: Path) -> None:
+    conn = SlowClose([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await pilot.press("alt+1")
+        await settle(pilot)
+        await submit(app, pilot, "/q")  # waiting for the socket to close…
+        conn.queue.put_nowait(TurnDone(suggestions=[]))  # …a turn ends: the tab refreshes
+        await settle(pilot)
+        conn.release.set()
+        await settle(pilot)
+        assert isinstance(app.screen, GamesScreen)
+
+
+async def test_a_stale_quiet_tag_never_swallows_the_players_command(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await pilot.press("alt+2")
+        await settle(pilot)
+        conn.queue.put_nowait(TurnDone(suggestions=[]))  # quiet refresh of Skills…
+        conn.queue.put_nowait(ErrorMessage(code="command_failed", message="That didn't work."))
+        await settle(pilot)
+        await pilot.press("tab")  # close the panel
+        await settle(pilot)
+        await submit(app, pilot, "/skills")  # the player asks for it
+        conn.queue.put_nowait(Panel(panel="skills", title="Mira L1", rows=[("Melee", "2")]))
+        await settle(pilot)
+        assert app.screen.query_one("#panel").display
+
+
+async def test_reopening_with_tab_refetches_the_tab(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await pilot.press("alt+1")
+        await settle(pilot)
+        conn.queue.put_nowait(Panel(panel="stats", title="Mira L1", rows=[("Might", "4")]))
+        await settle(pilot)
+        await pilot.press("tab")
+        await settle(pilot)
+        await pilot.press("tab")
+        await settle(pilot)
+        assert commands_sent(conn) == ["stats", "stats"]
+        assert "Might" in panel_text(app)  # the kept content shows meanwhile
+
+
+@pytest.mark.parametrize("key", ["left", "right", "tab"])
+async def test_keys_after_the_end_return_to_games(tmp_path: Path, key: str) -> None:
+    conn = FakeConnection([ConnectionLostError(reason_for(4004))])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await pilot.press(key)
+        await settle(pilot)
+        assert isinstance(app.screen, GamesScreen)
