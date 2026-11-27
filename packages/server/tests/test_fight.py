@@ -1,0 +1,356 @@
+"""Fights: stored as moves, replayed, viewed, played and settled."""
+
+from dataclasses import dataclass
+from typing import Any
+from uuid import UUID
+
+import pytest
+from builders import FakeClock, user
+from fakes import MemoryStore, memory_uow_factory
+from pack_builders import BASE_ENTRIES, pack_files
+from taleweaver_engine.character import CharacterSheet
+from taleweaver_engine.combat import CombatEngine, DefendAction, choose_action
+from taleweaver_engine.combat.results import CombatResult
+from taleweaver_engine.dice import Dice
+from taleweaver_engine.stats import Attributes
+from taleweaver_server.application.fight import (
+    FightError,
+    FightService,
+    PendingFight,
+    rebuild,
+    settle,
+    setup_fight,
+)
+from taleweaver_server.application.games import CreateGame, NewGame
+from taleweaver_server.application.packs import PublishPackVersion
+from taleweaver_server.domain.models import GameOptions, GameStatus
+from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
+
+FIGHT_ENTRIES = (
+    BASE_ENTRIES
+    + """
+- kind: creature
+  id: wolf
+  level: 1
+  attributes: {might: 1, agility: 1}
+  attack: {source: slash, power: 1}
+  loot: [{item: potion, chance: 100}]
+  coins: [5, 5]
+- kind: creature
+  id: alpha
+  name: Alpha Wolf
+  level: 5
+  attributes: {might: 8, agility: 6}
+  attack: {source: slash, power: 14}
+- kind: creature
+  id: cub
+  level: 1
+  attributes: {might: 1, agility: 9}
+  attack: {source: slash, power: 3}
+  ai: pack_hunter
+"""
+)
+
+
+@dataclass
+class Arena:
+    store: MemoryStore
+    game_id: UUID
+    owner_id: UUID
+    service: FightService
+    opening: Any = None  # the step `start` returned
+
+    async def begin(self, *foes: tuple[str, str, bool], can_flee: bool = True) -> PendingFight:
+        async with memory_uow_factory(self.store)() as uow:
+            await uow.lock_game(self.game_id)
+            state = await uow.games.get_state(self.game_id)
+            registry = await uow.content.registry(self.game_id)
+            fight = setup_fight(
+                registry,
+                await uow.party.members(self.game_id),
+                await uow.inventory.counts(self.game_id),
+                list(foes),
+                state.dice,
+                can_flee=can_flee,
+                started_turn=state.turn,
+                rating="fair (60% win)",
+            )
+            self.opening = await self.service.start(uow, self.game_id, fight)
+            await uow.commit()
+        return fight
+
+    async def pending(self) -> PendingFight | None:
+        async with memory_uow_factory(self.store)() as uow:
+            state = await uow.games.get_state(self.game_id)
+        return PendingFight.model_validate(state.pending_fight) if state.pending_fight else None
+
+    async def choose(self, label: str) -> Any:
+        view = await self.service.view(self.game_id, self.owner_id)
+        assert view is not None
+        index = next(c.index for c in view.view.choices if c.label.startswith(label))
+        return await self.service.act(self.game_id, self.owner_id, index)
+
+    async def until_over(self, label: str) -> Any:
+        if self.opening is not None and self.opening.ended is not None:
+            return self.opening  # the foes won before anyone could choose
+        for _ in range(200):
+            step = await self.choose(label)
+            if step.ended is not None:
+                return step
+        raise AssertionError("the fight never ended")
+
+
+async def arena(*, permadeath: bool = False, tactician: Any = None) -> Arena:
+    store, clock = MemoryStore(), FakeClock()
+    factory = memory_uow_factory(store)
+    owner = user()
+    async with factory() as uow:
+        await uow.users.add(owner)
+        await uow.commit()
+    await PublishPackVersion(factory, clock).execute(pack_files(entries=FIGHT_ENTRIES))
+    game_id = await CreateGame(factory, clock, lambda: 7).execute(
+        NewGame(
+            owner_id=owner.id,
+            pack_id="base",
+            archetype_id="soldier",
+            hero_name="Mira",
+            title="Drowned Road",
+            options=GameOptions(permadeath=permadeath),
+        )
+    )
+    return Arena(store, game_id, owner.id, FightService(factory, clock, tactician))
+
+
+async def test_view_lists_the_heroes_choices() -> None:
+    a = await arena()
+    await a.begin(("wolf", "", False), ("wolf", "", False))
+    screen = await a.service.view(a.game_id, a.owner_id)
+    assert screen is not None and screen.screen == "fight"
+    view = screen.view
+    assert view.actor == "Mira"  # wolves that go first have already moved
+    labels = [c.label for c in view.choices]
+    assert labels[:2] == ["Attack Wolf A", "Attack Wolf B"] and labels[-2:] == ["Defend", "Flee"]
+    assert [c.index for c in view.choices] == list(range(len(labels)))
+    assert len(view.next_up) == 8 and view.rating == "fair (60% win)"
+    assert {c.side for c in view.combatants} == {"party", "enemy"}
+
+
+async def test_replay_equals_the_live_engine() -> None:
+    a = await arena()
+    fight = await a.begin(("wolf", "", False), ("wolf", "", False))
+    for _ in range(5):
+        step = await a.choose("Defend")
+        assert step.ended is None
+    stored = await a.pending()
+    assert stored is not None
+    async with memory_uow_factory(a.store)() as uow:
+        registry = await uow.content.registry(a.game_id)
+    rebuilt, actor = rebuild(stored, registry)
+    # The same fight driven directly: the hero defends five times, wolves follow the policy.
+    live = CombatEngine(
+        registry,
+        Dice.restore(fight.dice),
+        list(fight.party),
+        list(fight.foes),
+        inventory=fight.inventory,
+        can_flee=fight.can_flee,
+    )
+    picks = 0
+    while (mover := live.next_turn()) is not None:
+        if mover.side == "party":
+            if picks == 5:
+                break
+            live.act(mover, DefendAction())
+            picks += 1
+        else:
+            live.act(mover, choose_action(live, mover))
+    assert actor is not None and mover is not None and actor.id == mover.id
+    assert [(c.id, c.hp, c.mp, c.next_turn_at) for c in rebuilt.state.combatants] == [
+        (c.id, c.hp, c.mp, c.next_turn_at) for c in live.state.combatants
+    ]
+    assert rebuilt.preview(8) == live.preview(8)
+    assert [e.text for e in rebuilt.state.log] == [e.text for e in live.state.log]
+    assert rebuilt.dice.snapshot() == live.dice.snapshot()
+
+
+async def test_bad_choice_and_no_fight_are_fight_errors() -> None:
+    a = await arena()
+    with pytest.raises(FightError, match="no fight"):
+        await a.service.act(a.game_id, a.owner_id, 0)
+    await a.begin(("wolf", "", False))
+    before = await a.pending()
+    with pytest.raises(FightError, match="isn't one of the choices"):
+        await a.service.act(a.game_id, a.owner_id, 99)
+    assert await a.pending() == before
+
+
+async def test_victory_gives_xp_loot_coin_and_keeps_the_dice() -> None:
+    a = await arena()
+    await a.begin(("wolf", "", False))
+    for _ in range(200):
+        before = await a.pending()
+        step = await a.choose("Attack")
+        if step.ended is not None:
+            break
+    end = step.ended
+    assert end.outcome == "victory" and end.loot == ("potion",) and end.coins == 5
+    assert step.screen.view.outcome == "victory" and step.screen.view.choices == []
+    async with memory_uow_factory(a.store)() as uow:
+        state = await uow.games.get_state(a.game_id)
+        hero = await uow.party.hero(a.game_id)
+        bag = await uow.inventory.counts(a.game_id)
+        registry = await uow.content.registry(a.game_id)
+    assert state.pending_fight is None and state.coins == 55
+    assert hero.xp == end.xp == 25 and bag["potion"] == 3
+    # The game's dice go on from the fight's last roll (the loot and coin rolls included).
+    assert before is not None
+    engine, actor = rebuild(before, registry)
+    assert actor is not None
+    engine.act(actor, engine.legal_actions(actor)[0])
+    assert engine.is_over
+    engine.result()
+    assert state.dice == engine.dice.snapshot()
+
+
+async def test_fleeing_gives_nothing() -> None:
+    a = await arena()
+    await a.begin(("wolf", "", False), ("wolf", "", False))
+    step = await a.until_over("Flee")
+    assert step.ended.outcome in ("fled", "victory", "defeat")
+    if step.ended.outcome == "fled":
+        assert step.ended.xp == 0 and step.ended.loot == () and step.ended.coins == 0
+
+
+def sheet(id: str, hp: int | None, xp: int = 0) -> CharacterSheet:
+    return CharacterSheet(id=id, name=id.title(), attributes=Attributes(might=4), hp=hp, xp=xp)
+
+
+def result(outcome: str, *party: CharacterSheet, xp: int = 40) -> CombatResult:
+    return CombatResult(
+        outcome=outcome,  # type: ignore[arg-type]
+        xp=xp if outcome == "victory" else 0,
+        loot=(),
+        coins=0,
+        party=party,
+        inventory={},
+        known_affinities=frozenset(),
+        turns=5,
+    )
+
+
+def test_settle_victory_with_a_fallen_companion_without_permadeath() -> None:
+    s = settle(
+        result("victory", sheet("hero", 20), sheet("haske", 0)), hero_id="hero", permadeath=False
+    )
+    by_id = {x.id: x for x in s.sheets}
+    assert by_id["hero"].xp == 40 and by_id["haske"].xp == 0  # XP only for who stood
+    assert by_id["haske"].hp == 1 and s.removed == () and not s.game_over
+    assert s.fallen == ("Haske",)
+
+
+def test_settle_with_permadeath() -> None:
+    gone = settle(
+        result("victory", sheet("hero", 20), sheet("haske", 0)), hero_id="hero", permadeath=True
+    )
+    assert gone.removed == ("haske",) and not gone.game_over
+    dead_hero = settle(
+        result("victory", sheet("hero", 0), sheet("haske", 5)), hero_id="hero", permadeath=True
+    )
+    assert dead_hero.game_over
+    wiped = settle(result("defeat", sheet("hero", 0)), hero_id="hero", permadeath=True)
+    assert wiped.game_over
+
+
+def test_settle_defeat_without_permadeath_gets_everyone_up() -> None:
+    s = settle(
+        result("defeat", sheet("hero", 0), sheet("haske", 0)), hero_id="hero", permadeath=False
+    )
+    assert [x.hp for x in s.sheets] == [1, 1] and not s.game_over
+
+
+async def test_a_defeat_with_permadeath_ends_the_game() -> None:
+    a = await arena(permadeath=True)
+    await a.begin(("alpha", "", False), ("alpha", "", False), can_flee=False)
+    step = await a.until_over("Defend")
+    assert step.ended.outcome == "defeat" and step.ended.game_over
+    async with memory_uow_factory(a.store)() as uow:
+        game = await uow.games.get(a.game_id)
+    assert game is not None and game.status == GameStatus.ENDED
+
+
+async def test_a_failing_tactician_falls_back_to_the_policy() -> None:
+    calls: list[str] = []
+
+    async def broken(engine, boss, legal):  # type: ignore[no-untyped-def]
+        calls.append("raise")
+        raise RuntimeError("model down")
+
+    async def liar(engine, boss, legal):  # type: ignore[no-untyped-def]
+        calls.append("lie")
+        return 99, ""
+
+    for tactician in (broken, liar):
+        a = await arena(tactician=tactician)
+        await a.begin(("wolf", "Pack Leader", True), ("wolf", "", False))
+        await a.choose("Defend")
+        stored = await a.pending()
+        assert stored is not None
+        boss_moves = [m for m in stored.moves if m.actor == "wolf#1"]
+        assert boss_moves and all(m.by == "policy" for m in boss_moves)
+        assert all(m.by == "policy" for m in stored.moves if m.actor == "wolf#2")
+    assert calls.count("raise") >= 1 and calls.count("lie") >= 1
+    assert calls == sorted(calls, reverse=True)  # only the boss asked: never wolf B
+
+
+async def test_a_bosses_choice_and_line_survive_the_replay() -> None:
+    async def shouter(engine, boss, legal):  # type: ignore[no-untyped-def]
+        return 0, "Die!"
+
+    a = await arena(tactician=shouter)
+    await a.begin(("wolf", "Pack Leader", True))
+    await a.choose("Defend")
+    stored = await a.pending()
+    assert stored is not None
+    boss_moves = [m for m in stored.moves if m.actor == "wolf#1"]
+    assert boss_moves and all(m.by == "tactician" and m.say == "Die!" for m in boss_moves)
+    screen = await a.service.view(a.game_id, a.owner_id)
+    assert screen is not None and 'Pack Leader: "Die!"' in screen.view.log
+
+
+async def add_companion(a: Arena) -> None:
+    haske = CharacterSheet(id="haske", name="Haske", attributes=Attributes(), hp=1)
+    async with memory_uow_factory(a.store)() as uow:
+        await uow.party.add(a.game_id, haske, position=1, is_hero=False)
+        await uow.entities.put(
+            Entity(
+                game_id=a.game_id,
+                id="haske",
+                kind=EntityKind.PERSON,
+                name="Haske",
+                summary="a guide",
+                sheet=haske,
+                created_turn=0,
+                updated_turn=0,
+            )
+        )
+        await uow.commit()
+
+
+@pytest.mark.parametrize("permadeath", [False, True])
+async def test_a_fallen_companion_gets_up_or_leaves(permadeath: bool) -> None:
+    a = await arena(permadeath=permadeath)
+    await add_companion(a)
+    await a.begin(("cub", "", False))  # a quick pack hunter: it goes for Haske at 1 HP
+    step = await a.until_over("Attack")
+    assert step.ended.outcome == "victory" and step.ended.fallen == ("Haske",)
+    assert not step.ended.game_over
+    async with memory_uow_factory(a.store)() as uow:
+        party = {s.id: s for s in await uow.party.members(a.game_id)}
+        entity = await uow.entities.get(a.game_id, "haske")
+        game = await uow.games.get(a.game_id)
+    assert entity is not None and game is not None and game.status == GameStatus.ACTIVE
+    if permadeath:
+        assert "haske" not in party and entity.status == EntityStatus.GONE
+    else:
+        assert party["haske"].hp == 1 and party["haske"].xp == 0
+        assert entity.status == EntityStatus.ACTIVE
