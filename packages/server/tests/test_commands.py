@@ -415,3 +415,108 @@ async def test_debug_for_admin_only() -> None:
     labels = [label for label, _ in panel.rows]
     assert "op 1.0" in labels and "→ applied" in labels and "tokens decide" in labels
     assert "in 100 · out 20 · cached 50" in dict(panel.rows)["tokens decide"]
+
+
+@dataclass(frozen=True)
+class Exploding:
+    name: str = "boom"
+    aliases: tuple[str, ...] = ()
+    usage: str = "/boom"
+    help: str = "always fails"
+    admin_only: bool = False
+
+    async def run(self, ctx: CommandContext, args: Sequence[str]) -> list[ServerMessage]:
+        raise KeyError("an unexpected bug")
+
+
+async def test_a_failing_command_is_an_error_message_not_a_dead_connection() -> None:
+    t = await table()
+    s = t.m.services
+    registry = CommandRegistry(
+        [*default_commands(s.cost_report), Exploding()],
+        s.load_world,
+        memory_uow_factory(t.m.store),
+        s.clock,
+    )
+    (failed,) = await registry.run(t.game_id, t.player, "boom", [])
+    assert isinstance(failed, ErrorMessage) and failed.code == "command_failed"
+    assert "bug" not in failed.message
+    await s.archive_game.execute(t.game_id, t.player.id)
+    (gone,) = await registry.run(t.game_id, t.player, "party", [])
+    assert isinstance(gone, ErrorMessage) and gone.code == "bad_command"
+
+
+async def test_unnote_with_an_absurd_number() -> None:
+    t = await table()
+    assert (await t.error("/unnote 99999999999")).message == "There's no note #99999999999."
+
+
+async def test_debug_shows_the_turns_own_usage() -> None:
+    from decimal import Decimal
+
+    from builders import at
+    from taleweaver_server.domain.llm import LLMUsage
+    from taleweaver_server.domain.models import UsageRecord
+    from taleweaver_server.domain.plan import TurnRecord
+
+    t = await table()
+
+    def turn(n: int, minute: int) -> TurnRecord:
+        return TurnRecord(
+            game_id=t.game_id,
+            number=n,
+            kind="action",
+            player_input=f"act {n}",
+            plans=(),
+            results=(),
+            narration="",
+            created_at=at(minute),
+        )
+
+    def spent(role: str, minute: int) -> UsageRecord:
+        return UsageRecord(
+            id=uuid4(),
+            user_id=t.player.id,
+            game_id=t.game_id,
+            role=role,
+            provider="anthropic",
+            model="claude-opus-5-5",
+            usage=LLMUsage(1, 1),
+            cost_usd=Decimal("0.01"),
+            created_at=at(minute),
+        )
+
+    async with memory_uow_factory(t.m.store)() as uow:
+        await uow.turns.add(turn(1, 10))
+        await uow.usage.add(spent("old", 5))  # before turn 1: not this turn
+        await uow.usage.add(spent("decide", 18))  # turn 2's calls finish before it's recorded
+        await uow.usage.add(spent("narrate", 19))
+        await uow.turns.add(turn(2, 20))
+        await uow.commit()
+    admin = t.player.model_copy(update={"role": UserRole.ADMIN})
+    (panel,) = await t.run("/debug", admin)
+    assert isinstance(panel, Panel)
+    roles = [label for label, _ in panel.rows if label.startswith("tokens")]
+    assert roles == ["tokens decide", "tokens narrate"]
+
+
+async def test_facts_and_summaries_naming_a_secret_stay_hidden() -> None:
+    t = await world_table()
+    async with memory_uow_factory(t.m.store)() as uow:
+        await uow.memory.add_fact(
+            Fact(
+                id=uuid4(),
+                game_id=t.game_id,
+                subject_id="haske",
+                text="Haske meets the Smuggler at night",
+                secret=False,
+                created_turn=2,
+            )
+        )
+        haske = await uow.entities.get(t.game_id, "haske")
+        assert haske is not None
+        await uow.entities.put(haske.model_copy(update={"summary": "works for the smuggler"}))
+        await uow.commit()
+    for line in ("/codex haske", "/codex", "/places", "/recall haske", "/find haske"):
+        shown = await t.panel(line)
+        assert "Smuggler" not in str(shown.rows) and "smuggler" not in str(shown.rows), line

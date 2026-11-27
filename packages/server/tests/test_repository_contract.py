@@ -861,3 +861,11 @@ async def test_story_search_matches_all_words_in_one_game(uow_factory: UnitOfWor
         assert [b.text for b in found] == ["The Ferry creaks in the rain."]
         newest = await uow.story.search(g.id, ["ferry"], limit=5)
         assert [b.text for b in newest] == ["The ferry is gone.", "The Ferry creaks in the rain."]
+
+
+async def test_deleting_an_impossible_note_number_is_just_false(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        assert await uow.notes.delete(g.id, 99_999_999_999) is False

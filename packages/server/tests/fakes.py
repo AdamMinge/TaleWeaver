@@ -629,6 +629,8 @@ class MemoryNotes:
         return [n for _, n in sorted(self.d.notes.get(game_id, {}).items())]
 
     async def delete(self, game_id: UUID, number: int) -> bool:
+        if not 0 < number <= 2**31 - 1:
+            return False
         return self.d.notes.get(game_id, {}).pop(number, None) is not None
 
 

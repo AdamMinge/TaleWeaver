@@ -876,6 +876,9 @@ class SqlJobs:
         await self._set(id, status="failed", last_error=error[:MAX_ERROR], updated_at=now)
 
 
+MAX_NOTE_NUMBER = 2**31 - 1
+
+
 class SqlNotes:
     def __init__(self, conn: AsyncConnection) -> None:
         self.conn = conn
@@ -894,6 +897,8 @@ class SqlNotes:
         return [Note.model_validate(r._asdict()) for r in await self.conn.execute(query)]
 
     async def delete(self, game_id: UUID, number: int) -> bool:
+        if not 0 < number <= MAX_NOTE_NUMBER:  # beyond the column's range: no such note
+            return False
         result = await self.conn.execute(
             delete(notes).where(notes.c.game_id == game_id, notes.c.number == number)
         )

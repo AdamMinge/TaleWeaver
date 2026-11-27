@@ -5,11 +5,14 @@ messages (usually one Panel). `/help` is built from the registry, so it never dr
 Admin-only commands are invisible to players: asking for one is "unknown command".
 """
 
+import logging
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from uuid import UUID
 
 from taleweaver_protocol import ErrorMessage, Panel, ServerMessage
 
+from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.models import User, UserRole
 from taleweaver_server.domain.ports import Clock, Embedder, UnitOfWorkFactory
 
@@ -36,6 +39,8 @@ from .views import (
     stats_panel,
 )
 
+COMMAND_FAILED = "That didn't work — please try again."
+log = logging.getLogger(__name__)
 GM_COMMANDS = (("/retry", "tell the last turn again, in new words"),)  # answered by the GM
 
 
@@ -81,8 +86,11 @@ async def debug(ctx: CommandContext, args: Sequence[str]) -> Panel:
     """For the operator: the last turn as the GM saw it, secrets and all."""
     game_id = ctx.world.game.id
     async with ctx.uow_factory() as uow:
-        turn = await uow.turns.last(game_id)
-        spent = await uow.usage.records(game_id, turn.created_at) if turn else []
+        last_two = await uow.turns.recent(game_id, 2)
+        turn = last_two[-1] if last_two else None
+        # A turn's model calls finish before the turn is recorded: count from the one before.
+        since = last_two[0].created_at if len(last_two) > 1 else datetime.min.replace(tzinfo=UTC)
+        spent = await uow.usage.records(game_id, since) if turn else []
     if turn is None:
         return Panel(panel="debug", title="Debug", rows=[("—", "no turns yet")])
     rows: list[tuple[str, str]] = []
@@ -137,12 +145,15 @@ class CommandRegistry:
         if command is None or not self._may(user, command):
             message = f"unknown command: /{echo(key)} — /help lists them"
             return [ErrorMessage(code="unknown_command", message=message)]
-        world = await self._load_world.execute(game_id, owner_id=user.id)
-        ctx = CommandContext(world, user, self._uow_factory, self._clock, self._embedder)
         try:
+            world = await self._load_world.execute(game_id, owner_id=user.id)
+            ctx = CommandContext(world, user, self._uow_factory, self._clock, self._embedder)
             return await command.run(ctx, args)
-        except CommandError as e:
+        except DomainError as e:  # CommandError included: written for the player
             return [ErrorMessage(code="bad_command", message=str(e))]
+        except Exception:  # a bug or an outage: tell the player, keep the connection
+            log.exception("command /%s failed in game %s", command.name, game_id)
+            return [ErrorMessage(code="command_failed", message=COMMAND_FAILED)]
 
 
 __all__ = ["Command", "CommandContext", "CommandError", "CommandRegistry", "default_commands"]

@@ -15,6 +15,7 @@ from taleweaver_protocol import Panel
 from taleweaver_server.domain.memory import search_words
 from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 
+from .brain.memory import names_a_secret
 from .command_base import CommandContext, CommandError, PanelCommand, echo, member
 from .games import GameWorld
 from .views import sheet_panel
@@ -34,6 +35,16 @@ _GROUPS = (
 def known(world: GameWorld) -> list[Entity]:
     """Everything the party knows of: the entities that aren't secret."""
     return [e for e in world.entities if not e.secret]
+
+
+def spoils(text: str, world: GameWorld) -> bool:
+    """Text that names a secret entity, whatever its own flag says: never shown."""
+    return names_a_secret(text, world.entities)
+
+
+def _told(text: str, world: GameWorld) -> str:
+    """A summary as the player may see it: empty when it would give a secret away."""
+    return "" if spoils(text, world) else text
 
 
 def _first_line(text: str) -> str:
@@ -69,14 +80,14 @@ def journal_panel(world: GameWorld) -> Panel:
         active = [e for e in leads if e.kind == kind and e.status == EntityStatus.ACTIVE]
         if active:
             rows.append((heading, ""))
-            rows += [(e.name, _first_line(e.summary)) for e in active]
+            rows += [(e.name, _first_line(_told(e.summary, world))) for e in active]
     done = [e for e in leads if e.status in (EntityStatus.RESOLVED, EntityStatus.FAILED)]
     if done:
         rows.append(("Done", ""))
         rows += [
             (
                 f"{'✓' if e.status == EntityStatus.RESOLVED else '✗'} {e.name}",
-                _first_line(e.summary),
+                _first_line(_told(e.summary, world)),
             )
             for e in done
         ]
@@ -89,7 +100,7 @@ def codex_list(world: GameWorld) -> Panel:
         group = [e for e in known(world) if e.kind == kind]
         if group:
             rows.append((heading, ""))
-            rows += [(e.name, _first_line(e.summary)) for e in group]
+            rows += [(e.name, _first_line(_told(e.summary, world))) for e in group]
     return Panel(panel="codex", title="Codex", rows=rows or [NOTHING])
 
 
@@ -100,11 +111,11 @@ async def codex_entry(ctx: CommandContext, entity: Entity) -> Panel:
     where = _name_of(ctx.world, entity.place_id)
     if where:
         rows.append(("Where", where))
-    if entity.summary:
-        rows.append(("About", entity.summary))
+    if about := _told(entity.summary, ctx.world):
+        rows.append(("About", about))
     async with ctx.uow_factory() as uow:
         facts = await uow.memory.facts(ctx.world.game.id, subjects={entity.id})
-    rows += [("Known", f.text) for f in facts if not f.secret]
+    rows += [("Known", f.text) for f in facts if not f.secret and not spoils(f.text, ctx.world)]
     return Panel(panel="codex", title=entity.name, rows=rows)
 
 
@@ -123,7 +134,7 @@ def places_panel(world: GameWorld) -> Panel:
     rows: list[tuple[str, str]] = []
     for place in (e for e in known(world) if e.kind == EntityKind.PLACE):
         label = f"{place.name} (here)" if place.id == here else place.name
-        rows.append((label, _first_line(place.summary)))
+        rows.append((label, _first_line(_told(place.summary, world))))
         rows += [
             (f"· {p.name}", p.attitude.value if p.attitude else "")
             for p in known(world)
@@ -196,7 +207,8 @@ async def recall(ctx: CommandContext, args: Sequence[str]) -> Panel:
         found = await uow.memory.search(
             ctx.world.game.id, query, vector, limit=RECALL_LIMIT, secrets=False
         )
-    rows = [(f"turn {d.turn_to}", d.text) for d in found] or [("—", "Nothing comes to mind.")]
+    rows = [(f"turn {d.turn_to}", d.text) for d in found if not spoils(d.text, ctx.world)]
+    rows = rows or [("—", "Nothing comes to mind.")]
     return Panel(panel="recall", title="You recall", rows=rows)
 
 
@@ -261,13 +273,15 @@ async def find(ctx: CommandContext, args: Sequence[str]) -> Panel:
         memory = await uow.memory.search(game_id, query, None, limit=FIND_PER_SOURCE, secrets=False)
         story = await uow.story.search(game_id, words, limit=FIND_PER_SOURCE * 4)
     codex_hits = [
-        f"{e.name}: {e.summary}" for e in known(ctx.world) if has(f"{e.name} {e.summary}")
+        f"{e.name}: {_told(e.summary, ctx.world)}"
+        for e in known(ctx.world)
+        if has(f"{e.name} {_told(e.summary, ctx.world)}")
     ]
     told = [b.text for b in story if b.kind in ("narration", "dialogue")]  # every word
     sources = (
         ("note", mine),
         ("codex", codex_hits),
-        ("memory", [d.text for d in memory]),
+        ("memory", [d.text for d in memory if not spoils(d.text, ctx.world)]),
         ("story", told),
     )
     rows = [(name, _short(text)) for name, texts in sources for text in texts[:FIND_PER_SOURCE]]

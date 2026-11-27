@@ -255,7 +255,7 @@ class MemoryPass:
                         kind="summary",
                         fact_id=None,
                         text=summary,
-                        secret=_names_a_secret(summary, writer.entities.values()),
+                        secret=names_a_secret(summary, writer.entities.values()),
                         turn_from=batch.first,
                         turn_to=batch.last,
                         created_at=now,
@@ -268,7 +268,7 @@ class MemoryPass:
         return True
 
 
-def _names_a_secret(text: str, entities: Iterable[Entity]) -> bool:
+def names_a_secret(text: str, entities: Iterable[Entity]) -> bool:
     """A summary that names a secret entity is kept secret, whatever the keeper was told."""
     lowered = text.lower()
     return any(e.secret and (e.name.lower() in lowered or e.id in lowered) for e in entities)
