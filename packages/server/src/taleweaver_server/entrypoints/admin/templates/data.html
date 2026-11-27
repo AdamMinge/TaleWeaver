@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Data · TaleWeaver admin{% endblock %}
+{% block content %}
+<h1>Data</h1>
+<p class="muted">Read-only. Tables with a game can be scoped by its id.</p>
+<ul>
+{% for t in tables %}
+  <li><a href="/admin/data/{{ t.name }}">{{ t.name }}</a>{% if t.scope %} <span class="muted">(per game)</span>{% endif %}</li>
+{% endfor %}
+</ul>
+{% endblock %}

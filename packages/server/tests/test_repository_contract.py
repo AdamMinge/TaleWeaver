@@ -1145,3 +1145,82 @@ async def test_all_docs(uow_factory: UnitOfWorkFactory) -> None:
     async with uow_factory() as uow:
         docs = await uow.memory.all_docs(g.id)
     assert sorted(d.text for d in docs) == ["a secret", "they met"]
+
+
+# --- the data browser ------------------------------------------------------------------
+
+
+def test_browse_lists_the_allow_list() -> None:
+    from taleweaver_server.domain.browse import ALLOWED
+
+    assert [t.name for t in ALLOWED] == [
+        "users",
+        "games",
+        "game_state",
+        "party_members",
+        "inventory",
+        "entities",
+        "facts",
+        "memory_docs",
+        "turns",
+        "story_blocks",
+        "notes",
+        "usage",
+        "jobs",
+        "invites",
+        "audit_log",
+    ]
+    by_name = {t.name: t for t in ALLOWED}
+    assert "password_hash" not in by_name["users"].columns
+    assert "code_hash" not in by_name["invites"].columns
+    assert (
+        "embedding" not in by_name["memory_docs"].columns
+        and "tsv" not in by_name["memory_docs"].columns
+    )
+    assert "auth_tokens" not in by_name
+
+
+async def test_browse_rows_page_and_scope_by_game(uow_factory: UnitOfWorkFactory) -> None:
+    from taleweaver_server.domain.browse import table_named
+    from taleweaver_server.domain.models import NewBlock
+
+    _, a = await setup_game(uow_factory, minutes=0)
+    _, b = await setup_game(uow_factory, minutes=5)
+    async with uow_factory() as uow:
+        await uow.story.append(
+            a.id, 0, [NewBlock(kind="narration", text=f"a{i}") for i in range(3)], at(1)
+        )
+        await uow.story.append(b.id, 0, [NewBlock(kind="narration", text="b0")], at(2))
+        await uow.commit()
+    story = table_named("story_blocks")
+    assert story is not None
+    async with uow_factory() as uow:
+        scoped = await uow.browse.rows(story, a.id, 2, 0)
+        rest = await uow.browse.rows(story, a.id, 2, 2)
+        everyone = await uow.browse.rows(story, None, 10, 0)
+        games = await uow.browse.rows(table_named("games"), b.id, 10, 0)  # type: ignore[arg-type]
+    text = scoped.columns.index("text")
+    assert [r[text] for r in scoped.rows] == ["a2", "a1"] and scoped.more
+    assert [r[text] for r in rest.rows] == ["a0"] and not rest.more
+    assert len(everyone.rows) == 4
+    assert [r[games.columns.index("id")] for r in games.rows] == [str(b.id)]
+
+
+async def test_browse_never_shows_secret_columns(uow_factory: UnitOfWorkFactory) -> None:
+    from taleweaver_server.domain.browse import table_named
+
+    async with uow_factory() as uow:
+        await uow.users.add(user("mira", password_hash="plain:secret words"))
+        await uow.commit()
+    async with uow_factory() as uow:
+        page = await uow.browse.rows(table_named("users"), None, 10, 0)  # type: ignore[arg-type]
+    assert page.rows and all(not cell.startswith("plain:") for row in page.rows for cell in row)
+    assert "password_hash" not in page.columns
+
+
+def test_cells_are_strings_cut_at_300() -> None:
+    from taleweaver_server.domain.browse import cell
+
+    assert cell(None) == "" and cell(3) == "3" and cell({"a": [1, 2]}) == '{"a":[1,2]}'
+    long = cell("x" * 400)
+    assert len(long) == 300 and long.endswith("…")

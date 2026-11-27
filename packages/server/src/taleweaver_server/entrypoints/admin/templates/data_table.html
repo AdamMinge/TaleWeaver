@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ found.table.name }} · TaleWeaver admin{% endblock %}
+{% block content %}
+{% set t = found.table %}
+<h1>{{ t.name }}</h1>
+<p><a href="/admin/data">All tables</a></p>
+{% if t.scope %}
+<form method="get" action="/admin/data/{{ t.name }}" class="inline-form">
+  <label>Game id <input name="game" value="{{ found.game_id or '' }}" size="38"></label>
+  <button type="submit">Scope</button>
+</form>
+{% endif %}
+{% if found.page.rows %}
+<div class="scroll">
+<table>
+  <thead><tr>{% for c in found.page.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in found.page.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+</div>
+{% else %}<p class="muted">No rows.</p>{% endif %}
+<p>
+  {% if found.number > 1 %}<a href="/admin/data/{{ t.name }}?game={{ found.game_id or '' }}&page={{ found.number - 1 }}">Newer</a>{% endif %}
+  {% if found.page.more %}<a href="/admin/data/{{ t.name }}?game={{ found.game_id or '' }}&page={{ found.number + 1 }}">Older</a>{% endif %}
+</p>
+{% endblock %}

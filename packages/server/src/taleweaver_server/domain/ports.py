@@ -11,6 +11,7 @@ from taleweaver_engine.character import CharacterSheet
 from taleweaver_engine.content import ContentEntry
 from taleweaver_engine.registry import Registry
 
+from .browse import BrowsePage, BrowseTable
 from .memory import Fact, Job, JobKind, MemoryDoc
 from .models import (
     AuditEntry,
@@ -291,6 +292,14 @@ class JobRepository(Protocol):
     async def counts(self, now: datetime) -> JobCounts: ...
 
 
+class BrowseRepository(Protocol):
+    async def rows(
+        self, table: BrowseTable, game_id: UUID | None, limit: int, offset: int
+    ) -> BrowsePage:
+        """A page of an allowed table, newest first, scoped to a game when it has one."""
+        ...
+
+
 class AuditRepository(Protocol):
     async def add(self, entry: AuditEntry) -> None: ...
     async def recent(self, limit: int, offset: int) -> list[AuditEntry]:
@@ -338,6 +347,8 @@ class UnitOfWork(Protocol):
     def notes(self) -> NoteRepository: ...
     @property
     def audit(self) -> AuditRepository: ...
+    @property
+    def browse(self) -> BrowseRepository: ...
 
     async def lock_game(self, game_id: UUID) -> None: ...
     async def lock_pack(self, pack_id: str) -> None: ...

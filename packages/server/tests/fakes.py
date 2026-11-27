@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 from taleweaver_engine.character import CharacterSheet
 from taleweaver_engine.content import ContentEntry
 from taleweaver_engine.registry import Registry
+from taleweaver_server.domain.browse import BrowsePage, BrowseTable, cell
 from taleweaver_server.domain.errors import DomainError, NotFoundError
 from taleweaver_server.domain.memory import (
     SEARCH_DEPTH,
@@ -761,6 +762,88 @@ class MemoryAudit:
         return ordered[offset : offset + limit]
 
 
+def _newest(value: Any) -> tuple[int, Any]:
+    """A sort key for one column's values (None sorts last when newest come first)."""
+    return (0, 0) if value is None else (1, value)
+
+
+class MemoryBrowse:
+    """The data browser over the in-memory models, row by row as the SQL tables hold them."""
+
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    def _dicts(self, name: str) -> list[dict[str, Any]]:
+        d = self.d
+        flat = {
+            "users": d.users,
+            "games": d.games,
+            "jobs": d.jobs,
+            "invites": d.invites,
+            "audit_log": d.audit,
+        }
+        if name in flat:
+            return [m.model_dump() for m in flat[name].values()]
+        if name == "game_state":
+            return [
+                s.model_dump() | {"day": s.clock.day, "hour": s.clock.hour}
+                for s in d.states.values()
+            ]
+        if name == "usage":
+            return [
+                r.model_dump(exclude={"usage"})
+                | {
+                    "input_tokens": r.usage.input_tokens,
+                    "output_tokens": r.usage.output_tokens,
+                    "cache_read_tokens": r.usage.cache_read_tokens,
+                    "cache_write_tokens": r.usage.cache_write_tokens,
+                }
+                for r in d.usage.values()
+            ]
+        if name == "party_members":
+            return [
+                {
+                    "game_id": g,
+                    "character_id": cid,
+                    "position": pos,
+                    "is_hero": hero,
+                    "sheet": sheet.model_dump(mode="json"),
+                }
+                for g, members in d.party.items()
+                for cid, (pos, hero, sheet) in members.items()
+            ]
+        if name == "inventory":
+            return [
+                {"game_id": g, "item_id": i, "count": n}
+                for g, bag in d.inventory.items()
+                for i, n in bag.items()
+            ]
+        nested = {
+            "entities": d.entities,
+            "facts": d.facts,
+            "memory_docs": d.docs,
+            "turns": d.turns,
+            "story_blocks": d.story,
+            "notes": d.notes,
+        }
+        return [
+            m.model_dump(mode="json") | {"game_id": g}
+            for g, rows in nested[name].items()
+            for m in rows.values()
+        ]
+
+    async def rows(
+        self, table: BrowseTable, game_id: UUID | None, limit: int, offset: int
+    ) -> BrowsePage:
+        found = self._dicts(table.name)
+        if game_id is not None and table.scope is not None:
+            found = [r for r in found if str(r.get(table.scope)) == str(game_id)]
+        found.sort(key=lambda r: _newest(r.get(table.order)), reverse=True)
+        window = found[offset : offset + limit + 1]
+        rows = [[cell(r.get(c)) for c in table.columns] for r in window[:limit]]
+        return BrowsePage(table.columns, rows, more=len(window) > limit)
+
+
 class InMemoryUnitOfWork:
     """Postgres-like: reads see committed data as of the start (or of the last lock taken
     before any write); commit merges only this unit's changes; locks are re-entrant and
@@ -793,6 +876,7 @@ class InMemoryUnitOfWork:
         self.jobs = MemoryJobs(self._data)
         self.notes = MemoryNotes(self._data)
         self.audit = MemoryAudit(self._data)
+        self.browse = MemoryBrowse(self._data)
 
     async def _lock(self, key: str) -> None:
         if key in self._held:

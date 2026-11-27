@@ -15,6 +15,7 @@ from taleweaver_engine.content import ContentEntry, parse_entry
 from taleweaver_engine.economy.rewards import RewardTables
 from taleweaver_engine.registry import Registry
 
+from taleweaver_server.domain.browse import BrowsePage, BrowseTable, cell
 from taleweaver_server.domain.errors import DomainError, NotFoundError
 from taleweaver_server.domain.llm import LLMUsage
 from taleweaver_server.domain.memory import (
@@ -61,6 +62,7 @@ from .tables import (
     invites,
     jobs,
     memory_docs,
+    metadata,
     notes,
     pack_versions,
     packs,
@@ -1029,3 +1031,20 @@ class SqlNotes:
             delete(notes).where(notes.c.game_id == game_id, notes.c.number == number)
         )
         return bool(result.rowcount)
+
+
+class SqlBrowse:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+
+    async def rows(
+        self, table: BrowseTable, game_id: UUID | None, limit: int, offset: int
+    ) -> BrowsePage:
+        t = metadata.tables[table.name]
+        query = select(*(t.c[c] for c in table.columns))
+        if game_id is not None and table.scope is not None:
+            query = query.where(t.c[table.scope] == game_id)
+        query = query.order_by(t.c[table.order].desc()).limit(limit + 1).offset(offset)
+        found = (await self.conn.execute(query)).all()
+        rows = [[cell(v) for v in r] for r in found[:limit]]
+        return BrowsePage(table.columns, rows, more=len(found) > limit)

@@ -457,3 +457,47 @@ def test_an_open_connection_to_a_deleted_game_gets_not_found() -> None:
             code = e.code
     assert code == CLOSE_NOT_FOUND
     assert any(isinstance(m, ErrorMessage) and m.code == "not_found" for m in seen)
+
+
+# --- the data browser ------------------------------------------------------------------
+
+
+def test_data_index_and_a_table_page() -> None:
+    s, game_id = with_game()
+    s.login()
+    index = s.client.get("/admin/data").text
+    assert "story_blocks" in index and "auth_tokens" not in index
+    page = s.client.get(f"/admin/data/story_blocks?game={game_id}").text
+    assert "words" in page and "seq" in page
+
+
+def test_data_unknown_table_is_404() -> None:
+    s = site()
+    s.login()
+    for name in ("auth_tokens", "nope", "users;drop"):
+        assert s.client.get(f"/admin/data/{name}").status_code == 404, name
+
+
+def test_data_bad_game_and_page_values_are_ignored() -> None:
+    s, _ = with_game()
+    s.login()
+    for query in ("game=not-a-uuid", "page=-4", "page=abc", "game=&page=999999999999"):
+        assert s.client.get(f"/admin/data/story_blocks?{query}").status_code == 200, query
+    assert s.client.get("/admin/data/users?game=" + "1" * 36).status_code == 200
+
+
+def test_data_cells_are_escaped_and_cut() -> None:
+    s, game_id = with_game()
+
+    async def note() -> None:
+        async with memory_uow_factory(s.m.store)() as uow:
+            await uow.notes.add(UUID(game_id), "<script>" + "y" * 400, s.m.clock())
+            await uow.commit()
+
+    from uuid import UUID
+
+    asyncio.run(note())
+    s.login()
+    page = s.client.get(f"/admin/data/notes?game={game_id}").text
+    assert "&lt;script&gt;" in page and "<script>y" not in page
+    assert "y" * 300 not in page and "…" in page

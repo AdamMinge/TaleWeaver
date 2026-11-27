@@ -31,6 +31,7 @@ from taleweaver_server.application.admin import (
     SetLimits,
     UserDetail,
 )
+from taleweaver_server.application.admin_data import BrowseData
 from taleweaver_server.application.admin_games import (
     ArchiveGameAsAdmin,
     DeleteGame,
@@ -117,6 +118,7 @@ class Services:
     delete_game: DeleteGame
     export_game: ExportGame
     owned_game: OwnedGame
+    browse_data: BrowseData
     embedder: Embedder | None  # None: memory search is full-text only
     show_recap: ShowRecap
     models: tuple[str, str]  # (main, cheap)
@@ -230,6 +232,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         delete_game=DeleteGame(uow_factory, clock),
         export_game=ExportGame(uow_factory, clock),
         owned_game=OwnedGame(uow_factory),
+        browse_data=BrowseData(uow_factory),
         embedder=embedder,
         show_recap=ShowRecap(uow_factory, clock),
         models=models,

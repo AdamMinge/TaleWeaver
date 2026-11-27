@@ -13,3 +13,6 @@ th, td { text-align: left; padding: .3rem .6rem; border-bottom: 1px solid #8884;
 .done { color: #2a7; }
 .muted { color: var(--muted); }
 code.secret { font-size: 1.2rem; padding: .2rem .4rem; border: 1px dashed var(--accent); }
+.scroll { overflow-x: auto; }
+.inline-form { display: flex; gap: .8rem; align-items: end; flex-wrap: wrap; margin: .6rem 0; }
+pre { white-space: pre-wrap; word-break: break-word; max-height: 30rem; overflow: auto; }
