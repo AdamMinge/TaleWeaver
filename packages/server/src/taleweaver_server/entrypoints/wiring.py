@@ -21,11 +21,13 @@ from taleweaver_server.application.accounts import (
     RedeemInvite,
     TokenCodec,
 )
+from taleweaver_server.application.brain.fight_story import FightStory
 from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.brain.memory import EmbedDocs, MemoryPass
 from taleweaver_server.application.brain.recap import PrepareRecap, ShowRecap
 from taleweaver_server.application.catalog import ListArchetypes, ListPacks
 from taleweaver_server.application.commands import CommandRegistry, default_commands
+from taleweaver_server.application.fight import FightService
 from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGames, LoadGameWorld
 from taleweaver_server.application.jobs import Handler, RunNextJob
 from taleweaver_server.application.metering import CheckSpend, CostReport, MeteredLLM
@@ -71,6 +73,7 @@ class Services:
     commands: CommandRegistry
     llm: LLMClient | None  # None: no model configured, the GM is off
     game_master: GameMaster | None  # None when the GM is off
+    fights: FightService  # bosses by the tactician and a told aftermath when the GM is on
     embedder: Embedder | None  # None: memory search is full-text only
     show_recap: ShowRecap
     models: tuple[str, str]  # (main, cheap)
@@ -131,14 +134,19 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     check_spend = CheckSpend(uow_factory, clock, limits)
     models = models_for(settings)
     game_master = None
+    fights = FightService(uow_factory, clock)
     if llm is not None:
         model = llm  # bound for the closure, narrowed
 
         def llm_for(user_id: UUID, game_id: UUID) -> LLMClient:
             return MeteredLLM(model, uow_factory, clock, user_id=user_id, game_id=game_id)
 
+        story = FightStory(uow_factory, llm_for, check_spend, models, clock)
+        fights = FightService(
+            uow_factory, clock, tactician_for=story.tactician, aftermath=story.aftermath
+        )
         game_master = GameMaster(
-            uow_factory, llm_for, check_spend, models, clock, embedder=embedder
+            uow_factory, llm_for, check_spend, models, clock, embedder=embedder, fights=fights
         )
     return Services(
         login=Login(uow_factory, hasher, codec, LoginThrottle(clock), clock),
@@ -161,6 +169,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         ),
         llm=llm,
         game_master=game_master,
+        fights=fights,
         embedder=embedder,
         show_recap=ShowRecap(uow_factory, clock),
         models=models,

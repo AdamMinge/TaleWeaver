@@ -412,8 +412,8 @@ class FightService:
     async def act(
         self, game_id: UUID, owner_id: UUID, choice: int, sink: StorySink | None = None
     ) -> FightStep:
-        """Play the party's choice and the foes' turns after it; a fight that ends is told
-        (through `sink`) after its results are committed."""
+        """Play the party's choice and the foes' turns after it. Once committed, the screen
+        goes to `sink`; a fight that ended is then told there."""
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
             await owned_game(uow, game_id, owner_id)
@@ -433,8 +433,10 @@ class FightService:
             )
             step = await self._play_on(uow, owner_id, game_id, engine, engine.next_turn(), fight)
             await uow.commit()
+        sink = sink or _NoSink()
+        await sink.send(step.screen)
         if step.ended is not None:
-            await self.tell(game_id, owner_id, step.ended, sink or _NoSink())
+            await self.tell(game_id, owner_id, step.ended, sink)
         return step
 
     async def _play_on(  # noqa: PLR0913, PLR0917 - one step of a fight, and whose it is

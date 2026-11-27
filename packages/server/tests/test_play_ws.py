@@ -6,8 +6,9 @@ from uuid import UUID
 
 import pytest
 from api_helpers import PASSWORD, MemoryApp, memory_app
-from brain_builders import OPENING, TALK, plan
+from brain_builders import OPENING, TALK, foe, plan, start_combat
 from llm_fakes import ScriptedLLM
+from pack_builders import BASE_ENTRIES, FIGHT_ENTRIES
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 from taleweaver_protocol import (
@@ -23,6 +24,8 @@ from taleweaver_protocol import (
     NarrationChunk,
     Notice,
     Panel,
+    ScreenIntent,
+    ScreenState,
     ServerMessage,
     StatusLine,
     StoryBlock,
@@ -47,11 +50,11 @@ class Table:
         return {"Authorization": f"Bearer {token or self.token}"}
 
 
-async def _setup(llm: ScriptedLLM | None = None) -> Table:
+async def _setup(llm: ScriptedLLM | None = None, entries: str = BASE_ENTRIES) -> Table:
     m = memory_app(llm=llm)
     owner = await m.add_user()
     await m.add_user("bob")
-    await m.publish_base_pack()
+    await m.publish_base_pack(entries)
     game_id = await m.services.create_game.execute(
         NewGame(
             owner_id=owner.id,
@@ -642,3 +645,125 @@ def test_status_line_after_a_command(table: Table) -> None:
         ws.send_text(Command(name="party").model_dump_json())
         assert isinstance(receive_any(ws), Panel)
         assert isinstance(receive_any(ws), StatusLine)
+
+
+# --- fights on the connection ---------------------------------------------------------
+
+WOLF_TURN = (plan(start_combat(foe("wolf"))), "A wolf slinks out of the reeds.")
+
+
+def fight_table(*replies: object) -> tuple[Table, ScriptedLLM]:
+    llm = ScriptedLLM([*OPENING, *replies], model="claude-opus-5-5")
+    return asyncio.run(_setup(llm, FIGHT_ENTRIES)), llm
+
+
+def intent(ws, label: str) -> ServerMessage:  # type: ignore[no-untyped-def]
+    """Pick the first choice starting with `label` on the screen last seen."""
+    ws.send_text(ScreenIntent(screen="fight", choice=fight_choices[label]).model_dump_json())
+    return receive(ws)
+
+
+fight_choices: dict[str, int] = {}
+
+
+def remember(screen: ServerMessage) -> ScreenState:
+    assert isinstance(screen, ScreenState)
+    fight_choices.clear()
+    for c in reversed(screen.view.choices):
+        fight_choices[c.label.split()[0]] = c.index
+    return screen
+
+
+def start_fight(ws) -> ScreenState:  # type: ignore[no-untyped-def]
+    hello(ws)
+    until_done(ws)  # the opening
+    ws.send_text(Action(text="I walk on").model_dump_json())
+    turn = until_done(ws)
+    assert isinstance(turn[-1], TurnDone)
+    screen = receive_any(ws)  # straight after the turn, before the status line
+    assert isinstance(receive_any(ws), StatusLine)
+    return remember(screen)
+
+
+def test_a_fight_from_start_to_victory_over_the_wire() -> None:
+    table, llm = fight_table(*WOLF_TURN, "The wolf lies still.")
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        screen = start_fight(ws)
+        assert screen.view.actor == "Mira" and screen.view.outcome == ""
+        for _ in range(100):
+            screen = remember(intent(ws, "Attack"))
+            if screen.view.outcome:
+                break
+        assert screen.view.outcome == "victory" and screen.view.choices == []
+        aftermath = until_done(ws)
+        status = receive_any(ws)
+    assert shape(aftermath) == ["narration_chunk", "story", "turn_done"]
+    blocks = [m for m in aftermath if isinstance(m, StoryBlock)]
+    assert [(b.kind, b.text) for b in blocks] == [
+        ("change", "+25 XP"),
+        ("change", "+1 Potion"),
+        ("change", "+5 gold"),
+        ("narration", "The wolf lies still."),
+    ]
+    assert isinstance(status, StatusLine) and status.coins == 55
+    assert [call.role for call, _ in llm.calls][-1] == "aftermath"
+
+
+def test_reconnecting_mid_fight_shows_the_fight() -> None:
+    table, _ = fight_table(*WOLF_TURN)
+    with TestClient(table.m.app) as client:
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            first = start_fight(ws)
+        with client.websocket_connect(table.url(), headers=table.headers()) as ws:
+            assert isinstance(hello_after(ws, 99), Welcome)
+            again = remember(receive_any(ws))  # no backlog: the fight, then the status
+            assert isinstance(receive_any(ws), StatusLine)
+            assert again.view.combatants == first.view.combatants
+            assert again.view.choices == first.view.choices
+            after = intent(ws, "Defend")
+    assert isinstance(after, ScreenState)
+
+
+def test_bad_intents_keep_the_connection() -> None:
+    table, _ = fight_table(*WOLF_TURN)
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        until_done(ws)
+        ws.send_text(ScreenIntent(screen="fight", choice=0).model_dump_json())
+        no_fight = receive(ws)
+        ws.send_text(Action(text="I walk on").model_dump_json())
+        until_done(ws)
+        remember(receive(ws))
+        ws.send_text(ScreenIntent(screen="fight", choice=99).model_dump_json())
+        out_of_range = receive(ws)
+        ws.send_text(Command(name="party").model_dump_json())
+        still_here = receive(ws)
+        after = intent(ws, "Defend")
+    assert isinstance(no_fight, ErrorMessage) and no_fight.code == "bad_intent"
+    assert "no fight" in no_fight.message
+    assert isinstance(out_of_range, ErrorMessage) and out_of_range.code == "bad_intent"
+    assert isinstance(still_here, Panel) and isinstance(after, ScreenState)
+
+
+def test_free_text_during_a_fight_is_refused() -> None:
+    table, llm = fight_table(*WOLF_TURN)
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        start_fight(ws)
+        asked = len(llm.calls)
+        ws.send_text(Action(text="I run away").model_dump_json())
+        refused = receive(ws)
+        ws.send_text(Command(name="retry").model_dump_json())
+        no_retry = receive(ws)
+    assert isinstance(refused, ErrorMessage) and refused.code == "turn_refused"
+    assert "fight screen" in refused.message
+    assert isinstance(no_retry, ErrorMessage) and "Not during a fight" in no_retry.message
+    assert len(llm.calls) == asked

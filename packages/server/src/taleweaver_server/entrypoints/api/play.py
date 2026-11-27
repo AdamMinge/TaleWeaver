@@ -18,6 +18,7 @@ from taleweaver_protocol import (
     Command,
     ErrorMessage,
     Hello,
+    ScreenIntent,
     Welcome,
     is_compatible,
     parse_client_message,
@@ -25,6 +26,7 @@ from taleweaver_protocol import (
 
 from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.commands import CommandRegistry
+from taleweaver_server.application.fight import FightService
 from taleweaver_server.application.games import GameWorld, LoadGameWorld
 from taleweaver_server.application.metering import SpendLimitError
 from taleweaver_server.application.play import PlayCommands
@@ -139,6 +141,7 @@ class _Table:
     gm: GameMaster | None
     sessions: PlaySessions
     load_world: LoadGameWorld
+    fights: FightService
 
     @property
     def game_id(self) -> UUID:
@@ -159,6 +162,24 @@ async def _status(t: _Table) -> None:
     except NotFoundError:  # archived meanwhile: nothing to show
         return
     await t.sessions.send(t.game_id, status_line(world))
+
+
+async def _intent(t: _Table, intent: ScreenIntent) -> None:
+    """A fight choice: the screen (and an ending's aftermath) go out through the sink."""
+    try:
+        await t.fights.act(t.game_id, t.owner_id, intent.choice, t.sink())
+    except DomainError as e:  # FightError among them: written for players
+        await _send(t.ws, ErrorMessage(code="bad_intent", message=str(e)))
+    except Exception:
+        log.exception("a fight step failed in game %s", t.game_id)
+        await _send(t.ws, ErrorMessage(code="turn_failed", message=TURN_FAILED))
+
+
+async def _show_fight(t: _Table) -> None:
+    """The fight's screen, when one is going on (on connect)."""
+    screen = await t.fights.view(t.game_id, t.owner_id)
+    if screen is not None:
+        await _send(t.ws, screen)
 
 
 async def _command(t: _Table, command: Command) -> None:
@@ -190,6 +211,8 @@ async def _answer(t: _Table, raw: str | None) -> None:
             )
     elif isinstance(message, Command):
         await _command(t, message)
+    elif isinstance(message, ScreenIntent):
+        await _intent(t, message)
     else:
         await _send(t.ws, ErrorMessage(code="bad_message", message="already said hello"))
 
@@ -225,11 +248,13 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
             services.game_master,
             sessions,
             services.load_world,
+            services.fights,
         )
         recap = services.show_recap.execute(game_id, table.owner_id, table.sink())
         await _gm(sessions, game_id, recap)  # "Previously: …" after a while away
         if table.gm is not None:  # a new game opens on its first connection
             await _gm(sessions, game_id, table.gm.opening(game_id, table.owner_id, table.sink()))
+        await _gm(sessions, game_id, _show_fight(table))  # a fight going on: back to it
         await _status(table)
         while True:  # one message at a time: an action sent mid-turn waits for the turn
             await _answer(table, await _receive_text(ws))

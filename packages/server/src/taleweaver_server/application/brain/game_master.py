@@ -172,8 +172,10 @@ class GameMaster:
         await self._deliver(sink, stored + played.stored, played.suggestions)
         if played.memory_behind:
             await sink.send(Notice(text=BEHIND_TEXT))
-        if played.fight is not None and played.fight.ended is not None:  # over before a choice
-            await self._fights.tell(game_id, owner_id, played.fight.ended, sink)
+        if played.fight is not None:  # the turn started a fight: its screen comes next
+            await sink.send(played.fight.screen)
+            if played.fight.ended is not None:  # over before the party could choose
+                await self._fights.tell(game_id, owner_id, played.fight.ended, sink)
 
     async def retell(self, game_id: UUID, owner_id: UUID, sink: TurnSink) -> None:
         """Narrate the last turn again: the same outcomes in new words."""

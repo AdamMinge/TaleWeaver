@@ -9,7 +9,7 @@ import httpx
 from builders import FakeClock, user
 from fakes import MemoryStore, PlainHasher, memory_uow_factory
 from fastapi import FastAPI
-from pack_builders import pack_files
+from pack_builders import BASE_ENTRIES, pack_files
 from taleweaver_server.adapters.db.engine import create_db_engine
 from taleweaver_server.application.packs import PublishPackVersion
 from taleweaver_server.config import load_settings
@@ -36,8 +36,10 @@ class MemoryApp:
             await uow.commit()
         return u
 
-    async def publish_base_pack(self) -> None:
-        await PublishPackVersion(memory_uow_factory(self.store), self.clock).execute(pack_files())
+    async def publish_base_pack(self, entries: str = BASE_ENTRIES) -> None:
+        await PublishPackVersion(memory_uow_factory(self.store), self.clock).execute(
+            pack_files(entries=entries)
+        )
 
 
 def memory_app(*, llm: LLMClient | None = None, **settings: Any) -> MemoryApp:
