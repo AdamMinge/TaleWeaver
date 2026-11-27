@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+import pytest
 from fakes import PlainHasher, memory_uow_factory
 from taleweaver_server.adapters.llm.anthropic import AnthropicLLM
 from taleweaver_server.config import load_settings
@@ -55,3 +56,30 @@ def test_build_embedder_none_and_fastembed() -> None:
     embedder = build_embedder(settings(embed_cache_dir="/models"))
     assert isinstance(embedder, FastEmbedder)
     assert embedder.loaded is False  # nothing downloads until the first embedding
+
+
+def test_models_follow_the_provider() -> None:
+    from taleweaver_server.entrypoints.wiring import models_for
+
+    assert models_for(load_settings(**BASE, llm_provider="openai")) == (
+        "gpt-6.2-astra",
+        "gpt-6-luna",
+    )
+    assert models_for(load_settings(**BASE)) == ("claude-opus-5-5", "claude-haiku-5-5")
+    chosen = load_settings(**BASE, llm_provider="openai", main_model="gpt-6.2-sol")
+    assert models_for(chosen) == ("gpt-6.2-sol", "gpt-6-luna")
+    services = build_services(chosen, memory_uow_factory(), PlainHasher())
+    assert services.models == ("gpt-6.2-sol", "gpt-6-luna")
+
+
+def test_build_llm_openai_with_and_without_a_key(caplog: pytest.LogCaptureFixture) -> None:
+    from taleweaver_server.adapters.llm.openai import OpenAILLM
+
+    llm = build_llm(
+        load_settings(**BASE, llm_provider="openai", openai_api_key="test-key-not-real")
+    )
+    assert isinstance(llm, OpenAILLM) and llm.provider == "openai"
+    with caplog.at_level("INFO"):
+        missing = build_llm(load_settings(**BASE, llm_provider="openai", openai_api_key=""))
+    assert missing is None
+    assert "TALEWEAVER_OPENAI_API_KEY" in caplog.text and "test-key-not-real" not in caplog.text

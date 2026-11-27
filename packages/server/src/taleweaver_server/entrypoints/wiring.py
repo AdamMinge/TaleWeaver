@@ -6,9 +6,11 @@ from dataclasses import dataclass
 from uuid import UUID
 
 import anthropic
+import openai
 
 from taleweaver_server.adapters.embeddings.fastembed import FastEmbedder
 from taleweaver_server.adapters.llm.anthropic import AnthropicLLM
+from taleweaver_server.adapters.llm.openai import OpenAILLM
 from taleweaver_server.application.accounts import (
     Authenticate,
     BootstrapAdmin,
@@ -73,11 +75,32 @@ class Services:
     clock: Clock
 
 
+DEFAULT_MODELS: dict[str, tuple[str, str]] = {  # (main, cheap) per provider
+    "anthropic": ("claude-opus-5-5", "claude-haiku-5-5"),
+    "openai": ("gpt-6.2-astra", "gpt-6-luna"),
+}
+
+
+def models_for(settings: Settings) -> tuple[str, str]:
+    """The main and cheap models: the settings', else the provider's defaults."""
+    main, cheap = DEFAULT_MODELS.get(settings.llm_provider, DEFAULT_MODELS["anthropic"])
+    return settings.main_model or main, settings.cheap_model or cheap
+
+
 def build_llm(settings: Settings) -> LLMClient | None:
     """The configured model client, or None when there is none (the GM stays off)."""
+    if settings.llm_provider == "none":
+        log.info("GM disabled: TALEWEAVER_LLM_PROVIDER is none")
+        return None
+    if settings.llm_provider == "openai":
+        key = settings.openai_api_key
+        if key is None or not key.get_secret_value():
+            log.info("GM disabled: TALEWEAVER_OPENAI_API_KEY is not set")
+            return None
+        return OpenAILLM(openai.AsyncOpenAI(api_key=key.get_secret_value()))
     key = settings.anthropic_api_key
-    if settings.llm_provider != "anthropic" or key is None or not key.get_secret_value():
-        log.info("GM disabled: no model configured")
+    if key is None or not key.get_secret_value():
+        log.info("GM disabled: TALEWEAVER_ANTHROPIC_API_KEY is not set")
         return None
     return AnthropicLLM(anthropic.AsyncAnthropic(api_key=key.get_secret_value()))
 
@@ -104,7 +127,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     limits = (settings.default_daily_limit_usd, settings.default_monthly_limit_usd)
     cost_report = CostReport(uow_factory, clock, limits)
     check_spend = CheckSpend(uow_factory, clock, limits)
-    models = (settings.main_model, settings.cheap_model)
+    models = models_for(settings)
     game_master = None
     if llm is not None:
         model = llm  # bound for the closure, narrowed

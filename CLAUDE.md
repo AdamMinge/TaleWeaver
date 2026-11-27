@@ -31,7 +31,8 @@ uv run taleweaver ping http://localhost:8000         # client check against it
 
 - Tests never call a real model. The opt-in smoke test against Anthropic costs a fraction of
   a cent: export the key in your own shell (never write it into a file the assistant reads)
-  and run `TALEWEAVER_LIVE_ANTHROPIC=1 uv run pytest -m live`.
+  and run `TALEWEAVER_LIVE_ANTHROPIC=1 uv run pytest -m live`. The OpenAI one works the same
+  way with `TALEWEAVER_OPENAI_API_KEY` and `TALEWEAVER_LIVE_OPENAI=1`.
 - `docker` tests start `pgvector/pgvector:pg17` through testcontainers, so Docker must be
   running.
 - Always finish with the full `uv run pytest -q`. Running only `packages/` skips the

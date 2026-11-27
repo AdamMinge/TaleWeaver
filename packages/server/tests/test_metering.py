@@ -185,3 +185,9 @@ async def test_cost_report_and_panel() -> None:
 
 
 __all__ = ["game", "state", "version"]
+
+
+def test_openai_prices() -> None:
+    assert cost_of(LLMUsage(0, 1_000_000), "gpt-6.2-astra") == Decimal("40.000000")
+    cached = LLMUsage(input_tokens=0, output_tokens=0, cache_read_tokens=600_000)
+    assert cost_of(cached, "gpt-6-luna") == Decimal("0.006000")

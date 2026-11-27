@@ -48,6 +48,9 @@ PRICES: dict[str, Price] = {
     "claude-opus-5": Price(Decimal("5"), Decimal("25"), Decimal("0.50"), Decimal("6.25")),
     "claude-opus-4-8": Price(Decimal("5"), Decimal("25"), Decimal("0.50"), Decimal("6.25")),
     "claude-sonnet-5": Price(Decimal("2"), Decimal("10"), Decimal("0.20"), Decimal("2.50")),
+    # OpenAI (input up to 272K tokens; no premium for cache writes, so they cost as input)
+    "gpt-6.2-astra": Price(Decimal("8"), Decimal("40"), Decimal("0.40"), Decimal("8")),
+    "gpt-6-luna": Price(Decimal("0.10"), Decimal("0.50"), Decimal("0.01"), Decimal("0.10")),
 }
 # A model with no price is charged at the dearest known rate: limits fail safe, not free.
 DEAREST = max(PRICES.values(), key=lambda p: (p.output, p.input))
