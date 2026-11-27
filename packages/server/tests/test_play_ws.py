@@ -7,6 +7,7 @@ from uuid import UUID
 import pytest
 from api_helpers import PASSWORD, MemoryApp, memory_app
 from brain_builders import OPENING, TALK, foe, plan, start_combat
+from fakes import memory_uow_factory
 from llm_fakes import ScriptedLLM
 from pack_builders import BASE_ENTRIES, FIGHT_ENTRIES
 from starlette.testclient import TestClient
@@ -28,6 +29,7 @@ from taleweaver_protocol import (
     ScreenIntent,
     ScreenState,
     ServerMessage,
+    ShopIntent,
     StatusLine,
     StoryBlock,
     TurnDone,
@@ -242,7 +244,7 @@ def test_newer_minor_hello_with_new_fields_is_welcome(table: Table) -> None:
         client.websocket_connect(table.url(), headers=table.headers()) as ws,
     ):
         ws.send_text(
-            '{"type": "hello", "protocol_version": "1.4", "after_seq": 0, "client": "taleweaver 9"}'
+            '{"type": "hello", "protocol_version": "1.9", "after_seq": 0, "client": "taleweaver 9"}'
         )
         assert isinstance(receive(ws), Welcome)
 
@@ -785,3 +787,77 @@ def test_free_text_during_a_fight_is_refused() -> None:
     assert "fight screen" in refused.message
     assert isinstance(no_retry, ErrorMessage) and "Not during a fight" in no_retry.message
     assert len(llm.calls) == asked
+
+
+# --- shops on the connection ----------------------------------------------------------
+
+
+async def _shop_setup() -> Table:
+    from taleweaver_server.domain.world import Entity, EntityKind
+
+    table = await _setup(entries=FIGHT_ENTRIES)
+    factory = memory_uow_factory(table.m.store)
+    async with factory() as uow:
+        state = await uow.games.get_state(table.game_id)
+        await uow.games.save_state(state.model_copy(update={"location_id": "wendt"}))
+        for id, kind, name, extra in (
+            ("wendt", EntityKind.PLACE, "Wendt", {}),
+            ("oda", EntityKind.PERSON, "Oda", {"place_id": "wendt", "shop": {"potion": 3}}),
+        ):
+            await uow.entities.put(
+                Entity(
+                    game_id=table.game_id,
+                    id=id,
+                    kind=kind,
+                    name=name,
+                    summary="-",
+                    created_turn=0,
+                    updated_turn=0,
+                    **extra,
+                )
+            )
+        await uow.commit()
+    return table
+
+
+def test_shop_over_the_wire() -> None:
+    table = asyncio.run(_shop_setup())
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        ws.send_text(Command(name="shop").model_dump_json())
+        opened = receive(ws)
+        ws.send_text(
+            ShopIntent(merchant="oda", action="look", buys={"potion": 2}).model_dump_json()
+        )
+        looked = receive(ws)
+        ws.send_text(ShopIntent(merchant="oda", action="pay", buys={"potion": 2}).model_dump_json())
+        line, paid, status = receive(ws), receive(ws), receive_any(ws)
+        ws.send_text(ShopIntent(merchant="oda", action="pay", buys={"potion": 9}).model_dump_json())
+        refused = receive(ws)
+        ws.send_text(Command(name="party").model_dump_json())
+        still_here = receive(ws)
+    assert isinstance(opened, ScreenState) and opened.screen == "shop"
+    assert isinstance(looked, ScreenState) and looked.view.total == 16  # type: ignore[union-attr]
+    assert (
+        isinstance(line, StoryBlock)
+        and line.text == "Mira buys Potion \u00d72 from Oda for 16 gold."
+    )
+    assert isinstance(paid, ScreenState) and paid.view.done == line.text  # type: ignore[union-attr]
+    assert isinstance(status, StatusLine) and status.coins == 34
+    assert isinstance(refused, ErrorMessage) and refused.code == "bad_intent"
+    assert isinstance(still_here, Panel)
+
+
+def test_shop_command_refusal_is_a_bad_command(table: Table) -> None:
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        ws.send_text(Command(name="shop").model_dump_json())
+        reply = receive(ws)
+    assert isinstance(reply, ErrorMessage) and reply.code == "bad_command"
+    assert reply.message == "No merchant here."

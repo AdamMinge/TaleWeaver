@@ -2,7 +2,7 @@
 
 from typing import Final
 
-PROTOCOL_VERSION: Final[str] = "1.4"
+PROTOCOL_VERSION: Final[str] = "1.5"
 # 1.1: NarrationChunk; 1.2: StoryBlock.tone, StatusLine; 1.3: ScreenState, ScreenIntent (fights)
 _PARTS: Final = 2  # MAJOR.MINOR
 

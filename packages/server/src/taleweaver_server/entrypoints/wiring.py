@@ -32,6 +32,7 @@ from taleweaver_server.application.games import ArchiveGame, CreateGame, ListGam
 from taleweaver_server.application.jobs import Handler, RunNextJob
 from taleweaver_server.application.metering import CheckSpend, CostReport, MeteredLLM
 from taleweaver_server.application.play import PlayCommands
+from taleweaver_server.application.trade import TradeService
 from taleweaver_server.config import Settings
 from taleweaver_server.domain.llm import LLMClient
 from taleweaver_server.domain.memory import JobKind
@@ -74,6 +75,7 @@ class Services:
     llm: LLMClient | None  # None: no model configured, the GM is off
     game_master: GameMaster | None  # None when the GM is off
     fights: FightService  # bosses by the tactician and a told aftermath when the GM is on
+    trade: TradeService
     embedder: Embedder | None  # None: memory search is full-text only
     show_recap: ShowRecap
     models: tuple[str, str]  # (main, cheap)
@@ -170,6 +172,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         llm=llm,
         game_master=game_master,
         fights=fights,
+        trade=TradeService(uow_factory, clock),
         embedder=embedder,
         show_recap=ShowRecap(uow_factory, clock),
         models=models,

@@ -22,6 +22,8 @@ BASE_ENTRIES = """
 CREATURE_ENTRIES = """
 - {kind: skill, id: persuade, name: Persuade, attribute: presence}
 - {kind: item, id: pebble, slot: misc, value: 0}
+- {kind: item, id: axe, slot: main_hand, value: 12, attack: {source: slash, power: 6}}
+- {kind: item, id: greataxe, name: Great Axe, slot: main_hand, level: 3, value: 30, attack: {source: slash, power: 9}}
 - kind: ability
   id: cleave
   description: Strikes every foe.

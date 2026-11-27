@@ -268,10 +268,11 @@ class PlayScreen(BaseScreen):
             else:
                 self._fight = FightScreen(view, self._pick)
                 self.app.push_screen(self._fight, self._fight_closed)
-        elif self._fight is not None:  # the loot of the fight on screen: after it
-            self._loot_waiting = view
-        else:
-            self.app.push_screen(LootScreen(view))
+        elif isinstance(view, LootView):
+            if self._fight is not None:  # the loot of the fight on screen: after it
+                self._loot_waiting = view
+            else:
+                self.app.push_screen(LootScreen(view))
 
     def _fight_closed(self, _: None = None) -> None:
         self._fight = None

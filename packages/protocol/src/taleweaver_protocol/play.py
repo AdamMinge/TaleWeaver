@@ -46,7 +46,21 @@ class ScreenIntent(WireModel):
     step: int  # the step of the screen it answers: a stale one is refused
 
 
-ClientMessage = Annotated[Hello | Action | Command | ScreenIntent, Field(discriminator="type")]
+class ShopIntent(WireModel):
+    """A change on the shop screen: the whole basket each time (the server prices it and
+    echoes it back clamped to what's possible)."""
+
+    type: Literal["shop"] = "shop"
+    merchant: str  # the merchant's entity id
+    action: Literal["look", "haggle", "pay"]
+    buys: dict[str, int] = Field(default_factory=dict)  # item id -> how many to buy
+    sells: dict[str, int] = Field(default_factory=dict)  # item id -> how many to sell
+    member: str = ""  # whose gear the comparison card uses ("" = the hero)
+
+
+ClientMessage = Annotated[
+    Hello | Action | Command | ScreenIntent | ShopIntent, Field(discriminator="type")
+]
 
 # --- server -> client ---------------------------------------------------------------
 
@@ -171,8 +185,45 @@ def _view_kind(view: Any) -> str:
     return str(getattr(view, "kind", "fight"))
 
 
+class ShopLine(WireModel):
+    """One ware, or one thing in the bag, as the shop shows it."""
+
+    item: str
+    name: str
+    price: int  # each: what the party pays (wares) or the merchant offers (bag)
+    count: int  # left after the basket: stock (wares) or held (bag)
+    basket: int  # how many are in the basket
+    note: str = ""  # "sold out", "won't buy", or why the chosen member can't wear it
+    about: list[tuple[str, str]]  # what it is: ("Slot", "main hand"), ("Price", "12")
+    compare: list[tuple[str, str]] = Field(default_factory=list)  # ("Attack", "4 -> 6")
+
+
+class ShopView(WireModel):
+    """A merchant's shop with the party's basket priced: the client only draws it."""
+
+    kind: Literal["shop"] = "shop"
+    merchant: str
+    merchant_name: str
+    attitude: str
+    haggle: str  # today's haggle line, "" when there was none today
+    can_haggle: bool
+    member: str  # whose gear the comparison uses
+    members: list[tuple[str, str]]  # (id, name) of the living party
+    wares: list[ShopLine]
+    bag: list[ShopLine]
+    buys: dict[str, int]  # the basket as the server took it (clamped)
+    sells: dict[str, int]
+    total: int  # net: positive means the party pays
+    coins: int
+    currency: str
+    problem: str  # why it can't be paid now, "" when it can
+    done: str  # the last trade or haggle line
+
+
 ScreenView = Annotated[
-    Annotated[FightView, Tag("fight")] | Annotated[LootView, Tag("loot")],
+    Annotated[FightView, Tag("fight")]
+    | Annotated[LootView, Tag("loot")]
+    | Annotated[ShopView, Tag("shop")],
     Discriminator(_view_kind),
 ]
 
@@ -181,7 +232,7 @@ class ScreenState(WireModel):
     """An open mechanic screen and everything it shows."""
 
     type: Literal["screen"] = "screen"
-    screen: Literal["fight", "loot"]
+    screen: Literal["fight", "loot", "shop"]
     view: ScreenView
 
     @model_validator(mode="after")

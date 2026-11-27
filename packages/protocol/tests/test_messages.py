@@ -20,6 +20,9 @@ from taleweaver_protocol import (
     Panel,
     ScreenIntent,
     ScreenState,
+    ShopIntent,
+    ShopLine,
+    ShopView,
     StatusLine,
     StoryBlock,
     TurnDone,
@@ -195,3 +198,36 @@ def test_a_1_3_fight_screen_still_parses() -> None:
     choice = message.view.choices[0]  # type: ignore[union-attr]
     assert (choice.group, choice.detail) == ("actions", "")
     assert message.view.turn_order == [] and message.view.taunt == ""  # type: ignore[union-attr]
+
+
+def test_a_shop_intent_round_trips() -> None:
+    intent = ShopIntent(merchant="oda", action="pay", buys={"potion": 2}, sells={"axe": 1})
+    assert parse_client_message(intent.model_dump_json()) == intent
+    plain = parse_client_message('{"type": "shop", "merchant": "oda", "action": "look"}')
+    assert isinstance(plain, ShopIntent) and plain.buys == {} and plain.member == ""
+
+
+def test_a_shop_screen_round_trips() -> None:
+    line = ShopLine(
+        item="potion", name="Potion", price=8, count=1, basket=2, about=[("Price", "8")]
+    )
+    view = ShopView(
+        merchant="oda",
+        merchant_name="Oda",
+        attitude="neutral",
+        haggle="",
+        can_haggle=True,
+        member="hero",
+        members=[("hero", "Mira")],
+        wares=[line],
+        bag=[],
+        buys={"potion": 2},
+        sells={},
+        total=16,
+        coins=50,
+        currency="gold",
+        problem="",
+        done="",
+    )
+    message = ScreenState(screen="shop", view=view)
+    assert parse_server_message(message.model_dump_json()) == message
