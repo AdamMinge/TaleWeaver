@@ -7,14 +7,23 @@ from client_fakes import FakeConnection, FakeServer, a_game, fake_services, scri
 from taleweaver_client.config import Credentials
 from taleweaver_client.connection import ConnectionLostError, reason_for
 from taleweaver_client.ui.app import TaleWeaverApp
+from taleweaver_client.ui.fight import FightScreen
 from taleweaver_client.ui.games import GamesScreen
 from taleweaver_client.ui.login import LoginScreen
+from taleweaver_client.ui.loot import LootScreen
 from taleweaver_client.ui.play import PlayScreen
 from taleweaver_protocol import (
     Action,
     ErrorMessage,
+    FightChoice,
+    FightCombatant,
+    FightView,
+    LootItem,
+    LootView,
     NarrationChunk,
     Panel,
+    ScreenIntent,
+    ScreenState,
     StatusLine,
     StoryBlock,
     TurnDone,
@@ -558,3 +567,185 @@ async def test_keys_after_the_end_return_to_games(tmp_path: Path, key: str) -> N
         await pilot.press(key)
         await settle(pilot)
         assert isinstance(app.screen, GamesScreen)
+
+
+# --- fights -------------------------------------------------------------------------
+
+
+def fight_state(step: int = 0, *, outcome: str = "", log: list[str] | None = None) -> ScreenState:
+    hero = FightCombatant(
+        id="hero",
+        name="Mira",
+        side="party",
+        hp=40,
+        max_hp=44,
+        mp=11,
+        max_mp=11,
+        alive=True,
+        boss=False,
+        statuses=[],
+    )
+    wolf = FightCombatant(
+        id="wolf#1",
+        name="Wolf",
+        side="enemy",
+        hp=0 if outcome else 9,
+        max_hp=9,
+        mp=0,
+        max_mp=0,
+        alive=not outcome,
+        boss=False,
+        statuses=[],
+    )
+    choices = (
+        []
+        if outcome
+        else [FightChoice(index=0, label="Attack Wolf"), FightChoice(index=1, label="Defend")]
+    )
+    view = FightView(
+        actor="" if outcome else "Mira",
+        combatants=[hero, wolf],
+        next_up=["Mira", "Wolf"],
+        turn_order=["hero", "wolf#1"],
+        choices=choices,
+        log=log if log is not None else [f"step {step}"],
+        outcome=outcome,
+        rating="easy",
+        step=step,  # type: ignore[arg-type]
+    )
+    return ScreenState(screen="fight", view=view)
+
+
+LOOT = ScreenState(
+    screen="loot",
+    view=LootView(
+        items=[LootItem(name="Potion", count=1, rows=[("Price", "8")])], coins=5, currency="gold"
+    ),
+)
+STATUS = StatusLine(
+    hero="Mira",
+    level=1,
+    hp=40,
+    max_hp=44,
+    mp=11,
+    max_mp=11,
+    coins=55,
+    currency="gold",
+    day=1,
+    hour=8,
+    place="",
+)
+
+
+def play_screen(app: TaleWeaverApp) -> PlayScreen:
+    return next(s for s in app.screen_stack if isinstance(s, PlayScreen))
+
+
+def play_story(app: TaleWeaverApp) -> str:
+    return "\n".join(line.text for line in play_screen(app).query_one("#story", RichLog).lines)
+
+
+async def test_a_fight_screen_opens_updates_and_sends_intents(tmp_path: Path) -> None:
+    conn = FakeConnection([TurnDone(), fight_state(0)])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        fight = app.screen
+        assert isinstance(fight, FightScreen)
+        await pilot.press("enter")
+        await settle(pilot)
+        assert conn.sent[-1] == ScreenIntent(screen="fight", choice=0, step=0)
+        conn.queue.put_nowait(fight_state(2))
+        await settle(pilot)
+        assert app.screen is fight and fight.query_one("#log", RichLog).lines
+
+
+async def test_victory_then_loot_then_the_story(tmp_path: Path) -> None:
+    conn = FakeConnection(
+        [
+            fight_state(4, outcome="victory"),
+            LOOT,
+            NarrationChunk(text="The wolf "),
+            StoryBlock(seq=7, kind="narration", text="The wolf lies still."),
+            TurnDone(suggestions=["Skin it"]),
+            STATUS,
+        ]
+    )
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        assert isinstance(app.screen, FightScreen)
+        await pilot.press("enter")
+        await settle(pilot)
+        assert isinstance(app.screen, LootScreen)
+        await pilot.press("enter")
+        await settle(pilot)
+        assert isinstance(app.screen, PlayScreen)
+        shown = play_story(app)
+    assert "The wolf lies still." in shown and "1) Skin it" in shown
+
+
+async def test_a_defeat_opens_no_loot(tmp_path: Path) -> None:
+    conn = FakeConnection([fight_state(4, outcome="defeat"), TurnDone()])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await pilot.press("enter")
+        await settle(pilot)
+        assert isinstance(app.screen, PlayScreen)
+
+
+async def test_bad_intent_shows_on_the_fight_screen(tmp_path: Path) -> None:
+    conn = FakeConnection([fight_state(0)])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        fight = app.screen
+        assert isinstance(fight, FightScreen)
+        await pilot.press("enter")
+        await settle(pilot)
+        conn.queue.put_nowait(
+            ErrorMessage(code="bad_intent", message="That screen is out of date.")
+        )
+        await settle(pilot)
+        assert "out of date" in str(fight.query_one("#notice", Static).render())
+        await pilot.press("2")
+        await settle(pilot)
+    assert [m for m in conn.sent if isinstance(m, ScreenIntent)] == [
+        ScreenIntent(screen="fight", choice=0, step=0),
+        ScreenIntent(screen="fight", choice=1, step=0),
+    ]
+
+
+async def test_reconnect_mid_fight_updates_the_open_screen(tmp_path: Path) -> None:
+    first = FakeConnection([fight_state(0, log=["a"]), ConnectionLostError(reason_for(None))])
+    second = FakeConnection([fight_state(1, log=["b"]), STATUS])
+    app, (game, _) = await play(tmp_path, [first, second])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await settle(pilot)
+        fight = app.screen
+        assert isinstance(fight, FightScreen)
+        assert len(fight.query_one("#log", RichLog).lines) == 2  # the old line kept
+
+
+async def test_reconnect_after_the_fight_ended_says_so(tmp_path: Path) -> None:
+    first = FakeConnection([fight_state(0)])
+    second = FakeConnection([STATUS])
+    app, (game, _) = await play(tmp_path, [first, second])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        fight = app.screen
+        assert isinstance(fight, FightScreen)
+        first.queue.put_nowait(ConnectionLostError(reason_for(None)))  # it ends meanwhile
+        await settle(pilot)
+        assert app.screen is fight
+        shown = str(fight.query_one("#tabs", Static).render())
+        assert "The fight is over." in shown and "Enter: continue" in shown
+        await pilot.press("2")  # no picks on an ended fight
+        await pilot.press("enter")
+        await settle(pilot)
+        assert isinstance(app.screen, PlayScreen)
+        told = play_story(app)
+    assert told.rstrip().endswith("The fight is over.")
+    assert not [m for m in first.sent + second.sent if isinstance(m, ScreenIntent)]

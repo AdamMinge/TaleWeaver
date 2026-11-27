@@ -13,9 +13,13 @@ from taleweaver_protocol import (
     Action,
     Command,
     ErrorMessage,
+    FightView,
+    LootView,
     NarrationChunk,
     Notice,
     Panel,
+    ScreenIntent,
+    ScreenState,
     ServerMessage,
     StatusLine,
     StoryBlock,
@@ -37,6 +41,8 @@ from ..connection import (
 )
 from ..input import RunLocal, Send, parse_input
 from .base import BaseScreen
+from .fight import FightScreen
+from .loot import LootScreen
 from .side_panel import LABELS, LEGACY_ALT_DIGITS, TABS, SidePanel
 from .status import render_status
 from .story import render_block
@@ -44,6 +50,8 @@ from .story import render_block
 DEFAULT_BACKOFF = (1.0, 2.0, 5.0, 10.0)  # then every 10 s
 THINKING = "The game master is thinking…"
 WAIT = "Wait for the game master to finish."
+FIGHT_OVER = "The fight is over."
+NOT_CONNECTED = "Not connected — one moment."
 
 
 def _schedule(backoff: Iterable[float]) -> Iterator[float]:
@@ -133,6 +141,10 @@ class PlayScreen(BaseScreen):
         self._pending = ""  # the action being played, shown above its live narration
         self._streamed = ""  # narration so far; the turn's stored blocks replace it
         self._quiet: set[str] = set()  # tabs refreshed by the client: their replies don't pop up
+        self._fight: FightScreen | None = None  # the open fight screen
+        self._loot_waiting: LootView | None = None  # shown once the fight screen closes
+        self._rejoined = False  # a reconnect whose first status line hasn't come yet
+        self._fight_resent = False  # this connection sent the fight's screen
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="main"):
@@ -162,6 +174,8 @@ class PlayScreen(BaseScreen):
             if connected:  # a fresh drop: start the backoff from its first step again
                 delays = _schedule(self._backoff)
             reconnecting = True
+            if self._fight is not None:
+                self._fight.set_waiting("Reconnecting…")
             self._write(Text(reason.message, style="yellow"))
             self._set_status("Reconnecting…")
             await self._sleep(next(delays))
@@ -178,6 +192,7 @@ class PlayScreen(BaseScreen):
         except OpenRefusedError as e:
             return e.reason, False
         self._conn = conn
+        self._rejoined, self._fight_resent = reconnecting, False
         self._hero = welcome.game.hero_name
         self._turn_over()  # whatever was streaming comes back as stored blocks, if it committed
         if reconnecting:
@@ -205,6 +220,7 @@ class PlayScreen(BaseScreen):
 
     def _show(self, message: ServerMessage) -> None:
         if isinstance(message, StatusLine):
+            self._check_fight_still_on()
             self._status = message
             self._set_status(THINKING if self._busy else "")
         elif isinstance(message, NarrationChunk):
@@ -232,6 +248,49 @@ class PlayScreen(BaseScreen):
             self._quiet.clear()  # it may answer a refresh: don't let that tag linger
             self._turn_over()
             self._write(Text(message.message, style="red"))
+            if self._fight is not None:
+                self._fight.show_error(message.message)
+        elif isinstance(message, ScreenState):
+            self._show_screen(message)
+
+    # --- mechanic screens ---------------------------------------------------------------
+
+    def _show_screen(self, state: ScreenState) -> None:
+        """Open, update or queue a screen: they never open each other (spec §12)."""
+        view = state.view
+        if isinstance(view, FightView):
+            self._fight_resent = True
+            if self._fight is not None:
+                self._fight.update_view(view)
+            else:
+                self._fight = FightScreen(view, self._pick)
+                self.app.push_screen(self._fight, self._fight_closed)
+        elif self._fight is not None:  # the loot of the fight on screen: after it
+            self._loot_waiting = view
+        else:
+            self.app.push_screen(LootScreen(view))
+
+    def _fight_closed(self, _: None = None) -> None:
+        self._fight = None
+        if self._loot_waiting is not None:
+            loot, self._loot_waiting = self._loot_waiting, None
+            self.app.push_screen(LootScreen(loot))
+
+    def _check_fight_still_on(self) -> None:
+        """After a reconnect the server sends a fight's screen before the status line:
+        an open fight screen with none before it shows a fight that ended meanwhile."""
+        rejoined, self._rejoined = self._rejoined, False
+        if rejoined and self._fight is not None and not self._fight_resent:
+            self._write(Text(FIGHT_OVER, style="yellow"))
+            self._fight.end(FIGHT_OVER)
+
+    async def _pick(self, choice: int, step: int) -> None:
+        if self._conn is None:
+            if self._fight is not None:
+                self._fight.show_error(NOT_CONNECTED)
+            return
+        with contextlib.suppress(ConnectionLostError):  # the connection loop reconnects
+            await self._conn.send(ScreenIntent(screen="fight", choice=choice, step=step))
 
     def _show_panel(self, panel: Panel) -> None:
         if panel.panel == "help":  # the server's commands, then the client's own

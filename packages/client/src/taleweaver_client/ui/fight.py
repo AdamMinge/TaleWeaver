@@ -114,8 +114,11 @@ class FightScreen(Screen[None]):
         self._pick = pick
         self.tab = "actions"
         self._waiting = False
-        self._log_step = -1  # the step whose log lines are on screen
+        self._log_step = -1  # the step whose log lines have been taken
         self._log_count = 0  # how many of that step's lines
+        self._unwritten: list[str] = []  # taken, not yet on screen (before mounting)
+        self._ended = ""  # the fight ended unseen (while away): this instead of an outcome
+        self._take_log(view)
 
     def compose(self) -> ComposeResult:
         yield Static("", id="header")
@@ -140,8 +143,16 @@ class FightScreen(Screen[None]):
 
     # --- what the play screen tells it ------------------------------------------------
 
+    def end(self, text: str) -> None:
+        """The fight ended while the player was away: say so; Enter closes the screen."""
+        self._ended = text
+        self._waiting = False
+        if self.is_mounted:
+            self._draw()
+
     def update_view(self, view: FightView) -> None:
         self._view = view
+        self._take_log(view)
         self._waiting = False
         self._notice("")
         if not self._shown():
@@ -159,6 +170,10 @@ class FightScreen(Screen[None]):
 
     # --- drawing ----------------------------------------------------------------------
 
+    @property
+    def _over(self) -> bool:
+        return bool(self._view.outcome or self._ended)
+
     def _shown(self) -> list[FightChoice]:
         return group_choices(self._view)[self.tab]
 
@@ -171,26 +186,31 @@ class FightScreen(Screen[None]):
         self.query_one("#order", Static).update(render_turn_order(view))
         self.query_one("#party", Static).update(render_side(view, "party"))
         self.query_one("#foes", Static).update(render_side(view, "enemy"))
-        self._append_log(view)
+        self._write_log()
         choices = self.query_one("#choices", OptionList)
-        if view.outcome:
+        if self._over:
+            banner = self._ended or OUTCOMES.get(view.outcome, view.outcome)
             self.query_one("#tabs", Static).update(
-                Text(OUTCOMES.get(view.outcome, view.outcome), style="bold reverse").append(
-                    f"  {CONTINUE}", style="bold"
-                )
+                Text(banner, style="bold reverse").append(f"  {CONTINUE}", style="bold")
             )
             choices.display = False
             return
         choices.display = True
         self._draw_choices()
 
-    def _append_log(self, view: FightView) -> None:
-        log = self.query_one("#log", RichLog)
+    def _take_log(self, view: FightView) -> None:
+        """The view's log lines not taken yet: a view of the same step (a reconnect) repeats
+        what was shown; a new step's lines are all new."""
         if view.step != self._log_step:
             self._log_step, self._log_count = view.step, 0
-        for line in view.log[self._log_count :]:
-            log.write(Text(line))
+        self._unwritten += view.log[self._log_count :]
         self._log_count = max(self._log_count, len(view.log))
+
+    def _write_log(self) -> None:
+        log = self.query_one("#log", RichLog)
+        for line in self._unwritten:
+            log.write(Text(line))
+        self._unwritten = []
 
     def _tab_bar(self) -> Text:
         bar = Text(f"{self._view.actor}: " if self._view.actor else "", style="bold")
@@ -207,13 +227,13 @@ class FightScreen(Screen[None]):
     # --- keys -------------------------------------------------------------------------
 
     def _choose(self, choice: FightChoice) -> None:
-        if self._waiting or self._view.outcome:
+        if self._waiting or self._over:
             return
         self.set_waiting()
         self.run_worker(self._pick(choice.index, self._view.step), exclusive=False)
 
     def action_enter(self) -> None:
-        if self._view.outcome:
+        if self._over:
             self.dismiss()
             return
         shown = self._shown()
@@ -227,7 +247,7 @@ class FightScreen(Screen[None]):
             self._choose(shown[n - 1])
 
     def action_step_tab(self, step: int) -> None:
-        if self._view.outcome:
+        if self._over:
             return
         self.tab = GROUPS[(GROUPS.index(self.tab) + step) % len(GROUPS)]
         if self.is_mounted:
@@ -245,7 +265,7 @@ class FightScreen(Screen[None]):
             choices.add_option(Option(Text("(nothing here)", style="dim"), disabled=True))
 
     def action_escape(self) -> None:
-        if self._view.outcome:
+        if self._over:
             self.dismiss()
         else:
             self._notice(NOT_YET, "yellow")

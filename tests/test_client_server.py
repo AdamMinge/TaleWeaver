@@ -77,9 +77,9 @@ async def serving(app: FastAPI) -> AsyncIterator[str]:
         await task
 
 
-async def game_and_token(m: MemoryApp) -> tuple[UUID, str]:
+async def game_and_token(m: MemoryApp, entries: str | None = None) -> tuple[UUID, str]:
     owner = await m.add_user()
-    await m.publish_base_pack()
+    await (m.publish_base_pack(entries) if entries else m.publish_base_pack())
     game_id = await m.services.create_game.execute(
         NewGame(
             owner_id=owner.id,
@@ -318,3 +318,86 @@ async def test_pilot_tabs_and_notes_against_the_real_server(tmp_path: Path) -> N
             await until(lambda: "#1" in panel() and "8 Notes" in panel(), "the notes tab")
             await pilot.press("alt+1")
             await until(lambda: "Might" in panel(), "the stats tab")
+
+
+async def test_pilot_fights_against_the_real_server(tmp_path: Path) -> None:
+    from brain_builders import OPENING, foe, plan, start_combat
+    from llm_fakes import ScriptedLLM
+    from pack_builders import FIGHT_ENTRIES
+    from taleweaver_client.config import Credentials
+    from taleweaver_client.ui.fight import FightScreen
+    from taleweaver_client.ui.loot import LootScreen
+
+    llm = ScriptedLLM(
+        [
+            *OPENING,
+            plan(start_combat(foe("wolf"))),
+            "A wolf slinks out of the reeds.",
+            "The wolf lies still in the reeds.",
+        ],
+        model="claude-opus-5-5",
+    )
+    m = memory_app(llm=llm)
+    game_id, token = await game_and_token(m, FIGHT_ENTRIES)
+    async with serving(m.app) as base:
+        store = CredentialStore(tmp_path / "credentials.json")
+        store.save(Credentials(server_url=base, username="mira", token=token))
+        services = ClientServices(
+            store=store,
+            api_factory=ApiClient,
+            connection_factory=PlayConnection.open,
+            check_server=check_server,
+        )
+        app = TaleWeaverApp(services)
+        async with app.run_test(size=(110, 40)) as pilot:
+
+            async def until(condition: Callable[[], bool], what: str) -> None:
+                for _ in range(300):
+                    await pilot.pause(0.02)
+                    if condition():
+                        return
+                raise AssertionError(f"timed out waiting for {what}")
+
+            def banner() -> str:
+                screen = app.screen
+                return (
+                    str(screen.query_one("#tabs", Static).render())
+                    if isinstance(screen, FightScreen)
+                    else ""
+                )
+
+            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
+            play = PlayScreen(game_id, "Drowned Road")
+            await app.push_screen(play)
+            await until(
+                lambda: (
+                    "You arrive in Wendt."
+                    in "\n".join(line.text for line in play.query_one("#story", RichLog).lines)
+                ),
+                "the opening",
+            )
+            play.query_one("#input", Input).value = "I walk on"
+            play.query_one("#input", Input).focus()
+            await pilot.press("enter")
+            await until(lambda: isinstance(app.screen, FightScreen), "the fight screen")
+            for _ in range(60):
+                if "Victory" in banner():
+                    break
+                await pilot.press("1")  # the first action: attack the wolf
+                await until(
+                    lambda: not app.screen._waiting or "Victory" in banner(), "the next view"
+                )  # type: ignore[attr-defined]
+            assert "Victory" in banner()
+            await pilot.press("enter")
+            await until(lambda: isinstance(app.screen, LootScreen), "the loot screen")
+            await pilot.press("enter")
+            await until(lambda: app.screen is play, "back to the story")
+            await until(
+                lambda: (
+                    "The wolf lies still"
+                    in "\n".join(line.text for line in play.query_one("#story", RichLog).lines)
+                ),
+                "the aftermath",
+            )
+            told = "\n".join(line.text for line in play.query_one("#story", RichLog).lines)
+    assert "+1 Potion" in told and "+5 gold" in told
