@@ -7,7 +7,8 @@ from taleweaver_protocol import StoryBlock
 
 SPEAKER_COLOURS = ("cyan", "magenta", "green", "yellow", "bright_blue", "bright_red")
 PREFIX = {"player": "▸ ", "roll": "🎲 ", "change": "◆ "}
-STYLE = {"player": "bold", "system": "dim italic", "roll": "", "change": "", "narration": ""}
+STYLE = {"player": "bold", "system": "dim italic", "roll": "", "change": "cyan", "narration": ""}
+TONE_STYLE = {"good": "green", "mixed": "yellow", "bad": "red"}  # how a roll went
 
 
 def speaker_style(speaker: str) -> str:
@@ -20,4 +21,7 @@ def render_block(block: StoryBlock) -> Text:
         line = Text(f"{block.speaker}: ", style=speaker_style(block.speaker))
         line.append(block.text)
         return line
-    return Text(PREFIX.get(block.kind, "") + block.text, style=STYLE.get(block.kind, ""))
+    style = STYLE.get(block.kind, "")
+    if block.kind == "roll" and block.tone is not None:
+        style = TONE_STYLE[block.tone]
+    return Text(PREFIX.get(block.kind, "") + block.text, style=style)

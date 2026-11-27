@@ -28,3 +28,20 @@ def test_dialogue_names_the_speaker_in_a_stable_colour() -> None:
     assert line.plain == "Old Haske: Fools."
     assert speaker_style("Old Haske") == speaker_style("Old Haske")
     assert len({speaker_style(n) for n in ("Ana", "Bo", "Cy", "Di", "Ed", "Flo", "Gus")}) > 1
+
+
+@pytest.mark.parametrize(
+    ("tone", "colour"), [("good", "green"), ("mixed", "yellow"), ("bad", "red")]
+)
+def test_rolls_are_coloured_by_tone(tone: str, colour: str) -> None:
+    line = render_block(StoryBlock(seq=1, kind="roll", text="Mira 14 vs 12", tone=tone))  # type: ignore[arg-type]
+    assert colour in str(line.style)
+
+
+def test_an_untoned_roll_has_no_colour() -> None:
+    line = render_block(StoryBlock(seq=1, kind="roll", text="Mira 14 vs 12"))
+    assert not any(c in str(line.style) for c in ("green", "yellow", "red"))
+
+
+def test_change_lines_are_cyan() -> None:
+    assert "cyan" in str(render_block(StoryBlock(seq=1, kind="change", text="+2 Potion")).style)

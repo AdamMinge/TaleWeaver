@@ -16,6 +16,7 @@ from taleweaver_protocol import (
     Notice,
     Panel,
     ServerMessage,
+    StatusLine,
     StoryBlock,
     TurnDone,
 )
@@ -34,6 +35,7 @@ from ..connection import (
 )
 from ..input import Local, Send, parse_input
 from .base import BaseScreen
+from .status import render_status
 from .story import render_block
 
 DEFAULT_BACKOFF = (1.0, 2.0, 5.0, 10.0)  # then every 10 s
@@ -97,6 +99,7 @@ class PlayScreen(BaseScreen):
         self._ended = False
         self._end_reason = reason_for(None)
         self._last_seq = 0  # the newest stored story block shown; sent when reconnecting
+        self._status: StatusLine | None = None  # the hero at a glance, as last reported
         self._busy = False  # an action is with the game master
         self._pending = ""  # the action being played, shown above its live narration
         self._streamed = ""  # narration so far; the turn's stored blocks replace it
@@ -169,7 +172,10 @@ class PlayScreen(BaseScreen):
     # --- what the server sends ------------------------------------------------------
 
     def _show(self, message: ServerMessage) -> None:
-        if isinstance(message, NarrationChunk):
+        if isinstance(message, StatusLine):
+            self._status = message
+            self._set_status(THINKING if self._busy else "")
+        elif isinstance(message, NarrationChunk):
             self._streamed += message.text
             self._show_live()
         elif isinstance(message, StoryBlock):
@@ -231,8 +237,8 @@ class PlayScreen(BaseScreen):
         self.query_one("#panel", Static).display = shown
 
     def _set_status(self, extra: str = "") -> None:
-        parts = [p for p in (self._hero, self.game_title, extra) if p]
-        self.query_one("#status", Static).update(" · ".join(parts))
+        title = " · ".join(p for p in (self._hero, self.game_title) if p)
+        self.query_one("#status", Static).update(render_status(self._status, title, extra))
 
     # --- what the player does -------------------------------------------------------
 

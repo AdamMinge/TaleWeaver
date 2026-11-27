@@ -8,7 +8,15 @@ from taleweaver_client.ui.app import TaleWeaverApp
 from taleweaver_client.ui.games import GamesScreen
 from taleweaver_client.ui.login import LoginScreen
 from taleweaver_client.ui.play import PlayScreen
-from taleweaver_protocol import Action, ErrorMessage, NarrationChunk, Panel, StoryBlock, TurnDone
+from taleweaver_protocol import (
+    Action,
+    ErrorMessage,
+    NarrationChunk,
+    Panel,
+    StatusLine,
+    StoryBlock,
+    TurnDone,
+)
 from textual.events import Key
 from textual.pilot import Pilot
 from textual.widgets import Input, RichLog, Static
@@ -298,3 +306,33 @@ async def test_reconnect_clears_live_text(tmp_path: Path) -> None:
         assert "Reconnected." in story(app) and live(app) == ""
         await submit(app, pilot, "look")  # no longer busy: the backlog brings the turn
     assert second.sent == [Action(text="look")]
+
+
+def status_line(**over: object) -> StatusLine:
+    base = dict(
+        hero="Mira",
+        level=1,
+        hp=44,
+        max_hp=44,
+        mp=11,
+        max_mp=11,
+        coins=50,
+        currency="gold",
+        day=1,
+        hour=8,
+        place="Wendt",
+    )
+    return StatusLine.model_validate(base | over)
+
+
+async def test_status_bar_follows_status_lines(tmp_path: Path) -> None:
+    conn = FakeConnection([status_line(), status_line(hp=30)])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        assert "HP 30/44" in status(app) and "Wendt" in status(app)
+        await submit(app, pilot, "look")
+        assert "thinking" in status(app) and "HP 30/44" in status(app)
+        conn.queue.put_nowait(TurnDone(suggestions=[]))
+        await settle(pilot)
+        assert "thinking" not in status(app) and "HP 30/44" in status(app)
