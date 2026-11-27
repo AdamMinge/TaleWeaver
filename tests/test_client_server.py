@@ -401,3 +401,79 @@ async def test_pilot_fights_against_the_real_server(tmp_path: Path) -> None:
             )
             told = "\n".join(line.text for line in play.query_one("#story", RichLog).lines)
     assert "+1 Potion" in told and "+5 gold" in told
+
+
+async def test_pilot_shops_against_the_real_server(tmp_path: Path) -> None:
+    from brain_builders import OPENING, plan
+    from llm_fakes import ScriptedLLM
+    from pack_builders import FIGHT_ENTRIES
+    from taleweaver_client.config import Credentials
+    from taleweaver_client.ui.shop import ShopScreen
+
+    oda = {
+        "op": "create_entity",
+        "id": "oda",
+        "kind": "person",
+        "name": "Oda",
+        "summary": "a trader",
+        "secret": False,
+        "attitude": "neutral",
+        "place": "wendt",
+        "template": "",
+    }
+    wares = {
+        "op": "open_shop",
+        "merchant": "oda",
+        "stock": [{"item": "potion", "count": 3}],
+        "reason": "market",
+    }
+    llm = ScriptedLLM(
+        [*OPENING, plan(oda, wares), "Oda lays out her wares."], model="claude-opus-5-5"
+    )
+    m = memory_app(llm=llm)
+    game_id, token = await game_and_token(m, FIGHT_ENTRIES)
+    async with serving(m.app) as base:
+        store = CredentialStore(tmp_path / "credentials.json")
+        store.save(Credentials(server_url=base, username="mira", token=token))
+        services = ClientServices(
+            store=store,
+            api_factory=ApiClient,
+            connection_factory=PlayConnection.open,
+            check_server=check_server,
+        )
+        app = TaleWeaverApp(services)
+        async with app.run_test(size=(110, 40)) as pilot:
+
+            async def until(condition: Callable[[], bool], what: str) -> None:
+                for _ in range(300):
+                    await pilot.pause(0.02)
+                    if condition():
+                        return
+                raise AssertionError(f"timed out waiting for {what}")
+
+            def told() -> str:
+                return "\n".join(line.text for line in play.query_one("#story", RichLog).lines)
+
+            async def type_line(text: str) -> None:
+                play.query_one("#input", Input).value = text
+                play.query_one("#input", Input).focus()
+                await pilot.press("enter")
+
+            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
+            play = PlayScreen(game_id, "Drowned Road")
+            await app.push_screen(play)
+            await until(lambda: "You arrive in Wendt." in told(), "the opening")
+            await type_line("I look for a trader")
+            await until(lambda: "Oda will trade" in told(), "the merchant")
+            await type_line("/shop")
+            await until(lambda: isinstance(app.screen, ShopScreen), "the shop screen")
+            shop = app.screen
+            await pilot.press("enter")  # one potion into the basket
+            await until(lambda: shop._view.buys == {"potion": 1}, "the basket")  # type: ignore[attr-defined]
+            await pilot.press("p")
+            await until(lambda: "Mira buys Potion from Oda for 8 gold." in told(), "the trade line")
+            await until(
+                lambda: "42 gold" in str(play.query_one("#status", Static).render()), "purse"
+            )
+            await pilot.press("escape")
+            await until(lambda: app.screen is play, "back to the story")

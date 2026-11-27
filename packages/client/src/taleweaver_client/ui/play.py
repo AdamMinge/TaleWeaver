@@ -21,6 +21,8 @@ from taleweaver_protocol import (
     ScreenIntent,
     ScreenState,
     ServerMessage,
+    ShopIntent,
+    ShopView,
     StatusLine,
     StoryBlock,
     TurnDone,
@@ -43,6 +45,7 @@ from ..input import RunLocal, Send, parse_input
 from .base import BaseScreen
 from .fight import FightScreen
 from .loot import LootScreen
+from .shop import ShopScreen
 from .side_panel import LABELS, LEGACY_ALT_DIGITS, TABS, SidePanel
 from .status import render_status
 from .story import render_block
@@ -142,6 +145,7 @@ class PlayScreen(BaseScreen):
         self._streamed = ""  # narration so far; the turn's stored blocks replace it
         self._quiet: set[str] = set()  # tabs refreshed by the client: their replies don't pop up
         self._fight: FightScreen | None = None  # the open fight screen
+        self._shop: ShopScreen | None = None  # the open shop screen
         self._loot_waiting: LootView | None = None  # shown once the fight screen closes
         self._rejoined = False  # a reconnect whose first status line hasn't come yet
         self._fight_resent = False  # this connection sent the fight's screen
@@ -248,13 +252,17 @@ class PlayScreen(BaseScreen):
         elif isinstance(message, Notice):
             self._write(Text(message.text, style="dim italic"))
         elif isinstance(message, ErrorMessage):
-            self._quiet.clear()  # it may answer a refresh: don't let that tag linger
-            self._turn_over()
-            self._write(Text(message.message, style="red"))
-            if self._fight is not None:
-                self._fight.show_error(message.message)
+            self._show_error(message)
         elif isinstance(message, ScreenState):
             self._show_screen(message)
+
+    def _show_error(self, message: ErrorMessage) -> None:
+        self._quiet.clear()  # it may answer a refresh: don't let that tag linger
+        self._turn_over()
+        self._write(Text(message.message, style="red"))
+        for screen in (self._fight, self._shop):  # an open screen shows it too
+            if screen is not None:
+                screen.show_error(message.message)
 
     # --- mechanic screens ---------------------------------------------------------------
 
@@ -268,11 +276,28 @@ class PlayScreen(BaseScreen):
             else:
                 self._fight = FightScreen(view, self._pick)
                 self.app.push_screen(self._fight, self._fight_closed)
+        elif isinstance(view, ShopView):
+            if self._shop is not None:
+                self._shop.update_view(view)
+            elif self._fight is None:  # never over a fight (the server refuses that anyway)
+                self._shop = ShopScreen(view, self._send_shop)
+                self.app.push_screen(self._shop, self._shop_closed)
         elif isinstance(view, LootView):
             if self._fight is not None:  # the loot of the fight on screen: after it
                 self._loot_waiting = view
             else:
                 self.app.push_screen(LootScreen(view))
+
+    def _shop_closed(self, _: None = None) -> None:
+        self._shop = None
+
+    async def _send_shop(self, intent: ShopIntent) -> None:
+        if self._conn is None:
+            if self._shop is not None:
+                self._shop.show_error(NOT_CONNECTED)
+            return
+        with contextlib.suppress(ConnectionLostError):  # the connection loop reconnects
+            await self._conn.send(intent)
 
     def _fight_closed(self, _: None = None) -> None:
         self._fight = None

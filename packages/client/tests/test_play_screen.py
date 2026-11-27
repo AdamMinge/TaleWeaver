@@ -12,6 +12,7 @@ from taleweaver_client.ui.games import GamesScreen
 from taleweaver_client.ui.login import LoginScreen
 from taleweaver_client.ui.loot import LootScreen
 from taleweaver_client.ui.play import PlayScreen
+from taleweaver_client.ui.shop import ShopScreen
 from taleweaver_protocol import (
     Action,
     ErrorMessage,
@@ -24,6 +25,9 @@ from taleweaver_protocol import (
     Panel,
     ScreenIntent,
     ScreenState,
+    ShopIntent,
+    ShopLine,
+    ShopView,
     StatusLine,
     StoryBlock,
     TurnDone,
@@ -786,3 +790,75 @@ async def test_a_status_line_before_the_fight_on_reconnect_keeps_the_fight(tmp_p
         await pilot.press("enter")
         await settle(pilot)
     assert second.sent[-1] == ScreenIntent(screen="fight", choice=0, step=1)
+
+
+# --- shops --------------------------------------------------------------------------
+
+
+def shop_state(total: int = 0, done: str = "") -> ScreenState:
+    potion = ShopLine(item="potion", name="Potion", price=8, count=3, basket=0, about=[])
+    view = ShopView(
+        merchant="oda",
+        merchant_name="Oda",
+        attitude="neutral",
+        haggle="",
+        can_haggle=True,
+        member="hero",
+        members=[("hero", "Mira")],
+        wares=[potion],
+        bag=[],
+        buys={},
+        sells={},
+        total=total,
+        coins=50,
+        currency="gold",
+        problem="The basket is empty.",
+        done=done,
+    )
+    return ScreenState(screen="shop", view=view)
+
+
+async def test_a_shop_state_opens_and_updates_the_shop_screen(tmp_path: Path) -> None:
+    conn = FakeConnection([shop_state()])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        shop = app.screen
+        assert isinstance(shop, ShopScreen)
+        await pilot.press("enter")
+        await settle(pilot)
+        assert conn.sent[-1] == ShopIntent(
+            merchant="oda", action="look", buys={"potion": 1}, member="hero"
+        )
+        conn.queue.put_nowait(
+            StoryBlock(seq=5, kind="change", text="Mira buys Potion from Oda for 8 gold.")
+        )
+        conn.queue.put_nowait(shop_state(done="Mira buys Potion from Oda for 8 gold."))
+        await settle(pilot)
+        assert app.screen is shop
+        await pilot.press("escape")
+        await settle(pilot)
+        assert isinstance(app.screen, PlayScreen)
+        assert "Mira buys Potion from Oda" in play_story(app)
+
+
+async def test_bad_intent_shows_on_the_shop_screen(tmp_path: Path) -> None:
+    conn = FakeConnection([shop_state()])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        shop = app.screen
+        assert isinstance(shop, ShopScreen)
+        await pilot.press("p")
+        await settle(pilot)
+        conn.queue.put_nowait(ErrorMessage(code="bad_intent", message="The basket is empty."))
+        await settle(pilot)
+        assert "basket is empty" in str(shop.query_one("#notice", Static).render())
+
+
+async def test_no_shop_over_a_fight(tmp_path: Path) -> None:
+    conn = FakeConnection([fight_state(0), shop_state()])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        assert isinstance(app.screen, FightScreen)

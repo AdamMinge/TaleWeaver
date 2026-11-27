@@ -22,6 +22,7 @@ from taleweaver_protocol import (
     Hello,
     ScreenIntent,
     ServerMessage,
+    ShopIntent,
     Welcome,
     parse_server_message,
 )
@@ -133,7 +134,7 @@ class PlayConnection:
             raise ConnectionLostError(reason_for(_close_code(e))) from None
         raise ConnectionLostError(reason_for(self._ws.close_code))
 
-    async def send(self, message: Action | Command | ScreenIntent) -> None:
+    async def send(self, message: Action | Command | ScreenIntent | ShopIntent) -> None:
         try:
             await self._ws.send(message.model_dump_json())
         except ConnectionClosed as e:
