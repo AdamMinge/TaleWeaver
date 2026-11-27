@@ -18,18 +18,16 @@ from taleweaver_engine.equipment import WEARABLE, can_equip, preview
 from taleweaver_protocol import ScreenState, ServerMessage, ShopIntent, ShopLine, ShopView
 
 from taleweaver_server.domain.errors import DomainError
-from taleweaver_server.domain.models import GameStatus, NewBlock, StoredBlock
+from taleweaver_server.domain.models import NewBlock, StoredBlock
 from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 
 from .brain.resolve import TONE_BY_OUTCOME
 from .command_base import CommandContext, echo
-from .games import GameWorld, owned_game
+from .games import GameWorld, closed_reason, world_in
 from .views import item_rows
 
 NO_MERCHANT = "No merchant here."
-IN_A_FIGHT = "Not during a fight."
-STORY_ENDED = "This story has ended."
 EMPTY = "The basket is empty."
 NO_HAGGLER = "No one here can haggle."
 CHANGED = "The stock or your bag changed — check the basket and pay again."
@@ -80,10 +78,8 @@ def find_merchant(world: GameWorld, wanted: str) -> Entity:
 
 
 def _check_open(world: GameWorld) -> None:
-    if world.game.status == GameStatus.ENDED:
-        raise TradeError(STORY_ENDED)
-    if world.state.pending_fight is not None:
-        raise TradeError(IN_A_FIGHT)
+    if reason := closed_reason(world):
+        raise TradeError(reason)
 
 
 # --- the view --------------------------------------------------------------------------
@@ -279,18 +275,6 @@ class TradeStep:
     blocks: list[StoredBlock]  # what it left in the story
 
 
-async def _world(uow: UnitOfWork, game_id: UUID, owner_id: UUID) -> GameWorld:
-    game = await owned_game(uow, game_id, owner_id)
-    return GameWorld(
-        game=game,
-        state=await uow.games.get_state(game_id),
-        registry=await uow.content.registry(game_id),
-        party=tuple(await uow.party.members(game_id)),
-        inventory=await uow.inventory.counts(game_id),
-        entities=tuple(await uow.entities.list(game_id)),
-    )
-
-
 def _merchant(world: GameWorld, merchant_id: str) -> Entity:
     found = next((e for e in merchants_here(world) if e.id == merchant_id), None)
     if found is None:
@@ -306,7 +290,7 @@ class TradeService:
     async def act(self, game_id: UUID, owner_id: UUID, intent: ShopIntent) -> TradeStep:
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
-            world = await _world(uow, game_id, owner_id)
+            world = await world_in(uow, game_id, owner_id)
             _check_open(world)
             merchant = _merchant(world, intent.merchant)
             if intent.action == "look":

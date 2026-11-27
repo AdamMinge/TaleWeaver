@@ -22,6 +22,7 @@ from taleweaver_protocol import (
     Action,
     Command,
     ErrorMessage,
+    GearIntent,
     Hello,
     NarrationChunk,
     Notice,
@@ -861,3 +862,25 @@ def test_shop_command_refusal_is_a_bad_command(table: Table) -> None:
         reply = receive(ws)
     assert isinstance(reply, ErrorMessage) and reply.code == "bad_command"
     assert reply.message == "No merchant here."
+
+
+def test_gear_over_the_wire() -> None:
+    table = asyncio.run(_setup(entries=FIGHT_ENTRIES))
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        ws.send_text(Command(name="gear").model_dump_json())
+        opened = receive(ws)
+        ws.send_text(
+            GearIntent(member="hero", action="take_off", slot="main_hand").model_dump_json()
+        )
+        line, changed, status = receive(ws), receive(ws), receive_any(ws)
+        ws.send_text(GearIntent(member="hero", action="wear", item="axe").model_dump_json())
+        refused = receive(ws)
+    assert isinstance(opened, ScreenState) and opened.screen == "gear"
+    assert isinstance(line, StoryBlock) and line.text == "Mira takes off Sword."
+    assert isinstance(changed, ScreenState) and changed.view.done == line.text  # type: ignore[union-attr]
+    assert isinstance(status, StatusLine)
+    assert isinstance(refused, ErrorMessage) and refused.code == "bad_intent"

@@ -58,8 +58,19 @@ class ShopIntent(WireModel):
     member: str = ""  # whose gear the comparison card uses ("" = the hero)
 
 
+class GearIntent(WireModel):
+    """A change on the gear screen: it happens at once."""
+
+    type: Literal["gear"] = "gear"
+    member: str  # whose gear
+    action: Literal["look", "wear", "take_off", "use"]
+    item: str = ""  # wear and use: an item in the bag
+    slot: str = ""  # take_off: the slot
+
+
 ClientMessage = Annotated[
-    Hello | Action | Command | ScreenIntent | ShopIntent, Field(discriminator="type")
+    Hello | Action | Command | ScreenIntent | ShopIntent | GearIntent,
+    Field(discriminator="type"),
 ]
 
 # --- server -> client ---------------------------------------------------------------
@@ -220,10 +231,44 @@ class ShopView(WireModel):
     done: str  # the last trade or haggle line
 
 
+class WornLine(WireModel):
+    slot: str  # "main_hand"
+    label: str  # "Main hand"
+    item: str  # "" when nothing is worn there
+    name: str
+    about: list[tuple[str, str]]
+    compare: list[tuple[str, str]]  # what taking it off changes
+
+
+class GearLine(WireModel):
+    item: str
+    name: str
+    count: int
+    action: Literal["wear", "drink", ""]
+    note: str  # why it can't be worn or used now, or ""
+    about: list[tuple[str, str]]
+    compare: list[tuple[str, str]]  # what wearing it changes
+
+
+class GearView(WireModel):
+    """One member's worn slots beside the party's bag."""
+
+    kind: Literal["gear"] = "gear"
+    member: str
+    members: list[tuple[str, str]]  # (id, name)
+    worn: list[WornLine]
+    bag: list[GearLine]
+    stats: list[tuple[str, str]]
+    hp: str  # "30/44"
+    mp: str
+    done: str  # the last change's line
+
+
 ScreenView = Annotated[
     Annotated[FightView, Tag("fight")]
     | Annotated[LootView, Tag("loot")]
-    | Annotated[ShopView, Tag("shop")],
+    | Annotated[ShopView, Tag("shop")]
+    | Annotated[GearView, Tag("gear")],
     Discriminator(_view_kind),
 ]
 
@@ -232,7 +277,7 @@ class ScreenState(WireModel):
     """An open mechanic screen and everything it shows."""
 
     type: Literal["screen"] = "screen"
-    screen: Literal["fight", "loot", "shop"]
+    screen: Literal["fight", "loot", "shop", "gear"]
     view: ScreenView
 
     @model_validator(mode="after")

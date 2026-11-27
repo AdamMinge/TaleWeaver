@@ -17,6 +17,7 @@ from taleweaver_protocol import (
     Action,
     Command,
     ErrorMessage,
+    GearIntent,
     Hello,
     ScreenIntent,
     ShopIntent,
@@ -29,9 +30,10 @@ from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.commands import CommandRegistry
 from taleweaver_server.application.fight import FightService
 from taleweaver_server.application.games import GameWorld, LoadGameWorld
+from taleweaver_server.application.gear import GearService, GearStep
 from taleweaver_server.application.metering import SpendLimitError
 from taleweaver_server.application.play import PlayCommands
-from taleweaver_server.application.trade import TradeService
+from taleweaver_server.application.trade import TradeService, TradeStep
 from taleweaver_server.application.views import game_summary, status_line, story_block
 from taleweaver_server.domain.errors import DomainError, NotFoundError, UnauthorizedError
 from taleweaver_server.domain.llm import LLMError, LLMUnavailableError
@@ -42,7 +44,7 @@ from .deps import BEARER
 from .sessions import PlaySessions, SessionSink
 
 HELLO_TIMEOUT_SECONDS = 10
-OLDEST_CLIENT = (1, 5)  # released together: older clients can't show what this server sends
+OLDEST_CLIENT = (1, 6)  # released together: older clients can't show what this server sends
 GM_OFF = "The game master is off on this server."
 TURN_FAILED = "Something went wrong with that turn — nothing changed. Please try again."
 log = logging.getLogger(__name__)
@@ -149,6 +151,7 @@ class _Table:
     load_world: LoadGameWorld
     fights: FightService
     trade: TradeService
+    gear: GearService
 
     @property
     def game_id(self) -> UUID:
@@ -182,15 +185,18 @@ async def _intent(t: _Table, intent: ScreenIntent) -> None:
         await _send(t.ws, ErrorMessage(code="turn_failed", message=TURN_FAILED))
 
 
-async def _shop(t: _Table, intent: ShopIntent) -> None:
-    """A shop change: the story lines it left, then the shop's screen."""
+async def _screen_step(t: _Table, intent: ShopIntent | GearIntent) -> None:
+    """A shop or gear change: the story lines it left, then the screen."""
     try:
-        step = await t.trade.act(t.game_id, t.owner_id, intent)
+        if isinstance(intent, ShopIntent):
+            step: TradeStep | GearStep = await t.trade.act(t.game_id, t.owner_id, intent)
+        else:
+            step = await t.gear.act(t.game_id, t.owner_id, intent)
     except DomainError as e:  # TradeError among them: written for players
         await _send(t.ws, ErrorMessage(code="bad_intent", message=str(e)))
         return
     except Exception:
-        log.exception("a shop step failed in game %s", t.game_id)
+        log.exception("a %s step failed in game %s", intent.type, t.game_id)
         await _send(t.ws, ErrorMessage(code="turn_failed", message=TURN_FAILED))
         return
     for block in step.blocks:
@@ -236,8 +242,8 @@ async def _answer(t: _Table, raw: str | None) -> None:
         await _command(t, message)
     elif isinstance(message, ScreenIntent):
         await _intent(t, message)
-    elif isinstance(message, ShopIntent):
-        await _shop(t, message)
+    elif isinstance(message, ShopIntent | GearIntent):
+        await _screen_step(t, message)
     else:
         await _send(t.ws, ErrorMessage(code="bad_message", message="already said hello"))
 
@@ -275,6 +281,7 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
             services.load_world,
             services.fights,
             services.trade,
+            services.gear,
         )
         recap = services.show_recap.execute(game_id, table.owner_id, table.sink())
         await _gm(sessions, game_id, recap)  # "Previously: …" after a while away

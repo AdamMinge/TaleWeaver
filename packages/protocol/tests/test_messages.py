@@ -11,6 +11,9 @@ from taleweaver_protocol import (
     FightCombatant,
     FightView,
     GameSummary,
+    GearIntent,
+    GearLine,
+    GearView,
     Hello,
     LoginRequest,
     LootItem,
@@ -27,6 +30,7 @@ from taleweaver_protocol import (
     StoryBlock,
     TurnDone,
     Welcome,
+    WornLine,
     parse_client_message,
     parse_server_message,
 )
@@ -230,4 +234,34 @@ def test_a_shop_screen_round_trips() -> None:
         done="",
     )
     message = ScreenState(screen="shop", view=view)
+    assert parse_server_message(message.model_dump_json()) == message
+
+
+def test_a_gear_intent_and_screen_round_trip() -> None:
+    intent = GearIntent(member="hero", action="wear", item="axe")
+    assert parse_client_message(intent.model_dump_json()) == intent
+    view = GearView(
+        member="hero",
+        members=[("hero", "Mira")],
+        worn=[
+            WornLine(
+                slot="main_hand",
+                label="Main hand",
+                item="sword",
+                name="Sword",
+                about=[],
+                compare=[],
+            )
+        ],
+        bag=[
+            GearLine(
+                item="potion", name="Potion", count=2, action="drink", note="", about=[], compare=[]
+            )
+        ],
+        stats=[("Attack", "slash 4")],
+        hp="44/44",
+        mp="11/11",
+        done="",
+    )
+    message = ScreenState(screen="gear", view=view)
     assert parse_server_message(message.model_dump_json()) == message

@@ -80,7 +80,7 @@ async def test_sheet_stats_skills_abilities_gear_for_hero_and_companion() -> Non
     assert stats.panel == "stats" and rows(stats)["Might"] == "4"
     assert rows(await t.panel("/skills"))["Melee"] == "2 · might"
     assert rows(await t.panel("/abilities")) == {"—": "no abilities yet"}
-    gear = rows(await t.panel("/gear"))
+    gear = rows(await t.panel("/worn"))
     assert gear["Main hand"] == "Sword" and gear["Off hand"] == "—"
     haske = await t.panel("/stats ha")
     assert haske.title.startswith("Old Haske") and rows(haske)["Agility"] == "4"
@@ -520,3 +520,13 @@ async def test_facts_and_summaries_naming_a_secret_stay_hidden() -> None:
     for line in ("/codex haske", "/codex", "/places", "/recall haske", "/find haske"):
         shown = await t.panel(line)
         assert "Smuggler" not in str(shown.rows) and "smuggler" not in str(shown.rows), line
+
+
+async def test_gear_is_a_screen_and_worn_the_panel() -> None:
+    from taleweaver_protocol import ScreenState
+
+    t = await table()
+    (reply,) = await t.run("/gear")
+    assert isinstance(reply, ScreenState) and reply.screen == "gear"
+    worn = await t.panel("/worn")
+    assert worn.panel == "gear"

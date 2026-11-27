@@ -124,6 +124,32 @@ async def owned_game(uow: UnitOfWork, game_id: UUID, owner_id: UUID) -> Game:
     return game
 
 
+IN_A_FIGHT = "Not during a fight."
+STORY_ENDED = "This story has ended."
+
+
+async def world_in(uow: UnitOfWork, game_id: UUID, owner_id: UUID) -> GameWorld:
+    """The whole game for its owner, read inside the caller's unit of work."""
+    game = await owned_game(uow, game_id, owner_id)
+    return GameWorld(
+        game=game,
+        state=await uow.games.get_state(game_id),
+        registry=await uow.content.registry(game_id),
+        party=tuple(await uow.party.members(game_id)),
+        inventory=await uow.inventory.counts(game_id),
+        entities=tuple(await uow.entities.list(game_id)),
+    )
+
+
+def closed_reason(world: GameWorld) -> str | None:
+    """Why the party can't trade, change gear or level up now (None: they can)."""
+    if world.game.status == GameStatus.ENDED:
+        return STORY_ENDED
+    if world.state.pending_fight is not None:
+        return IN_A_FIGHT
+    return None
+
+
 class ListGames:
     def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
         self._uow_factory = uow_factory
