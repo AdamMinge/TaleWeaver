@@ -379,3 +379,89 @@ async def test_a_suggestion_picked_while_busy_is_held(tmp_path: Path) -> None:
         await submit(app, pilot, "2")
         assert "Wait for the game master to finish." in story(app)
     assert conn.sent == [Action(text="look")]
+
+
+def panel_text(app: TaleWeaverApp) -> str:
+    return str(app.screen.query_one("#panel").render())
+
+
+def commands_sent(conn: FakeConnection) -> list[str]:
+    from taleweaver_protocol import Command
+
+    return [m.name for m in conn.sent if isinstance(m, Command)]
+
+
+async def test_alt_numbers_open_and_fetch_tabs(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await pilot.press("alt+6")
+        await settle(pilot)
+        assert commands_sent(conn) == ["journal"]
+        conn.queue.put_nowait(
+            Panel(panel="journal", title="Journal", rows=[("Find the Wagons", "")])
+        )
+        await settle(pilot)
+        shown = panel_text(app)
+        assert app.screen.query_one("#panel").display and "Find the Wagons" in shown
+        assert "6 Journal" in shown
+
+
+async def test_arrows_switch_tabs_only_with_an_empty_input(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await pilot.press("alt+1")
+        await settle(pilot)
+        await pilot.press("right")
+        await settle(pilot)
+        assert commands_sent(conn) == ["stats", "skills"]
+        app.screen.query_one("#input", Input).value = "go n"
+        await pilot.press("left")
+        await settle(pilot)
+        assert commands_sent(conn) == ["stats", "skills"]  # it moved the cursor instead
+
+
+async def test_open_tab_refreshes_after_a_turn_without_popping_up(tmp_path: Path) -> None:
+    conn = FakeConnection([])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        conn.queue.put_nowait(TurnDone(suggestions=[]))
+        await settle(pilot)
+        assert commands_sent(conn) == []  # the side panel is closed: nothing to refresh
+        await pilot.press("alt+5")
+        await settle(pilot)
+        await pilot.press("tab")  # close it again…
+        await settle(pilot)
+        await pilot.press("tab")  # …and open: still on Inventory
+        await settle(pilot)
+        conn.queue.put_nowait(TurnDone(suggestions=[]))
+        await settle(pilot)
+        assert commands_sent(conn)[-1] == "inventory"
+        await pilot.press("tab")
+        await settle(pilot)
+        conn.queue.put_nowait(Panel(panel="inventory", title="Inventory", rows=[("Potion", "2")]))
+        await settle(pilot)
+        assert not app.screen.query_one("#panel").display  # a quiet refresh never pops it open
+
+
+async def test_look_shows_as_a_view_and_tabs_come_back(tmp_path: Path) -> None:
+    conn = FakeConnection([Panel(panel="look", title="Potion", rows=[("Price", "8")])])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(120, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        assert "Potion" in panel_text(app) and "Price" in panel_text(app)
+        await pilot.press("alt+2")
+        await settle(pilot)
+        assert "2 Skills" in panel_text(app) and "Price" not in panel_text(app)
+
+
+async def test_narrow_terminal_panel_takes_at_most_half(tmp_path: Path) -> None:
+    conn = FakeConnection([Panel(panel="stats", title="Mira L1", rows=[("Might", "4")])])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(60, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        assert app.screen.query_one("#panel").size.width <= 30

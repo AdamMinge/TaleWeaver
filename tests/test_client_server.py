@@ -275,3 +275,46 @@ async def test_pilot_plays_a_scripted_gm_turn(tmp_path: Path) -> None:
             shown = story()
             assert "▸ I ask the ferryman" in shown and "Mira — Presence" in shown
             assert "Old Haske: Wagons? Fools." in shown
+
+
+async def test_pilot_tabs_and_notes_against_the_real_server(tmp_path: Path) -> None:
+    from taleweaver_client.config import Credentials
+
+    m = memory_app()
+    game_id, token = await game_and_token(m)
+    async with serving(m.app) as base:
+        store = CredentialStore(tmp_path / "credentials.json")
+        store.save(Credentials(server_url=base, username="mira", token=token))
+        services = ClientServices(
+            store=store,
+            api_factory=ApiClient,
+            connection_factory=PlayConnection.open,
+            check_server=check_server,
+        )
+        app = TaleWeaverApp(services)
+        async with app.run_test(size=(120, 40)) as pilot:
+
+            async def until(condition: Callable[[], bool], what: str) -> None:
+                for _ in range(200):
+                    await pilot.pause(0.02)
+                    if condition():
+                        return
+                raise AssertionError(f"timed out waiting for {what}")
+
+            def panel() -> str:
+                return str(app.screen.query_one("#panel").render())
+
+            def status() -> str:
+                return str(app.screen.query_one("#status", Static).render())
+
+            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
+            await app.push_screen(PlayScreen(game_id, "Drowned Road"))
+            await until(lambda: "Mira L1 · HP 44/44" in status(), "the status bar")
+            app.screen.query_one("#input", Input).value = "/note find the wagons"
+            app.screen.query_one("#input", Input).focus()
+            await pilot.press("enter")
+            await until(lambda: "find the wagons" in panel(), "the noted reply")
+            await pilot.press("alt+8")
+            await until(lambda: "#1" in panel() and "8 Notes" in panel(), "the notes tab")
+            await pilot.press("alt+1")
+            await until(lambda: "Might" in panel(), "the stats tab")

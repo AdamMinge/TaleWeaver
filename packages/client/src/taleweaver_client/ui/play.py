@@ -11,6 +11,7 @@ from rich.text import Text
 from taleweaver_protocol import (
     CLOSE_UNAUTHORIZED,
     Action,
+    Command,
     ErrorMessage,
     NarrationChunk,
     Notice,
@@ -36,6 +37,7 @@ from ..connection import (
 )
 from ..input import RunLocal, Send, parse_input
 from .base import BaseScreen
+from .side_panel import LABELS, TABS, SidePanel
 from .status import render_status
 from .story import render_block
 
@@ -74,12 +76,20 @@ class PlayScreen(BaseScreen):
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("tab", "toggle_panel", "Panel", priority=True),
         Binding("escape", "hide_panel", "Hide panel", show=False),
+        Binding("left", "step_tab(-1)", "Previous tab", show=False, priority=True),
+        Binding("right", "step_tab(1)", "Next tab", show=False, priority=True),
+        *(
+            Binding(f"alt+{n}", f"open_tab({n})", LABELS[tab], show=False)
+            for n, tab in enumerate(TABS, 1)
+        ),
     ]
     DEFAULT_CSS = """
     PlayScreen { padding: 0 1; }
     #main { height: 1fr; }
     #story { width: 1fr; }
-    #panel { width: 40; border-left: solid $accent; padding: 0 1; display: none; }
+    #panel {
+        width: 40; max-width: 50%; border-left: solid $accent; padding: 0 1; display: none;
+    }
     #live { height: auto; max-height: 12; padding: 0 1; display: none; }
     #status { color: $text-muted; height: 1; }
     """
@@ -108,11 +118,12 @@ class PlayScreen(BaseScreen):
         self._busy = False  # an action is with the game master
         self._pending = ""  # the action being played, shown above its live narration
         self._streamed = ""  # narration so far; the turn's stored blocks replace it
+        self._quiet: set[str] = set()  # tabs refreshed by the client: their replies don't pop up
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="main"):
             yield StoryLog(id="story")
-            yield Static("", id="panel")
+            yield SidePanel(id="panel")
         yield Static("", id="live")
         yield Input(placeholder="What do you do?", id="input")
         yield Static("", id="status")
@@ -157,6 +168,7 @@ class PlayScreen(BaseScreen):
         self._turn_over()  # whatever was streaming comes back as stored blocks, if it committed
         if reconnecting:
             self._write(Text("Reconnected.", style="green"))
+            self._refresh_tab()
         try:
             async for message in conn.messages():
                 self._show(message)
@@ -192,6 +204,7 @@ class PlayScreen(BaseScreen):
             self._write(render_block(message))
         elif isinstance(message, TurnDone):
             self._turn_over()
+            self._refresh_tab()
             self._suggestions = list(message.suggestions)
             if self._suggestions:
                 listed = "  ".join(f"{i}) {s}" for i, s in enumerate(self._suggestions, 1))
@@ -207,12 +220,15 @@ class PlayScreen(BaseScreen):
     def _show_panel(self, panel: Panel) -> None:
         if panel.panel == "help":  # the server's commands, then the client's own
             panel = panel.model_copy(update={"rows": [*panel.rows, *local_help()]})
-        body = Text(panel.title + "\n", style="bold")
-        width = max((len(label) for label, _ in panel.rows), default=0)
-        for label, value in panel.rows:
-            body.append(f"{label.ljust(width)}  {value}\n")
-        widget = self.query_one("#panel", Static)
-        widget.update(body)
+        quiet = panel.panel in self._quiet
+        self._quiet.discard(panel.panel)
+        side = self.query_one("#panel", SidePanel)
+        if quiet:  # the client's own refresh: keep it, never pop the panel open
+            side.show(panel)
+            return
+        if panel.panel in TABS:
+            side.select(panel.panel)
+        side.show(panel)
         self._set_panel(True)
 
     # --- the turn being played ------------------------------------------------------
@@ -241,7 +257,27 @@ class PlayScreen(BaseScreen):
         self.query_one("#story", StoryLog).add(text)
 
     def _set_panel(self, shown: bool) -> None:
-        self.query_one("#panel", Static).display = shown
+        self.query_one("#panel", SidePanel).display = shown
+
+    def _panel_shown(self) -> bool:
+        return bool(self.query_one("#panel", SidePanel).display)
+
+    def _fetch(self, tab: str, *, quiet: bool = False) -> None:
+        """Ask the server for a tab's panel (quiet: the reply must not pop the panel up)."""
+        if quiet:
+            self._quiet.add(tab)
+        self.start(self._send(Send(Command(name=tab))), group="send")
+
+    def _refresh_tab(self) -> None:
+        """After a turn or a reconnect: refetch the open tab, so it matches the status bar."""
+        side = self.query_one("#panel", SidePanel)
+        if self._panel_shown() and side.current in TABS:
+            self._fetch(side.current, quiet=True)
+
+    def _open_tab(self, tab: str) -> None:
+        self.query_one("#panel", SidePanel).select(tab)
+        self._set_panel(True)
+        self._fetch(tab)
 
     def _set_status(self, extra: str = "") -> None:
         title = " · ".join(p for p in (self._hero, self.game_title) if p)
@@ -312,7 +348,26 @@ class PlayScreen(BaseScreen):
             self.app.call_later(self.app.pop_screen)
 
     def action_toggle_panel(self) -> None:
-        self._set_panel(not self.query_one("#panel", Static).display)
+        side = self.query_one("#panel", SidePanel)
+        if self._panel_shown():
+            self._set_panel(False)
+        elif side.current in TABS and not side.has(side.current):
+            self._open_tab(side.current)  # nothing fetched yet
+        else:
+            self._set_panel(True)
+
+    def action_open_tab(self, n: int) -> None:
+        self._open_tab(TABS[n - 1])
+
+    def action_step_tab(self, step: int) -> None:
+        field = self.query_one("#input", Input)
+        if field.value or not self._panel_shown():  # typing: the arrows move the cursor
+            if step < 0:
+                field.action_cursor_left()
+            else:
+                field.action_cursor_right()
+            return
+        self._open_tab(self.query_one("#panel", SidePanel).next_tab(step))
 
     def action_hide_panel(self) -> None:
         if not self.query_one("#input", Input).value:
