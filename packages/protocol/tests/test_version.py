@@ -3,7 +3,7 @@ from taleweaver_protocol import PROTOCOL_VERSION, is_compatible
 
 
 def test_current_version() -> None:
-    assert PROTOCOL_VERSION == "1.2"
+    assert PROTOCOL_VERSION == "1.3"
 
 
 @pytest.mark.parametrize(

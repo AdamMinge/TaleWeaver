@@ -37,7 +37,15 @@ class Command(WireModel):
     args: list[str] = Field(default_factory=list)
 
 
-ClientMessage = Annotated[Hello | Action | Command, Field(discriminator="type")]
+class ScreenIntent(WireModel):
+    """The player's pick on an open mechanic screen: the index of one offered choice."""
+
+    type: Literal["intent"] = "intent"
+    screen: Literal["fight"]
+    choice: int
+
+
+ClientMessage = Annotated[Hello | Action | Command | ScreenIntent, Field(discriminator="type")]
 
 # --- server -> client ---------------------------------------------------------------
 
@@ -99,6 +107,44 @@ class StatusLine(WireModel):
     place: str  # "" when unknown or secret
 
 
+class FightCombatant(WireModel):
+    id: str
+    name: str
+    side: Literal["party", "enemy"]
+    hp: int
+    max_hp: int
+    mp: int
+    max_mp: int
+    alive: bool
+    boss: bool
+    statuses: list[str]
+
+
+class FightChoice(WireModel):
+    index: int
+    label: str  # "Attack Wolf A", "Fireball → all foes", "Defend", "Flee"
+
+
+class FightView(WireModel):
+    """A fight as the server sees it, every number computed: the client only draws it."""
+
+    actor: str  # whose turn (a party member's name); "" when the fight is over
+    combatants: list[FightCombatant]
+    next_up: list[str]  # the next names on the timeline
+    choices: list[FightChoice]
+    log: list[str]  # what happened since the last view
+    outcome: Literal["", "victory", "defeat", "fled"]
+    rating: str  # how dangerous it looked at the start
+
+
+class ScreenState(WireModel):
+    """An open mechanic screen and everything it shows."""
+
+    type: Literal["screen"] = "screen"
+    screen: Literal["fight"]
+    view: FightView
+
+
 class Notice(WireModel):
     type: Literal["notice"] = "notice"
     text: str
@@ -111,7 +157,15 @@ class ErrorMessage(WireModel):
 
 
 ServerMessage = Annotated[
-    Welcome | StoryBlock | NarrationChunk | TurnDone | Panel | StatusLine | Notice | ErrorMessage,
+    Welcome
+    | StoryBlock
+    | NarrationChunk
+    | TurnDone
+    | Panel
+    | StatusLine
+    | ScreenState
+    | Notice
+    | ErrorMessage,
     Field(discriminator="type"),
 ]
 
