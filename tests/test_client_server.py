@@ -526,3 +526,55 @@ async def test_pilot_wears_gear_against_the_real_server(tmp_path: Path) -> None:
             await until(lambda: "Mira drinks Potion: +10 HP." in told(), "the drink line")
             await pilot.press("escape")
             await until(lambda: app.screen is play, "back to the story")
+
+
+async def test_pilot_levels_up_against_the_real_server(tmp_path: Path) -> None:
+    from brain_builders import OPENING
+    from fakes import memory_uow_factory
+    from llm_fakes import ScriptedLLM
+    from taleweaver_client.config import Credentials
+    from taleweaver_client.ui.levelup import LevelUpScreen
+
+    m = memory_app(llm=ScriptedLLM(list(OPENING), model="claude-opus-5-5"))
+    game_id, token = await game_and_token(m)
+    async with memory_uow_factory(m.store)() as uow:
+        hero = await uow.party.hero(game_id)
+        await uow.party.save(game_id, hero.model_copy(update={"attribute_points": 1}))
+        await uow.commit()
+    async with serving(m.app) as base:
+        store = CredentialStore(tmp_path / "credentials.json")
+        store.save(Credentials(server_url=base, username="mira", token=token))
+        services = ClientServices(
+            store=store,
+            api_factory=ApiClient,
+            connection_factory=PlayConnection.open,
+            check_server=check_server,
+        )
+        app = TaleWeaverApp(services)
+        async with app.run_test(size=(110, 40)) as pilot:
+
+            async def until(condition: Callable[[], bool], what: str) -> None:
+                for _ in range(300):
+                    await pilot.pause(0.02)
+                    if condition():
+                        return
+                raise AssertionError(f"timed out waiting for {what}")
+
+            def told() -> str:
+                return "\n".join(line.text for line in play.query_one("#story", RichLog).lines)
+
+            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
+            play = PlayScreen(game_id, "Drowned Road")
+            await app.push_screen(play)
+            await until(lambda: "You arrive in Wendt." in told(), "the opening")
+            play.query_one("#input", Input).value = "/levelup"
+            play.query_one("#input", Input).focus()
+            await pilot.press("enter")
+            await until(lambda: isinstance(app.screen, LevelUpScreen), "the level-up screen")
+            screen = app.screen
+            await pilot.press("plus")  # might, the first attribute
+            await until(lambda: screen._view.raises == {"might": 1}, "the staged raise")  # type: ignore[attr-defined]
+            await pilot.press("s")
+            await until(lambda: "Mira: Might 4\u21925." in told(), "the saved line")
+            await pilot.press("escape")
+            await until(lambda: app.screen is play, "back to the story")

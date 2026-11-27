@@ -11,11 +11,14 @@ from rich.text import Text
 from taleweaver_protocol import (
     CLOSE_UNAUTHORIZED,
     Action,
+    CampView,
     Command,
     ErrorMessage,
     FightView,
     GearIntent,
     GearView,
+    LevelUpIntent,
+    LevelUpView,
     LootView,
     NarrationChunk,
     Notice,
@@ -45,8 +48,10 @@ from ..connection import (
 )
 from ..input import RunLocal, Send, parse_input
 from .base import BaseScreen
+from .camp import CampScreen, Choice
 from .fight import FightScreen
 from .gear import GearScreen
+from .levelup import LevelUpScreen
 from .loot import LootScreen
 from .shop import ShopScreen
 from .side_panel import LABELS, LEGACY_ALT_DIGITS, TABS, SidePanel
@@ -57,6 +62,7 @@ DEFAULT_BACKOFF = (1.0, 2.0, 5.0, 10.0)  # then every 10 s
 THINKING = "The game master is thinking…"
 WAIT = "Wait for the game master to finish."
 FIGHT_OVER = "The fight is over."
+REST = "We make camp and rest."  # the GM judges whether it's safe
 TAB_COMMANDS = {"gear": "worn"}  # /gear opens the gear screen; the tab's panel is /worn
 NOT_CONNECTED = "Not connected — one moment."
 
@@ -151,6 +157,7 @@ class PlayScreen(BaseScreen):
         self._fight: FightScreen | None = None  # the open fight screen
         self._shop: ShopScreen | None = None  # the open shop screen
         self._gear: GearScreen | None = None  # the open gear screen
+        self._levelup: LevelUpScreen | None = None  # the open level-up screen
         self._loot_waiting: LootView | None = None  # shown once the fight screen closes
         self._rejoined = False  # a reconnect whose first status line hasn't come yet
         self._fight_resent = False  # this connection sent the fight's screen
@@ -183,7 +190,7 @@ class PlayScreen(BaseScreen):
             if connected:  # a fresh drop: start the backoff from its first step again
                 delays = _schedule(self._backoff)
             reconnecting = True
-            for screen in (self._fight, self._shop, self._gear):
+            for screen in (self._fight, self._shop, self._gear, self._levelup):
                 if screen is not None:
                     screen.set_waiting("Reconnecting…")
             self._write(Text(reason.message, style="yellow"))
@@ -209,7 +216,7 @@ class PlayScreen(BaseScreen):
             self._write(Text("Reconnected.", style="green"))
             self._quiet.clear()  # replies to the old connection's requests won't come
             self._refresh_tab()
-            for open_screen in (self._shop, self._gear):  # answers may be lost with them
+            for open_screen in (self._shop, self._gear, self._levelup):  # answers lost with them
                 if open_screen is not None:
                     open_screen.resync()
         try:
@@ -269,7 +276,7 @@ class PlayScreen(BaseScreen):
         self._quiet.clear()  # it may answer a refresh: don't let that tag linger
         self._turn_over()
         self._write(Text(message.message, style="red"))
-        for screen in (self._fight, self._shop, self._gear):  # an open screen shows it too
+        for screen in (self._fight, self._shop, self._gear, self._levelup):  # shown there too
             if screen is not None:
                 screen.show_error(message.message)
 
@@ -278,36 +285,75 @@ class PlayScreen(BaseScreen):
     def _show_screen(self, state: ScreenState) -> None:
         """Open, update or queue a screen: they never open each other (spec §12)."""
         view = state.view
-        if isinstance(view, FightView):
-            self._fight_resent = True
-            if self._fight is not None:
-                self._fight.update_view(view)
+        if isinstance(view, FightView | LootView):
+            self._show_fight(view)
+        elif isinstance(view, CampView):
+            if self._fight is None:
+                self.app.push_screen(CampScreen(view), self._camp_closed)
+        else:
+            self._show_form(view)
+
+    def _show_fight(self, view: FightView | LootView) -> None:
+        if isinstance(view, LootView):
+            if self._fight is not None:  # the loot of the fight on screen: after it
+                self._loot_waiting = view
             else:
-                self._fight = FightScreen(view, self._pick)
-                self.app.push_screen(self._fight, self._fight_closed)
-        elif isinstance(view, ShopView):
+                self.app.push_screen(LootScreen(view), self._loot_closed)
+            return
+        self._fight_resent = True
+        if self._fight is not None:
+            self._fight.update_view(view)
+        else:
+            self._fight = FightScreen(view, self._pick)
+            self.app.push_screen(self._fight, self._fight_closed)
+
+    def _show_form(self, view: ShopView | GearView | LevelUpView) -> None:
+        """A shop, gear or level-up view: update the open screen, or open one (never over a
+        fight; the server refuses those anyway)."""
+        if isinstance(view, ShopView):
             if self._shop is not None:
                 self._shop.update_view(view)
-            elif self._fight is None:  # never over a fight (the server refuses that anyway)
+            elif self._fight is None:
                 self._shop = ShopScreen(view, self._send_shop)
                 self.app.push_screen(self._shop, self._shop_closed)
         elif isinstance(view, GearView):
             if self._gear is not None:
                 self._gear.update_view(view)
-            elif self._fight is None:  # never over a fight (the server refuses that anyway)
+            elif self._fight is None:
                 self._gear = GearScreen(view, self._send_gear)
                 self.app.push_screen(self._gear, self._gear_closed)
-        elif isinstance(view, LootView):
-            if self._fight is not None:  # the loot of the fight on screen: after it
-                self._loot_waiting = view
-            else:
-                self.app.push_screen(LootScreen(view), self._loot_closed)
+        elif self._levelup is not None:
+            self._levelup.update_view(view)
+        elif self._fight is None:
+            self._levelup = LevelUpScreen(view, self._send_levelup)
+            self.app.push_screen(self._levelup, self._levelup_closed)
 
     def _shop_closed(self, _: None = None) -> None:
         self._shop = None
 
     def _gear_closed(self, _: None = None) -> None:
         self._gear = None
+
+    def _levelup_closed(self, _: None = None) -> None:
+        self._levelup = None
+
+    def _camp_closed(self, choice: Choice = None) -> None:
+        """Screens never open screens: the camp's choice comes back here."""
+        if choice is None:
+            return
+        what, member = choice
+        message: Action | Command = (
+            Action(text=REST) if what == "rest" else Command(name=what, args=[member])
+        )
+        self.start(self._send(Send(message)), group="send", exclusive=False)
+
+    async def _send_levelup(self, intent: LevelUpIntent) -> None:
+        if self._conn is None:
+            if self._levelup is not None:
+                self._levelup.show_error(NOT_CONNECTED)
+            return
+        with contextlib.suppress(ConnectionLostError):  # the connection loop reconnects
+            await self._conn.send(intent)
 
     def _loot_closed(self, choice: str | None = None) -> None:
         if choice == "gear":  # screens never open screens: the play screen asks for it

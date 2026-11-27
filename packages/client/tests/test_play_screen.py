@@ -7,15 +7,19 @@ from client_fakes import FakeConnection, FakeServer, a_game, fake_services, scri
 from taleweaver_client.config import Credentials
 from taleweaver_client.connection import ConnectionLostError, reason_for
 from taleweaver_client.ui.app import TaleWeaverApp
+from taleweaver_client.ui.camp import CampScreen
 from taleweaver_client.ui.fight import FightScreen
 from taleweaver_client.ui.games import GamesScreen
 from taleweaver_client.ui.gear import GearScreen
+from taleweaver_client.ui.levelup import LevelUpScreen
 from taleweaver_client.ui.login import LoginScreen
 from taleweaver_client.ui.loot import LootScreen
 from taleweaver_client.ui.play import PlayScreen
 from taleweaver_client.ui.shop import ShopScreen
 from taleweaver_protocol import (
     Action,
+    CampMember,
+    CampView,
     Command,
     ErrorMessage,
     FightChoice,
@@ -23,6 +27,7 @@ from taleweaver_protocol import (
     FightView,
     GearLine,
     GearView,
+    LevelUpView,
     LootItem,
     LootView,
     NarrationChunk,
@@ -960,3 +965,81 @@ async def test_the_gear_tab_fetches_worn(tmp_path: Path) -> None:
         await settle(pilot)
     names = [m.name for m in conn.sent if isinstance(m, Command)]
     assert "worn" in names and "gear" not in names
+
+
+# --- level-up and camp --------------------------------------------------------------
+
+
+def camp_state() -> ScreenState:
+    view = CampView(
+        members=[
+            CampMember(
+                id="hero",
+                name="Mira",
+                level=1,
+                hp="44/44",
+                mp="11/11",
+                xp="0/100",
+                points=2,
+                down=False,
+            )
+        ],
+        when="Day 1, 08:00",
+        place="",
+        usable=[],
+    )
+    return ScreenState(screen="camp", view=view)
+
+
+async def test_camp_choices_route(tmp_path: Path) -> None:
+    for key, wanted in (
+        ("g", Command(name="gear", args=["hero"])),
+        ("l", Command(name="levelup", args=["hero"])),
+    ):
+        conn = FakeConnection([camp_state()])
+        app, (game, _) = await play(tmp_path, [conn])
+        async with app.run_test(size=(100, 30)) as pilot:
+            await open_play(app, pilot, game.id)
+            assert isinstance(app.screen, CampScreen)
+            await pilot.press(key)
+            await settle(pilot)
+            assert isinstance(app.screen, PlayScreen)
+        assert wanted in conn.sent, key
+    conn = FakeConnection([camp_state()])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        await pilot.press("r")
+        await settle(pilot)
+        assert Action(text="We make camp and rest.") in conn.sent
+        assert "thinking" in status(app)
+
+
+async def test_a_levelup_state_opens_the_levelup_screen(tmp_path: Path) -> None:
+    view = LevelUpView(
+        member="hero",
+        members=[("hero", "Mira")],
+        level=1,
+        xp="0/100",
+        attribute_points=1,
+        skill_points=0,
+        ability_picks=0,
+        attributes=[],
+        skills=[],
+        abilities=[],
+        raises={},
+        ranks={},
+        learn=[],
+        preview=[],
+        problem="",
+        done="",
+    )
+    conn = FakeConnection([ScreenState(screen="levelup", view=view)])
+    app, (game, _) = await play(tmp_path, [conn])
+    async with app.run_test(size=(100, 30)) as pilot:
+        await open_play(app, pilot, game.id)
+        screen = app.screen
+        assert isinstance(screen, LevelUpScreen)
+        conn.queue.put_nowait(ErrorMessage(code="bad_intent", message="no attribute points left"))
+        await settle(pilot)
+        assert "no attribute points" in str(screen.query_one("#notice", Static).render())

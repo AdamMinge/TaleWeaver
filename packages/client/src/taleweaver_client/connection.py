@@ -21,6 +21,7 @@ from taleweaver_protocol import (
     ErrorMessage,
     GearIntent,
     Hello,
+    LevelUpIntent,
     ScreenIntent,
     ServerMessage,
     ShopIntent,
@@ -136,7 +137,8 @@ class PlayConnection:
         raise ConnectionLostError(reason_for(self._ws.close_code))
 
     async def send(
-        self, message: Action | Command | ScreenIntent | ShopIntent | GearIntent
+        self,
+        message: Action | Command | ScreenIntent | ShopIntent | GearIntent | LevelUpIntent,
     ) -> None:
         try:
             await self._ws.send(message.model_dump_json())
