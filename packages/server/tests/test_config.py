@@ -48,3 +48,24 @@ def test_reads_prefixed_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TALEWEAVER_TOKEN_SECRET", "y" * 40)
     monkeypatch.setenv("TALEWEAVER_PORT", "9000")
     assert load_settings(_env_file=None).port == 9000
+
+
+@pytest.mark.parametrize(
+    ("provider", "setting", "model"),
+    [
+        ("openai", "main_model", "claude-opus-5-5"),
+        ("openai", "cheap_model", "claude-haiku-5-5"),
+        ("anthropic", "main_model", "gpt-6.2-astra"),
+    ],
+)
+def test_a_model_from_the_other_provider_fails_fast(
+    provider: str, setting: str, model: str
+) -> None:
+    with pytest.raises(SettingsError, match=setting):
+        load_settings(
+            database_url="postgresql+asyncpg://u:p@h/d",
+            token_secret="t" * 40,
+            _env_file=None,
+            llm_provider=provider,
+            **{setting: model},
+        )

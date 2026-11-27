@@ -293,3 +293,58 @@ async def test_stream_connection_drop_is_unavailable() -> None:
 
     with pytest.raises(LLMUnavailableError):
         await Wire(streamed(Dropped())).llm().stream_text(ASTRA, PROMPT, ignore)
+
+
+async def test_a_nested_stream_error_is_still_retryable() -> None:
+    nested = {
+        "type": "error",
+        "error": {"type": "server_error", "code": "server_error", "message": "boom"},
+    }
+    body = b"event: error\ndata: " + json.dumps(nested).encode() + b"\n\n"
+    with pytest.raises(LLMUnavailableError):
+        await Wire(streamed(sse(delta("Rain ", 1)) + body)).llm().stream_text(ASTRA, PROMPT, ignore)
+
+
+@pytest.mark.parametrize("code", ["bio_policy", "invalid_prompt"])
+async def test_policy_failures_are_refusals(code: str) -> None:
+    failed = response([], status="failed") | {"error": {"code": code, "message": "flagged"}}
+    event = {"type": "response.failed", "sequence_number": 2, "response": failed}
+    with pytest.raises(LLMRefusalError) as e:
+        await Wire(streamed(sse(delta("Rain ", 1), event))).llm().stream_text(ASTRA, PROMPT, ignore)
+    assert e.value.billed  # what the failed response reported
+    flagged = httpx2.Response(
+        400, json={"error": {"message": "x", "type": "invalid_request_error", "code": code}}
+    )
+    with pytest.raises(LLMRefusalError):
+        await Wire(flagged).llm().structured(ASTRA, PROMPT, Plan)
+
+
+async def test_an_exhausted_account_is_logged_and_not_retryable(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    quota = httpx2.Response(
+        429,
+        json={
+            "error": {
+                "message": "quota",
+                "type": "insufficient_quota",
+                "code": "insufficient_quota",
+            }
+        },
+    )
+    with caplog.at_level("WARNING"), pytest.raises(LLMError) as e:
+        await Wire(quota).llm().structured(ASTRA, PROMPT, Plan)
+    assert type(e.value) is LLMError and not e.value.retryable
+    assert "429" in caplog.text and "insufficient_quota" in caplog.text and KEY not in caplog.text
+    with caplog.at_level("WARNING"), pytest.raises(LLMUnavailableError):
+        await (
+            Wire(
+                httpx2.Response(
+                    429,
+                    json={"error": {"message": "slow", "type": "x", "code": "rate_limit_exceeded"}},
+                )
+            )
+            .llm()
+            .structured(ASTRA, PROMPT, Plan)
+        )
+    assert "rate_limit_exceeded" in caplog.text

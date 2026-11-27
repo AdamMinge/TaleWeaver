@@ -1,6 +1,7 @@
 """What model calls cost, who pays, and the per-player spending limits."""
 
 import logging
+import re
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -57,8 +58,11 @@ DEAREST = max(PRICES.values(), key=lambda p: (p.output, p.input))
 _warned: set[str] = set()
 
 
+_SNAPSHOT = re.compile(r"-(\d{4}-\d{2}-\d{2}|\d{8})$")  # gpt-6-luna-2026-09-30, claude-…-20261001
+
+
 def cost_of(usage: LLMUsage, model: str) -> Decimal:
-    price = PRICES.get(model)
+    price = PRICES.get(model) or PRICES.get(_SNAPSHOT.sub("", model))
     if price is None:
         if model not in _warned:
             _warned.add(model)

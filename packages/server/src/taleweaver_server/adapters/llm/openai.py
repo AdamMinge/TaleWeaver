@@ -47,6 +47,8 @@ MAX_ROUNDS = 4
 SERVER_ERROR = 500
 CACHE_KEY_LENGTH = 32
 RETRYABLE_CODES = frozenset({"server_error", "rate_limit_exceeded", "vector_store_timeout"})
+POLICY_CODES = frozenset({"invalid_prompt", "bio_policy", "misalignment_policy_violation"})
+EXHAUSTED_CODES = frozenset({"insufficient_quota"})  # retrying won't help: the account is out
 _NAME = re.compile(r"[^A-Za-z0-9_-]")
 
 
@@ -226,11 +228,20 @@ def _parse[T: BaseModel](schema: type[T], response: Any) -> T:
         raise LLMError("the structured reply didn't match its schema") from None
 
 
+def _by_code(code: str | None) -> LLMError | None:
+    """What an OpenAI error code alone says, if anything."""
+    if code in POLICY_CODES:
+        return LLMRefusalError(code)
+    if code in EXHAUSTED_CODES:
+        return LLMError(code)
+    if code in RETRYABLE_CODES:
+        return LLMUnavailableError(code)
+    return None
+
+
 def _from_code(code: str | None, detail: str) -> LLMError:
     log.warning("openai %s: code %s", detail, code)
-    if code in RETRYABLE_CODES:
-        return LLMUnavailableError(code or detail)
-    return LLMError(code or detail)
+    return _by_code(code) or LLMError(code or detail)
 
 
 def _failed(response: Any) -> LLMError:
@@ -240,16 +251,26 @@ def _failed(response: Any) -> LLMError:
 
 
 def _translate(error: openai.APIError) -> LLMError:
-    """SDK errors become port errors; only the status and request id are logged."""
+    """SDK errors become port errors; only the status, error code and request id are logged.
+
+    The code decides first: a policy block is a refusal, an exhausted account isn't worth
+    retrying, and a streamed `{"error": {...}}` (a bare APIError with no status) still maps
+    by its code."""
+    code = getattr(error, "code", None)
+    if isinstance(error, openai.APIStatusError):
+        log.warning(
+            "openai request failed: status %s, code %s, request %s",
+            error.status_code,
+            code,
+            getattr(error, "request_id", None),
+        )
+    decided = _by_code(code) if code not in RETRYABLE_CODES else None
+    if decided is not None:
+        return decided
     if isinstance(error, openai.APIConnectionError | openai.RateLimitError):
         return LLMUnavailableError(type(error).__name__)
     if isinstance(error, openai.APIStatusError):
-        log.warning(
-            "openai request failed: status %s, request %s",
-            error.status_code,
-            getattr(error, "request_id", None),
-        )
         if error.status_code >= SERVER_ERROR:
             return LLMUnavailableError(f"status {error.status_code}")
         return LLMError(f"status {error.status_code}")
-    return LLMError(type(error).__name__)
+    return _by_code(code) or LLMError(type(error).__name__)

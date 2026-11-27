@@ -173,3 +173,13 @@ def test_strict_schema_writes_const_as_a_one_value_enum() -> None:
     schema = strict_json_schema(Tagged)
     assert "const" not in json.dumps(schema)
     assert schema["properties"]["kind"]["enum"] == ["cat"]
+
+
+def test_strict_schema_keeps_the_type_beside_an_enum() -> None:
+    class Tagged(BaseModel):
+        kind: Literal["cat", "dog"]
+        single: Literal["cat"]
+
+    props = strict_json_schema(Tagged)["properties"]
+    assert props["kind"] == {"type": "string", "enum": ["cat", "dog"], "title": "Kind"}
+    assert props["single"]["type"] == "string" and props["single"]["enum"] == ["cat"]

@@ -72,7 +72,7 @@ def _strict(schema: dict[str, Any], path: str) -> dict[str, Any]:
     for key, target in (("anyOf", "anyOf"), ("oneOf", "anyOf"), ("allOf", "allOf")):
         if key in node:
             out[target] = [_strict(sub, path) for sub in node.pop(key)]
-    if type_ is not None and "enum" not in out and "const" not in out:
+    if type_ is not None:  # kept beside an enum too, as OpenAI's own strict helper does
         out["type"] = type_
     for key in ("title", "description"):
         if key in node:
