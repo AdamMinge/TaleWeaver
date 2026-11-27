@@ -495,6 +495,20 @@ async def test_entities_put_get_list_and_replace(uow_factory: UnitOfWorkFactory)
         assert again.sheet == sheet("haske") and again.attitude == Attitude.FRIENDLY
         quest = await uow.entities.get(g.id, "lost-wagons")
         assert quest is not None and quest.secret
+        assert again.shop is None
+
+
+async def test_entity_shop_round_trips(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory)
+    oda = entity(g.id, "oda", "person", place_id="wendt").model_copy(
+        update={"shop": {"sword": 1, "potion": 3, "antidote": 0}}
+    )
+    async with uow_factory() as uow:
+        await uow.entities.put(oda)
+        await uow.commit()
+    async with uow_factory() as uow:
+        stored = await uow.entities.get(g.id, "oda")
+    assert stored is not None and stored.shop == {"sword": 1, "potion": 3, "antidote": 0}
 
 
 async def test_entities_list_filters_by_status(uow_factory: UnitOfWorkFactory) -> None:

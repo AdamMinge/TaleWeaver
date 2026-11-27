@@ -23,6 +23,7 @@ from taleweaver_engine.checks import Outcome, resolve_check, resolve_opposed
 from taleweaver_engine.content import Ability, Archetype, Creature, Item, Skill
 from taleweaver_engine.dice import Dice
 from taleweaver_engine.economy.haggle import Attitude
+from taleweaver_engine.economy.prices import price_of
 from taleweaver_engine.economy.rewards import coin_amount, reward_item, xp_amount
 from taleweaver_engine.encounter import rate
 from taleweaver_engine.progression import add_xp
@@ -41,6 +42,7 @@ from taleweaver_server.domain.plan import (
     GiveItem,
     GiveRewardItem,
     MoveParty,
+    OpenShop,
     Operation,
     OpposedCheck,
     OpResult,
@@ -62,6 +64,7 @@ from .state import TurnState
 
 MAX_PARTY = 4
 MAX_FOES = 6
+MAX_WARES = 12
 RATING_RUNS = 40
 RATING_SEEDS = 1_000_000
 MAX_COUNT = 20
@@ -564,6 +567,36 @@ def _start_combat(op: StartCombat, state: TurnState) -> Applied:
     return Applied(
         f"a {rating.label} fight begins: {foes} ({rating})", (_change("A fight begins!"),)
     )
+
+
+# --- trade --------------------------------------------------------------------------
+
+
+@resolves(OpenShop)
+def _open_shop(op: OpenShop, state: TurnState) -> Applied:
+    merchant = _entity(state, op.merchant)
+    if merchant.kind != EntityKind.PERSON:
+        raise OpRejectedError(f"'{op.merchant}' isn't a person")
+    if merchant.status == EntityStatus.GONE:
+        raise OpRejectedError(f"{merchant.name} is gone")
+    if len(op.stock) > MAX_WARES:
+        raise OpRejectedError(f"at most {MAX_WARES} wares")
+    stock: dict[str, int] = {}
+    wares: list[str] = []
+    for line in op.stock:
+        item = _item(state, line.item)
+        count = _count(line.count)
+        price = price_of(item, state.registry)
+        if price <= 0:
+            raise OpRejectedError(f"{item.name} has no price")
+        if item.id in stock:
+            raise OpRejectedError(f"{item.name} is listed twice")
+        stock[item.id] = count
+        wares.append(f"{item.name} \u00d7{count} at {price}")
+    _touch(state, merchant, shop=stock)
+    selling = ", ".join(wares) if wares else "nothing (buying only)"
+    lines = () if merchant.secret else (_change(f"{merchant.name} will trade — /shop"),)
+    return Applied(f"{merchant.name} trades: {selling}", lines)
 
 
 _MISSING = [

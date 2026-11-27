@@ -20,6 +20,8 @@ BASE_ENTRIES = """
 """
 
 CREATURE_ENTRIES = """
+- {kind: skill, id: persuade, name: Persuade, attribute: presence}
+- {kind: item, id: pebble, slot: misc, value: 0}
 - kind: ability
   id: cleave
   description: Strikes every foe.

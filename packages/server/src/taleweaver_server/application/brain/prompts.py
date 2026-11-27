@@ -35,7 +35,10 @@ How plans work:
 - To start a fight, use `start_combat` with creature ids (look them up). Its result
   rates the danger: prefer fair or hard fights; the engine plays it out, and you will
   narrate the aftermath.
-- Never narrate a fight's blows yourself."""
+- Never narrate a fight's blows yourself.
+- To let the party trade, use `open_shop` on a person who is here, with item ids (look
+  them up) and counts. The engine sets every price; only the party's haggle moves them.
+  An empty stock still lets the party sell."""
 
 
 _ROLLS = {

@@ -188,6 +188,18 @@ class StartCombat(_Op):
     reason: str
 
 
+class StockLine(_Strict):
+    item: str  # an item content id
+    count: int
+
+
+class OpenShop(_Op):
+    op: Literal["open_shop"]
+    merchant: str  # a person's entity id
+    stock: list[StockLine]  # what they sell; empty: they only buy
+    reason: str
+
+
 Operation = Annotated[
     Check
     | OpposedCheck
@@ -207,7 +219,8 @@ Operation = Annotated[
     | AddCompanion
     | RemoveCompanion
     | TeachAbility
-    | StartCombat,
+    | StartCombat
+    | OpenShop,
     Field(discriminator="op"),
 ]
 

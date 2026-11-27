@@ -346,3 +346,51 @@ def test_no_fight_in_the_opening() -> None:
     state = fight_state(number=0)
     r = resolve(plan(start_combat(foe("wolf"))), state, 1)
     assert "no fight in the opening scene" in r.errors[0] and state.fight is None
+
+
+def shop_op(merchant: str = "haske", *stock: tuple[str, int]) -> dict[str, object]:
+    lines = [{"item": i, "count": n} for i, n in stock]
+    return {"op": "open_shop", "merchant": merchant, "stock": lines, "reason": "market day"}
+
+
+def test_open_shop_sets_stock_and_says_so() -> None:
+    state = fight_state()
+    r = resolve(plan(shop_op("haske", ("potion", 3), ("sword", 1))), state, 1)
+    assert r.errors == ()
+    assert state.entities["haske"].shop == {"potion": 3, "sword": 1}
+    assert [line.text for line in r.lines] == ["Old Haske will trade — /shop"]
+    assert "Potion" in r.results[0].summary and "8" in r.results[0].summary
+    empty = fight_state()
+    r = resolve(plan(shop_op("haske")), empty, 1)
+    assert r.errors == () and empty.entities["haske"].shop == {}
+
+
+def test_open_shop_refusals() -> None:
+    from taleweaver_server.domain.world import EntityStatus
+
+    cases = [
+        (shop_op("nobody", ("potion", 1)), "no entity 'nobody'"),
+        (shop_op("wendt", ("potion", 1)), "'wendt' isn't a person"),
+        (shop_op("haske", ("dragon-egg", 1)), "unknown item 'dragon-egg'"),
+        (shop_op("haske", ("pebble", 1)), "Pebble has no price"),
+        (shop_op("haske", ("potion", 0)), "count must be 1 to 20"),
+        (shop_op("haske", ("potion", 21)), "count must be 1 to 20"),
+        (shop_op("haske", *[("potion", 1)] * 13), "at most 12 wares"),
+        (shop_op("haske", ("potion", 1), ("potion", 2)), "Potion is listed twice"),
+    ]
+    for op, reason in cases:
+        state = fight_state()
+        r = resolve(plan(op), state, 1)
+        assert reason in r.errors[0], (reason, r.errors)
+        assert state.entities["haske"].shop is None
+    gone = fight_state()
+    gone.entities["haske"] = gone.entities["haske"].model_copy(update={"status": EntityStatus.GONE})
+    r = resolve(plan(shop_op("haske", ("potion", 1))), gone, 1)
+    assert "Old Haske is gone" in r.errors[0]
+
+
+def test_a_secret_merchant_gets_no_line() -> None:
+    state = fight_state()
+    state.entities["haske"] = state.entities["haske"].model_copy(update={"secret": True})
+    r = resolve(plan(shop_op("haske", ("potion", 1))), state, 1)
+    assert r.errors == () and r.lines == ()

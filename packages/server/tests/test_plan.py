@@ -8,6 +8,7 @@ from taleweaver_server.domain.plan import Check, Gate, GiveItem, TurnPlan
 OPS = {
     "check",
     "start_combat",
+    "open_shop",
     "opposed_check",
     "give_item",
     "take_item",

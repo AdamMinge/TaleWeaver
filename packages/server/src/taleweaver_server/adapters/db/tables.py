@@ -234,6 +234,7 @@ entities = Table(
     Column("attitude", Text, nullable=True),
     Column("place_id", Text, nullable=True),
     Column("sheet", JSONB, nullable=True),
+    Column("shop", JSONB, nullable=True),
     Column("created_turn", Integer, nullable=False),
     Column("updated_turn", Integer, nullable=False),
     PrimaryKeyConstraint("game_id", "id", name="pk_entities"),

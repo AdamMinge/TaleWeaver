@@ -164,3 +164,13 @@ async def test_recall_lookup() -> None:
     )
     assert await recall.run(Recall(query="zzz")) == "nothing remembered"
     assert [t.name for t in lookup_tools(turn_state())] == ["find_content", "look_up_entity"]
+
+
+def test_a_merchants_line_lists_their_wares() -> None:
+    state = turn_state()
+    haske = state.entities["haske"]
+    state.entities["haske"] = haske.model_copy(update={"shop": {"sword": 1, "potion": 3}})
+    people = section(ContextBuilder().world(state, []), "People here")
+    assert "trades: Potion \u00d73, Sword \u00d71" in people
+    state.entities["haske"] = haske.model_copy(update={"shop": {}})
+    assert section(ContextBuilder().world(state, []), "People here").rstrip().endswith("· trades")

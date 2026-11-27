@@ -42,5 +42,6 @@ class Entity(BaseModel):
     attitude: Attitude | None = None  # people: how they feel about the party
     place_id: str | None = None  # where a person or faction is
     sheet: CharacterSheet | None = None  # people who can be rolled against or recruited
+    shop: dict[str, int] | None = None  # a merchant's wares: item id -> count left (0: sold out)
     created_turn: int
     updated_turn: int

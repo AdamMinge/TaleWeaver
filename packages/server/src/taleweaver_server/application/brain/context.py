@@ -68,6 +68,17 @@ def _sheet_line(sheet: CharacterSheet, state: TurnState) -> str:
     )
 
 
+def _trades(entity: Entity, state: TurnState) -> str:
+    """A merchant's wares, as the GM sees them: " · trades: Potion \u00d73"."""
+    if entity.shop is None:
+        return ""
+    names = []
+    for item_id, count in entity.shop.items():
+        item = state.registry.find(Item, item_id)
+        names.append(f"{item.name if item else item_id} \u00d7{count}")
+    return f" · trades: {', '.join(sorted(names))}" if names else " · trades"
+
+
 class ContextBuilder:
     def __init__(self, budgets: Budgets = Budgets()) -> None:
         self._budgets = budgets
@@ -126,7 +137,7 @@ class ContextBuilder:
         here = state.state.location_id
         lines = [
             f"- {_mark(e)}{e.id}: {e.name} ({e.attitude or 'no attitude'}"
-            f"{', has a sheet' if e.sheet else ''}) — {e.summary}"
+            f"{', has a sheet' if e.sheet else ''}) — {e.summary}{_trades(e, state)}"
             for e in self._of(state, EntityKind.PERSON)
             if here is not None and e.place_id == here and e.id not in state.party
         ]
