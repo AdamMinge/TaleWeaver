@@ -12,6 +12,8 @@ from taleweaver_server.domain.models import Game, GameState
 from taleweaver_server.domain.ports import UnitOfWork
 from taleweaver_server.domain.world import Entity
 
+from ..fight import PendingFight
+
 
 @dataclass(frozen=True)
 class WorldChanges:
@@ -35,6 +37,7 @@ class TurnState:
     entities: dict[str, Entity]
     dice: Dice
     number: int  # this turn's number
+    fight: PendingFight | None = None  # a fight this turn starts (Record stores it)
 
     @classmethod
     async def load(cls, uow: UnitOfWork, game_id: UUID, number: int) -> "TurnState":
@@ -64,6 +67,7 @@ class TurnState:
             entities=dict(self.entities),
             dice=Dice.restore(self.dice.snapshot()),
             number=self.number,
+            fight=self.fight,
         )
 
     @property

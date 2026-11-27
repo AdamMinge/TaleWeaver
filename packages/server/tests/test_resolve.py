@@ -1,12 +1,15 @@
+import re
 from typing import Any
 
-from brain_builders import turn_state
+from brain_builders import base_registry, foe, start_combat, turn_state
+from pack_builders import FIGHT_ENTRIES
 from taleweaver_engine.character import CharacterSheet
 from taleweaver_engine.checks import Outcome, resolve_check
 from taleweaver_engine.dice import Dice
 from taleweaver_engine.economy.rewards import RewardTier, coin_amount
 from taleweaver_engine.stats import Attributes
 from taleweaver_server.application.brain.resolve import resolve
+from taleweaver_server.application.brain.state import TurnState
 from taleweaver_server.domain.models import GameClock
 from taleweaver_server.domain.plan import TurnPlan
 
@@ -287,3 +290,53 @@ def test_roll_lines_carry_their_tone() -> None:
         Outcome.PARTIAL: "mixed",
         Outcome.FAIL: "bad",
     }
+
+
+def fight_state(**overrides: object) -> TurnState:
+    return turn_state(registry=base_registry(FIGHT_ENTRIES), **overrides)
+
+
+def test_start_combat_validates_and_rates() -> None:
+    state = fight_state()
+    r = resolve(plan(start_combat(foe("wolf"), foe("wolf", "Grey Fang", boss=True))), state, 1)
+    assert r.errors == () and state.fight is not None
+    fight = state.fight
+    assert [s.name for s in fight.foes] == ["Wolf", "Grey Fang"] and fight.bosses == {"wolf#2"}
+    assert fight.can_flee and fight.started_turn == 1 and fight.moves == ()
+    assert re.fullmatch(r"(easy|fair|hard|deadly) \(\d+% win\)", fight.rating)
+    assert r.results[0].summary.startswith(f"a {fight.rating.split()[0]} fight begins: ")
+    assert [line.text for line in r.lines] == ["A fight begins!"]
+
+    unknown = fight_state()
+    r = resolve(plan(start_combat(foe("dragon"))), unknown, 1)
+    assert "unknown creature 'dragon'" in r.errors[0] and unknown.fight is None
+
+    twice = fight_state()
+    r = resolve(plan(start_combat(foe("wolf")), start_combat(foe("wolf"))), twice, 1)
+    assert [x.status for x in r.results] == ["applied", "dropped"] and "one fight" in r.errors[0]
+
+    for count in (0, 7):
+        crowd = fight_state()
+        r = resolve(plan(start_combat(*[foe("wolf")] * count)), crowd, 1)
+        assert "1 to 6 foes" in r.errors[0] and crowd.fight is None
+
+
+def test_no_fight_starts_with_the_party_down_or_a_fight_pending() -> None:
+    down = fight_state()
+    down.party = {id: s.model_copy(update={"hp": 0}) for id, s in down.party.items()}
+    r = resolve(plan(start_combat(foe("wolf"))), down, 1)
+    assert "no one in the party can fight" in r.errors[0] and down.fight is None
+
+    busy = fight_state()
+    busy.state = busy.state.model_copy(update={"pending_fight": {"anything": 1}})
+    r = resolve(plan(start_combat(foe("wolf"))), busy, 1)
+    assert "already" in r.errors[0] and busy.fight is None
+
+
+def test_a_dropped_start_rolls_no_dice_and_copies_carry_the_fight() -> None:
+    state = fight_state()
+    before = state.dice.snapshot()
+    resolve(plan(start_combat(foe("dragon"))), state, 1)
+    assert state.dice.snapshot() == before
+    resolve(plan(start_combat(foe("wolf"))), state, 1)
+    assert state.copy().fight == state.fight is not None

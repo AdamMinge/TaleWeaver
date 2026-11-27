@@ -7,7 +7,7 @@ from uuid import UUID
 import pytest
 from builders import FakeClock, user
 from fakes import MemoryStore, memory_uow_factory
-from pack_builders import BASE_ENTRIES, pack_files
+from pack_builders import FIGHT_ENTRIES, pack_files
 from taleweaver_engine.character import CharacterSheet
 from taleweaver_engine.combat import CombatEngine, DefendAction, choose_action
 from taleweaver_engine.combat.results import CombatResult
@@ -25,31 +25,6 @@ from taleweaver_server.application.games import CreateGame, NewGame
 from taleweaver_server.application.packs import PublishPackVersion
 from taleweaver_server.domain.models import GameOptions, GameStatus
 from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
-
-FIGHT_ENTRIES = (
-    BASE_ENTRIES
-    + """
-- kind: creature
-  id: wolf
-  level: 1
-  attributes: {might: 1, agility: 1}
-  attack: {source: slash, power: 1}
-  loot: [{item: potion, chance: 100}]
-  coins: [5, 5]
-- kind: creature
-  id: alpha
-  name: Alpha Wolf
-  level: 5
-  attributes: {might: 8, agility: 6}
-  attack: {source: slash, power: 14}
-- kind: creature
-  id: cub
-  level: 1
-  attributes: {might: 1, agility: 9}
-  attack: {source: slash, power: 3}
-  ai: pack_hunter
-"""
-)
 
 
 @dataclass

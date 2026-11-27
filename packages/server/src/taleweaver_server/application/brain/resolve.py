@@ -24,6 +24,7 @@ from taleweaver_engine.content import Ability, Archetype, Creature, Item, Skill
 from taleweaver_engine.dice import Dice
 from taleweaver_engine.economy.haggle import Attitude
 from taleweaver_engine.economy.rewards import coin_amount, reward_item, xp_amount
+from taleweaver_engine.encounter import rate
 from taleweaver_engine.progression import add_xp
 from taleweaver_engine.stats import Attribute
 from taleweaver_protocol import Tone
@@ -47,6 +48,7 @@ from taleweaver_server.domain.plan import (
     RemoveCompanion,
     Rest,
     Reveal,
+    StartCombat,
     TakeCoin,
     TakeItem,
     TeachAbility,
@@ -55,9 +57,13 @@ from taleweaver_server.domain.plan import (
 )
 from taleweaver_server.domain.world import ENTITY_ID, Entity, EntityKind, EntityStatus
 
+from ..fight import setup_fight
 from .state import TurnState
 
 MAX_PARTY = 4
+MAX_FOES = 6
+RATING_RUNS = 40
+RATING_SEEDS = 1_000_000
 MAX_COUNT = 20
 MAX_PASS_HOURS = 72
 MAX_REST_HOURS = 24
@@ -519,6 +525,43 @@ def _teach_ability(op: TeachAbility, state: TurnState) -> Applied:
     )
     line = f"{sheet.name} can now learn {ability.name}"
     return Applied(line, (_change(line),))
+
+
+# --- fights -------------------------------------------------------------------------
+
+
+@resolves(StartCombat)
+def _start_combat(op: StartCombat, state: TurnState) -> Applied:
+    if state.fight is not None:
+        raise OpRejectedError("only one fight can start in a turn")
+    if state.state.pending_fight is not None:
+        raise OpRejectedError("a fight is already going on")
+    if not 1 <= len(op.foes) <= MAX_FOES:
+        raise OpRejectedError(f"a fight needs 1 to {MAX_FOES} foes")
+    for spec in op.foes:
+        if state.registry.find(Creature, spec.creature) is None:
+            raise OpRejectedError(f"unknown creature '{spec.creature}'")
+    if not any(s.hp is None or s.hp > 0 for s in state.party.values()):
+        raise OpRejectedError("no one in the party can fight")
+    fight = setup_fight(
+        state.registry,
+        list(state.party.values()),
+        state.inventory,
+        [(spec.creature, spec.name, spec.boss) for spec in op.foes],
+        state.dice.snapshot(),  # Record sets the turn's last dice, party and inventory
+        can_flee=op.can_flee,
+        started_turn=state.number,
+        rating="",
+    )
+    seed = state.dice.d(RATING_SEEDS, "fight_rating")
+    rating = rate(
+        fight.party, fight.foes, state.registry, fight.inventory, seed=seed, runs=RATING_RUNS
+    )
+    state.fight = fight.model_copy(update={"rating": str(rating)})
+    foes = ", ".join(sheet.name for sheet in fight.foes)
+    return Applied(
+        f"a {rating.label} fight begins: {foes} ({rating})", (_change("A fight begins!"),)
+    )
 
 
 _MISSING = [

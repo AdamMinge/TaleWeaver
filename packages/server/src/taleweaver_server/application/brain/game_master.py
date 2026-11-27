@@ -24,6 +24,7 @@ from taleweaver_server.domain.models import Game, NewBlock, StoredBlock
 from taleweaver_server.domain.plan import OpResult, TurnPlan, TurnRecord
 from taleweaver_server.domain.ports import Clock, Embedder, UnitOfWork, UnitOfWorkFactory
 
+from ..fight import FightService, FightStep
 from ..games import owned_game
 from ..metering import CheckSpend
 from ..views import story_block
@@ -43,6 +44,8 @@ SEARCH_LIMIT = 8  # memory docs a turn (or a recall) brings back
 SUMMARIES = 3  # recent scene summaries in every turn's context
 NOTHING_TO_RETELL = "There's nothing to retell yet."
 RETOLD = "Retold:"
+IN_A_FIGHT = "You're in a fight — choose what to do on the fight screen."
+NOT_IN_A_FIGHT = "Not during a fight."
 BEGIN = "## Begin\nOpen the game: set the first scene for the hero."
 BEHIND_TEXT = "The game master's memory is falling behind — older events may be forgotten for now."
 LAST_ROUND = "Plan what happens next, knowing these results. This is the last planning round."
@@ -80,6 +83,7 @@ class _Played:
     stored: list[StoredBlock]
     suggestions: list[str]
     memory_behind: bool = False
+    fight: FightStep | None = None  # the fight this turn started
 
 
 @dataclass(frozen=True)
@@ -117,6 +121,7 @@ class GameMaster:
         clock: Clock,
         builder: ContextBuilder | None = None,
         embedder: Embedder | None = None,
+        fights: FightService | None = None,
     ) -> None:
         self._uow_factory = uow_factory
         self._llm_for = llm_for
@@ -125,6 +130,7 @@ class GameMaster:
         self._clock = clock
         self._builder = builder or ContextBuilder()
         self._embedder = embedder
+        self._fights = fights or FightService(uow_factory, clock, None)
 
     @staticmethod
     def _safe(sink: TurnSink) -> TurnSink:
@@ -156,6 +162,8 @@ class GameMaster:
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
             game = await owned_game(uow, game_id, owner_id)
+            if (await uow.games.get_state(game_id)).pending_fight is not None:
+                raise DomainError(IN_A_FIGHT)
             stored: list[StoredBlock] = []
             if await uow.turns.last(game_id) is None:  # the opening never ran: run it first
                 stored += (await self._play(uow, game, llm, sink, None)).stored
@@ -175,6 +183,8 @@ class GameMaster:
             last = await uow.turns.last(game_id)
             if last is None:
                 raise DomainError(NOTHING_TO_RETELL)
+            if (await uow.games.get_state(game_id)).pending_fight is not None:
+                raise DomainError(NOT_IN_A_FIGHT)
             world = await TurnState.load(uow, game_id, last.number)
             earlier = (await uow.turns.recent(game_id, RECENT_TURNS + 1))[:-1]
             memory, search = await self._remember(uow, world, last.player_input)
@@ -242,13 +252,23 @@ class GameMaster:
             )
         )
         await self._record(uow, work, original)
+        fight = None
+        if work.fight is not None:  # it starts from the party, bag and dice the turn left
+            setup = work.fight.model_copy(
+                update={
+                    "party": tuple(work.party.values()),
+                    "inventory": dict(work.inventory),
+                    "dice": work.dice.snapshot(),
+                }
+            )
+            fight = await self._fights.start(uow, game.id, setup)
         before = original.state
         if number - before.memory_next + 1 >= MEMORY_WINDOW:  # dedupes while one is pending
             await uow.jobs.enqueue("memory_pass", game.id, "pass", {}, now)
         idle = now + timedelta(minutes=IDLE_MINUTES)  # each turn pushes the recap back
         await uow.jobs.enqueue("recap", game.id, "recap", {}, idle, reschedule=True)
         await uow.games.touch(game.id, now)
-        return _Played(stored, suggestions, before.memory_failures >= BEHIND_AFTER)
+        return _Played(stored, suggestions, before.memory_failures >= BEHIND_AFTER, fight)
 
     async def _round(
         self,

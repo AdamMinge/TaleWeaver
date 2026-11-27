@@ -175,6 +175,19 @@ class TeachAbility(_Op):
     ability: str
 
 
+class FoeSpec(_Strict):
+    creature: str  # a creature content id
+    name: str  # "" keeps the creature's own name
+    boss: bool  # played by the tactician
+
+
+class StartCombat(_Op):
+    op: Literal["start_combat"]
+    foes: list[FoeSpec]
+    can_flee: bool
+    reason: str
+
+
 Operation = Annotated[
     Check
     | OpposedCheck
@@ -193,7 +206,8 @@ Operation = Annotated[
     | Rest
     | AddCompanion
     | RemoveCompanion
-    | TeachAbility,
+    | TeachAbility
+    | StartCombat,
     Field(discriminator="op"),
 ]
 

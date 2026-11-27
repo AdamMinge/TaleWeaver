@@ -31,7 +31,11 @@ How plans work:
   branch on in advance; you will plan once more, after this plan's results are known.
 - `narration_notes` tell the narrator about tone and what to bring forward.
 - When an operation is impossible (unknown id, not enough coin, a full party), you will
-  be told why and asked once to repair the plan; anything still impossible is dropped."""
+  be told why and asked once to repair the plan; anything still impossible is dropped.
+- To start a fight, use `start_combat` with creature ids (look them up). Its result
+  rates the danger: prefer fair or hard fights; the engine plays it out, and you will
+  narrate the aftermath.
+- Never narrate a fight's blows yourself."""
 
 
 _ROLLS = {

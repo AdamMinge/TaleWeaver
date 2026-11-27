@@ -19,6 +19,29 @@ BASE_ENTRIES = """
 - {kind: archetype, id: scout, attributes: {agility: 4}}
 """
 
+CREATURE_ENTRIES = """
+- kind: creature
+  id: wolf
+  level: 1
+  attributes: {might: 1, agility: 1}
+  attack: {source: slash, power: 1}
+  loot: [{item: potion, chance: 100}]
+  coins: [5, 5]
+- kind: creature
+  id: alpha
+  name: Alpha Wolf
+  level: 5
+  attributes: {might: 8, agility: 6}
+  attack: {source: slash, power: 14}
+- kind: creature
+  id: cub
+  level: 1
+  attributes: {might: 1, agility: 9}
+  attack: {source: slash, power: 3}
+  ai: pack_hunter
+"""
+FIGHT_ENTRIES = BASE_ENTRIES + CREATURE_ENTRIES  # the base pack with wolves to fight
+
 
 def pack_files(
     pack_id: str = "base",

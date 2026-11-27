@@ -4,15 +4,16 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from brain_builders import OPENING, TALK, WENDT, plan
+from brain_builders import OPENING, TALK, WENDT, foe, plan, start_combat
 from builders import FakeClock, user
 from fakes import MemoryStore, memory_uow_factory
 from llm_fakes import ScriptedLLM
-from pack_builders import pack_files
+from pack_builders import BASE_ENTRIES, FIGHT_ENTRIES, pack_files
 from taleweaver_engine.checks import Outcome, resolve_check
 from taleweaver_engine.dice import Dice
 from taleweaver_protocol import ServerMessage, StoryBlock, TurnDone
 from taleweaver_server.application.brain.game_master import GameMaster
+from taleweaver_server.application.fight import PendingFight
 from taleweaver_server.application.games import CreateGame, NewGame
 from taleweaver_server.application.metering import CheckSpend, MeteredLLM, SpendLimitError
 from taleweaver_server.application.packs import PublishPackVersion
@@ -80,14 +81,14 @@ class Table:
             )
 
 
-async def table(*, opened: bool = True) -> Table:
+async def table(*, opened: bool = True, entries: str = BASE_ENTRIES) -> Table:
     store, clock = MemoryStore(), FakeClock()
     factory = memory_uow_factory(store)
     owner = user()
     async with factory() as uow:
         await uow.users.add(owner)
         await uow.commit()
-    await PublishPackVersion(factory, clock).execute(pack_files())
+    await PublishPackVersion(factory, clock).execute(pack_files(entries=entries))
     game_id = await CreateGame(factory, clock, lambda: 7).execute(
         NewGame(
             owner_id=owner.id,
@@ -457,3 +458,33 @@ async def test_notes_never_reach_the_gm() -> None:
     t.script(plan(), "Quiet.")
     await t.gm.take_turn(t.game_id, t.owner_id, "I wait for Haske", Sink())
     assert all("betray" not in t.prompt_text(i) for i in range(len(t.llm.calls)))
+
+
+async def test_turn_starts_a_fight_and_then_refuses_free_text() -> None:
+    t = await table(entries=FIGHT_ENTRIES)
+    t.script(plan(start_combat(foe("wolf"), foe("wolf"))), "Two wolves step out of the reeds.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I walk on", Sink())
+    state, _, story, _, _ = await t.snapshot()
+    assert state.pending_fight is not None and state.turn == 1
+    fight = PendingFight.model_validate(state.pending_fight)
+    assert len(fight.foes) == 2 and fight.started_turn == 1
+    assert fight.party[0].name == "Mira" and fight.inventory == {"potion": 2}
+    assert "A fight begins!" in [b.text for b in story]
+    asked = len(t.llm.calls)
+    with pytest.raises(DomainError, match="You're in a fight"):
+        await t.gm.take_turn(t.game_id, t.owner_id, "I run", Sink())
+    with pytest.raises(DomainError, match="Not during a fight"):
+        await t.gm.retell(t.game_id, t.owner_id, Sink())
+    assert len(t.llm.calls) == asked
+
+
+async def test_the_fight_starts_from_the_turns_last_dice_and_party() -> None:
+    t = await table(entries=FIGHT_ENTRIES)
+    heal = {"op": "rest", "hours": 8}
+    t.script(plan(start_combat(foe("wolf")), TALK, heal), "Wolves, and a rest.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I talk and rest", Sink())
+    state, *_ = await t.snapshot()
+    fight = PendingFight.model_validate(state.pending_fight)
+    # The fight's dice are the game's after the whole turn (the talk roll after the start).
+    assert fight.dice == state.dice  # the start never touches the game's own dice
+    assert all(s.hp is None for s in fight.party)  # rested after the start: full

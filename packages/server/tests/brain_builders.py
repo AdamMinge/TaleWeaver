@@ -4,7 +4,7 @@ Mira, Wendt and Old Haske)."""
 from typing import Any
 
 from builders import game, state, user, version
-from pack_builders import pack_files
+from pack_builders import BASE_ENTRIES, pack_files
 from taleweaver_engine.character import from_archetype
 from taleweaver_engine.content import Archetype
 from taleweaver_engine.dice import Dice
@@ -16,8 +16,8 @@ from taleweaver_server.domain.plan import TurnPlan
 from taleweaver_server.domain.world import Entity, EntityKind
 
 
-def base_registry() -> Registry:
-    return load_pack("base", {"base": pack_files()}).registry
+def base_registry(entries: str = BASE_ENTRIES) -> Registry:
+    return load_pack("base", {"base": pack_files(entries=entries)}).registry
 
 
 def turn_state(**overrides: object) -> TurnState:
@@ -95,3 +95,11 @@ TALK = {
     "dc": "moderate",
     "reason": "a wary ferryman",
 }
+
+
+def foe(creature: str, name: str = "", boss: bool = False) -> dict[str, Any]:
+    return {"creature": creature, "name": name, "boss": boss}
+
+
+def start_combat(*foes: dict[str, Any], can_flee: bool = True) -> dict[str, Any]:
+    return {"op": "start_combat", "foes": list(foes), "can_flee": can_flee, "reason": "ambush"}
