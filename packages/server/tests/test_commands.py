@@ -3,12 +3,14 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from api_helpers import MemoryApp, memory_app
 from fakes import memory_uow_factory
 from taleweaver_engine.character import from_archetype
 from taleweaver_engine.content import Archetype
+from taleweaver_engine.economy.haggle import Attitude
 from taleweaver_protocol import ErrorMessage, Panel, ServerMessage
 from taleweaver_server.application.commands import (
     CommandContext,
@@ -16,7 +18,9 @@ from taleweaver_server.application.commands import (
     default_commands,
 )
 from taleweaver_server.application.games import NewGame
+from taleweaver_server.domain.memory import Fact
 from taleweaver_server.domain.models import User, UserRole
+from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 
 
 @dataclass
@@ -152,3 +156,149 @@ async def test_help_lists_what_this_user_may_run() -> None:
 async def test_cost_still_answers(line: str) -> None:
     t = await table()
     assert rows(await t.panel(line))["Today"].startswith("$0.00")
+
+
+# --- knowledge ----------------------------------------------------------------------
+
+
+SECRETS = ("cave", "Smuggler", "sank the wagons", "Hidden Hoard")
+
+
+async def world_table() -> Table:
+    t = await table()
+
+    def entity(id: str, kind: EntityKind, name: str, **more: Any) -> Entity:
+        return Entity(
+            game_id=t.game_id,
+            id=id,
+            kind=kind,
+            name=name,
+            summary=f"about {name}",
+            created_turn=0,
+            updated_turn=0,
+            **more,
+        )
+
+    async with memory_uow_factory(t.m.store)() as uow:
+        for e in [
+            entity("wendt", EntityKind.PLACE, "Wendt"),
+            entity("cave", EntityKind.PLACE, "The Cave", secret=True),
+            entity(
+                "haske",
+                EntityKind.PERSON,
+                "Old Haske",
+                attitude=Attitude.FRIENDLY,
+                place_id="wendt",
+            ),
+            entity("smuggler", EntityKind.PERSON, "The Smuggler", secret=True, place_id="wendt"),
+            entity("guild", EntityKind.FACTION, "The Guild"),
+            entity("wagons", EntityKind.QUEST, "Find the Wagons"),
+            entity("hoard", EntityKind.QUEST, "Hidden Hoard", secret=True),
+            entity("ferry", EntityKind.THREAD, "The Ferry Toll", status=EntityStatus.RESOLVED),
+        ]:
+            await uow.entities.put(e)
+        for subject, text, secret in [
+            ("haske", "Haske owes the guild money", False),
+            ("haske", "Haske sank the wagons", True),
+        ]:
+            await uow.memory.add_fact(
+                Fact(
+                    id=uuid4(),
+                    game_id=t.game_id,
+                    subject_id=subject,
+                    text=text,
+                    secret=secret,
+                    created_turn=1,
+                )
+            )
+        s = await uow.games.get_state(t.game_id)
+        await uow.games.save_state(s.model_copy(update={"location_id": "wendt"}))
+        await uow.commit()
+    return t
+
+
+def no_secrets(panel: Panel) -> None:
+    text = f"{panel.title} {panel.rows}"
+    for secret in SECRETS:
+        assert secret not in text, (secret, panel)
+
+
+async def test_journal_shows_known_quests_leads_and_done() -> None:
+    t = await world_table()
+    journal = await t.panel("/journal")
+    no_secrets(journal)
+    labels = [label for label, _ in journal.rows]
+    assert "Find the Wagons" in labels and any("The Ferry Toll" in label for label in labels)
+
+
+async def test_codex_lists_and_describes_without_secrets() -> None:
+    t = await world_table()
+    everything = await t.panel("/codex")
+    no_secrets(everything)
+    assert "Old Haske" in str(everything.rows) and "The Guild" in str(everything.rows)
+    haske = await t.panel("/codex has")
+    no_secrets(haske)
+    assert "Haske owes the guild money" in str(haske.rows) and "friendly" in str(haske.rows)
+    missing = await t.error("/codex smug")
+    assert missing.message == "Nothing in the codex matches smug."
+
+
+async def test_places_marks_here_and_lists_people() -> None:
+    t = await world_table()
+    places = await t.panel("/places")
+    no_secrets(places)
+    assert ("Wendt (here)", "about Wendt") in places.rows or any(
+        "Wendt (here)" in label for label, _ in places.rows
+    )
+    assert "Old Haske" in str(places.rows)
+
+
+async def test_look_finds_entity_member_or_item() -> None:
+    t = await world_table()
+    assert "Old Haske" in (await t.panel("/look haske")).title
+    assert (await t.panel("/look mira")).panel == "sheet"
+    potion = await t.panel("/look potion")
+    assert "heal 10" in str(potion.rows) and "Price" in dict(potion.rows)
+    assert (await t.error("/look")).message == "Look at what? Try /look <name>."
+    assert (await t.error("/look dragon")).message == "You see no dragon here."
+    assert (await t.error("/look smuggler")).message == "You see no smuggler here."
+
+
+class BrokenEmbedder:
+    async def embed(self, texts):  # type: ignore[no-untyped-def]
+        raise RuntimeError("no model")
+
+    async def embed_query(self, text):  # type: ignore[no-untyped-def]
+        raise RuntimeError("no model")
+
+    async def warm(self) -> None:
+        return None
+
+
+async def test_recall_is_player_safe() -> None:
+    t = await world_table()
+    recall = await t.panel("/recall haske wagons")
+    no_secrets(recall)
+    assert "Haske owes the guild money" in str(recall.rows)
+    s = t.m.services
+    broken = CommandRegistry(
+        default_commands(s.cost_report),
+        s.load_world,
+        memory_uow_factory(t.m.store),
+        s.clock,
+        BrokenEmbedder(),
+    )
+    (answer,) = await broken.run(t.game_id, t.player, "recall", ["guild"])
+    assert isinstance(answer, Panel) and "Haske owes the guild money" in str(answer.rows)
+    nothing = await t.panel("/recall zzzz")
+    assert nothing.rows == [("—", "Nothing comes to mind.")]
+
+
+async def test_revealing_makes_it_show() -> None:
+    t = await world_table()
+    async with memory_uow_factory(t.m.store)() as uow:
+        smuggler = await uow.entities.get(t.game_id, "smuggler")
+        assert smuggler is not None
+        await uow.entities.put(smuggler.model_copy(update={"secret": False}))
+        await uow.commit()
+    assert "The Smuggler" in str((await t.panel("/codex")).rows)
