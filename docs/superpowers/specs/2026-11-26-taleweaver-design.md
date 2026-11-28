@@ -539,6 +539,9 @@ falls back to full-text until a vector exists.
 
 ## 12. Client (`taleweaver_client`, Textual)
 
+> **Superseded in part (2026-11-28):** the screens below are replaced by the inline client,
+> `2026-11-28-inline-client-design.md`. Distribution, platforms and credentials still stand.
+
 **Distribution (designer's call, see Section 18).** The repo is private, so friends
 don't install from it. **The server hosts the client.**
 
