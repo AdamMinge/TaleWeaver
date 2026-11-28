@@ -9,6 +9,8 @@ from typing import Any, Literal
 from pydantic import SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from taleweaver_server.domain.llm import provider_named_by
+
 MIN_PROD_SECRET_LENGTH = 32
 MIN_PROD_ADMIN_PASSWORD_LENGTH = 12
 _PLACEHOLDER_SECRETS = frozenset({"change-me", "changeme", "secret", "dev"})
@@ -61,20 +63,17 @@ def check_production(settings: Settings) -> None:
         )
 
 
-_PROVIDER_PREFIXES = {"anthropic": ("claude-",), "openai": ("gpt-", "o1", "o3", "o4", "chatgpt")}
-
-
 def check_models(settings: Settings) -> None:
     """A model named for the other provider would fail every turn: refuse to start."""
     for setting in ("main_model", "cheap_model"):
         model = getattr(settings, setting)
-        for provider, prefixes in _PROVIDER_PREFIXES.items():
-            if provider != settings.llm_provider and model.startswith(prefixes):
-                raise SettingsError(
-                    f"{setting} names a {provider} model, but llm_provider is "
-                    f"{settings.llm_provider}: change one, or leave {setting} empty for the "
-                    "provider's default"
-                )
+        provider = provider_named_by(model)
+        if provider is not None and provider != settings.llm_provider:
+            raise SettingsError(
+                f"{setting} names a {provider} model, but llm_provider is "
+                f"{settings.llm_provider}: change one, or leave {setting} empty for the "
+                "provider's default"
+            )
 
 
 def load_settings(**overrides: Any) -> Settings:

@@ -20,6 +20,7 @@ from taleweaver_server.domain.world import ENTITY_ID, Entity, EntityKind
 
 from ..jobs import Postpone
 from ..metering import CheckSpend, SpendLimitError, day_start
+from ..settings import LiveSettings
 from .prompts import memory_instructions
 from .roles import MEMORY
 
@@ -58,10 +59,10 @@ class EmbedDocs:
 
 # --- the memory keeper ------------------------------------------------------------------
 
-MEMORY_WINDOW = 8  # unread turns that call for a pass
+MEMORY_WINDOW = 8  # unread turns that call for a pass (the default; see LiveSettings)
 MEMORY_BATCH = 5  # turns one pass reads (the newest stay verbatim in the context)
 BEHIND_AFTER = 3  # failed passes in a row before the player is told
-IDLE_MINUTES = 20  # a game left this long gets its "Previously:" recap prepared
+IDLE_MINUTES = 20  # a game left this long gets its "Previously:" recap (the default)
 MAX_TEXT = 500
 MAX_SUMMARY = 1200  # a scene summary is cut here, never dropped
 MAX_KEEPER_FACTS = 60  # the newest facts the keeper sees, about what its turns touch
@@ -134,11 +135,15 @@ class MemoryPass:
         uow_factory: UnitOfWorkFactory,
         llm_for: Callable[[UUID, UUID], LLMClient],
         check_spend: CheckSpend,
-        models: tuple[str, str],
+        live: LiveSettings,
         clock: Clock,
     ) -> None:
         self._uow_factory, self._llm_for = uow_factory, llm_for
-        self._check_spend, self._models, self._clock = check_spend, models, clock
+        self._check_spend, self._live, self._clock = check_spend, live, clock
+
+    @property
+    def _models(self) -> tuple[str, str]:
+        return self._live.snapshot.models  # read per call: a change applies to the next one
 
     async def handle(self, job: Job) -> None:
         if job.game_id is not None:
@@ -169,7 +174,7 @@ class MemoryPass:
                 return None
             state = await uow.games.get_state(game_id)
             first = state.memory_next
-            if state.turn - first + 1 < MEMORY_WINDOW:
+            if state.turn - first + 1 < self._live.snapshot.memory_window:
                 return None
             last = first + MEMORY_BATCH - 1
             recent = await uow.turns.recent(game_id, state.turn - first + 1)

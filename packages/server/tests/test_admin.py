@@ -9,7 +9,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from builders import FakeClock, user
+from builders import FakeClock, fixed_live, user
 from fakes import MemoryStore, PlainHasher, memory_uow_factory
 from pack_builders import pack_files
 from taleweaver_server.application.accounts import (
@@ -35,7 +35,7 @@ from taleweaver_server.domain.errors import DomainError, ForbiddenError, Unautho
 from taleweaver_server.domain.llm import LLMUsage
 from taleweaver_server.domain.models import UsageRecord, User, UserRole
 
-DEFAULTS = (Decimal("2.00"), Decimal("20.00"))
+LIVE = fixed_live()
 PASSWORD = "correct horse battery"
 
 
@@ -185,23 +185,23 @@ async def test_reset_password_revokes_and_logs_in_with_the_new_one() -> None:
 async def test_set_limits_overrides_and_clears() -> None:
     o = await office()
     mira = await o.add(user("mira"))
-    await SetLimits(o.factory, o.clock, DEFAULTS).execute(o.admin, "mira", Decimal("5"), None)
+    await SetLimits(o.factory, o.clock, LIVE).execute(o.admin, "mira", Decimal("5"), None)
     (row,) = [
         r
-        for r in await ListUsers(o.factory, o.clock, DEFAULTS).execute(o.admin)
+        for r in await ListUsers(o.factory, o.clock, LIVE).execute(o.admin)
         if r.user.id == mira.id
     ]
     assert (row.daily_limit, row.monthly_limit) == (Decimal("5"), Decimal("20.00"))
     assert row.daily_is_default is False and row.monthly_is_default is True
     o.clock.advance(seconds=1)
-    await SetLimits(o.factory, o.clock, DEFAULTS).execute(o.admin, "mira", None, None)
-    detail = await UserDetail(o.factory, o.clock, DEFAULTS).execute(o.admin, "mira")
+    await SetLimits(o.factory, o.clock, LIVE).execute(o.admin, "mira", None, None)
+    detail = await UserDetail(o.factory, o.clock, LIVE).execute(o.admin, "mira")
     assert detail.row.daily_limit == Decimal("2.00") and detail.row.daily_is_default
     assert detail.games == []
     actions = [e.action for e in await o.audit()]
     assert actions == ["set_limits", "set_limits"]
     with pytest.raises(DomainError):
-        await SetLimits(o.factory, o.clock, DEFAULTS).execute(o.admin, "mira", Decimal("-1"), None)
+        await SetLimits(o.factory, o.clock, LIVE).execute(o.admin, "mira", Decimal("-1"), None)
 
 
 async def test_invite_is_audited_without_its_code() -> None:
@@ -217,14 +217,14 @@ async def test_players_are_forbidden() -> None:
     mira = await o.add(user("mira"))
     for call in (
         Dashboard(o.factory, o.clock).execute(mira),
-        ListUsers(o.factory, o.clock, DEFAULTS).execute(mira),
+        ListUsers(o.factory, o.clock, LIVE).execute(mira),
         SetDisabled(o.factory, o.clock).execute(mira, "root", True),
         AuditLog(o.factory).execute(mira, 10, 0),
     ):
         with pytest.raises(ForbiddenError):
             await call
     with pytest.raises(DomainError, match="No user called"):
-        await UserDetail(o.factory, o.clock, DEFAULTS).execute(o.admin, "nobody")
+        await UserDetail(o.factory, o.clock, LIVE).execute(o.admin, "nobody")
 
 
 async def test_a_stale_reset_cannot_re_enable() -> None:

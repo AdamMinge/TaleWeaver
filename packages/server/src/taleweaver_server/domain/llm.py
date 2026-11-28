@@ -164,3 +164,18 @@ class LLMClient(Protocol):
     async def stream_text(
         self, call: ModelCall, prompt: Prompt, on_text: Callable[[str], Awaitable[None]]
     ) -> Streamed: ...
+
+
+# Model ids each provider uses: a model named for the other provider would fail every call.
+PROVIDER_PREFIXES: dict[str, tuple[str, ...]] = {
+    "anthropic": ("claude-",),
+    "openai": ("gpt-", "o1", "o3", "o4", "chatgpt"),
+}
+
+
+def provider_named_by(model: str) -> str | None:
+    """The provider whose ids look like `model`, if any."""
+    for provider, prefixes in PROVIDER_PREFIXES.items():
+        if model.startswith(prefixes):
+            return provider
+    return None

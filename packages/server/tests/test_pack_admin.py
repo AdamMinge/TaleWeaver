@@ -251,3 +251,17 @@ def live_settings(s: Shelf) -> LiveSettings:
     from test_settings import DEFAULTS
 
     return LiveSettings(s.factory, DEFAULTS)
+
+
+async def test_browsing_shows_what_a_new_game_would_get() -> None:
+    s = await shelf()
+    child = pack_files(
+        "child",
+        extends="base",
+        entries="- {kind: archetype, id: duelist, attributes: {agility: 4}, equipment: {main_hand: sword}}\n",
+    )
+    draft = await s.upload().execute(s.admin, as_zip(child))
+    assert draft.version is not None
+    page = await BrowseEntries(s.factory).execute(s.admin, draft.version.id, "archetype")
+    assert page.kinds["item"] == 2 and page.errors == []  # the base pack's items too
+    assert [e.id for e in page.entries] == ["duelist", "scout", "soldier"]

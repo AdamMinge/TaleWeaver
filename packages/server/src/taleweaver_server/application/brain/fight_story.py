@@ -22,6 +22,7 @@ from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 from ..fight import FightEnd, StorySink, Tactician, action_label
 from ..games import owned_game
 from ..metering import CheckSpend, SpendLimitError
+from ..settings import LiveSettings
 from ..views import story_block
 from .context import ContextBuilder
 from .narration import LiveFilter, parse_narration
@@ -180,16 +181,20 @@ class FightStory:
         uow_factory: UnitOfWorkFactory,
         llm_for: LLMFor,
         check_spend: CheckSpend,
-        models: tuple[str, str],
+        live: LiveSettings,
         clock: Clock,
         builder: ContextBuilder | None = None,
     ) -> None:
         self._uow_factory = uow_factory
         self._llm_for = llm_for
         self._check_spend = check_spend
-        self._models = models
+        self._live = live
         self._clock = clock
         self._builder = builder or ContextBuilder()
+
+    @property
+    def _models(self) -> tuple[str, str]:
+        return self._live.snapshot.models  # read per call: a change applies to the next one
 
     def tactician(self, owner_id: UUID, game_id: UUID) -> Tactician:
         async def check() -> None:

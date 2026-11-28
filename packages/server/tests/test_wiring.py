@@ -34,7 +34,7 @@ def test_services_expose_models_and_check_spend() -> None:
         default_daily_limit_usd=Decimal("3.00"),
     )
     services = build_services(settings, memory_uow_factory(), PlainHasher())
-    assert services.models == ("claude-opus-5-5", "claude-haiku-5-5")
+    assert services.live.snapshot.models == ("claude-opus-5-5", "claude-haiku-5-5")
     assert services.llm is None
     assert services.check_spend is not None
 
@@ -69,7 +69,7 @@ def test_models_follow_the_provider() -> None:
     chosen = load_settings(**BASE, llm_provider="openai", main_model="gpt-6.2-sol")
     assert models_for(chosen) == ("gpt-6.2-sol", "gpt-6-luna")
     services = build_services(chosen, memory_uow_factory(), PlainHasher())
-    assert services.models == ("gpt-6.2-sol", "gpt-6-luna")
+    assert services.live.snapshot.models == ("gpt-6.2-sol", "gpt-6-luna")
 
 
 def test_build_llm_openai_with_and_without_a_key(caplog: pytest.LogCaptureFixture) -> None:

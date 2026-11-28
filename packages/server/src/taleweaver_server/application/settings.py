@@ -10,20 +10,28 @@ from typing import Any
 
 from taleweaver_server.domain.ports import UnitOfWorkFactory
 
-from .metering import Price
-
 log = logging.getLogger(__name__)
 
 REFRESH_SECONDS = 30.0
 PRICE_FIELDS = ("input", "output", "cache_read", "cache_write")
 # The stored keys; a missing key means the default.
-MODELS, PRICES, LIMITS, MEMORY, DEFAULT_PACK = (
+MODELS_KEY, PRICES_KEY, LIMITS_KEY, MEMORY_KEY, DEFAULT_PACK_KEY = (
     "models",
     "prices",
     "limits",
     "memory",
     "default_pack",
 )
+
+
+@dataclass(frozen=True)
+class Price:
+    """Dollars per million tokens."""
+
+    input: Decimal
+    output: Decimal
+    cache_read: Decimal
+    cache_write: Decimal
 
 
 @dataclass(frozen=True)
@@ -132,11 +140,11 @@ def _default_pack(value: Any, base: Snapshot) -> Snapshot:
 
 
 _READERS: dict[str, Callable[[Any, Snapshot], Snapshot]] = {
-    MODELS: _models,
-    PRICES: _prices,
-    LIMITS: _limits,
-    MEMORY: _memory,
-    DEFAULT_PACK: _default_pack,
+    MODELS_KEY: _models,
+    PRICES_KEY: _prices,
+    LIMITS_KEY: _limits,
+    MEMORY_KEY: _memory,
+    DEFAULT_PACK_KEY: _default_pack,
 }
 
 
@@ -155,7 +163,7 @@ def snapshot_of(defaults: Defaults, stored: Mapping[str, Any]) -> Snapshot:
 
 
 def default_pack_of(stored: Mapping[str, Any]) -> str:
-    value = stored.get(DEFAULT_PACK, "")
+    value = stored.get(DEFAULT_PACK_KEY, "")
     return value if isinstance(value, str) else ""
 
 

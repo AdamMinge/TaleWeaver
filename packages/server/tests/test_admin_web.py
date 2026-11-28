@@ -3,6 +3,7 @@
 import asyncio
 import re
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from api_helpers import PASSWORD, MemoryApp, memory_app
@@ -589,3 +590,60 @@ def test_browse_entries_and_make_default() -> None:
     _, raw = asyncio.run(s.m.services.login.execute("root", PASSWORD))
     listed = s.client.get("/api/v1/packs", headers={"Authorization": f"Bearer {raw}"})
     assert listed.json()[0]["default"] is True
+
+
+# --- settings ---------------------------------------------------------------------------
+
+
+def test_settings_page_shows_keys_only_as_set_or_not_set() -> None:
+    s = site(anthropic_api_key="test-key-not-real-0123456789")
+    s.login()
+    page = s.client.get("/admin/settings").text
+    assert "test-key-not-real" not in page and "0123456789" not in page
+    assert re.search(r"Anthropic key</t[hd]>\s*<td>set</td>", page), page[:2000]
+    assert re.search(r"OpenAI key</t[hd]>\s*<td>not set</td>", page)
+    assert "claude-opus-5-5" in page and "$20.00" in page
+    assert 'href="/admin/settings"' in page and 'href="/admin/packs"' in page
+
+
+def test_settings_forms_save_and_refuse_with_sentences() -> None:
+    s = site()
+    s.login()
+
+    def flash(response: Any) -> str:
+        assert response.status_code == 303, response.text[:300]
+        return s.client.get(response.headers["location"]).text
+
+    assert "gpt-6.2-astra is an openai model" in flash(
+        post(s, "/admin/settings/models", main="gpt-6.2-astra", cheap="claude-haiku-5-5")
+    )
+    assert "Models saved." in flash(
+        post(s, "/admin/settings/models", main="claude-sonnet-5-5", cheap="claude-haiku-5-5")
+    )
+    assert s.m.services.live.snapshot.models[0] == "claude-sonnet-5-5"
+    assert "The memory window is 2 to 50 turns." in flash(
+        post(s, "/admin/settings/memory", window="1", idle_minutes="20")
+    )
+    assert "isn&#39;t a whole number" in flash(
+        post(s, "/admin/settings/memory", window="many", idle_minutes="20")
+    )
+    assert "Memory cadence saved." in flash(
+        post(s, "/admin/settings/memory", window="12", idle_minutes="45")
+    )
+    prices = {"input": "2", "output": "10", "cache_read": "0.1", "cache_write": "2.5"}
+    assert "Prices saved for claude-sonnet-5-5." in flash(
+        post(s, "/admin/settings/prices", model="claude-sonnet-5-5", **prices)
+    )
+    assert "0 or more" in flash(
+        post(s, "/admin/settings/prices", model="claude-sonnet-5-5", **(prices | {"input": "-1"}))
+    )
+    assert "Override removed for claude-sonnet-5-5." in flash(
+        post(s, "/admin/settings/prices", model="claude-sonnet-5-5", remove="1")
+    )
+    assert "Default limits saved." in flash(
+        post(s, "/admin/settings/limits", daily="3.50", monthly="30")
+    )
+    assert "A limit can&#39;t be negative." in flash(
+        post(s, "/admin/settings/limits", daily="-1", monthly="30")
+    )
+    assert s.m.services.live.snapshot.daily_limit == Decimal("3.50")

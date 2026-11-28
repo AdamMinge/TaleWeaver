@@ -73,6 +73,13 @@ from taleweaver_server.application.pack_admin import (
 )
 from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.application.settings import Defaults, LiveSettings
+from taleweaver_server.application.settings_admin import (
+    SaveDefaultLimits,
+    SaveMemory,
+    SaveModels,
+    SavePrices,
+    SettingsView,
+)
 from taleweaver_server.application.trade import TradeService
 from taleweaver_server.config import Settings
 from taleweaver_server.domain.llm import LLMClient
@@ -142,9 +149,13 @@ class Services:
     browse_entries: BrowseEntries
     set_default_pack: SetDefaultPack
     live: LiveSettings
+    settings_view: SettingsView
+    save_models: SaveModels
+    save_prices: SavePrices
+    save_default_limits: SaveDefaultLimits
+    save_memory: SaveMemory
     embedder: Embedder | None  # None: memory search is full-text only
     show_recap: ShowRecap
-    models: tuple[str, str]  # (main, cheap)
     clock: Clock
 
 
@@ -170,6 +181,12 @@ def defaults_for(settings: Settings) -> Defaults:
         memory_window=MEMORY_WINDOW,
         idle_minutes=IDLE_MINUTES,
     )
+
+
+def keys_set(settings: Settings) -> dict[str, bool]:
+    """Whether each provider's API key is set: the panel shows this, never a key."""
+    keys = {"anthropic": settings.anthropic_api_key, "openai": settings.openai_api_key}
+    return {name: key is not None and bool(key.get_secret_value()) for name, key in keys.items()}
 
 
 def build_llm(settings: Settings) -> LLMClient | None:
@@ -210,24 +227,22 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     codec = TokenCodec(settings.token_secret.get_secret_value().encode())
     load_world = LoadGameWorld(uow_factory)
     live = LiveSettings(uow_factory, defaults_for(settings))
-    limits = (settings.default_daily_limit_usd, settings.default_monthly_limit_usd)
-    cost_report = CostReport(uow_factory, clock, limits)
-    check_spend = CheckSpend(uow_factory, clock, limits)
-    models = models_for(settings)
+    cost_report = CostReport(uow_factory, clock, live)
+    check_spend = CheckSpend(uow_factory, clock, live)
     game_master = None
     fights = FightService(uow_factory, clock)
     if llm is not None:
         model = llm  # bound for the closure, narrowed
 
         def llm_for(user_id: UUID, game_id: UUID) -> LLMClient:
-            return MeteredLLM(model, uow_factory, clock, user_id=user_id, game_id=game_id)
+            return MeteredLLM(model, uow_factory, clock, live, user_id=user_id, game_id=game_id)
 
-        story = FightStory(uow_factory, llm_for, check_spend, models, clock)
+        story = FightStory(uow_factory, llm_for, check_spend, live, clock)
         fights = FightService(
             uow_factory, clock, tactician_for=story.tactician, aftermath=story.aftermath
         )
         game_master = GameMaster(
-            uow_factory, llm_for, check_spend, models, clock, embedder=embedder, fights=fights
+            uow_factory, llm_for, check_spend, live, clock, embedder=embedder, fights=fights
         )
     return Services(
         login=Login(uow_factory, hasher, codec, LoginThrottle(clock), clock),
@@ -255,12 +270,12 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         gear=GearService(uow_factory, clock),
         levelup=LevelUpService(uow_factory, clock),
         dashboard=Dashboard(uow_factory, clock),
-        list_users=ListUsers(uow_factory, clock, limits),
-        user_detail=UserDetail(uow_factory, clock, limits),
+        list_users=ListUsers(uow_factory, clock, live),
+        user_detail=UserDetail(uow_factory, clock, live),
         create_user=CreateUser(uow_factory, hasher, clock),
         set_disabled=SetDisabled(uow_factory, clock),
         reset_password=ResetPassword(uow_factory, hasher, clock),
-        set_limits=SetLimits(uow_factory, clock, limits),
+        set_limits=SetLimits(uow_factory, clock, live),
         audit_log=AuditLog(uow_factory),
         search_games=SearchGames(uow_factory),
         inspect_game=InspectGame(uow_factory),
@@ -277,9 +292,13 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         browse_entries=BrowseEntries(uow_factory),
         set_default_pack=SetDefaultPack(uow_factory, clock, live),
         live=live,
+        settings_view=SettingsView(uow_factory, live, settings.llm_provider, keys_set(settings)),
+        save_models=SaveModels(uow_factory, clock, live, settings.llm_provider),
+        save_prices=SavePrices(uow_factory, clock, live),
+        save_default_limits=SaveDefaultLimits(uow_factory, clock, live),
+        save_memory=SaveMemory(uow_factory, clock, live),
         embedder=embedder,
         show_recap=ShowRecap(uow_factory, clock),
-        models=models,
         clock=clock,
     )
 
@@ -289,14 +308,14 @@ def build_worker(services: Services, uow_factory: UnitOfWorkFactory) -> RunNextJ
     handlers: dict[JobKind, Handler] = {}
     if services.embedder is not None:
         handlers["embed"] = EmbedDocs(uow_factory, services.embedder).handle
-    llm, clock = services.llm, services.clock
+    llm, clock, live = services.llm, services.clock, services.live
     if llm is not None:
 
         def llm_for(user_id: UUID, game_id: UUID) -> LLMClient:
-            return MeteredLLM(llm, uow_factory, clock, user_id=user_id, game_id=game_id)
+            return MeteredLLM(llm, uow_factory, clock, live, user_id=user_id, game_id=game_id)
 
-        keeper = MemoryPass(uow_factory, llm_for, services.check_spend, services.models, clock)
+        keeper = MemoryPass(uow_factory, llm_for, services.check_spend, live, clock)
         handlers["memory_pass"] = keeper.handle
-        recap = PrepareRecap(uow_factory, llm_for, services.check_spend, services.models, clock)
+        recap = PrepareRecap(uow_factory, llm_for, services.check_spend, live, clock)
         handlers["recap"] = recap.handle
     return RunNextJob(uow_factory, handlers, services.clock)

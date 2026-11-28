@@ -1,12 +1,11 @@
 """Fights: stored as moves, replayed, viewed, played and settled."""
 
 from dataclasses import dataclass, field
-from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 import pytest
-from builders import FakeClock, user
+from builders import FakeClock, fixed_live, user
 from fakes import MemoryStore, memory_uow_factory
 from llm_fakes import ScriptedLLM
 from pack_builders import FIGHT_ENTRIES, pack_files
@@ -121,11 +120,12 @@ async def arena(
         )
     )
     if llm is not None:
+        live = fixed_live(factory, models=MODELS)
         story = FightStory(
             factory,
-            lambda u, g: MeteredLLM(llm, factory, clock, user_id=u, game_id=g),
-            CheckSpend(factory, clock, (Decimal("2.00"), Decimal("20.00"))),
-            MODELS,
+            lambda u, g: MeteredLLM(llm, factory, clock, live, user_id=u, game_id=g),
+            CheckSpend(factory, clock, live),
+            live,
             clock,
         )
         service = FightService(

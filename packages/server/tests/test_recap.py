@@ -1,11 +1,10 @@
 from dataclasses import dataclass, field
 from datetime import timedelta
-from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
 import pytest
-from builders import T0, FakeClock, at
+from builders import T0, FakeClock, at, fixed_live
 from fakes import MemoryStore, memory_uow_factory
 from llm_fakes import ScriptedLLM
 from taleweaver_protocol import ServerMessage, StoryBlock
@@ -32,8 +31,9 @@ class Sink:
 
 def preparer(store: MemoryStore, llm: Any, clock: FakeClock) -> PrepareRecap:
     factory = memory_uow_factory(store)
-    spend = CheckSpend(factory, clock, (Decimal("2"), Decimal("20")))
-    return PrepareRecap(factory, lambda u, g: llm, spend, MODELS, clock)
+    live = fixed_live(factory, models=MODELS)
+    spend = CheckSpend(factory, clock, live)
+    return PrepareRecap(factory, lambda u, g: llm, spend, live, clock)
 
 
 async def with_memories(store: MemoryStore):  # type: ignore[no-untyped-def]

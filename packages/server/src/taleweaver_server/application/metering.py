@@ -2,7 +2,7 @@
 
 import logging
 import re
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -25,22 +25,17 @@ from taleweaver_server.domain.llm import (
 from taleweaver_server.domain.models import UsageRecord
 from taleweaver_server.domain.ports import Clock, UnitOfWorkFactory
 
+from .settings import LiveSettings, Price
+
 log = logging.getLogger(__name__)
 
 PER_MILLION = Decimal(1_000_000)
 CENT_MICROS = Decimal("0.000001")
 
 
-@dataclass(frozen=True)
-class Price:
-    """Dollars per million tokens."""
+__all__ = ["PRICES", "Price"]  # Price is re-exported: it lives with the settings
 
-    input: Decimal
-    output: Decimal
-    cache_read: Decimal
-    cache_write: Decimal
-
-
+# The default price table; the live one (with an admin's overrides) is in LiveSettings.
 PRICES: dict[str, Price] = {
     "claude-opus-5-5": Price(Decimal("4"), Decimal("20"), Decimal("0.20"), Decimal("5.00")),
     "claude-sonnet-5-5": Price(Decimal("2"), Decimal("10"), Decimal("0.10"), Decimal("2.50")),
@@ -53,21 +48,25 @@ PRICES: dict[str, Price] = {
     "gpt-6.2-astra": Price(Decimal("8"), Decimal("40"), Decimal("0.40"), Decimal("8")),
     "gpt-6-luna": Price(Decimal("0.10"), Decimal("0.50"), Decimal("0.01"), Decimal("0.10")),
 }
-# A model with no price is charged at the dearest known rate: limits fail safe, not free.
-DEAREST = max(PRICES.values(), key=lambda p: (p.output, p.input))
 _warned: set[str] = set()
 
 
 _SNAPSHOT = re.compile(r"-(\d{4}-\d{2}-\d{2}|\d{8})$")  # gpt-6-luna-2026-09-30, claude-…-20261001
 
 
-def cost_of(usage: LLMUsage, model: str) -> Decimal:
-    price = PRICES.get(model) or PRICES.get(_SNAPSHOT.sub("", model))
+def _dearest(prices: Mapping[str, Price]) -> Price:
+    return max(prices.values() or PRICES.values(), key=lambda p: (p.output, p.input))
+
+
+def cost_of(usage: LLMUsage, model: str, prices: Mapping[str, Price]) -> Decimal:
+    """What a call cost at `prices`. A model with no price is charged at the dearest known
+    rate: limits fail safe, not free."""
+    price = prices.get(model) or prices.get(_SNAPSHOT.sub("", model))
     if price is None:
         if model not in _warned:
             _warned.add(model)
             log.warning("no price for model %s: charging the dearest known rate", model)
-        price = DEAREST
+        price = _dearest(prices)
     total = (
         usage.input_tokens * price.input
         + usage.output_tokens * price.output
@@ -98,10 +97,8 @@ class SpendReport:
 
 
 class CostReport:
-    def __init__(
-        self, uow_factory: UnitOfWorkFactory, clock: Clock, defaults: tuple[Decimal, Decimal]
-    ) -> None:
-        self._uow_factory, self._clock, self._defaults = uow_factory, clock, defaults
+    def __init__(self, uow_factory: UnitOfWorkFactory, clock: Clock, live: LiveSettings) -> None:
+        self._uow_factory, self._clock, self._live = uow_factory, clock, live
 
     async def execute(self, user_id: UUID) -> SpendReport:
         now = self._clock()
@@ -109,13 +106,16 @@ class CostReport:
             user = await uow.users.get(user_id)
             today = await uow.usage.spent(user_id, day_start(now))
             month = await uow.usage.spent(user_id, month_start(now))
+        settings = self._live.snapshot
         daily = (
-            user.daily_limit_usd if user and user.daily_limit_usd is not None else self._defaults[0]
+            user.daily_limit_usd
+            if user and user.daily_limit_usd is not None
+            else settings.daily_limit
         )
         monthly = (
             user.monthly_limit_usd
             if user and user.monthly_limit_usd is not None
-            else self._defaults[1]
+            else settings.monthly_limit
         )
         return SpendReport(today, month, daily, monthly)
 
@@ -123,10 +123,8 @@ class CostReport:
 class CheckSpend:
     """Run before any model call made for a player."""
 
-    def __init__(
-        self, uow_factory: UnitOfWorkFactory, clock: Clock, defaults: tuple[Decimal, Decimal]
-    ) -> None:
-        self._report = CostReport(uow_factory, clock, defaults)
+    def __init__(self, uow_factory: UnitOfWorkFactory, clock: Clock, live: LiveSettings) -> None:
+        self._report = CostReport(uow_factory, clock, live)
 
     async def execute(self, user_id: UUID) -> None:
         r = await self._report.execute(user_id)
@@ -143,23 +141,25 @@ class MeteredLLM:
     work: money spent stays recorded even when the call fails or the turn that spent it
     rolls back."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the client, where to record, and who pays
         self,
         inner: LLMClient,
         uow_factory: UnitOfWorkFactory,
         clock: Clock,
+        live: LiveSettings,
         *,
         user_id: UUID,
         game_id: UUID | None,
     ) -> None:
         self.provider = inner.provider
         self._inner, self._uow_factory, self._clock = inner, uow_factory, clock
+        self._live = live
         self._user_id, self._game_id = user_id, game_id
 
     async def _record(self, call: ModelCall, billed: Billed) -> None:
         if not billed:
             return
-        now = self._clock()
+        now, prices = self._clock(), self._live.snapshot.prices
         async with self._uow_factory() as uow:
             for entry in billed:
                 record = UsageRecord(
@@ -170,7 +170,7 @@ class MeteredLLM:
                     provider=self.provider,
                     model=entry.model,
                     usage=entry.usage,
-                    cost_usd=cost_of(entry.usage, entry.model),
+                    cost_usd=cost_of(entry.usage, entry.model, prices),
                     created_at=now,
                 )
                 await uow.usage.add(record)

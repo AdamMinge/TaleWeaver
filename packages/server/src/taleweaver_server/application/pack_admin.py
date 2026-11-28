@@ -28,7 +28,7 @@ from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 
 from .admin import audit, require_admin
 from .packs import published_chain
-from .settings import DEFAULT_PACK, LiveSettings
+from .settings import DEFAULT_PACK_KEY, LiveSettings
 
 MB = 1024 * 1024
 MAX_UPLOAD = 5 * MB
@@ -300,9 +300,10 @@ class EntryRow:
 @dataclass(frozen=True)
 class EntriesPage:
     version: PackVersion
-    kinds: Mapping[str, int]  # in the order the pack's files name them
+    kinds: Mapping[str, int]
     kind: str  # "": none chosen
     entries: list[EntryRow]
+    errors: list[str]  # why it doesn't resolve today (its own entries are shown instead)
 
 
 def _dump(entry: ContentEntry) -> str:
@@ -310,8 +311,27 @@ def _dump(entry: ContentEntry) -> str:
     return text if len(text) <= DUMP_CAP else text[: DUMP_CAP - 1] + "\u2026"
 
 
+async def _resolved_entries(
+    uow: UnitOfWork, version: PackVersion
+) -> tuple[list[ContentEntry], list[str]]:
+    """The entries a new game would get from this version (its published ancestors'
+    included), or, when it doesn't resolve today, its own entries and the reasons."""
+    files = version.files.to_pack_files()
+    try:
+        manifest = parse_manifest(files.manifest)
+        ancestors = await published_chain(uow, manifest.extends)
+        resolved = load_pack(
+            manifest.id,
+            {manifest.id: files, **{i: v.files.to_pack_files() for i, v in ancestors.items()}},
+        )
+    except PackError as e:
+        parsed, _ = parse_pack_partial(files)
+        return ([e for e, _ in parsed.entries] if parsed is not None else []), e.errors
+    return list(resolved.registry.entries()), []
+
+
 class BrowseEntries:
-    """One version's own entries (drafts too), by kind."""
+    """One version's entries by kind, as a new game would get them (drafts too)."""
 
     def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
         self._uow_factory = uow_factory
@@ -320,16 +340,15 @@ class BrowseEntries:
         require_admin(admin)
         async with self._uow_factory() as uow:
             version = await uow.packs.get_version(version_id)
-        if version is None:
-            raise NotFoundError("pack version", version_id)
-        parsed, _ = parse_pack_partial(version.files.to_pack_files())
-        entries = [e for e, _ in parsed.entries] if parsed is not None else []
+            if version is None:
+                raise NotFoundError("pack version", version_id)
+            entries, errors = await _resolved_entries(uow, version)
         kinds = dict(Counter[str](e.kind for e in entries))
         rows = sorted(
             (EntryRow(e.id, e.name or e.id, _dump(e)) for e in entries if e.kind == kind),
             key=lambda r: r.id,
         )
-        return EntriesPage(version, kinds, kind if kind in kinds else "", rows)
+        return EntriesPage(version, kinds, kind if kind in kinds else "", rows, errors)
 
 
 class SetDefaultPack:
@@ -347,9 +366,9 @@ class SetDefaultPack:
             if pack_id:
                 if await uow.packs.latest_published(pack_id) is None:
                     raise DomainError(f"There's no published pack called {pack_id[:40]}.")
-                await uow.settings.put(DEFAULT_PACK, pack_id, self._clock(), admin.id)
+                await uow.settings.put(DEFAULT_PACK_KEY, pack_id, self._clock(), admin.id)
             else:
-                await uow.settings.delete(DEFAULT_PACK)
+                await uow.settings.delete(DEFAULT_PACK_KEY)
             await audit(
                 uow, self._clock, admin, "set_default_pack", pack_id or "none", {"pack_id": pack_id}
             )

@@ -1,6 +1,7 @@
 """Small builders for server tests."""
 
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 from taleweaver_engine.economy.rewards import DEFAULT_REWARDS
@@ -15,6 +16,10 @@ from taleweaver_server.domain.models import (
     User,
     UserRole,
 )
+
+if TYPE_CHECKING:
+    from taleweaver_server.application.settings import LiveSettings
+    from taleweaver_server.domain.ports import UnitOfWorkFactory
 
 T0 = datetime(2026, 11, 26, 12, 0, tzinfo=UTC)
 
@@ -85,3 +90,23 @@ class FakeClock:
 
     def advance(self, **delta: float) -> None:
         self.now += timedelta(**delta)
+
+
+def fixed_live(
+    factory: "UnitOfWorkFactory | None" = None,
+    *,
+    models: tuple[str, str] = ("claude-opus-5-5", "claude-haiku-5-5"),
+    daily: str = "2.00",
+    monthly: str = "20.00",
+    window: int = 8,
+    idle: int = 20,
+) -> "LiveSettings":
+    """Live settings at the server's defaults (refresh reads `factory`, if given)."""
+    from decimal import Decimal
+
+    from fakes import memory_uow_factory
+    from taleweaver_server.application.metering import PRICES
+    from taleweaver_server.application.settings import Defaults, LiveSettings
+
+    defaults = Defaults(models, PRICES, Decimal(daily), Decimal(monthly), window, idle)
+    return LiveSettings(factory or memory_uow_factory(), defaults)

@@ -15,9 +15,9 @@ from taleweaver_server.domain.ports import Clock, UnitOfWorkFactory
 from ..games import owned_game
 from ..jobs import Postpone
 from ..metering import CheckSpend, SpendLimitError, day_start
+from ..settings import LiveSettings
 from ..views import story_block
 from .game_master import TurnSink
-from .memory import IDLE_MINUTES
 from .prompts import recap_instructions
 from .roles import RECAP
 
@@ -43,11 +43,15 @@ class PrepareRecap:
         uow_factory: UnitOfWorkFactory,
         llm_for: Callable[[UUID, UUID], LLMClient],
         check_spend: CheckSpend,
-        models: tuple[str, str],
+        live: LiveSettings,
         clock: Clock,
     ) -> None:
         self._uow_factory, self._llm_for = uow_factory, llm_for
-        self._check_spend, self._models, self._clock = check_spend, models, clock
+        self._check_spend, self._live, self._clock = check_spend, live, clock
+
+    @property
+    def _models(self) -> tuple[str, str]:
+        return self._live.snapshot.models  # read per call: a change applies to the next one
 
     async def handle(self, job: Job) -> None:
         if job.game_id is not None:
@@ -60,7 +64,7 @@ class PrepareRecap:
             game = await uow.games.get(game_id)
             if game is None:
                 return False
-            idle_from = game.last_played_at + timedelta(minutes=IDLE_MINUTES)
+            idle_from = game.last_played_at + timedelta(minutes=self._live.snapshot.idle_minutes)
             if now < idle_from:
                 raise Postpone(idle_from)
             state = await uow.games.get_state(game_id)

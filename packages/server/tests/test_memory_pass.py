@@ -6,7 +6,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from builders import FakeClock, at, game, state, user, version
+from builders import FakeClock, at, fixed_live, game, state, user, version
 from fakes import FakeEmbedder, MemoryStore, memory_uow_factory
 from llm_fakes import ScriptedLLM
 from schema_helpers import optional_params, union_params
@@ -148,8 +148,9 @@ def reply(**over: Any) -> MemoryReply:
 def keeper(store: MemoryStore, llm: Any, clock: FakeClock | None = None) -> MemoryPass:
     clock = clock or FakeClock()
     factory = memory_uow_factory(store)
-    spend = CheckSpend(factory, clock, (Decimal("2"), Decimal("20")))
-    return MemoryPass(factory, lambda u, g: llm, spend, MODELS, clock)
+    live = fixed_live(factory, models=MODELS)
+    spend = CheckSpend(factory, clock, live)
+    return MemoryPass(factory, lambda u, g: llm, spend, live, clock)
 
 
 def prompt_of(llm: ScriptedLLM) -> str:

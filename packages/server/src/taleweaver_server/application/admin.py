@@ -24,6 +24,7 @@ from taleweaver_server.domain.ports import Clock, PasswordHasher, UnitOfWork, Un
 
 from .accounts import check_credentials_shape
 from .metering import day_start, month_start
+from .settings import LiveSettings
 
 ADMINS_ONLY = "Admins only."
 NOT_YOURSELF = "You can't disable your own account."
@@ -157,20 +158,18 @@ class UserDetailView:
 
 
 class _Limits:
-    def __init__(
-        self, uow_factory: UnitOfWorkFactory, clock: Clock, defaults: tuple[Decimal, Decimal]
-    ) -> None:
-        self._uow_factory, self._clock, self._defaults = uow_factory, clock, defaults
+    def __init__(self, uow_factory: UnitOfWorkFactory, clock: Clock, live: LiveSettings) -> None:
+        self._uow_factory, self._clock, self._live = uow_factory, clock, live
 
     async def _row(self, uow: UnitOfWork, user: User) -> UserRow:
-        now = self._clock()
+        now, settings = self._clock(), self._live.snapshot
         daily, monthly = user.daily_limit_usd, user.monthly_limit_usd
         return UserRow(
             user=user,
             spent_today=await uow.usage.spent(user.id, day_start(now)),
             spent_month=await uow.usage.spent(user.id, month_start(now)),
-            daily_limit=daily if daily is not None else self._defaults[0],
-            monthly_limit=monthly if monthly is not None else self._defaults[1],
+            daily_limit=daily if daily is not None else settings.daily_limit,
+            monthly_limit=monthly if monthly is not None else settings.monthly_limit,
             daily_is_default=daily is None,
             monthly_is_default=monthly is None,
         )

@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from brain_builders import OPENING, TALK, WENDT, foe, plan, start_combat
-from builders import FakeClock, user
+from builders import FakeClock, fixed_live, user
 from fakes import MemoryStore, memory_uow_factory
 from llm_fakes import ScriptedLLM
 from pack_builders import BASE_ENTRIES, FIGHT_ENTRIES, pack_files
@@ -17,12 +17,10 @@ from taleweaver_server.application.fight import FightEnd, FightService, PendingF
 from taleweaver_server.application.games import CreateGame, NewGame
 from taleweaver_server.application.metering import CheckSpend, MeteredLLM, SpendLimitError
 from taleweaver_server.application.packs import PublishPackVersion
+from taleweaver_server.application.settings import LiveSettings
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.llm import LLMUnavailableError, LLMUsage
 from taleweaver_server.domain.models import UsageRecord
-
-LIMITS = (Decimal("2.00"), Decimal("20.00"))
-MODELS = ("claude-opus-5-5", "claude-haiku-5-5")
 
 
 @dataclass
@@ -55,6 +53,7 @@ class Table:
     store: MemoryStore
     game_id: UUID
     owner_id: UUID
+    live: LiveSettings
 
     def script(self, *replies: Any) -> None:
         self.llm.replies.extend(replies)
@@ -100,15 +99,16 @@ async def table(*, opened: bool = True, entries: str = BASE_ENTRIES, fights: Any
         )
     )
     llm = ScriptedLLM([], model="claude-opus-5-5")
+    live = fixed_live(factory)
     gm = GameMaster(
         factory,
-        lambda u, g: MeteredLLM(llm, factory, clock, user_id=u, game_id=g),
-        CheckSpend(factory, clock, LIMITS),
-        MODELS,
+        lambda u, g: MeteredLLM(llm, factory, clock, live, user_id=u, game_id=g),
+        CheckSpend(factory, clock, live),
+        live,
         clock,
         fights=fights(factory, clock) if fights else None,
     )
-    t = Table(gm, llm, store, game_id, owner.id)
+    t = Table(gm, llm, store, game_id, owner.id, live)
     if opened:
         t.script(*OPENING)
         assert await gm.opening(game_id, owner.id, Sink()) is True
@@ -551,3 +551,32 @@ async def test_an_ended_story_takes_no_more_turns() -> None:
     with pytest.raises(DomainError, match="This story has ended"):
         await t.gm.retell(t.game_id, t.owner_id, Sink())
     assert len(t.llm.calls) == asked
+
+
+async def put_setting(t: Table, key: str, value: Any) -> None:
+    from builders import T0
+
+    async with memory_uow_factory(t.store)() as uow:
+        await uow.settings.put(key, value, T0, None)
+        await uow.commit()
+    await t.live.refresh()
+
+
+async def test_the_next_turn_uses_the_live_models() -> None:
+    t = await table()
+    await put_setting(t, "models", {"main": "claude-sonnet-5-5", "cheap": "claude-opus-5"})
+    before = len(t.llm.calls)
+    t.script(plan(), "Quiet.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I wait", Sink())
+    used = {call.model for call, _ in t.llm.calls[before:]}
+    assert used and used <= {"claude-sonnet-5-5", "claude-opus-5"}
+
+
+async def test_the_memory_window_comes_from_live_settings() -> None:
+    t = await table()
+    await put_setting(t, "memory", {"window": 2, "idle_minutes": 20})
+    for n in range(1, 4):
+        t.script(plan(), f"Turn {n}.")
+        await t.gm.take_turn(t.game_id, t.owner_id, f"act {n}", Sink())
+        passes = [j for j in t.store.data.jobs.values() if j.kind == "memory_pass"]
+        assert len(passes) == (1 if n >= 2 else 0), n

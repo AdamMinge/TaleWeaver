@@ -27,10 +27,11 @@ from taleweaver_server.domain.ports import Clock, Embedder, UnitOfWork, UnitOfWo
 from ..fight import FightService, FightStep
 from ..games import owned_game
 from ..metering import CheckSpend
+from ..settings import LiveSettings
 from ..views import story_block
 from .context import RECENT_TURNS, ContextBuilder, Remembered
 from .lookups import MemorySearch, lookup_tools
-from .memory import BEHIND_AFTER, IDLE_MINUTES, MEMORY_WINDOW
+from .memory import BEHIND_AFTER
 from .narration import LiveFilter, parse_narration
 from .prompts import decide_instructions, narrate_instructions, opening_instructions
 from .resolve import MAX_PARTY, Resolution, resolve
@@ -119,7 +120,7 @@ class GameMaster:
         uow_factory: UnitOfWorkFactory,
         llm_for: LLMFor,
         check_spend: CheckSpend,
-        models: tuple[str, str],
+        live: LiveSettings,
         clock: Clock,
         builder: ContextBuilder | None = None,
         embedder: Embedder | None = None,
@@ -128,11 +129,15 @@ class GameMaster:
         self._uow_factory = uow_factory
         self._llm_for = llm_for
         self._check_spend = check_spend
-        self._models = models
+        self._live = live
         self._clock = clock
         self._builder = builder or ContextBuilder()
         self._embedder = embedder
         self._fights = fights or FightService(uow_factory, clock)
+
+    @property
+    def _models(self) -> tuple[str, str]:
+        return self._live.snapshot.models  # read per call: a change applies to the next one
 
     @staticmethod
     def _safe(sink: TurnSink) -> TurnSink:
@@ -276,10 +281,10 @@ class GameMaster:
                 }
             )
             fight = await self._fights.start(uow, game.id, setup)
-        before = original.state
-        if number - before.memory_next + 1 >= MEMORY_WINDOW:  # dedupes while one is pending
+        before, settings = original.state, self._live.snapshot
+        if number - before.memory_next + 1 >= settings.memory_window:  # dedupes while pending
             await uow.jobs.enqueue("memory_pass", game.id, "pass", {}, now)
-        idle = now + timedelta(minutes=IDLE_MINUTES)  # each turn pushes the recap back
+        idle = now + timedelta(minutes=settings.idle_minutes)  # each turn pushes the recap back
         await uow.jobs.enqueue("recap", game.id, "recap", {}, idle, reschedule=True)
         await uow.games.touch(game.id, now)
         return _Played(stored, suggestions, before.memory_failures >= BEHIND_AFTER, fight)
