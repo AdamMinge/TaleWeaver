@@ -88,6 +88,10 @@ class FakePrompt:
         self.live_shown: list[str] = []  # every live text, as it grew
         self.cleared = 0
         self.commands: list[tuple[str, str]] = []
+        from taleweaver_client.term.panel import TabPanel
+
+        self.panel = TabPanel()
+        self.on_fetch: Any = None
 
     async def ask(self) -> str | None:
         return await self.lines.get()

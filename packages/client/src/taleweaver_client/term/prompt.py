@@ -9,13 +9,17 @@ from typing import Any
 from prompt_toolkit import PromptSession
 from prompt_toolkit.completion import CompleteEvent, Completer, Completion
 from prompt_toolkit.document import Document
+from prompt_toolkit.filters import Condition
 from prompt_toolkit.formatted_text import StyleAndTextTuples
+from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from prompt_toolkit.styles import Style
 from rich.text import Text
 from taleweaver_protocol import StatusLine
 
 from ..commands import local_help
+from ..tabs import TABS
 from .io import TermIO
+from .panel import TabPanel
 from .story import PLAYER
 from .theme import Theme
 from .widgets import fragments
@@ -23,7 +27,8 @@ from .widgets import fragments
 ARROW = chr(0x276F) + " "  # the prompt's heavy angle
 MIN_LIVE = 3
 SEPARATOR = " · "
-HINT = "/ commands"
+HINT = "/ commands · Tab panel"
+HINT_OPEN = "Esc close · Tab/Shift+Tab tabs · ↑↓ scroll · ←→ member"
 _NAMES = re.compile(r"/([\w-]+)")
 
 
@@ -89,11 +94,14 @@ class PlayPrompt:
         self._live = ""
         self._server_rows: list[tuple[str, str]] = []
         self.completer = SlashCompleter(self._rows)
+        self.panel = TabPanel()
+        self.on_fetch: Callable[[str, str], None] | None = None  # (tab, member): fetch it
         self._session: PromptSession[str] = PromptSession(
             message=self._message,
             bottom_toolbar=self._toolbar,
             completer=self.completer,
             complete_while_typing=True,
+            key_bindings=self._keys(),
             input=io.input,
             output=io.output,
             style=Style.from_dict({"bottom-toolbar": "noreverse"}),
@@ -134,6 +142,75 @@ class PlayPrompt:
                 continue
             except EOFError:
                 return None
+            finally:
+                self.panel.open = False  # sending a line closes the panel
+
+    # --- the panel's keys ------------------------------------------------------------------
+
+    def _fetch(self) -> None:
+        if self.on_fetch is not None:
+            self.on_fetch(self.panel.tab, self.panel.member)
+
+    def _keys(self) -> KeyBindings:
+        kb = KeyBindings()
+        empty = Condition(lambda: not self._session.default_buffer.text)
+        shown = Condition(lambda: self.panel.open)
+
+        @kb.add("tab", filter=empty)
+        def _tab(event: KeyPressEvent) -> None:
+            if self.panel.open:
+                self.panel.step_tab(1)
+            else:
+                self.panel.select(self.panel.tab)
+            self._fetch()
+
+        @kb.add("s-tab", filter=shown)
+        def _back_tab(event: KeyPressEvent) -> None:
+            self.panel.step_tab(-1)
+            self._fetch()
+
+        @kb.add("escape", filter=shown)
+        def _close(event: KeyPressEvent) -> None:
+            self.panel.open = False
+
+        for n, tab in enumerate(TABS, 1):
+
+            @kb.add("escape", str(n))
+            @kb.add(f"f{n}")
+            def _open(event: KeyPressEvent, tab: str = tab) -> None:
+                self.panel.select(tab)
+                self._fetch()
+
+        @kb.add("up", filter=shown & empty)
+        def _up(event: KeyPressEvent) -> None:
+            self.panel.scroll_by(-1)
+
+        @kb.add("down", filter=shown & empty)
+        def _down(event: KeyPressEvent) -> None:
+            self.panel.scroll_by(1)
+
+        @kb.add("pageup", filter=shown)
+        def _page_up(event: KeyPressEvent) -> None:
+            self.panel.scroll_by(-self._page())
+
+        @kb.add("pagedown", filter=shown)
+        def _page_down(event: KeyPressEvent) -> None:
+            self.panel.scroll_by(self._page())
+
+        @kb.add("left", filter=shown & empty)
+        def _left(event: KeyPressEvent) -> None:
+            self.panel.step_member(-1)
+            self._fetch()
+
+        @kb.add("right", filter=shown & empty)
+        def _right(event: KeyPressEvent) -> None:
+            self.panel.step_member(1)
+            self._fetch()
+
+        return kb
+
+    def _page(self) -> int:
+        return max(1, self.panel.height(self._size().rows) - 1)
 
     # --- drawing -------------------------------------------------------------------------
 
@@ -170,5 +247,12 @@ class PlayPrompt:
 
     def _toolbar(self) -> StyleAndTextTuples:
         line = status_text(self._status, self._theme, self._extra)
-        line.append(f"   {HINT}", style=self._theme.style("dim"))
-        return fragments(line)
+        line.append(f"   {HINT_OPEN if self.panel.open else HINT}", style=self._theme.style("dim"))
+        if not self.panel.open:
+            return fragments(line)
+        size = self._size()
+        return [
+            *self.panel.fragments(size.rows, size.columns, self._theme),
+            ("", "\n"),
+            *fragments(line),
+        ]

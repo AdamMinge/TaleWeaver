@@ -1,0 +1,83 @@
+"""The tab panel under the prompt: Stats … Notes for the hero or a party member, at most a
+third of the terminal, scrolled with the arrow keys."""
+
+from prompt_toolkit.formatted_text import StyleAndTextTuples
+from rich.text import Text
+from taleweaver_protocol import Command, Panel
+
+from ..tabs import LABELS, TAB_COMMANDS, TABS, render_rows
+from .theme import Theme
+from .widgets import fragments
+
+MIN_ROWS = 5
+MEMBER_TABS = frozenset({"stats", "skills", "abilities", "gear"})  # these take [who]
+
+
+def tab_command(tab: str, member: str) -> Command:
+    args = [member] if member and tab in MEMBER_TABS else []
+    return Command(name=TAB_COMMANDS.get(tab, tab), args=args)
+
+
+def member_names(party: Panel) -> list[str]:
+    """The party panel's members, from rows like `Mira L2` (the hero first)."""
+    names = []
+    for label, value in party.rows:
+        if value:
+            name, _, level = label.rpartition(" L")
+            names.append(name if name and level.isdigit() else label)
+    return names
+
+
+class TabPanel:
+    def __init__(self) -> None:
+        self.open = False
+        self.tab = TABS[0]
+        self.member = ""  # "": the hero
+        self.scroll = 0
+        self.members: list[str] = []
+        self.panels: dict[str, Panel] = {}
+
+    def keep(self, panel: Panel) -> bool:
+        """Keep a tab's reply; True when it is the one shown."""
+        if panel.panel not in TABS:
+            return False
+        self.panels[panel.panel] = panel
+        return self.open and panel.panel == self.tab
+
+    def select(self, tab: str) -> None:
+        self.open, self.tab, self.scroll = True, tab, 0
+
+    def step_tab(self, delta: int) -> None:
+        self.select(TABS[(TABS.index(self.tab) + delta) % len(TABS)])
+
+    def step_member(self, delta: int) -> None:
+        if not self.members:
+            return
+        here = self.members.index(self.member) if self.member in self.members else 0
+        index = (here + delta) % len(self.members)
+        self.member = "" if index == 0 else self.members[index]
+        self.panels.clear()  # another member's tabs
+        self.scroll = 0
+
+    def scroll_by(self, lines: int) -> None:
+        self.scroll = max(0, self.scroll + lines)
+
+    def height(self, rows: int) -> int:
+        return max(MIN_ROWS, rows // 3)
+
+    def fragments(self, rows: int, columns: int, theme: Theme) -> StyleAndTextTuples:
+        bar = Text()
+        for tab in TABS:
+            style = "reverse bold" if tab == self.tab else theme.style("dim")
+            bar.append(f" {LABELS[tab]} ", style=style)
+        if self.member:
+            bar.append(f"  {self.member}", style=theme.style("gold"))
+        panel = self.panels.get(self.tab)
+        body = render_rows(panel).plain.split("\n") if panel and panel.rows else ["…"]
+        room = self.height(rows) - 1
+        self.scroll = min(self.scroll, max(0, len(body) - room))
+        out = fragments(bar)
+        for line in body[self.scroll : self.scroll + room]:
+            out.append(("", "\n"))
+            out.extend(fragments(Text(line[: max(columns - 1, 10)])))
+        return out

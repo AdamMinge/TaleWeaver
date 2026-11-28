@@ -35,7 +35,9 @@ from ..connection import (
 )
 from ..input import RunLocal, Send, parse_input
 from ..services import ClientServices
+from ..tabs import TABS
 from .io import TermIO
+from .panel import TabPanel, member_names, tab_command
 from .prompt import PlayPrompt
 from .story import StoryPrinter, card, suggestions_line
 from .theme import Theme
@@ -47,9 +49,13 @@ PRESS_ENTER = "Press Enter to return to your games."
 NOT_YET = "This screen isn't in the inline client yet: play it with plain taleweaver."
 RECENT_TURNS = 3
 HELP = "help"
+PARTY = "party"
 
 
 class Prompt(Protocol):
+    panel: TabPanel
+    on_fetch: Callable[[str, str], None] | None
+
     async def ask(self) -> str | None: ...
     def set_status(self, status: StatusLine | None, extra: str = "") -> None: ...
     def live_start(self, action: str) -> None: ...
@@ -101,6 +107,8 @@ class PlaySession:
         self._suggestions: list[str] = []
         self._quiet: set[str] = set()
         self._screens_told: set[str] = set()
+        self._tasks: set[asyncio.Task[None]] = set()
+        self._prompt.on_fetch = self._fetch_tab
         self._say(Text(f"── {game.title} ──", style=self._theme.style("title")))
         self._prompt.set_status(None, "Connecting…")
         connection = asyncio.create_task(self._connection_loop())
@@ -206,6 +214,7 @@ class PlaySession:
             self._prompt.live_feed(message.text)
         elif isinstance(message, TurnDone):
             self._turn_over()
+            self._refresh_tab()
             self._suggestions = list(message.suggestions)
             if self._suggestions:
                 self._say(suggestions_line(self._suggestions, self._theme))
@@ -255,9 +264,38 @@ class PlaySession:
         self._prompt.live_clear()
         self._prompt.set_status(self._status, "")
 
+    # --- the tab panel ----------------------------------------------------------------------
+
+    def _fetch_tab(self, tab: str, member: str) -> None:
+        """The prompt asks for a tab: fetch it quietly (and the members, the first time)."""
+        self._spawn(self._fetch(tab, member))
+
+    async def _fetch(self, tab: str, member: str) -> None:
+        if not self._prompt.panel.members and PARTY not in self._quiet:
+            await self._quietly(PARTY)
+        command = tab_command(tab, member)
+        self._quiet.add(tab)
+        if not await self._send(command):
+            self._quiet.discard(tab)
+
+    def _spawn(self, work: Awaitable[None]) -> None:
+        task = asyncio.ensure_future(work)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    def _refresh_tab(self) -> None:
+        """After a turn: refetch the open tab, so it matches the status line."""
+        panel = self._prompt.panel
+        if panel.open:
+            self._fetch_tab(panel.tab, panel.member)
+
     def _show_panel(self, panel: Panel) -> None:
         if panel.panel == HELP:
             self._prompt.set_commands(panel.rows)
+        if panel.panel == PARTY:
+            self._prompt.panel.members = member_names(panel)
+        if panel.panel in TABS and self._prompt.panel.keep(panel):
+            self._prompt.invalidate()
         if panel.panel in self._quiet:
             self._quiet.discard(panel.panel)
             return
