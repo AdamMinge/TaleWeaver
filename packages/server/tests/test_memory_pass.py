@@ -145,10 +145,12 @@ def reply(**over: Any) -> MemoryReply:
     return MemoryReply.model_validate(base | over)
 
 
-def keeper(store: MemoryStore, llm: Any, clock: FakeClock | None = None) -> MemoryPass:
+def keeper(
+    store: MemoryStore, llm: Any, clock: FakeClock | None = None, window: int = 8
+) -> MemoryPass:
     clock = clock or FakeClock()
     factory = memory_uow_factory(store)
-    live = fixed_live(factory, models=MODELS)
+    live = fixed_live(factory, models=MODELS, window=window)
     spend = CheckSpend(factory, clock, live)
     return MemoryPass(factory, lambda u, g: llm, spend, live, clock)
 
@@ -386,3 +388,18 @@ async def test_a_summary_naming_a_secret_is_kept_secret() -> None:
     async with memory_uow_factory(store)() as uow:
         (summary,) = await uow.memory.summaries(g.id, 5)
     assert summary.secret
+
+
+async def test_a_small_window_never_skips_turns_not_yet_played() -> None:
+    store = MemoryStore()
+    g = await played(store, turns=2)
+    async with memory_uow_factory(store)() as uow:
+        state = await uow.games.get_state(g.id)
+    assert (state.turn, state.memory_next) == (2, 1)
+    llm = ScriptedLLM([reply()])
+    assert await keeper(store, llm, window=2).execute(g.id) is True
+    async with memory_uow_factory(store)() as uow:
+        state = await uow.games.get_state(g.id)
+        (summary,) = await uow.memory.summaries(g.id, 5)
+    assert state.memory_next == 3  # turn 3 is read by the next pass, not skipped
+    assert (summary.turn_from, summary.turn_to) == (1, 2)

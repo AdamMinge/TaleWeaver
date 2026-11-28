@@ -265,3 +265,120 @@ async def test_browsing_shows_what_a_new_game_would_get() -> None:
     page = await BrowseEntries(s.factory).execute(s.admin, draft.version.id, "archetype")
     assert page.kinds["item"] == 2 and page.errors == []  # the base pack's items too
     assert [e.id for e in page.entries] == ["duelist", "scout", "soldier"]
+
+
+# --- review fixes: odd archives, self-extending and built-in packs, the event loop --------
+
+
+def _patch_sizes(data: bytes, size: int) -> bytes:
+    """The zip with every member's declared uncompressed size set to `size` (a lying
+    header)."""
+    import struct
+
+    out = bytearray(data)
+    i = 0
+    while (i := out.find(b"PK\x03\x04", i)) != -1:
+        struct.pack_into("<I", out, i + 22, size)
+        i += 4
+    i = 0
+    while (i := out.find(b"PK\x01\x02", i)) != -1:
+        struct.pack_into("<I", out, i + 24, size)
+        i += 4
+    return bytes(out)
+
+
+def _deflated(files: dict[str, bytes]) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+    return buffer.getvalue()
+
+
+def test_a_lying_size_header_is_refused_without_inflating_the_member() -> None:
+    import tracemalloc
+
+    bomb = _patch_sizes(_deflated({"pack.yml": b"a" * (60 * 1024 * 1024)}), 10)
+    assert len(bomb) < 5 * 1024 * 1024
+    tracemalloc.start()
+    try:
+        with pytest.raises(PackUploadError):
+            read_zip(bomb)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert peak < 8 * 1024 * 1024
+
+
+def test_corrupt_and_encrypted_members_are_refused_with_a_sentence() -> None:
+    good = _deflated({"pack.yml": b"id: base\n" * 2000})
+    start = good.index(b"pack.yml") + len(b"pack.yml")
+    corrupt = good[:start] + bytes(b ^ 0x5A for b in good[start : start + 40]) + good[start + 40 :]
+    encrypted = bytearray(good)
+    for signature, offset in ((b"PK\x03\x04", 6), (b"PK\x01\x02", 8)):
+        i = encrypted.find(signature)
+        encrypted[i + offset] |= 0x01  # the "encrypted" flag
+    for data in (corrupt, bytes(encrypted)):
+        with pytest.raises(PackUploadError, match=re.escape("'pack.yml' can't be read")):
+            read_zip(data)
+
+
+def test_a_nul_character_is_refused() -> None:
+    files = pack_files()
+    with pytest.raises(PackUploadError, match="NUL"):
+        read_zip(zip_of({"pack.yml": files.manifest, "setting.md": "dark\x00world"}))
+
+
+def test_macos_zip_extras_are_ignored() -> None:
+    files = pack_files(version=2)
+    contents: dict[str, bytes | str] = {"base/pack.yml": files.manifest}
+    contents |= {f"base/{name}": text for name, text in files.entries.items()}
+    contents |= {
+        "base/.DS_Store": b"\x00\x01junk",
+        "__MACOSX/base/._pack.yml": b"\x00\x05junk",
+        "__MACOSX/base/._core.yaml": b"\x00\x05junk",
+    }
+    got = read_zip(zip_of(contents))
+    assert got.manifest == files.manifest and dict(got.entries) == dict(files.entries)
+
+
+async def test_a_pack_that_extends_itself_is_validated_as_uploaded() -> None:
+    s = await shelf()
+    broken = pack_files(
+        extends="base",
+        entries=BASE_ENTRIES + "\n- {kind: item, id: axe, slot: nowhere, value: 1}\n",
+        version=2,
+    )
+    report = await s.upload().execute(s.admin, as_zip(broken))
+    assert not report.ok and report.version is None
+    assert any("nowhere" in e or "slot" in e for e in report.errors), report.errors
+
+
+async def test_a_built_in_pack_id_is_refused() -> None:
+    s = await shelf(published=False)
+    await PublishPackVersion(s.factory, s.clock).execute(pack_files(), builtin=True)
+    with pytest.raises(
+        DomainError,
+        match=re.escape("base is a built-in pack: upload yours under a new id that extends it."),
+    ):
+        await s.upload().execute(s.admin, as_zip(pack_files(version=2)))
+
+
+async def test_validation_runs_off_the_event_loop(monkeypatch: pytest.MonkeyPatch) -> None:
+    import threading
+
+    from taleweaver_server.application import pack_admin
+
+    threads: list[str] = []
+    real = pack_admin.load_pack
+
+    def watched(*args: Any, **kwargs: Any) -> Any:
+        threads.append(threading.current_thread().name)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(pack_admin, "load_pack", watched)
+    s = await shelf()
+    report = await s.upload().execute(s.admin, as_zip(pack_files(version=2)))
+    assert report.version is not None
+    await BrowseEntries(s.factory).execute(s.admin, report.version.id, "item")
+    assert len(threads) == 2 and threading.main_thread().name not in threads

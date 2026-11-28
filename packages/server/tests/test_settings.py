@@ -258,3 +258,35 @@ async def test_settings_view_shows_keys_only_as_set_and_marks_overrides() -> Non
     assert page.snapshot.memory_window == 8 and page.defaults == DEFAULTS
     with pytest.raises(ForbiddenError):
         await view.execute(user("mira"))
+
+
+async def test_run_survives_an_unexpected_error(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    import taleweaver_server.application.settings as settings_module
+
+    factory = memory_uow_factory(MemoryStore())
+    live = LiveSettings(factory, DEFAULTS)
+    real = settings_module.snapshot_of
+    calls = iter([AttributeError("surprise"), None, None])
+
+    def flaky(defaults: Defaults, stored: Any) -> Snapshot:
+        failure = next(calls)
+        if failure is not None:
+            raise failure
+        return real(defaults, stored)
+
+    monkeypatch.setattr(settings_module, "snapshot_of", flaky)
+    sleeps: list[int] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        sleeps.append(live.snapshot.memory_window)
+        if len(sleeps) == 1:
+            await put(factory, "memory", {"window": 11, "idle_minutes": 20})
+        if len(sleeps) == 2:
+            raise asyncio.CancelledError
+
+    with caplog.at_level(logging.WARNING), pytest.raises(asyncio.CancelledError):
+        await live.run(every=30, sleep=fake_sleep)
+    assert sleeps == [8, 11]  # the loop went on after the failure
+    assert "settings refresh failed" in caplog.text

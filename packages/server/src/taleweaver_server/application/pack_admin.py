@@ -1,10 +1,12 @@
 """Packs in the admin panel: an uploaded zip (untrusted, read in memory) becomes a draft
 with its validation report; publishing re-validates; any version exports as a zip."""
 
+import asyncio
 import io
 import json
 import stat
 import zipfile
+import zlib
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -58,9 +60,15 @@ def _check_name(info: zipfile.ZipInfo) -> None:
         raise PackUploadError(f"The name {name[:60]!r} isn't allowed in a pack.")
 
 
+def _os_extra(name: str) -> bool:
+    """What macOS's Finder adds to a zip: never read, never part of the pack."""
+    parts = name.split("/")
+    return parts[0] == "__MACOSX" or parts[-1] == ".DS_Store" or parts[-1].startswith("._")
+
+
 def _files_of(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
     """The zip's files after the size, count, name and layout checks."""
-    infos = [i for i in archive.infolist() if not i.is_dir()]
+    infos = [i for i in archive.infolist() if not i.is_dir() and not _os_extra(i.filename)]
     if len(infos) > MAX_FILES:
         raise PackUploadError(f"The zip has too many files (more than {MAX_FILES}).")
     if sum(i.file_size for i in infos) > MAX_UNPACKED:
@@ -80,10 +88,31 @@ def _files_of(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
 def _text_of(archive: zipfile.ZipFile, info: zipfile.ZipInfo, name: str) -> str:
     if not (name in (MANIFEST_FILE, SETTING_FILE) or name.endswith(ENTRY_SUFFIXES)):
         raise PackUploadError(f"{name[:60]!r} isn't a pack file (pack.yml, setting.md, *.yaml).")
+    unreadable = PackUploadError(f"{name[:60]!r} can't be read from the zip.")
     try:
-        return archive.read(info).decode("utf-8")
+        with archive.open(info) as member:
+            # A sized read bounds the decompressor: a header that lies about the size
+            # can't make it inflate more than one byte past what it declared.
+            data = member.read(info.file_size + 1)
+    except (
+        zipfile.BadZipFile,
+        zlib.error,
+        RuntimeError,
+        NotImplementedError,
+        EOFError,
+        OSError,
+        ValueError,
+    ):  # corrupt, encrypted, or an unknown compression
+        raise unreadable from None
+    if len(data) > info.file_size:
+        raise unreadable
+    try:
+        text = data.decode("utf-8")
     except UnicodeDecodeError:
         raise PackUploadError(f"{name[:60]!r} isn't UTF-8 text.") from None
+    if "\x00" in text:
+        raise PackUploadError(f"{name[:60]!r} has a NUL character.")
+    return text
 
 
 def read_zip(data: bytes) -> PackFiles:
@@ -134,15 +163,20 @@ class UploadReport:
     checksum: str = ""
 
 
+def _with(files: PackFiles, ancestors: Mapping[str, PackVersion]) -> dict[str, PackFiles]:
+    """The files to resolve: the ancestors', then these under their own id (last, so a pack
+    that names itself among its ancestors is checked as uploaded, not as published)."""
+    resolving = {i: v.files.to_pack_files() for i, v in ancestors.items()}
+    resolving[parse_manifest(files.manifest).id] = files
+    return resolving
+
+
 async def _validate(uow: UnitOfWork, files: PackFiles) -> tuple[list[str], dict[str, int]]:
     """(the engine's errors, entry counts by kind) against today's published ancestors."""
     manifest = parse_manifest(files.manifest)
     ancestors = await published_chain(uow, manifest.extends)
     try:
-        resolved = load_pack(
-            manifest.id,
-            {manifest.id: files, **{i: v.files.to_pack_files() for i, v in ancestors.items()}},
-        )
+        resolved = await asyncio.to_thread(load_pack, manifest.id, _with(files, ancestors))
     except PackError as e:
         return e.errors, {}
     return [], dict(Counter(e.kind for e in resolved.registry.entries()))
@@ -163,6 +197,11 @@ class UploadPack:
         async with self._uow_factory() as uow:
             await uow.lock_pack(manifest.id)
             latest = await uow.packs.latest_published(manifest.id)
+            if latest is not None and latest.builtin:
+                raise DomainError(
+                    f"{manifest.id} is a built-in pack: upload yours under a new id that "
+                    "extends it."
+                )
             if latest is not None and latest.checksum == checksum:
                 raise DomainError(SAME_AS_LATEST)
             errors, counts = await _validate(uow, files)
@@ -320,12 +359,9 @@ async def _resolved_entries(
     try:
         manifest = parse_manifest(files.manifest)
         ancestors = await published_chain(uow, manifest.extends)
-        resolved = load_pack(
-            manifest.id,
-            {manifest.id: files, **{i: v.files.to_pack_files() for i, v in ancestors.items()}},
-        )
+        resolved = await asyncio.to_thread(load_pack, manifest.id, _with(files, ancestors))
     except PackError as e:
-        parsed, _ = parse_pack_partial(files)
+        parsed, _ = await asyncio.to_thread(parse_pack_partial, files)
         return ([e for e, _ in parsed.entries] if parsed is not None else []), e.errors
     return list(resolved.registry.entries()), []
 

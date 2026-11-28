@@ -176,7 +176,7 @@ class MemoryPass:
             first = state.memory_next
             if state.turn - first + 1 < self._live.snapshot.memory_window:
                 return None
-            last = first + MEMORY_BATCH - 1
+            last = min(first + MEMORY_BATCH - 1, state.turn)  # never past the last turn
             recent = await uow.turns.recent(game_id, state.turn - first + 1)
             turns = [t for t in recent if first <= t.number <= last]
             entities = {e.id: e for e in await uow.entities.list(game_id)}

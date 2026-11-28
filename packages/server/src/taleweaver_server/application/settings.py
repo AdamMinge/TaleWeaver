@@ -187,10 +187,11 @@ class LiveSettings:
         try:
             async with self._uow_factory() as uow:
                 stored = await uow.settings.all()
-        except Exception:  # the database is away: the last good settings stand
+            snapshot = snapshot_of(self.defaults, stored)
+        except Exception:  # the database is away, say: the last good settings stand
             log.warning("settings refresh failed: keeping the last good settings", exc_info=True)
             return
-        self._snapshot = snapshot_of(self.defaults, stored)
+        self._snapshot = snapshot
 
     async def run(self, every: float = REFRESH_SECONDS, sleep: Sleep = asyncio.sleep) -> None:
         """Refresh now and then every `every` seconds, until cancelled."""
