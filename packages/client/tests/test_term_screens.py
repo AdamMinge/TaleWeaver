@@ -1,0 +1,113 @@
+"""The inline screens' frame, and the camp and loot screens."""
+
+import asyncio
+
+from taleweaver_client.term.screens.camp import CampScreen
+from taleweaver_client.term.screens.loot import LootScreen
+from taleweaver_client.term.theme import DARK, Theme
+from taleweaver_protocol import CampMember, CampView, LootItem, LootView
+from term_helpers import DOWN, ENTER, ESC, term
+
+THEME = Theme(DARK, color=False)
+X = chr(0xD7)  # the multiplication sign
+CAMP = CampView(
+    members=[
+        CampMember(
+            id="hero",
+            name="Mira",
+            level=2,
+            hp="30/44",
+            mp="5/11",
+            xp="40/100",
+            points=2,
+            down=False,
+        ),
+        CampMember(
+            id="odo", name="Odo", level=1, hp="0/20", mp="0/0", xp="5/100", points=0, down=True
+        ),
+    ],
+    when="Day 3, 18:00",
+    place="Wendt",
+    usable=[f"Potion {X}2"],
+)
+LOOT = LootView(
+    items=[
+        LootItem(name="Potion", count=2, rows=[("Use", "heal 10"), ("Price", "8")]),
+        LootItem(name="Dagger", count=1, rows=[("Slot", "main hand")]),
+    ],
+    coins=5,
+    currency="gold",
+)
+
+
+def text(screen, rows: int = 24, columns: int = 80) -> str:  # type: ignore[no-untyped-def]
+    return "".join(part for _, part, *_ in screen.render(rows, columns))
+
+
+async def run_with(screen, keys: str) -> object:  # type: ignore[no-untyped-def]
+    task = asyncio.create_task(screen.run())
+    await asyncio.sleep(0.02)
+    screen._io.input.send_text(keys)
+    return await asyncio.wait_for(task, 2)
+
+
+def test_camp_rows() -> None:
+    with term() as (io, _, _, _):
+        shown = text(CampScreen(io, THEME, CAMP))
+    assert "Camp" in shown and "Day 3, 18:00 · Wendt" in shown
+    assert "Mira  L2  HP 30/44  MP 5/11  XP 40/100" in shown and "2 points" in shown
+    assert "Odo " in shown and "down" in shown and f"Usable: Potion {X}2" in shown
+    assert "g gear" in shown and "r rest" in shown
+
+
+async def test_camp_keys_hand_back_choices() -> None:
+    with term() as (io, _, _, _):
+        assert await run_with(CampScreen(io, THEME, CAMP), DOWN + "g") == ("gear", "odo")
+    with term() as (io, _, _, _):
+        assert await run_with(CampScreen(io, THEME, CAMP), "l") == ("levelup", "hero")
+    with term() as (io, _, _, _):
+        assert await run_with(CampScreen(io, THEME, CAMP), "r") == ("rest", "")
+    with term() as (io, _, _, _):
+        assert await run_with(CampScreen(io, THEME, CAMP), ESC) is None
+
+
+def test_loot_lists_items_and_coin() -> None:
+    with term() as (io, _, _, _):
+        shown = text(LootScreen(io, THEME, LOOT))
+    assert "Loot" in shown and "+5 gold" in shown and f"Potion {X}2" in shown
+    assert "Use  heal 10" in shown and "Dagger" in shown and f"Dagger {X}" not in shown
+    assert "Enter continue" in shown and "g gear" in shown
+
+
+async def test_loot_closes_and_g_asks_for_gear() -> None:
+    with term() as (io, _, _, _):
+        assert await run_with(LootScreen(io, THEME, LOOT), ENTER) is None
+    with term() as (io, _, _, _):
+        assert await run_with(LootScreen(io, THEME, LOOT), "g") == "gear"
+
+
+def test_a_screen_fits_the_terminal() -> None:
+    many = LootView(
+        items=[LootItem(name=f"Item {i}", count=1, rows=[("Use", "x")]) for i in range(30)],
+        coins=0,
+        currency="gold",
+    )
+    with term(rows=12) as (io, _, _, _):
+        shown = text(LootScreen(io, THEME, many), rows=12)
+    assert len(shown.rstrip("\n").split("\n")) <= 11
+
+
+async def test_waiting_ignores_sending_keys_and_a_view_clears_it() -> None:
+    with term() as (io, _, _, _):
+        camp = CampScreen(io, THEME, CAMP)
+        camp.set_waiting("Reconnecting…")
+        assert "Reconnecting…" in text(camp)
+        task = asyncio.create_task(camp.run())
+        await asyncio.sleep(0.02)
+        io.input.send_text("g")  # ignored while waiting
+        await asyncio.sleep(0.05)
+        assert not task.done()
+        camp.update_view(CAMP)
+        assert not camp.waiting and "Reconnecting" not in text(camp)
+        io.input.send_text("r")
+        assert await asyncio.wait_for(task, 2) == ("rest", "")

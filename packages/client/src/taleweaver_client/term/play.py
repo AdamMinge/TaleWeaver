@@ -3,17 +3,21 @@ server sends, and what the player types."""
 
 import asyncio
 import contextlib
+from collections import deque
 from collections.abc import Awaitable, Callable, Iterable
-from typing import Protocol
+from typing import Any, Protocol
 
+from pydantic import ValidationError
 from rich.console import RenderableType
 from rich.text import Text
 from taleweaver_protocol import (
     CLOSE_UNAUTHORIZED,
     Action,
+    CampView,
     Command,
     ErrorMessage,
     GameSummary,
+    LootView,
     NarrationChunk,
     Notice,
     Panel,
@@ -38,7 +42,8 @@ from ..services import ClientServices
 from ..tabs import TABS
 from .io import TermIO
 from .panel import TabPanel, member_names, tab_command
-from .prompt import PlayPrompt
+from .prompt import INTERRUPTED, PlayPrompt
+from .screens import Screens
 from .story import StoryPrinter, card, suggestions_line
 from .theme import Theme
 
@@ -47,6 +52,8 @@ WAIT = "Wait for the game master to finish."
 NOT_CONNECTED = "Not connected — one moment."
 PRESS_ENTER = "Press Enter to return to your games."
 NOT_YET = "This screen isn't in the inline client yet: play it with plain taleweaver."
+INVALID_INPUT = "That's too long or not valid."
+REST = "We make camp and rest."  # the GM judges whether it's safe
 RECENT_TURNS = 3
 HELP = "help"
 PARTY = "party"
@@ -63,9 +70,26 @@ class Prompt(Protocol):
     def live_clear(self) -> None: ...
     def set_commands(self, rows: Iterable[tuple[str, str]]) -> None: ...
     def invalidate(self) -> None: ...
+    def interrupt(self) -> None: ...
+
+
+class Screen(Protocol):
+    kind: str
+
+    async def run(self) -> Any: ...
+    def close(self, result: Any = None) -> None: ...
+    def update_view(self, view: Any) -> None: ...
+    def show_error(self, text: str) -> None: ...
+    def set_waiting(self, text: str) -> None: ...
+
+
+class ScreenMaker(Protocol):
+    def camp(self, view: CampView) -> Screen: ...
+    def loot(self, view: LootView) -> Screen: ...
 
 
 PromptFactory = Callable[[TermIO, Theme], Prompt]
+ScreenFactory = Callable[[TermIO, Theme], ScreenMaker]
 
 
 def recent(blocks: list[StoryBlock], turns: int = RECENT_TURNS) -> tuple[list[StoryBlock], int]:
@@ -86,11 +110,12 @@ class PlaySession:
         theme: Theme,
         *,
         prompt_factory: PromptFactory = PlayPrompt,  # type: ignore[assignment]
+        screen_factory: ScreenFactory = Screens,  # type: ignore[assignment]
         backoff: Iterable[float] = DEFAULT_BACKOFF,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self._services, self._io, self._theme = services, io, theme
-        self._prompt_factory = prompt_factory
+        self._prompt_factory, self._screen_factory = prompt_factory, screen_factory
         self._backoff, self._sleep = list(backoff), sleep
 
     # --- the session -------------------------------------------------------------------
@@ -98,6 +123,9 @@ class PlaySession:
     async def run(self, game: GameSummary) -> None:
         self._game = game
         self._prompt = self._prompt_factory(self._io, self._theme)
+        self._screens = self._screen_factory(self._io, self._theme)
+        self._waiting_screens: deque[Screen] = deque()
+        self._current: Screen | None = None
         self._printer = StoryPrinter(self._theme, self._io.out.width)
         self._conn: PlayConnection | None = None
         self._last_seq = 0
@@ -114,7 +142,12 @@ class PlaySession:
         connection = asyncio.create_task(self._connection_loop())
         try:
             while True:
+                if self._waiting_screens:
+                    await self._run_screen(self._waiting_screens.popleft())
+                    continue
                 line = await self._prompt.ask()
+                if line is INTERRUPTED:
+                    continue
                 if line is None or self._ended:
                     return
                 if not await self._handle(line):
@@ -243,9 +276,8 @@ class PlaySession:
             self._quiet.clear()
             self._turn_over()
             self._line(message.message, "error")
-        elif isinstance(message, ScreenState) and message.screen not in self._screens_told:
-            self._screens_told.add(message.screen)
-            self._line(NOT_YET, "warning")
+        elif isinstance(message, ScreenState):
+            self._show_screen(message)
 
     def _print_block(self, block: StoryBlock) -> None:
         self._prompt.live_clear()
@@ -307,11 +339,52 @@ class PlaySession:
             panel = panel.model_copy(update={"rows": [*panel.rows, *local_help()]})
         self._say(card(panel, self._theme, self._io.out.width()))
 
+    # --- the mechanic screens (they never open each other: play routes them) -------------------
+
+    def _show_screen(self, state: ScreenState) -> None:
+        view = state.view
+        if isinstance(view, CampView):
+            self._open(self._screens.camp(view))
+        elif isinstance(view, LootView):
+            self._open(self._screens.loot(view))
+        elif state.screen not in self._screens_told:
+            self._screens_told.add(state.screen)
+            self._line(NOT_YET, "warning")
+
+    def _open(self, screen: Screen) -> None:
+        """Queue a screen; the prompt gives the terminal up (keeping what was typed)."""
+        self._waiting_screens.append(screen)
+        if self._current is None:
+            self._prompt.interrupt()
+
+    async def _run_screen(self, screen: Screen) -> None:
+        self._current = screen
+        try:
+            result = await screen.run()
+        finally:
+            self._current = None
+        await self._closed(screen, result)
+
+    async def _closed(self, screen: Screen, result: Any) -> None:
+        """A screen's result, acted on here: screens never open screens."""
+        if screen.kind == "camp" and result is not None:
+            what, member = result
+            if what == "rest":
+                await self._play(Send(Action(text=REST)))
+            else:
+                await self._send(Command(name=what, args=[member]))
+        elif screen.kind == "loot" and result == "gear":
+            await self._send(Command(name="gear"))
+
     # --- what the player types ---------------------------------------------------------------
 
     async def _handle(self, line: str) -> bool:
         """False when the player leaves."""
-        parsed = parse_input(line, self._suggestions)
+        try:
+            parsed = parse_input(line, self._suggestions)
+        except ValidationError:  # an action over 2 000 characters, say
+            self._line(INVALID_INPUT, "error")
+            return True
         if parsed is None:
             return True
         if isinstance(parsed, RunLocal):

@@ -125,3 +125,19 @@ def test_live_panel_menu_and_status_fit_the_terminal() -> None:
         prompt.panel.open = True
         live, panel, menu = prompt.budget(24, "")
         assert live >= 3 and panel >= 5 and menu == 0
+
+
+async def test_an_interrupted_line_keeps_what_was_typed() -> None:
+    from taleweaver_client.term.prompt import INTERRUPTED
+
+    with term() as (io, pipe, _, _):
+        prompt = PlayPrompt(io, THEME)
+        asking = asyncio.create_task(prompt.ask())
+        pipe.send_text("I draw my sw")
+        await asyncio.sleep(0.05)
+        prompt.interrupt()
+        assert await asyncio.wait_for(asking, 2) is INTERRUPTED
+        asking = asyncio.create_task(prompt.ask())
+        await asyncio.sleep(0.02)
+        pipe.send_text("ord" + ENTER)
+        assert await asyncio.wait_for(asking, 2) == "I draw my sword"

@@ -26,6 +26,7 @@ from .widgets import fragments
 
 ARROW = chr(0x276F) + " "  # the prompt's heavy angle
 MIN_LIVE = 3
+INTERRUPTED = "\x00interrupted"  # ask()'s answer when a screen took the terminal
 MENU_ROWS = 8  # room for the suggestions dropdown while a command is typed
 FIXED_ROWS = 2  # the input line and the status line
 SEPARATOR = " · "
@@ -110,6 +111,7 @@ class PlayPrompt:
         self._pending: str | None = None
         self._live = ""
         self._server_rows: list[tuple[str, str]] = []
+        self._kept = ""  # what was typed when a screen interrupted the line
         self.completer = SlashCompleter(self._rows)
         self.panel = TabPanel()
         self.on_fetch: Callable[[str, str], None] | None = None  # (tab, member): fetch it
@@ -155,14 +157,23 @@ class PlayPrompt:
     async def ask(self) -> str | None:
         """One line; None on Ctrl+D (Ctrl+C clears the line and asks again)."""
         while True:
+            kept, self._kept = self._kept, ""
             try:
-                return await self._session.prompt_async()
+                return await self._session.prompt_async(default=kept)
             except KeyboardInterrupt:
                 continue
             except EOFError:
                 return None
             finally:
                 self.panel.open = False  # sending a line closes the panel
+
+    def interrupt(self) -> None:
+        """A screen needs the terminal: end the waiting ask() with INTERRUPTED, keeping what
+        was typed for the next one."""
+        app = self._session.app
+        if app.is_running and not app.is_done:
+            self._kept = self._session.default_buffer.text
+            app.exit(result=INTERRUPTED)
 
     # --- the panel's keys ------------------------------------------------------------------
 

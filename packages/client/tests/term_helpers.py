@@ -92,9 +92,16 @@ class FakePrompt:
 
         self.panel = TabPanel()
         self.on_fetch: Any = None
+        self.interrupted = 0
 
     async def ask(self) -> str | None:
         return await self.lines.get()
+
+    def interrupt(self) -> None:
+        from taleweaver_client.term.prompt import INTERRUPTED
+
+        self.interrupted += 1
+        self.lines.put_nowait(INTERRUPTED)
 
     def set_status(self, status: Any, extra: str = "") -> None:
         self.status, self.extra = status, extra
@@ -126,3 +133,83 @@ async def until(condition: Any, what: str = "", tries: int = 400) -> None:
             return
         await asyncio.sleep(0.001)
     raise AssertionError(f"timed out waiting for {what or condition}")
+
+
+class FakeScreen:
+    """A screen in play's tests: it runs until the test closes it with a result."""
+
+    def __init__(self, kind: str, view: Any, send: Any = None) -> None:
+        self.kind, self.view, self.send = kind, view, send
+        self.views = [view]
+        self.errors: list[str] = []
+        self.waiting_text = ""
+        self.waiting = False
+        self.ended = ""
+        self.resynced = 0
+        self.running = False
+        self._done: Any = None
+
+    async def run(self) -> Any:
+        import asyncio
+
+        self.running = True
+        self._done = asyncio.get_running_loop().create_future()
+        try:
+            return await self._done
+        finally:
+            self.running = False
+
+    def close(self, result: Any = None) -> None:
+        if self._done is not None and not self._done.done():
+            self._done.set_result(result)
+
+    def update_view(self, view: Any) -> None:
+        self.view = view
+        self.views.append(view)
+        self.waiting = False
+
+    def show_error(self, text: str) -> None:
+        self.errors.append(text)
+        self.waiting = False
+
+    def set_waiting(self, text: str) -> None:
+        self.waiting, self.waiting_text = True, text
+
+    def end(self, text: str) -> None:
+        self.ended = text
+
+    def resync(self) -> None:
+        self.resynced += 1
+
+
+class FakeScreens:
+    """Makes FakeScreens and remembers them, newest last."""
+
+    def __init__(self) -> None:
+        self.made: list[FakeScreen] = []
+
+    def _make(self, kind: str, view: Any, send: Any = None) -> FakeScreen:
+        screen = FakeScreen(kind, view, send)
+        self.made.append(screen)
+        return screen
+
+    def camp(self, view: Any) -> FakeScreen:
+        return self._make("camp", view)
+
+    def loot(self, view: Any) -> FakeScreen:
+        return self._make("loot", view)
+
+    def fight(self, view: Any, pick: Any) -> FakeScreen:
+        return self._make("fight", view, pick)
+
+    def shop(self, view: Any, send: Any) -> FakeScreen:
+        return self._make("shop", view, send)
+
+    def gear(self, view: Any, send: Any) -> FakeScreen:
+        return self._make("gear", view, send)
+
+    def levelup(self, view: Any, send: Any) -> FakeScreen:
+        return self._make("levelup", view, send)
+
+    def last(self, kind: str) -> FakeScreen:
+        return next(s for s in reversed(self.made) if s.kind == kind)

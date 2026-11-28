@@ -23,7 +23,7 @@ from taleweaver_protocol import (
     StoryBlock,
     TurnDone,
 )
-from term_helpers import FakePrompt, story_out, until
+from term_helpers import FakePrompt, FakeScreens, story_out, until
 
 THEME = Theme(DARK, color=False)
 STATUS = StatusLine(
@@ -56,12 +56,14 @@ class Table:
         services = replace(fake_services(tmp_path, server, creds), connection_factory=self.factory)
         self.services = services
         self.prompt = FakePrompt()
+        self.screens = FakeScreens()
         out, self.buffer = story_out()
         self.session = PlaySession(
             services,
             TermIO(None, None, out),
             THEME,
             prompt_factory=lambda io, theme: self.prompt,
+            screen_factory=lambda io, theme: self.screens,
             backoff=[0.0],
             sleep=lambda s: asyncio.sleep(0),
         )
@@ -259,8 +261,10 @@ async def test_quit_and_ctrl_d_leave_and_close_the_connection(tmp_path: Path) ->
 
 
 async def test_a_screen_points_to_the_classic_client(tmp_path: Path) -> None:
-    loot = ScreenState(screen="loot", view=LootView(items=[], coins=5, currency="gold"))
-    conn = connected(loot, loot)
+    from taleweaver_protocol import ShopView
+
+    shop = ScreenState(screen="shop", view=ShopView.model_validate(SHOP))
+    conn = connected(shop, shop)
     t = Table(tmp_path, [conn])
     t.start()
     await until(lambda: t.prompt.status is not None)
@@ -300,4 +304,118 @@ async def test_a_running_turn_while_opening_keeps_the_cut_and_drops_nothing(tmp_
     assert "Turn 5 happened" in story and "Turn 6 happened" in story and "Turn 7 ran." in story
     assert story.index("Turn 5 happened") < story.index("Turn 7 ran.")  # in seq order
     assert t.prompt.live_shown == ["streaming meanwhile"]
+    await t.leave()
+
+
+SHOP = {
+    "merchant": "harl",
+    "merchant_name": "Harl",
+    "attitude": "friendly",
+    "haggle": "",
+    "can_haggle": True,
+    "member": "hero",
+    "members": [["hero", "Mira"]],
+    "wares": [],
+    "bag": [],
+    "buys": {},
+    "sells": {},
+    "total": 0,
+    "coins": 5,
+    "currency": "gold",
+    "problem": "",
+    "done": "",
+}
+CAMP = {
+    "members": [
+        {
+            "id": "hero",
+            "name": "Mira",
+            "level": 1,
+            "hp": "30/40",
+            "mp": "5/10",
+            "xp": "0/100",
+            "points": 0,
+            "down": False,
+        }
+    ],
+    "when": "Day 1, 09:00",
+    "place": "Wendt",
+    "usable": [],
+}
+
+
+def camp_state() -> ScreenState:
+    from taleweaver_protocol import CampView
+
+    return ScreenState(screen="camp", view=CampView.model_validate(CAMP))
+
+
+async def test_a_screen_interrupts_the_prompt_and_comes_back(tmp_path: Path) -> None:
+    conn = connected()
+    t = Table(tmp_path, [conn])
+    t.start()
+    await until(lambda: t.prompt.status is not None)
+    conn.queue.put_nowait(camp_state())
+    await until(lambda: t.screens.made and t.screens.made[0].running, "the camp screen")
+    assert t.prompt.interrupted == 1
+    t.screens.made[0].close(None)
+    await t.type("/party")  # the prompt is back
+    assert conn.sent[-1] == Command(name="party")
+    await t.leave()
+
+
+async def test_camp_choices_route(tmp_path: Path) -> None:
+    conn = connected()
+    t = Table(tmp_path, [conn])
+    t.start()
+    await until(lambda: t.prompt.status is not None)
+    for choice, sent in (
+        (("rest", ""), Action(text="We make camp and rest.")),
+        (("gear", "hero"), Command(name="gear", args=["hero"])),
+        (("levelup", "hero"), Command(name="levelup", args=["hero"])),
+    ):
+        conn.queue.put_nowait(camp_state())
+        await until(lambda: t.screens.made and t.screens.made[-1].running)
+        t.screens.made[-1].close(choice)
+        await until(lambda sent=sent: conn.sent[-1] == sent, str(sent))
+        if isinstance(sent, Action):
+            conn.queue.put_nowait(TurnDone())  # the rest's turn ends
+            await asyncio.sleep(0.01)
+    await t.leave()
+
+
+async def test_loot_g_sends_gear(tmp_path: Path) -> None:
+    loot = ScreenState(screen="loot", view=LootView(items=[], coins=5, currency="gold"))
+    conn = connected(loot)
+    t = Table(tmp_path, [conn])
+    t.start()
+    await until(lambda: t.screens.made and t.screens.made[0].running)
+    t.screens.made[0].close("gear")
+    await until(lambda: conn.sent[-1] == Command(name="gear"))
+    await t.leave()
+
+
+async def test_story_prints_while_a_screen_is_open(tmp_path: Path) -> None:
+    conn = connected()
+    t = Table(tmp_path, [conn])
+    t.start()
+    await until(lambda: t.prompt.status is not None)
+    conn.queue.put_nowait(camp_state())
+    await until(lambda: t.screens.made and t.screens.made[0].running)
+    conn.queue.put_nowait(block(9, "change", "Mira rests."))
+    await until(lambda: "Mira rests." in t.story())
+    assert t.screens.made[0].running
+    t.screens.made[0].close(None)
+    await t.leave()
+
+
+async def test_an_overlong_paste_is_a_message_not_a_crash(tmp_path: Path) -> None:
+    conn = connected()
+    t = Table(tmp_path, [conn])
+    t.start()
+    await until(lambda: t.prompt.status is not None)
+    await t.type("x" * 3000)
+    assert "That's too long or not valid." in t.story()
+    await t.type("/party")
+    assert conn.sent[-1] == Command(name="party")
     await t.leave()
