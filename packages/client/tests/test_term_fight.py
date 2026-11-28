@@ -1,0 +1,235 @@
+"""The inline fight screen: pure renderers, then keys through prompt_toolkit's pipe."""
+
+import asyncio
+from typing import Any
+
+from taleweaver_client.term.screens.fight import (
+    NEXT,
+    FightScreen,
+    group_choices,
+    hp_bar,
+    render_side,
+    render_turn_order,
+)
+from taleweaver_client.term.theme import DARK, Theme
+from taleweaver_protocol import FightChoice, FightCombatant, FightView
+from term_helpers import ENTER, ESC, TAB, term
+
+THEME = Theme(DARK, color=True)
+PLAIN = Theme(DARK, color=False)
+RIGHT, LEFT, DOWN = "\x1b[C", "\x1b[D", "\x1b[B"
+
+
+def fighter(id: str, name: str, side: str = "party", **kw: Any) -> FightCombatant:
+    base: dict[str, Any] = {
+        "id": id,
+        "name": name,
+        "side": side,
+        "hp": 30,
+        "max_hp": 44,
+        "mp": 5,
+        "max_mp": 11 if side == "party" else 0,
+        "alive": True,
+        "boss": False,
+        "statuses": [],
+    }
+    return FightCombatant.model_validate(base | kw)
+
+
+ARROW = chr(0x2192)
+CHOICES = [
+    FightChoice(index=0, label="Attack Wolf A"),
+    FightChoice(index=1, label=f"Cleave {ARROW} all foes", group="abilities", detail="2 MP"),
+    FightChoice(index=2, label="Howl on Wolf A", group="abilities"),
+    FightChoice(index=3, label="Use Potion on Mira", group="items", detail="2 left"),
+    FightChoice(index=4, label="Defend"),
+    FightChoice(index=5, label="Flee"),
+]
+
+
+def a_view(**kw: Any) -> FightView:
+    base: dict[str, Any] = {
+        "actor": "Mira",
+        "combatants": [
+            fighter("hero", "Mira"),
+            fighter(
+                "wolf#1", "Wolf A", "enemy", boss=True, statuses=["Stun"], known=["weak: Fire"]
+            ),
+            fighter("wolf#2", "Wolf B", "enemy", hp=0, alive=False),
+        ],
+        "next_up": ["Mira", "Wolf A", "Mira"],
+        "turn_order": ["hero", "wolf#1", "hero"],
+        "choices": CHOICES,
+        "log": ["Wolf A bites Mira for 3."],
+        "outcome": "",
+        "rating": "fair (60% win)",
+        "step": 3,
+    }
+    return FightView.model_validate(base | kw)
+
+
+def shown(screen: FightScreen, rows: int = 40, columns: int = 120) -> str:
+    return "".join(part for _, part, *_ in screen.render(rows, columns))
+
+
+class Picks:
+    def __init__(self) -> None:
+        self.made: list[tuple[int, int]] = []
+
+    async def __call__(self, choice: int, step: int) -> None:
+        self.made.append((choice, step))
+
+
+async def press(screen: FightScreen, pipe: Any, keys: str) -> None:
+    pipe.send_text(keys)
+    await asyncio.sleep(0.15)  # past the 0.05 s a lone Esc waits
+
+
+# --- pure renderers ---------------------------------------------------------------
+
+
+def test_hp_bar_edges() -> None:
+    assert hp_bar(0, 44).count("█") == 0 and len(hp_bar(0, 44)) == 10
+    assert hp_bar(1, 44).count("█") == 1
+    assert hp_bar(44, 44) == "█" * 10
+
+
+def test_turn_order_marks_the_actor() -> None:
+    text = render_turn_order(a_view(), THEME)
+    assert text.plain == f"Turn order  ▶Mira {NEXT} Wolf A {NEXT} Mira"
+    styles = {text.plain[s.start : s.end]: str(s.style) for s in text.spans}
+    assert "reverse" in styles["▶Mira"] and DARK.red in styles["Wolf A"]
+    assert render_turn_order(a_view(actor=""), THEME).plain.startswith("Turn order  Mira")
+
+
+def test_sides_show_boss_statuses_known_and_down() -> None:
+    foes = render_side(a_view(), "enemy", THEME).plain
+    assert "Wolf A ★" in foes and "[Stun]" in foes and "weak: Fire" in foes
+    assert "Wolf B" in foes and "down" in foes and "MP" not in foes
+    party = render_side(a_view(), "party", THEME).plain
+    assert "Mira" in party and "HP 30/44" in party and "MP 5/11" in party
+    assert "Wolf" not in party
+
+
+def test_choices_grouped_in_server_order() -> None:
+    groups = group_choices(a_view())
+    assert list(groups) == ["actions", "abilities", "items"]
+    assert [c.index for c in groups["actions"]] == [0, 4, 5]
+    assert [c.index for c in groups["abilities"]] == [1, 2]
+    assert [c.index for c in groups["items"]] == [3]
+
+
+# --- the screen, with keys -------------------------------------------------------
+
+
+async def test_enter_and_digits_pick_with_the_step() -> None:
+    picks = Picks()
+    with term(rows=40, columns=120) as (io, pipe, _, _):
+        screen = FightScreen(io, PLAIN, a_view(), picks)
+        task = asyncio.create_task(screen.run())
+        await press(screen, pipe, ENTER)
+        assert picks.made == [(0, 3)]
+        screen.update_view(a_view(step=4))
+        await press(screen, pipe, TAB + "2")
+        assert picks.made == [(0, 3), (2, 4)]
+        screen.close()
+        await task
+
+
+async def test_one_pick_in_flight() -> None:
+    picks = Picks()
+    with term(rows=40, columns=120) as (io, pipe, _, _):
+        screen = FightScreen(io, PLAIN, a_view(), picks)
+        task = asyncio.create_task(screen.run())
+        await press(screen, pipe, ENTER + ENTER + "3")
+        assert picks.made == [(0, 3)]
+        screen.show_error("That screen is out of date — choose again.")
+        assert "out of date" in shown(screen)
+        await press(screen, pipe, "2")
+        assert picks.made == [(0, 3), (4, 3)]
+        screen.close()
+        await task
+
+
+async def test_tabs_cycle_and_skip_back_from_an_empty_tab() -> None:
+    with term(rows=40, columns=120) as (io, pipe, _, _):
+        screen = FightScreen(io, PLAIN, a_view(), Picks())
+        task = asyncio.create_task(screen.run())
+        await press(screen, pipe, TAB)
+        assert screen.tab == "abilities"
+        await press(screen, pipe, RIGHT)
+        assert screen.tab == "items"
+        await press(screen, pipe, TAB)
+        assert screen.tab == "actions"
+        await press(screen, pipe, LEFT)
+        assert screen.tab == "items"
+        screen.update_view(a_view(choices=[c for c in CHOICES if c.group != "items"], step=4))
+        assert screen.tab == "actions"
+        assert "Defend" in shown(screen) and "Use Potion" not in shown(screen)
+        screen.close()
+        await task
+
+
+async def test_escape_refuses_until_the_outcome_then_closes() -> None:
+    picks = Picks()
+    with term(rows=40, columns=120) as (io, pipe, _, _):
+        screen = FightScreen(io, PLAIN, a_view(), picks)
+        task = asyncio.create_task(screen.run())
+        await press(screen, pipe, ESC)
+        assert not task.done() and "Finish the fight first." in shown(screen)
+        screen.update_view(a_view(outcome="victory", actor="", choices=[], step=9))
+        assert "Victory" in shown(screen) and "Enter: continue" in shown(screen)
+        await press(screen, pipe, ESC)
+        await asyncio.wait_for(task, 2)
+    assert picks.made == []
+
+
+async def test_an_ended_fight_shows_why_and_enter_closes() -> None:
+    with term(rows=40, columns=120) as (io, pipe, _, _):
+        screen = FightScreen(io, PLAIN, a_view(), Picks())
+        task = asyncio.create_task(screen.run())
+        screen.end("The fight is over.")
+        assert "The fight is over." in shown(screen) and "Enter: continue" in shown(screen)
+        await press(screen, pipe, ENTER)
+        await asyncio.wait_for(task, 2)
+
+
+def test_log_lines_are_not_repeated() -> None:
+    with term() as (io, _, _, _):
+        screen = FightScreen(io, PLAIN, a_view(log=["a", "b"]), Picks())
+        assert screen.log == ["a", "b"]
+        screen.update_view(a_view(log=["a", "b"]))  # the same step again (a reconnect)
+        assert screen.log == ["a", "b"]
+        screen.update_view(a_view(log=["a", "b", "c"]))  # more of the same step
+        assert screen.log == ["a", "b", "c"]
+        screen.update_view(a_view(log=["d"], step=4))  # a new step: all new
+        assert screen.log == ["a", "b", "c", "d"]
+        assert "d" in shown(screen)
+
+
+def test_crowded_fight_fits_80x24() -> None:
+    party = [fighter(f"p{i}", f"Member {i}", statuses=["Guard"]) for i in range(4)]
+    foes = [fighter(f"f{i}", f"Foe {i}", "enemy", known=["weak: Fire"]) for i in range(6)]
+    choices = [FightChoice(index=i, label=f"Attack Foe {i}") for i in range(12)]
+    view = a_view(combatants=party + foes, choices=choices, actor="Member 0")
+    with term(rows=24, columns=80) as (io, _, _, _):
+        drawn = shown(FightScreen(io, PLAIN, view, Picks()), rows=24, columns=80)
+    lines = drawn.rstrip("\n").split("\n")
+    assert len(lines) <= 23
+    assert "Member 0:" in drawn and "Turn order" in drawn
+    assert sum("Attack Foe" in line for line in lines) >= 3
+
+
+def test_narrow_terminals_stack_the_sides() -> None:
+    with term(rows=40, columns=60) as (io, _, _, _):
+        narrow = shown(FightScreen(io, PLAIN, a_view(), Picks()), rows=40, columns=60)
+
+    def side_by_side(drawn: str) -> list[str]:
+        return [
+            line for line in drawn.split("\n") if line.startswith("Mira  ") and "Wolf A ★" in line
+        ]
+
+    assert not side_by_side(narrow)
+    with term(rows=40, columns=120) as (io, _, _, _):
+        wide = shown(FightScreen(io, PLAIN, a_view(), Picks()), rows=40, columns=120)
+    assert side_by_side(wide)

@@ -419,3 +419,159 @@ async def test_an_overlong_paste_is_a_message_not_a_crash(tmp_path: Path) -> Non
     await t.type("/party")
     assert conn.sent[-1] == Command(name="party")
     await t.leave()
+
+
+# --- fights ---------------------------------------------------------------------------
+
+
+def fight_state(step: int = 0, outcome: str = "", log: list[str] | None = None) -> ScreenState:
+    from taleweaver_protocol import FightView
+
+    view = {
+        "actor": "" if outcome else "Mira",
+        "combatants": [],
+        "next_up": [],
+        "choices": [] if outcome else [{"index": 0, "label": "Attack"}],
+        "log": log or [],
+        "outcome": outcome,
+        "rating": "fair",
+        "step": step,
+    }
+    return ScreenState(screen="fight", view=FightView.model_validate(view))
+
+
+def loot_state() -> ScreenState:
+    return ScreenState(screen="loot", view=LootView(items=[], coins=5, currency="gold"))
+
+
+async def fight_table(tmp_path: Path, *attempts: object) -> Table:
+    t = Table(tmp_path, list(attempts))
+    t.start()
+    await until(lambda: t.prompt.status is not None)
+    return t
+
+
+async def test_a_fight_screen_opens_updates_and_sends_intents(tmp_path: Path) -> None:
+    from taleweaver_protocol import ScreenIntent
+
+    conn = connected(fight_state())
+    t = await fight_table(tmp_path, conn)
+    fight = t.screens.last("fight")
+    await until(lambda: fight.running)
+    await fight.send(0, 0)
+    assert conn.sent[-1] == ScreenIntent(screen="fight", choice=0, step=0)
+    conn.queue.put_nowait(fight_state(step=1, log=["Mira hits."]))
+    await until(lambda: len(fight.views) == 2)
+    assert len(t.screens.made) == 1
+    fight.close(None)
+    await t.leave()
+
+
+async def test_victory_then_loot_then_the_story(tmp_path: Path) -> None:
+    conn = connected(fight_state())
+    t = await fight_table(tmp_path, conn)
+    fight = t.screens.last("fight")
+    await until(lambda: fight.running)
+    conn.queue.put_nowait(fight_state(step=3, outcome="victory"))
+    conn.queue.put_nowait(loot_state())
+    conn.queue.put_nowait(block(5, "narration", "The wolf lies still.", turn=2))
+    conn.queue.put_nowait(TurnDone(suggestions=["Skin it"]))
+    await until(lambda: "1) Skin it" in t.story())
+    assert not [s for s in t.screens.made if s.kind == "loot"]  # not over the fight
+    fight.close(None)
+    await until(lambda: [s for s in t.screens.made if s.kind == "loot"], "the loot after")
+    loot = t.screens.last("loot")
+    await until(lambda: loot.running)
+    loot.close(None)
+    assert "The wolf lies still." in t.story()
+    await t.leave()
+
+
+async def test_a_defeat_opens_no_loot(tmp_path: Path) -> None:
+    conn = connected(fight_state())
+    t = await fight_table(tmp_path, conn)
+    fight = t.screens.last("fight")
+    await until(lambda: fight.running)
+    conn.queue.put_nowait(fight_state(step=2, outcome="defeat"))
+    await until(lambda: len(fight.views) == 2)
+    fight.close(None)
+    await asyncio.sleep(0.02)
+    assert [s.kind for s in t.screens.made] == ["fight"]
+    await t.leave()
+
+
+async def test_bad_intent_shows_on_the_fight_screen(tmp_path: Path) -> None:
+    conn = connected(fight_state())
+    t = await fight_table(tmp_path, conn)
+    fight = t.screens.last("fight")
+    await until(lambda: fight.running)
+    conn.queue.put_nowait(ErrorMessage(code="stale", message="That screen is out of date."))
+    await until(lambda: fight.errors == ["That screen is out of date."])
+    fight.close(None)
+    await t.leave()
+
+
+async def test_reconnect_mid_fight_updates_the_open_screen(tmp_path: Path) -> None:
+    first = connected(fight_state(log=["a"]))
+    second = connected(fight_state(log=["a"]))
+    t = await fight_table(tmp_path, first, second)
+    fight = t.screens.last("fight")
+    await until(lambda: fight.running)
+    first.queue.put_nowait(ConnectionLostError(reason_for(1006)))
+    await until(lambda: fight.waiting_text == "Reconnecting…" or len(fight.views) == 2)
+    await until(lambda: len(fight.views) == 2, "the resent fight")
+    assert len(t.screens.made) == 1 and not fight.ended
+    fight.close(None)
+    await t.leave()
+
+
+async def test_reconnect_after_the_fight_ended_says_so(tmp_path: Path) -> None:
+    first = connected(fight_state())
+    second = connected()  # no fight resent: it ended meanwhile
+    t = await fight_table(tmp_path, first, second)
+    fight = t.screens.last("fight")
+    await until(lambda: fight.running)
+    first.queue.put_nowait(ConnectionLostError(reason_for(1006)))
+    await until(lambda: fight.ended == "The fight is over.", "told")
+    assert t.story().rstrip().endswith("The fight is over.")
+    fight.close(None)
+    await t.leave()
+
+
+async def test_a_status_line_before_the_fight_on_reconnect_keeps_the_fight(tmp_path: Path) -> None:
+    first = connected(fight_state())
+    second = FakeConnection([fight_state(step=1), STATUS])
+    t = await fight_table(tmp_path, first, second)
+    fight = t.screens.last("fight")
+    await until(lambda: fight.running)
+    first.queue.put_nowait(ConnectionLostError(reason_for(1006)))
+    await until(lambda: len(fight.views) == 2)
+    await asyncio.sleep(0.02)
+    assert not fight.ended
+    fight.close(None)
+    await t.leave()
+
+
+async def test_a_connection_ended_for_good_mid_fight_lets_the_player_out(tmp_path: Path) -> None:
+    conn = connected(fight_state())
+    t = await fight_table(tmp_path, conn)
+    fight = t.screens.last("fight")
+    await until(lambda: fight.running)
+    conn.queue.put_nowait(ConnectionLostError(reason_for(4001)))
+    await until(lambda: fight.ended == reason_for(4001).message)
+    fight.close(None)
+    await t.type("")  # "Press Enter to return to your games."
+    assert t.task is not None
+    await asyncio.wait_for(t.task, 2)
+
+
+async def test_no_other_screen_over_a_fight(tmp_path: Path) -> None:
+    conn = connected(fight_state())
+    t = await fight_table(tmp_path, conn)
+    fight = t.screens.last("fight")
+    await until(lambda: fight.running)
+    conn.queue.put_nowait(camp_state())
+    await asyncio.sleep(0.02)
+    assert [s.kind for s in t.screens.made] == ["fight"]
+    fight.close(None)
+    await t.leave()
