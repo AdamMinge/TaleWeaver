@@ -21,6 +21,7 @@ from taleweaver_protocol import (
     GearIntent,
     GearView,
     LevelUpIntent,
+    LevelUpView,
     LootView,
     NarrationChunk,
     Notice,
@@ -58,7 +59,6 @@ THINKING = "The game master is thinking…"
 WAIT = "Wait for the game master to finish."
 NOT_CONNECTED = "Not connected — one moment."
 PRESS_ENTER = "Press Enter to return to your games."
-NOT_YET = "This screen isn't in the inline client yet: play it with plain taleweaver."
 INVALID_INPUT = "That's too long or not valid."
 REST = "We make camp and rest."  # the GM judges whether it's safe
 FIGHT_OVER = "The fight is over."
@@ -114,6 +114,7 @@ class ScreenMaker(Protocol):
     def fight(self, view: FightView, pick: Callable[[int, int], Awaitable[None]]) -> FightLike: ...
     def shop(self, view: ShopView, send: SendIntent) -> FormLike: ...
     def gear(self, view: GearView, send: SendIntent) -> FormLike: ...
+    def levelup(self, view: LevelUpView, send: SendIntent) -> FormLike: ...
 
 
 PromptFactory = Callable[[TermIO, Theme], Prompt]
@@ -168,7 +169,6 @@ class PlaySession:
         self._status: StatusLine | None = None
         self._suggestions: list[str] = []
         self._quiet: set[str] = set()
-        self._screens_told: set[str] = set()
         self._tasks: set[asyncio.Task[None]] = set()
         self._prompt.on_fetch = self._fetch_tab
         self._say(Text(f"── {game.title} ──", style=self._theme.style("title")))
@@ -408,11 +408,8 @@ class PlaySession:
             return  # nothing opens over a fight (the server refuses those anyway)
         elif isinstance(view, CampView):
             self._open(self._screens.camp(view))
-        elif isinstance(view, ShopView | GearView):
+        else:
             self._show_form(view)
-        elif state.screen not in self._screens_told:
-            self._screens_told.add(state.screen)
-            self._line(NOT_YET, "warning")
 
     def _open(self, screen: Screen) -> None:
         """Queue a screen; the prompt gives the terminal up (keeping what was typed)."""
@@ -428,7 +425,7 @@ class PlaySession:
             self._current = None
         await self._closed(screen, result)
 
-    def _show_form(self, view: ShopView | GearView) -> None:
+    def _show_form(self, view: ShopView | GearView | LevelUpView) -> None:
         """Update the open screen of this kind, or open one; a late answer to a screen the
         player closed while it waited is dropped."""
         kind = view.kind
@@ -439,11 +436,12 @@ class PlaySession:
             self._forms[kind].update_view(view)
             return
         send = self._intent_sender(kind)
-        screen = (
-            self._screens.shop(view, send)
-            if isinstance(view, ShopView)
-            else self._screens.gear(view, send)
-        )
+        if isinstance(view, ShopView):
+            screen = self._screens.shop(view, send)
+        elif isinstance(view, GearView):
+            screen = self._screens.gear(view, send)
+        else:
+            screen = self._screens.levelup(view, send)
         self._forms[kind] = screen
         self._open(screen)
 

@@ -260,17 +260,6 @@ async def test_quit_and_ctrl_d_leave_and_close_the_connection(tmp_path: Path) ->
     assert conn2.closed
 
 
-async def test_a_screen_points_to_the_classic_client(tmp_path: Path) -> None:
-    levelup = levelup_state()
-    conn = connected(levelup, levelup)
-    t = Table(tmp_path, [conn])
-    t.start()
-    await until(lambda: t.prompt.status is not None)
-    line = "This screen isn't in the inline client yet: play it with plain taleweaver."
-    assert t.story().count(line) == 1
-    await t.leave()
-
-
 async def test_an_error_ends_the_wait(tmp_path: Path) -> None:
     conn = connected()
     t = Table(tmp_path, [conn])
@@ -705,4 +694,19 @@ async def test_a_screen_closed_while_waiting_stays_closed(tmp_path: Path) -> Non
     conn.queue.put_nowait(shop_state())  # a new one, asked for again: it opens
     await until(lambda: len(t.screens.made) == 2)
     t.screens.made[-1].close(None)
+    await t.leave()
+
+
+async def test_a_levelup_state_opens_the_levelup_screen(tmp_path: Path) -> None:
+    from taleweaver_protocol import LevelUpIntent
+
+    conn = connected(levelup_state())
+    t = await fight_table(tmp_path, conn)
+    screen = t.screens.last("levelup")
+    await until(lambda: screen.running)
+    intent = LevelUpIntent(member="hero", action="look", raises={"might": 1})
+    await screen.send(intent)
+    assert conn.sent[-1] == intent
+    assert "isn't in the inline client" not in t.story()
+    screen.close(None)
     await t.leave()

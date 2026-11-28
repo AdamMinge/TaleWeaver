@@ -1,0 +1,132 @@
+"""The inline level-up screen: pure renderers, then keys through the pipe."""
+
+from typing import Any
+
+from taleweaver_client.term.screens.levelup import (
+    LEAVE_FIRST,
+    LevelUpScreen,
+    render_points,
+    render_section,
+)
+from taleweaver_client.term.theme import DARK, Theme
+from taleweaver_protocol import LevelRow, LevelUpIntent, LevelUpView
+from term_helpers import DOWN, ENTER, ESC, TAB, term
+from term_screen_helpers import Running, Sent, drawn
+
+THEME = Theme(DARK, color=False)
+ARROW = chr(0x2192)
+
+
+def lrow(  # noqa: PLR0917 - a row's whole shape
+    id: str, name: str, value: int, staged: int = 0, can_add: bool = True, note: str = ""
+) -> LevelRow:
+    return LevelRow(id=id, name=name, value=value, staged=staged, can_add=can_add, note=note)
+
+
+def a_view(**kw: Any) -> LevelUpView:
+    base: dict[str, Any] = {
+        "member": "hero",
+        "members": [("hero", "Mira"), ("haske", "Haske")],
+        "level": 2,
+        "xp": "10/200",
+        "attribute_points": 2,
+        "skill_points": 1,
+        "ability_picks": 1,
+        "attributes": [lrow("might", "Might", 4), lrow("agility", "Agility", 3)],
+        "skills": [lrow("melee", "Melee", 2)],
+        "abilities": [lrow("cleave", "Cleave", 0, note="2 MP")],
+        "raises": {},
+        "ranks": {},
+        "learn": [],
+        "preview": [],
+        "problem": "",
+        "done": "",
+    }
+    return LevelUpView.model_validate(base | kw)
+
+
+def plain(rows: list[Any]) -> list[str]:
+    return [r.plain for r in rows]
+
+
+def test_section_rows() -> None:
+    rows = [
+        lrow("might", "Might", 4, staged=2),
+        lrow("wits", "Wits", 10, can_add=False, note="max"),
+    ]
+    text = plain(render_section("Attributes", rows, 1, True, THEME))
+    assert text[0] == "Attributes"
+    assert text[1].startswith("Might") and "4" in text[1] and "+2" in text[1]
+    assert text[2].startswith("Wits") and "max" in text[2]
+
+
+def test_points_preview_and_problem() -> None:
+    shown = "\n".join(plain(render_points(a_view(preview=[("Max hp", f"44 {ARROW} 48")]), THEME)))
+    assert "Level 2 · XP 10/200" in shown and "2 attribute · 1 skill · 1 ability" in shown
+    assert f"Max hp  44 {ARROW} 48" in shown
+    problem = "\n".join(plain(render_points(a_view(problem="no attribute points left"), THEME)))
+    assert "no attribute points left" in problem
+    done = "\n".join(plain(render_points(a_view(done=f"Mira: Might 4{ARROW}5."), THEME)))
+    assert "Mira: Might" in done
+
+
+async def test_plus_minus_tab_and_save_send_the_plan() -> None:
+    sent = Sent()
+    with term(rows=30, columns=100) as (io, pipe, _, _):
+        screen = LevelUpScreen(io, THEME, a_view(), sent)
+        async with Running(screen, pipe) as press:
+            await press("+")
+            assert sent[-1] == LevelUpIntent(member="hero", action="look", raises={"might": 1})
+            screen.update_view(a_view(raises={"might": 1}, attribute_points=1))
+            await press(TAB + ENTER)
+            assert sent[-1].ranks == {"melee": 1} and sent[-1].raises == {"might": 1}
+            screen.update_view(a_view(raises={"might": 1}, ranks={"melee": 1}))
+            await press(TAB + "+")
+            assert sent[-1].learn == ["cleave"]
+            screen.update_view(a_view(raises={"might": 1}, ranks={"melee": 1}, learn=["cleave"]))
+            await press("-")
+            assert sent[-1].learn == []
+            screen.update_view(a_view(raises={"might": 1}, ranks={"melee": 1}))
+            await press("s")
+            assert sent[-1].action == "save" and sent[-1].raises == {"might": 1}
+
+
+async def test_a_row_that_cannot_grow_says_why() -> None:
+    sent = Sent()
+    view = a_view(attributes=[lrow("might", "Might", 10, can_add=False, note="max")])
+    with term(rows=30, columns=100) as (io, pipe, _, _):
+        screen = LevelUpScreen(io, THEME, view, sent)
+        async with Running(screen, pipe) as press:
+            await press("+")
+            assert len(sent) == 0 and "max" in drawn(screen)
+
+
+async def test_escape_asks_first_with_choices() -> None:
+    with term(rows=30, columns=100) as (io, pipe, _, _):
+        screen = LevelUpScreen(io, THEME, a_view(raises={"might": 1}), Sent())
+        running = Running(screen, pipe)
+        async with running as press:
+            await press(ESC)
+            assert not running.closed and LEAVE_FIRST in drawn(screen)
+            await press(ESC)
+            assert running.closed
+
+
+async def test_member_switch_clears_the_plan() -> None:
+    sent = Sent()
+    with term(rows=30, columns=100) as (io, pipe, _, _):
+        screen = LevelUpScreen(io, THEME, a_view(raises={"might": 1}), sent)
+        async with Running(screen, pipe) as press:
+            await press("]")
+    assert sent[-1] == LevelUpIntent(member="haske", action="look")
+
+
+async def test_a_long_section_follows_the_cursor() -> None:
+    skills = [lrow(f"s{i:03}", f"Skill {i:03}", 0) for i in range(150)]
+    with term(rows=24, columns=80) as (io, pipe, _, _):
+        screen = LevelUpScreen(io, THEME, a_view(skills=skills), Sent())
+        async with Running(screen, pipe) as press:
+            await press(TAB + DOWN * 60)
+            shown = drawn(screen, rows=24, columns=80)
+    assert "Skill 060" in shown and "Skill 000" not in shown
+    assert len(shown.rstrip("\n").split("\n")) <= 23

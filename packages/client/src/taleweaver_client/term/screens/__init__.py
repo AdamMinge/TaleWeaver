@@ -1,6 +1,6 @@
 """The mechanic screens, drawn in place under the story; `Screens` makes them for play."""
 
-from taleweaver_protocol import CampView, FightView, GearView, LootView, ShopView
+from taleweaver_protocol import CampView, FightView, GearView, LevelUpView, LootView, ShopView
 
 from ..io import TermIO
 from ..theme import Theme
@@ -9,6 +9,8 @@ from .camp import CampScreen
 from .fight import FightScreen, Pick
 from .gear import GearScreen
 from .gear import Send as SendGear
+from .levelup import LevelUpScreen
+from .levelup import Send as SendLevelUp
 from .loot import LootScreen
 from .shop import Send as SendShop
 from .shop import ShopScreen
@@ -34,3 +36,6 @@ class Screens:
 
     def gear(self, view: GearView, send: SendGear) -> GearScreen:
         return GearScreen(self._io, self._theme, view, send)
+
+    def levelup(self, view: LevelUpView, send: SendLevelUp) -> LevelUpScreen:
+        return LevelUpScreen(self._io, self._theme, view, send)
