@@ -18,6 +18,9 @@ from taleweaver_protocol import (
     ErrorMessage,
     FightView,
     GameSummary,
+    GearIntent,
+    GearView,
+    LevelUpIntent,
     LootView,
     NarrationChunk,
     Notice,
@@ -25,6 +28,8 @@ from taleweaver_protocol import (
     ScreenIntent,
     ScreenState,
     ServerMessage,
+    ShopIntent,
+    ShopView,
     StatusLine,
     StoryBlock,
     TurnDone,
@@ -91,10 +96,24 @@ class FightLike(Screen, Protocol):
     def end(self, text: str) -> None: ...
 
 
+class FormLike(Screen, Protocol):
+    """A screen that sends requests (shop, gear, level-up)."""
+
+    waiting: bool
+
+    def resync(self) -> None: ...
+
+
+Intent = ShopIntent | GearIntent | LevelUpIntent
+SendIntent = Callable[[Any], Awaitable[None]]
+
+
 class ScreenMaker(Protocol):
     def camp(self, view: CampView) -> Screen: ...
     def loot(self, view: LootView) -> Screen: ...
     def fight(self, view: FightView, pick: Callable[[int, int], Awaitable[None]]) -> FightLike: ...
+    def shop(self, view: ShopView, send: SendIntent) -> FormLike: ...
+    def gear(self, view: GearView, send: SendIntent) -> FormLike: ...
 
 
 PromptFactory = Callable[[TermIO, Theme], Prompt]
@@ -136,6 +155,8 @@ class PlaySession:
         self._waiting_screens: deque[Screen] = deque()
         self._current: Screen | None = None
         self._fight: FightLike | None = None  # the open (or queued) fight screen
+        self._forms: dict[str, FormLike] = {}  # kind -> the open shop, gear or level-up
+        self._dropping: set[str] = set()  # kinds closed while a request was out
         self._loot_waiting: LootView | None = None  # shown once the fight screen closes
         self._rejoined = False  # a reconnect whose first status line hasn't come yet
         self._fight_resent = False  # this connection sent the fight's screen
@@ -212,6 +233,8 @@ class PlaySession:
         if reconnecting:
             self._line("Reconnected.", "good")
             self._quiet.clear()
+            for form in list(self._forms.values()):  # answers lost with the old connection
+                form.resync()
         await self._quietly(HELP)
         try:
             async for message in conn.messages():
@@ -385,6 +408,8 @@ class PlaySession:
             return  # nothing opens over a fight (the server refuses those anyway)
         elif isinstance(view, CampView):
             self._open(self._screens.camp(view))
+        elif isinstance(view, ShopView | GearView):
+            self._show_form(view)
         elif state.screen not in self._screens_told:
             self._screens_told.add(state.screen)
             self._line(NOT_YET, "warning")
@@ -402,6 +427,37 @@ class PlaySession:
         finally:
             self._current = None
         await self._closed(screen, result)
+
+    def _show_form(self, view: ShopView | GearView) -> None:
+        """Update the open screen of this kind, or open one; a late answer to a screen the
+        player closed while it waited is dropped."""
+        kind = view.kind
+        if kind in self._dropping and kind not in self._forms:
+            self._dropping.discard(kind)
+            return
+        if kind in self._forms:
+            self._forms[kind].update_view(view)
+            return
+        send = self._intent_sender(kind)
+        screen = (
+            self._screens.shop(view, send)
+            if isinstance(view, ShopView)
+            else self._screens.gear(view, send)
+        )
+        self._forms[kind] = screen
+        self._open(screen)
+
+    def _intent_sender(self, kind: str) -> SendIntent:
+        async def send(intent: Intent) -> None:
+            if self._conn is None:
+                screen = self._forms.get(kind)
+                if screen is not None:
+                    screen.show_error(NOT_CONNECTED)
+                return
+            with contextlib.suppress(ConnectionLostError):  # the connection loop reconnects
+                await self._conn.send(intent)
+
+        return send
 
     def _check_fight_still_on(self) -> None:
         """After a reconnect the server sends a fight's screen before the status line: an
@@ -426,6 +482,10 @@ class PlaySession:
             if self._loot_waiting is not None:
                 loot, self._loot_waiting = self._loot_waiting, None
                 self._open(self._screens.loot(loot))
+        elif self._forms.get(screen.kind) is screen:
+            form = self._forms.pop(screen.kind)
+            if form.waiting:
+                self._dropping.add(screen.kind)
         elif screen.kind == "camp" and result is not None:
             what, member = result
             if what == "rest":

@@ -261,10 +261,8 @@ async def test_quit_and_ctrl_d_leave_and_close_the_connection(tmp_path: Path) ->
 
 
 async def test_a_screen_points_to_the_classic_client(tmp_path: Path) -> None:
-    from taleweaver_protocol import ShopView
-
-    shop = ScreenState(screen="shop", view=ShopView.model_validate(SHOP))
-    conn = connected(shop, shop)
+    levelup = levelup_state()
+    conn = connected(levelup, levelup)
     t = Table(tmp_path, [conn])
     t.start()
     await until(lambda: t.prompt.status is not None)
@@ -574,4 +572,137 @@ async def test_no_other_screen_over_a_fight(tmp_path: Path) -> None:
     await asyncio.sleep(0.02)
     assert [s.kind for s in t.screens.made] == ["fight"]
     fight.close(None)
+    await t.leave()
+
+
+# --- shops, gear and level-up -----------------------------------------------------------
+
+LEVELUP = {
+    "member": "hero",
+    "members": [["hero", "Mira"]],
+    "level": 2,
+    "xp": "0/200",
+    "attribute_points": 1,
+    "skill_points": 0,
+    "ability_picks": 0,
+    "attributes": [],
+    "skills": [],
+    "abilities": [],
+    "raises": {},
+    "ranks": {},
+    "learn": [],
+    "preview": [],
+    "problem": "",
+    "done": "",
+}
+GEAR = {
+    "member": "hero",
+    "members": [["hero", "Mira"]],
+    "worn": [],
+    "bag": [],
+    "stats": [],
+    "hp": "30/40",
+    "mp": "5/10",
+    "done": "",
+}
+
+
+def levelup_state() -> ScreenState:
+    from taleweaver_protocol import LevelUpView
+
+    return ScreenState(screen="levelup", view=LevelUpView.model_validate(LEVELUP))
+
+
+def shop_state(**kw: Any) -> ScreenState:
+    from taleweaver_protocol import ShopView
+
+    return ScreenState(screen="shop", view=ShopView.model_validate(SHOP | kw))
+
+
+def gear_state() -> ScreenState:
+    from taleweaver_protocol import GearView
+
+    return ScreenState(screen="gear", view=GearView.model_validate(GEAR))
+
+
+async def test_a_shop_state_opens_and_updates_the_shop_screen(tmp_path: Path) -> None:
+    from taleweaver_protocol import ShopIntent
+
+    conn = connected(shop_state())
+    t = await fight_table(tmp_path, conn)
+    shop = t.screens.last("shop")
+    await until(lambda: shop.running)
+    intent = ShopIntent(merchant="harl", action="look", buys={"potion": 1})
+    await shop.send(intent)
+    assert conn.sent[-1] == intent
+    conn.queue.put_nowait(shop_state(done="Mira buys Potion from Harl."))
+    await until(lambda: len(shop.views) == 2)
+    assert len(t.screens.made) == 1
+    shop.close(None)
+    await t.leave()
+
+
+async def test_bad_intent_shows_on_the_shop_screen(tmp_path: Path) -> None:
+    conn = connected(shop_state())
+    t = await fight_table(tmp_path, conn)
+    shop = t.screens.last("shop")
+    await until(lambda: shop.running)
+    conn.queue.put_nowait(ErrorMessage(code="bad", message="Harl isn't trading here now."))
+    await until(lambda: shop.errors == ["Harl isn't trading here now."])
+    shop.close(None)
+    await t.leave()
+
+
+async def test_a_shop_resyncs_after_a_reconnect(tmp_path: Path) -> None:
+    first = connected(shop_state())
+    second = connected()
+    t = await fight_table(tmp_path, first, second)
+    shop = t.screens.last("shop")
+    await until(lambda: shop.running)
+    first.queue.put_nowait(ConnectionLostError(reason_for(1006)))
+    await until(lambda: shop.resynced == 1, "the resync")
+    shop.close(None)
+    await t.leave()
+
+
+async def test_a_gear_state_opens_the_gear_screen(tmp_path: Path) -> None:
+    from taleweaver_protocol import GearIntent
+
+    conn = connected(gear_state())
+    t = await fight_table(tmp_path, conn)
+    gear = t.screens.last("gear")
+    await until(lambda: gear.running)
+    intent = GearIntent(member="hero", action="look")
+    await gear.send(intent)
+    assert conn.sent[-1] == intent
+    gear.close(None)
+    await t.leave()
+
+
+async def test_loot_g_opens_gear(tmp_path: Path) -> None:
+    conn = connected(loot_state())
+    t = await fight_table(tmp_path, conn)
+    loot = t.screens.last("loot")
+    await until(lambda: loot.running)
+    loot.close("gear")
+    await until(lambda: conn.sent[-1] == Command(name="gear"))
+    conn.queue.put_nowait(gear_state())
+    await until(lambda: [s for s in t.screens.made if s.kind == "gear"], "the gear screen")
+    t.screens.last("gear").close(None)
+    await t.leave()
+
+
+async def test_a_screen_closed_while_waiting_stays_closed(tmp_path: Path) -> None:
+    conn = connected(shop_state())
+    t = await fight_table(tmp_path, conn)
+    shop = t.screens.last("shop")
+    await until(lambda: shop.running)
+    shop.set_waiting("…")
+    shop.close(None)  # closed while its look was out
+    conn.queue.put_nowait(shop_state(done="late answer"))
+    await asyncio.sleep(0.02)
+    assert [s.kind for s in t.screens.made] == ["shop"]
+    conn.queue.put_nowait(shop_state())  # a new one, asked for again: it opens
+    await until(lambda: len(t.screens.made) == 2)
+    t.screens.made[-1].close(None)
     await t.leave()

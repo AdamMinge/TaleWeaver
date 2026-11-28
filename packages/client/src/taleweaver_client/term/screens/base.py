@@ -136,3 +136,21 @@ def labelled(rows: list[tuple[str, str]], indent: str = "  ") -> list[Text]:
         else:
             out.append(Text(f"{indent}{label.ljust(width)}  {value}"))
     return out
+
+
+def beside(left: list[Text], right: list[Text], columns: int) -> list[Text]:
+    """Two blocks side by side, each half the width."""
+    half = (columns - 2) // 2
+    rows = []
+    for i in range(max(len(left), len(right))):
+        cell = left[i].copy() if i < len(left) else Text()
+        cell.truncate(half, pad=True)
+        rows.append(Text.assemble(cell, "  ", right[i] if i < len(right) else Text()))
+    return rows
+
+
+def windowed(rows: list[Text], cursor: int, height: int) -> list[Text]:
+    """The rows to draw so the cursor stays in view, at most `height` of them."""
+    from ..widgets import window  # noqa: PLC0415 - widgets imports nothing from here
+
+    return [rows[i] for i in window(len(rows), cursor, max(height, 1))] if rows else []

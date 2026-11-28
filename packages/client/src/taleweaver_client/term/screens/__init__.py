@@ -1,13 +1,17 @@
 """The mechanic screens, drawn in place under the story; `Screens` makes them for play."""
 
-from taleweaver_protocol import CampView, FightView, LootView
+from taleweaver_protocol import CampView, FightView, GearView, LootView, ShopView
 
 from ..io import TermIO
 from ..theme import Theme
 from .base import InlineScreen
 from .camp import CampScreen
 from .fight import FightScreen, Pick
+from .gear import GearScreen
+from .gear import Send as SendGear
 from .loot import LootScreen
+from .shop import Send as SendShop
+from .shop import ShopScreen
 
 
 class Screens:
@@ -24,3 +28,9 @@ class Screens:
 
     def fight(self, view: FightView, pick: Pick) -> FightScreen:
         return FightScreen(self._io, self._theme, view, pick)
+
+    def shop(self, view: ShopView, send: SendShop) -> ShopScreen:
+        return ShopScreen(self._io, self._theme, view, send)
+
+    def gear(self, view: GearView, send: SendGear) -> GearScreen:
+        return GearScreen(self._io, self._theme, view, send)

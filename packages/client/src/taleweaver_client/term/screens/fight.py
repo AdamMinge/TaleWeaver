@@ -13,7 +13,7 @@ from taleweaver_protocol import FightChoice, FightView
 from ..io import TermIO
 from ..theme import Theme
 from ..widgets import window
-from .base import WIDE, InlineScreen
+from .base import WIDE, InlineScreen, beside
 
 GROUPS = ("actions", "abilities", "items")
 GROUP_LABELS = {"actions": "Actions", "abilities": "Abilities", "items": "Items"}
@@ -150,16 +150,7 @@ class FightScreen(InlineScreen):
     def _sides(self, columns: int) -> list[Text]:
         party = _lines(render_side(self.view, "party", self._theme))
         foes = _lines(render_side(self.view, "enemy", self._theme))
-        if columns < WIDE:
-            return party + foes
-        half = (columns - 2) // 2
-        rows = []
-        for i in range(max(len(party), len(foes))):
-            left = party[i].copy() if i < len(party) else Text()
-            left.truncate(half, pad=True)
-            right = foes[i] if i < len(foes) else Text()
-            rows.append(Text.assemble(left, "  ", right))
-        return rows
+        return party + foes if columns < WIDE else beside(party, foes, columns)
 
     def body(self, room: int, columns: int) -> list[Text]:
         head = [Text(self.view.taunt, style="italic")] if self.view.taunt else []
