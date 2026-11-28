@@ -140,13 +140,14 @@ the terminal's scrollback; typing `/` shows what you can do; every mechanic scre
   dim rule with the title, then its rows), the way InfinityRoll showed `/look`. Errors
   print as one red line. Only the eight tabs live in the under-prompt panel, which has no
   other "view" mode. `/help` prints one card: local commands, then the server's.
-- **Narration streams straight into the scrollback, line by line,** as InfinityRoll's
-  did: each finished line is printed as it completes, styled by the same rules the stored
-  blocks use (a line that starts like speech is held until it is complete, then shown as
-  that speaker's); only the unfinished line sits just above the prompt. When the turn's
-  stored blocks arrive, the narration already printed is not printed again; the turn's
-  other blocks (rolls, changes, leads, suggestions) are. After a reconnect mid-stream, a
-  dim `(reconnected)` line is printed and the committed narration follows in full.
+- **Narration streams in a live area just above the prompt** (revised while planning):
+  the server streams a turn's narration first and sends all its stored blocks (your
+  line, rolls, narration, dialogue, changes) after it, so printing streamed lines
+  straight into the scrollback would put the rolls and your own line after the story.
+  The live area shows your pending `▸ You …` line and the narration's newest lines (at
+  most a third of the terminal); when the stored blocks arrive it clears and they print
+  into the scrollback in their order. After a reconnect mid-stream the committed blocks
+  print as usual.
 - **The turn rule needs the turn number:** protocol 1.8 also adds an optional
   `StoryBlock.turn` (the server already stores it), so `── Turn 12 ──` is drawn wherever
   the turn changes, replayed history included.
