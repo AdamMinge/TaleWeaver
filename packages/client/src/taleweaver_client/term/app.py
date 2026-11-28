@@ -6,12 +6,11 @@ import sys
 
 from prompt_toolkit.patch_stdout import patch_stdout
 from rich.console import Console
-from rich.text import Text
-from taleweaver_protocol import GameSummary
 
 from ..services import ClientServices, default_services
 from .io import RichOut, TermIO
 from .launcher import Launcher, PromptUi
+from .play import PlaySession
 from .theme import Theme
 
 NEEDS_A_TERMINAL = (
@@ -38,8 +37,6 @@ async def _main(theme: Theme, services: ClientServices) -> None:
         out = RichOut(console)
         io = TermIO(None, None, out)
 
-        async def play(game: GameSummary) -> None:  # the play screen comes in the next task
-            out.print(Text(f"Playing “{game.title}” comes in the next update.", style="dim"))
-
+        play = PlaySession(services, io, theme).run
         with contextlib.suppress(KeyboardInterrupt):
             await Launcher(services, PromptUi(io), out, theme, play).run()

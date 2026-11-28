@@ -1,0 +1,297 @@
+"""Playing one game in the terminal: the connection (with reconnects and resync), what the
+server sends, and what the player types."""
+
+import asyncio
+import contextlib
+from collections.abc import Awaitable, Callable, Iterable
+from typing import Protocol
+
+from rich.console import RenderableType
+from rich.text import Text
+from taleweaver_protocol import (
+    CLOSE_UNAUTHORIZED,
+    Action,
+    Command,
+    ErrorMessage,
+    GameSummary,
+    NarrationChunk,
+    Notice,
+    Panel,
+    ScreenState,
+    ServerMessage,
+    StatusLine,
+    StoryBlock,
+    TurnDone,
+)
+
+from ..backoff import DEFAULT_BACKOFF, schedule
+from ..commands import local_help
+from ..connection import (
+    CloseReason,
+    ConnectionLostError,
+    OpenRefusedError,
+    PlayConnection,
+    reason_for,
+)
+from ..input import RunLocal, Send, parse_input
+from ..services import ClientServices
+from .io import TermIO
+from .prompt import PlayPrompt
+from .story import StoryPrinter, card, suggestions_line
+from .theme import Theme
+
+THINKING = "The game master is thinking…"
+WAIT = "Wait for the game master to finish."
+NOT_CONNECTED = "Not connected — one moment."
+PRESS_ENTER = "Press Enter to return to your games."
+NOT_YET = "This screen isn't in the inline client yet: play it with plain taleweaver."
+RECENT_TURNS = 3
+HELP = "help"
+
+
+class Prompt(Protocol):
+    async def ask(self) -> str | None: ...
+    def set_status(self, status: StatusLine | None, extra: str = "") -> None: ...
+    def live_start(self, action: str) -> None: ...
+    def live_feed(self, text: str) -> None: ...
+    def live_clear(self) -> None: ...
+    def set_commands(self, rows: Iterable[tuple[str, str]]) -> None: ...
+    def invalidate(self) -> None: ...
+
+
+PromptFactory = Callable[[TermIO, Theme], Prompt]
+
+
+def recent(blocks: list[StoryBlock], turns: int = RECENT_TURNS) -> tuple[list[StoryBlock], int]:
+    """The blocks of the last `turns` turns, and how many earlier turns were cut (blocks
+    from a server that doesn't number turns are all kept)."""
+    numbered = sorted({b.turn for b in blocks if b.turn is not None})
+    if len(numbered) <= turns:
+        return blocks, 0
+    keep = set(numbered[-turns:])
+    return [b for b in blocks if b.turn is None or b.turn in keep], len(numbered) - turns
+
+
+class PlaySession:
+    def __init__(  # noqa: PLR0913 - the session's collaborators
+        self,
+        services: ClientServices,
+        io: TermIO,
+        theme: Theme,
+        *,
+        prompt_factory: PromptFactory = PlayPrompt,  # type: ignore[assignment]
+        backoff: Iterable[float] = DEFAULT_BACKOFF,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        self._services, self._io, self._theme = services, io, theme
+        self._prompt_factory = prompt_factory
+        self._backoff, self._sleep = list(backoff), sleep
+
+    # --- the session -------------------------------------------------------------------
+
+    async def run(self, game: GameSummary) -> None:
+        self._game = game
+        self._prompt = self._prompt_factory(self._io, self._theme)
+        self._printer = StoryPrinter(self._theme, self._io.out.width)
+        self._conn: PlayConnection | None = None
+        self._last_seq = 0
+        self._backlog: list[StoryBlock] | None = None
+        self._busy = self._ended = False
+        self._status: StatusLine | None = None
+        self._suggestions: list[str] = []
+        self._quiet: set[str] = set()
+        self._screens_told: set[str] = set()
+        self._say(Text(f"── {game.title} ──", style=self._theme.style("title")))
+        self._prompt.set_status(None, "Connecting…")
+        connection = asyncio.create_task(self._connection_loop())
+        try:
+            while True:
+                line = await self._prompt.ask()
+                if line is None or self._ended:
+                    return
+                if not await self._handle(line):
+                    return
+        finally:
+            connection.cancel()  # its connection closes as it goes
+            with contextlib.suppress(asyncio.CancelledError):
+                await connection
+
+    def _say(self, renderable: RenderableType) -> None:
+        self._io.out.print(renderable)
+
+    def _line(self, text: str, style: str) -> None:
+        self._say(Text(text, style=self._theme.style(style)))
+
+    # --- the connection ----------------------------------------------------------------
+
+    async def _connection_loop(self) -> None:
+        delays = schedule(self._backoff)
+        reconnecting = False
+        while True:
+            reason, opened = await self._session(reconnecting)
+            if not reason.retry:
+                self._end(reason)
+                return
+            if opened:
+                delays = schedule(self._backoff)
+            reconnecting = True
+            self._line(reason.message, "warning")
+            self._prompt.set_status(self._status, "Reconnecting…")
+            await self._sleep(next(delays))
+
+    async def _session(self, reconnecting: bool) -> tuple[CloseReason, bool]:
+        creds = self._services.store.load()
+        if creds is None or creds.token is None:
+            return reason_for(CLOSE_UNAUTHORIZED), False
+        try:
+            conn, _ = await self._services.connection_factory(
+                creds.server_url, creds.token, self._game.id, after_seq=self._last_seq
+            )
+        except OpenRefusedError as e:
+            return e.reason, False
+        self._conn = conn
+        self._backlog = [] if self._last_seq == 0 else None
+        self._turn_over()
+        if reconnecting:
+            self._line("Reconnected.", "good")
+            self._quiet.clear()
+        await self._quietly(HELP)
+        try:
+            async for message in conn.messages():
+                self._show(message)
+        except ConnectionLostError as e:
+            return e.reason, True
+        finally:
+            self._flush_backlog()
+            self._conn = None
+            with contextlib.suppress(Exception):  # gone already, or the player left
+                await conn.close()
+        return reason_for(None), True
+
+    def _end(self, reason: CloseReason) -> None:
+        self._ended = True
+        if reason.code == CLOSE_UNAUTHORIZED:
+            self._services.store.forget_token()
+        self._turn_over()
+        self._line(reason.message, "hp_bad")
+        self._line(PRESS_ENTER, "dim")
+        self._prompt.set_status(self._status, reason.message)
+
+    async def _send(self, message: Action | Command) -> bool:
+        if self._conn is None:
+            self._line(NOT_CONNECTED, "warning")
+            return False
+        with contextlib.suppress(ConnectionLostError):  # the connection loop reconnects
+            await self._conn.send(message)
+        return True
+
+    async def _quietly(self, command: str) -> None:
+        self._quiet.add(command)
+        if not await self._send(Command(name=command)):
+            self._quiet.discard(command)
+
+    # --- what the server sends ------------------------------------------------------------
+
+    def _show(self, message: ServerMessage) -> None:
+        if isinstance(message, StoryBlock) and message.seq is not None:
+            self._show_stored(message)
+            return
+        self._flush_backlog()
+        if isinstance(message, StoryBlock):
+            self._print_block(message)
+        elif isinstance(message, StatusLine):
+            self._status = message
+            self._prompt.set_status(message, THINKING if self._busy else "")
+        elif isinstance(message, NarrationChunk):
+            self._prompt.live_feed(message.text)
+        elif isinstance(message, TurnDone):
+            self._turn_over()
+            self._suggestions = list(message.suggestions)
+            if self._suggestions:
+                self._say(suggestions_line(self._suggestions, self._theme))
+        elif isinstance(message, Panel):
+            self._show_panel(message)
+        else:
+            self._show_other(message)
+
+    def _show_stored(self, block: StoryBlock) -> None:
+        if block.seq is None or block.seq <= self._last_seq:
+            return  # already shown (the server replays from our last seq)
+        self._last_seq = block.seq
+        if self._backlog is not None:
+            self._backlog.append(block)
+        else:
+            self._print_block(block)
+
+    def _show_other(self, message: ServerMessage) -> None:
+        if isinstance(message, Notice):
+            self._line(message.text, "notice")
+        elif isinstance(message, ErrorMessage):
+            self._quiet.clear()
+            self._turn_over()
+            self._line(message.message, "error")
+        elif isinstance(message, ScreenState) and message.screen not in self._screens_told:
+            self._screens_told.add(message.screen)
+            self._line(NOT_YET, "warning")
+
+    def _print_block(self, block: StoryBlock) -> None:
+        self._prompt.live_clear()
+        for renderable in self._printer.feed(block):
+            self._say(renderable)
+
+    def _flush_backlog(self) -> None:
+        if self._backlog is None:
+            return
+        blocks, self._backlog = self._backlog, None
+        shown, cut = recent(blocks)
+        if cut:
+            plural = "turn" if cut == 1 else "turns"
+            self._line(f"… {cut} earlier {plural}", "dim")
+        for block in shown:
+            self._print_block(block)
+
+    def _turn_over(self) -> None:
+        self._busy = False
+        self._prompt.live_clear()
+        self._prompt.set_status(self._status, "")
+
+    def _show_panel(self, panel: Panel) -> None:
+        if panel.panel == HELP:
+            self._prompt.set_commands(panel.rows)
+        if panel.panel in self._quiet:
+            self._quiet.discard(panel.panel)
+            return
+        if panel.panel == HELP:  # the server's commands, then the client's own
+            panel = panel.model_copy(update={"rows": [*panel.rows, *local_help()]})
+        self._say(card(panel, self._theme, self._io.out.width()))
+
+    # --- what the player types ---------------------------------------------------------------
+
+    async def _handle(self, line: str) -> bool:
+        """False when the player leaves."""
+        parsed = parse_input(line, self._suggestions)
+        if parsed is None:
+            return True
+        if isinstance(parsed, RunLocal):
+            if parsed.command.name == "quit":
+                return False
+            if parsed.command.name == "clear":
+                self._io.out.clear()
+            return True
+        await self._play(parsed)
+        return True
+
+    async def _play(self, parsed: Send) -> None:
+        message = parsed.message
+        if isinstance(message, Command):
+            self._quiet.discard(message.name)  # asked by the player: show the reply
+            await self._send(message)
+            return
+        if self._busy:
+            self._line(WAIT, "warning")
+            return
+        if await self._send(message):
+            self._busy = True
+            self._suggestions = []  # acted on: a number typed now means just that number
+            self._prompt.live_start(message.text)
+            self._prompt.set_status(self._status, THINKING)

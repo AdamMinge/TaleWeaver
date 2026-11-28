@@ -71,3 +71,54 @@ class ScriptedUi:
 
     def titles(self) -> list[str]:
         return [title for _, title, _ in self.asked]
+
+
+class FakePrompt:
+    """The play prompt, minus the terminal: lines come from a queue; what play asks it to
+    show is recorded."""
+
+    def __init__(self, io: object = None, theme: object = None) -> None:
+        import asyncio
+
+        self.lines: asyncio.Queue[str | None] = asyncio.Queue()
+        self.status: Any = None
+        self.extra = ""
+        self.pending: str | None = None
+        self.live = ""
+        self.live_shown: list[str] = []  # every live text, as it grew
+        self.cleared = 0
+        self.commands: list[tuple[str, str]] = []
+
+    async def ask(self) -> str | None:
+        return await self.lines.get()
+
+    def set_status(self, status: Any, extra: str = "") -> None:
+        self.status, self.extra = status, extra
+
+    def live_start(self, action: str) -> None:
+        self.pending, self.live = action, ""
+
+    def live_feed(self, text: str) -> None:
+        self.live += text
+        self.live_shown.append(self.live)
+
+    def live_clear(self) -> None:
+        if self.pending is not None or self.live:
+            self.cleared += 1
+        self.pending, self.live = None, ""
+
+    def set_commands(self, rows: Sequence[tuple[str, str]]) -> None:
+        self.commands = list(rows)
+
+    def invalidate(self) -> None:
+        pass
+
+
+async def until(condition: Any, what: str = "", tries: int = 400) -> None:
+    import asyncio
+
+    for _ in range(tries):
+        if condition():
+            return
+        await asyncio.sleep(0.001)
+    raise AssertionError(f"timed out waiting for {what or condition}")

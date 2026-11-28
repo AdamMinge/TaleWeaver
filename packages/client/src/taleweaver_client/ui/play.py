@@ -2,8 +2,7 @@
 
 import asyncio
 import contextlib
-import itertools
-from collections.abc import Awaitable, Callable, Iterable, Iterator
+from collections.abc import Awaitable, Callable, Iterable
 from typing import Any, ClassVar
 from uuid import UUID
 
@@ -38,6 +37,7 @@ from textual.containers import Horizontal
 from textual.events import Key, Resize
 from textual.widgets import Input, RichLog, Static
 
+from ..backoff import DEFAULT_BACKOFF, schedule
 from ..commands import local_help
 from ..connection import (
     CloseReason,
@@ -59,17 +59,11 @@ from .side_panel import LEGACY_ALT_DIGITS, SidePanel
 from .status import render_status
 from .story import render_block
 
-DEFAULT_BACKOFF = (1.0, 2.0, 5.0, 10.0)  # then every 10 s
 THINKING = "The game master is thinking…"
 WAIT = "Wait for the game master to finish."
 FIGHT_OVER = "The fight is over."
 REST = "We make camp and rest."  # the GM judges whether it's safe
 NOT_CONNECTED = "Not connected — one moment."
-
-
-def _schedule(backoff: Iterable[float]) -> Iterator[float]:
-    steps = list(backoff) or [10.0]
-    return itertools.chain(steps, itertools.repeat(steps[-1]))
 
 
 class StoryLog(RichLog):
@@ -180,7 +174,7 @@ class PlayScreen(BaseScreen):
     # --- the connection loop --------------------------------------------------------
 
     async def _play(self) -> None:
-        delays = _schedule(self._backoff)
+        delays = schedule(self._backoff)
         reconnecting = False
         while True:
             reason, connected = await self._session(reconnecting)
@@ -190,7 +184,7 @@ class PlayScreen(BaseScreen):
                 self._end(reason)
                 return
             if connected:  # a fresh drop: start the backoff from its first step again
-                delays = _schedule(self._backoff)
+                delays = schedule(self._backoff)
             reconnecting = True
             for screen in (self._fight, self._shop, self._gear, self._levelup):
                 if screen is not None:

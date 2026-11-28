@@ -12,6 +12,7 @@ from rich.console import Console, RenderableType
 class Out(Protocol):
     def print(self, renderable: RenderableType) -> None: ...
     def width(self) -> int: ...
+    def clear(self) -> None: ...
 
 
 class RichOut:
@@ -23,6 +24,9 @@ class RichOut:
 
     def width(self) -> int:
         return self.console.width
+
+    def clear(self) -> None:
+        self.console.clear()
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,91 @@
+"""The play prompt: command suggestions, the live area, the status line."""
+
+import asyncio
+
+from prompt_toolkit.completion import CompleteEvent
+from prompt_toolkit.document import Document
+from prompt_toolkit.patch_stdout import patch_stdout
+from taleweaver_client.term.prompt import PlayPrompt, status_text
+from taleweaver_client.term.theme import DARK, Theme
+from taleweaver_protocol import StatusLine
+from term_helpers import ENTER, term
+
+THEME = Theme(DARK, color=True)
+ROWS = [("/sheet [who]", "level, XP and every stat"), ("/stats [who]", "the five attributes")]
+
+
+def completions(prompt: PlayPrompt, text: str) -> list[tuple[str, str]]:
+    found = prompt.completer.get_completions(Document(text), CompleteEvent())
+    return [(c.text, c.display_meta_text) for c in found]
+
+
+def test_slash_lists_commands_with_their_help() -> None:
+    with term() as (io, _, _, _):
+        prompt = PlayPrompt(io, THEME)
+        prompt.set_commands(ROWS)
+        listed = completions(prompt, "/")
+    assert ("/sheet", "level, XP and every stat") in listed
+    assert any(name == "/quit" for name, _ in listed) and any(n == "/q" for n, _ in listed)
+    assert completions(prompt, "hello") == []
+
+
+def test_completions_narrow_as_you_type() -> None:
+    with term() as (io, _, _, _):
+        prompt = PlayPrompt(io, THEME)
+        prompt.set_commands(ROWS)
+        assert [n for n, _ in completions(prompt, "/sh")] == ["/sheet"]
+        assert completions(prompt, "/sheet Mi") == []  # arguments come with plan IC3
+
+
+def test_live_area_is_capped_to_a_third() -> None:
+    with term(rows=24) as (io, _, _, _):
+        prompt = PlayPrompt(io, THEME)
+        prompt.live_start("I wait")
+        prompt.live_feed("\n".join(f"line {i}" for i in range(50)))
+        lines = prompt.live_lines(rows=24, columns=80)
+    assert len(lines) == 8 and lines[0].startswith("▸ You  I wait") and lines[-1] == "line 49"
+    with term(rows=24) as (io, _, _, _):
+        prompt = PlayPrompt(io, THEME)
+        prompt.live_feed("x " * 200)  # one long paragraph wraps to the width
+        assert all(len(line) <= 80 for line in prompt.live_lines(rows=24, columns=80))
+        prompt.live_clear()
+        assert prompt.live_lines(rows=24, columns=80) == []
+
+
+def test_status_line_colours_low_hp() -> None:
+    def status(hp: int) -> StatusLine:
+        return StatusLine(
+            hero="Mira",
+            level=2,
+            hp=hp,
+            max_hp=40,
+            mp=0,
+            max_mp=10,
+            coins=12,
+            currency="gold",
+            day=3,
+            hour=19,
+            place="Wendt",
+        )
+
+    ok, low, bad = (status_text(status(hp), THEME) for hp in (30, 15, 8))
+    assert ok.plain.startswith("Mira L2 · HP 30/40 · MP 0/10 · 12 gold · Day 3, 19:00 · Wendt")
+
+    def hp_style(text) -> str:  # type: ignore[no-untyped-def]
+        return next(str(s.style) for s in text.spans if "HP" in text.plain[s.start : s.end])
+
+    assert hp_style(ok) == THEME.style("hp_ok") and hp_style(low) == THEME.style("hp_low")
+    assert hp_style(bad) == THEME.style("hp_bad")
+
+
+async def test_output_while_typing_keeps_the_line() -> None:
+    with term() as (io, pipe, _, _):
+        prompt = PlayPrompt(io, THEME)
+        asking = asyncio.create_task(prompt.ask())
+        pipe.send_text("hello wor")
+        await asyncio.sleep(0.05)
+        with patch_stdout(raw=True):
+            print("A story line arrives")
+            await asyncio.sleep(0.05)
+        pipe.send_text("ld" + ENTER)
+        assert await asyncio.wait_for(asking, 2) == "hello world"
