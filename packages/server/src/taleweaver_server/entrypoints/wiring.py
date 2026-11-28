@@ -41,7 +41,12 @@ from taleweaver_server.application.admin_games import (
 )
 from taleweaver_server.application.brain.fight_story import FightStory
 from taleweaver_server.application.brain.game_master import GameMaster
-from taleweaver_server.application.brain.memory import EmbedDocs, MemoryPass
+from taleweaver_server.application.brain.memory import (
+    IDLE_MINUTES,
+    MEMORY_WINDOW,
+    EmbedDocs,
+    MemoryPass,
+)
 from taleweaver_server.application.brain.recap import PrepareRecap, ShowRecap
 from taleweaver_server.application.catalog import ListArchetypes, ListPacks
 from taleweaver_server.application.commands import CommandRegistry, default_commands
@@ -56,15 +61,18 @@ from taleweaver_server.application.games import (
 from taleweaver_server.application.gear import GearService
 from taleweaver_server.application.jobs import Handler, RunNextJob
 from taleweaver_server.application.levelup import LevelUpService
-from taleweaver_server.application.metering import CheckSpend, CostReport, MeteredLLM
+from taleweaver_server.application.metering import PRICES, CheckSpend, CostReport, MeteredLLM
 from taleweaver_server.application.pack_admin import (
+    BrowseEntries,
     DiscardDraft,
     ExportVersion,
     ListPackVersions,
     PublishDraft,
+    SetDefaultPack,
     UploadPack,
 )
 from taleweaver_server.application.play import PlayCommands
+from taleweaver_server.application.settings import Defaults, LiveSettings
 from taleweaver_server.application.trade import TradeService
 from taleweaver_server.config import Settings
 from taleweaver_server.domain.llm import LLMClient
@@ -131,6 +139,9 @@ class Services:
     discard_draft: DiscardDraft
     export_version: ExportVersion
     pack_versions: ListPackVersions
+    browse_entries: BrowseEntries
+    set_default_pack: SetDefaultPack
+    live: LiveSettings
     embedder: Embedder | None  # None: memory search is full-text only
     show_recap: ShowRecap
     models: tuple[str, str]  # (main, cheap)
@@ -147,6 +158,18 @@ def models_for(settings: Settings) -> tuple[str, str]:
     """The main and cheap models: the settings', else the provider's defaults."""
     main, cheap = DEFAULT_MODELS.get(settings.llm_provider, DEFAULT_MODELS["anthropic"])
     return settings.main_model or main, settings.cheap_model or cheap
+
+
+def defaults_for(settings: Settings) -> Defaults:
+    """What the server runs with until an admin overrides it in the panel."""
+    return Defaults(
+        models=models_for(settings),
+        prices=PRICES,
+        daily_limit=settings.default_daily_limit_usd,
+        monthly_limit=settings.default_monthly_limit_usd,
+        memory_window=MEMORY_WINDOW,
+        idle_minutes=IDLE_MINUTES,
+    )
 
 
 def build_llm(settings: Settings) -> LLMClient | None:
@@ -186,6 +209,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
 ) -> Services:
     codec = TokenCodec(settings.token_secret.get_secret_value().encode())
     load_world = LoadGameWorld(uow_factory)
+    live = LiveSettings(uow_factory, defaults_for(settings))
     limits = (settings.default_daily_limit_usd, settings.default_monthly_limit_usd)
     cost_report = CostReport(uow_factory, clock, limits)
     check_spend = CheckSpend(uow_factory, clock, limits)
@@ -250,6 +274,9 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         discard_draft=DiscardDraft(uow_factory, clock),
         export_version=ExportVersion(uow_factory),
         pack_versions=ListPackVersions(uow_factory),
+        browse_entries=BrowseEntries(uow_factory),
+        set_default_pack=SetDefaultPack(uow_factory, clock, live),
+        live=live,
         embedder=embedder,
         show_recap=ShowRecap(uow_factory, clock),
         models=models,

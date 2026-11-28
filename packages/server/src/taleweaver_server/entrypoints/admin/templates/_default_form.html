@@ -1,0 +1,13 @@
+{% if row.versions|selectattr("published")|list %}
+  {% if row.pack_id == default %}
+  <form method="post" action="/admin/packs/default/clear" class="inline">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <button type="submit">Clear the default</button>
+  </form>
+  {% else %}
+  <form method="post" action="/admin/packs/{{ row.pack_id|urlencode }}/default" class="inline">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <button type="submit">Make default</button>
+  </form>
+  {% endif %}
+{% endif %}

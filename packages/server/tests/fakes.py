@@ -1,6 +1,7 @@
 """In-memory implementations of the storage ports, kept honest by the contract tests."""
 
 import asyncio
+import json
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -65,6 +66,7 @@ class MemoryData:
     jobs: dict[UUID, Job] = field(default_factory=dict)
     notes: dict[UUID, dict[int, Note]] = field(default_factory=dict)
     audit: dict[UUID, AuditEntry] = field(default_factory=dict)
+    settings: dict[str, Any] = field(default_factory=dict)
     # Single-field user updates, applied at commit onto the newest row (like SQL's UPDATE).
     user_patches: list[tuple[UUID, dict[str, Any]]] = field(default_factory=list)
 
@@ -90,6 +92,7 @@ class MemoryData:
             jobs=dict(self.jobs),
             notes={k: dict(v) for k, v in self.notes.items()},
             audit=dict(self.audit),
+            settings=dict(self.settings),
             user_patches=list(self.user_patches),
         )
 
@@ -105,6 +108,7 @@ FLAT = (
     "embeddings",
     "jobs",
     "audit",
+    "settings",
 )
 NESTED = ("content", "party", "inventory", "story", "entities", "turns", "facts", "docs", "notes")
 
@@ -861,6 +865,20 @@ class MemoryBrowse:
         return BrowsePage(table.columns, rows, more=len(window) > limit)
 
 
+class MemorySettings:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def all(self) -> dict[str, Any]:
+        return json.loads(json.dumps(self.d.settings))  # a JSON round trip, like JSONB
+
+    async def put(self, key: str, value: Any, at: datetime, by: UUID | None) -> None:
+        self.d.settings[key] = json.loads(json.dumps(value))
+
+    async def delete(self, key: str) -> None:
+        self.d.settings.pop(key, None)
+
+
 class InMemoryUnitOfWork:
     """Postgres-like: reads see committed data as of the start (or of the last lock taken
     before any write); commit merges only this unit's changes; locks are re-entrant and
@@ -894,6 +912,7 @@ class InMemoryUnitOfWork:
         self.notes = MemoryNotes(self._data)
         self.audit = MemoryAudit(self._data)
         self.browse = MemoryBrowse(self._data)
+        self.settings = MemorySettings(self._data)
 
     async def _lock(self, key: str) -> None:
         if key in self._held:

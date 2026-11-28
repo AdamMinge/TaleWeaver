@@ -55,9 +55,11 @@ async def _serve(settings: Settings) -> None:
     for sig in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(sig, stopping.set)
     log.info("worker started")
+    refreshing = asyncio.create_task(services.live.run())  # prices and cadence stay fresh
     try:
         await run_worker(build_worker(services, uow_factory), stopping)
     finally:
+        refreshing.cancel()
         await engine.dispose()
     log.info("worker stopped")
 

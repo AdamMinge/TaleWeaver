@@ -38,6 +38,11 @@ class FakeServer:
     created: list[NewGameRequest] = field(default_factory=list)
     calls: list[str] = field(default_factory=list)
     me_failures: list[ApiError] = field(default_factory=list)  # raised by the next me() calls
+    pack_list: list[PackInfo] = field(
+        default_factory=lambda: [
+            PackInfo(pack_id="base", name="Base World", description="", builtin=True, revision=1)
+        ]
+    )
 
     def issue(self, username: str) -> TokenResponse:
         token = f"tok-{username}-{len(self.tokens)}"
@@ -83,9 +88,7 @@ class FakeApi:
 
     async def packs(self) -> list[PackInfo]:
         self._who()
-        return [
-            PackInfo(pack_id="base", name="Base World", description="", builtin=True, revision=1)
-        ]
+        return list(self.server.pack_list)
 
     async def archetypes(self, pack_id: str) -> list[ArchetypeInfo]:
         self._who()

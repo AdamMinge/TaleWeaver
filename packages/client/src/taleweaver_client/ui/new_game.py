@@ -2,6 +2,7 @@
 
 from typing import ClassVar
 
+from rich.text import Text
 from taleweaver_protocol import ArchetypeInfo, NewGameRequest, PackInfo
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
@@ -61,11 +62,10 @@ class NewGameScreen(BaseScreen):
         self.query_one(focus).focus()
 
     async def _load_packs(self) -> None:
-        self._pack_choices = await self.tw.api().packs()
+        listed = await self.tw.api().packs()
+        self._pack_choices = sorted(listed, key=lambda p: not p.default)  # stable: default first
         packs = self.query_one("#packs", OptionList)
-        packs.add_options(
-            [Option(f"{p.name} — {p.description}".rstrip(" —")) for p in self._pack_choices]
-        )
+        packs.add_options([Option(pack_label(p)) for p in self._pack_choices])
         if self._pack_choices:
             packs.highlighted = 0
 
@@ -111,3 +111,10 @@ class NewGameScreen(BaseScreen):
         )
         game_id = await self.tw.api().create_game(request)
         self.app.call_later(self.app.switch_screen, PlayScreen(game_id, title))
+
+
+def pack_label(pack: PackInfo) -> Text:
+    label = Text(f"{pack.name} — {pack.description}".rstrip(" —"))
+    if pack.default:
+        label.append("  (default)", style="bold green")
+    return label

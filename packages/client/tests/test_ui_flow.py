@@ -9,6 +9,7 @@ from taleweaver_client.ui.connect import ConnectScreen
 from taleweaver_client.ui.games import GamesScreen
 from taleweaver_client.ui.login import LoginScreen
 from taleweaver_client.ui.play import PlayScreen
+from taleweaver_protocol import PackInfo
 from textual.pilot import Pilot
 from textual.widgets import Input, OptionList, Static, TextArea
 
@@ -227,3 +228,38 @@ async def test_an_overlong_password_is_a_message_not_a_crash(tmp_path: Path) -> 
         assert isinstance(app.screen, LoginScreen)
         message = text_of(app, "#error")
         assert message and "SECRET" not in message
+
+
+async def test_wizard_lists_the_default_pack_first(tmp_path: Path) -> None:
+    server = FakeServer()
+    server.pack_list = [
+        PackInfo(pack_id="base", name="Base World", description="", builtin=True, revision=1),
+        PackInfo(
+            pack_id="sea",
+            name="Salt Sea",
+            description="Islands",
+            builtin=False,
+            revision=2,
+            default=True,
+        ),
+    ]
+    app = await logged_in_app(tmp_path, server)
+    async with app.run_test(size=(100, 40)) as pilot:
+        await settle(pilot)
+        await pilot.press("n")
+        await settle(pilot)
+        packs = app.screen.query_one("#packs", OptionList)
+        first = str(packs.get_option_at_index(0).prompt)
+        assert "Salt Sea" in first and "default" in first
+        assert "Base World" in str(packs.get_option_at_index(1).prompt)
+        assert packs.highlighted == 0
+        await pilot.press("enter")
+        await settle(pilot)
+        app.screen.query_one("#archetypes", OptionList).highlighted = 0
+        app.screen.query_one("#archetypes", OptionList).focus()
+        await pilot.press("enter")
+        await settle(pilot)
+        type_into(app, "#hero", "Mira")
+        await pilot.click("#start")
+        await settle(pilot)
+    assert server.created[0].pack_id == "sea"

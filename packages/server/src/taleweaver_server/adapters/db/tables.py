@@ -345,3 +345,12 @@ audit_log = Table(
     Column("detail", JSONB, nullable=False, server_default=text("'{}'::jsonb")),
 )
 Index("ix_audit_log_at", audit_log.c.at)
+
+server_settings = Table(
+    "server_settings",
+    metadata,
+    Column("key", Text, primary_key=True),
+    Column("value", JSONB, nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    Column("updated_by", UUID(as_uuid=True), ForeignKey("users.id"), nullable=True),
+)

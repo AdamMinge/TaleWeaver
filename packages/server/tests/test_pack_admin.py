@@ -5,6 +5,7 @@ import re
 import zipfile
 from dataclasses import dataclass
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from builders import FakeClock, user
@@ -13,15 +14,18 @@ from pack_builders import BASE_ENTRIES, pack_files
 from taleweaver_engine.packs import PackFiles
 from taleweaver_server.application.catalog import ListPacks
 from taleweaver_server.application.pack_admin import (
+    BrowseEntries,
     DiscardDraft,
     ExportVersion,
     PackUploadError,
     PublishDraft,
+    SetDefaultPack,
     UploadPack,
     read_zip,
 )
 from taleweaver_server.application.packs import PublishPackVersion
-from taleweaver_server.domain.errors import DomainError
+from taleweaver_server.application.settings import LiveSettings
+from taleweaver_server.domain.errors import DomainError, NotFoundError
 from taleweaver_server.domain.models import User, UserRole
 
 
@@ -191,3 +195,59 @@ async def test_export_round_trips_through_read_zip() -> None:
     original = pack_files()
     assert again.manifest == original.manifest and dict(again.entries) == dict(original.entries)
     assert again.setting == original.setting
+
+
+async def test_browse_entries_by_kind() -> None:
+    s = await shelf()
+    async with s.factory() as uow:
+        live = await uow.packs.latest_published("base")
+    assert live is not None
+    page = await BrowseEntries(s.factory).execute(s.admin, live.id, "")
+    assert page.kinds == {"status": 2, "source": 2, "skill": 1, "item": 2, "archetype": 2}
+    assert page.kind == "" and page.entries == []  # no kind asked: none listed
+    items = await BrowseEntries(s.factory).execute(s.admin, live.id, "item")
+    assert [e.id for e in items.entries] == ["potion", "sword"]
+    sword = items.entries[1]
+    assert sword.name and '"slot": "main_hand"' in sword.dump
+    long = "x" * 5000
+    huge = pack_files(
+        entries=BASE_ENTRIES
+        + f"\n- {{kind: ability, id: tome, description: {long}, target: self,"
+        + " effects: [{heal: {power: 1}}]}\n",
+        version=2,
+    )
+    draft = await s.upload().execute(s.admin, as_zip(huge))
+    assert draft.version is not None, draft.errors
+    tome = await BrowseEntries(s.factory).execute(s.admin, draft.version.id, "ability")
+    (dump,) = (e.dump for e in tome.entries if e.id == "tome")
+    assert len(dump) == 2000 and dump.endswith("\u2026")
+    with pytest.raises(NotFoundError):
+        await BrowseEntries(s.factory).execute(s.admin, uuid4(), "item")
+
+
+async def test_default_pack_must_be_published_and_is_marked_in_the_catalog() -> None:
+    s = await shelf()
+    live = live_settings(s)
+    set_default = SetDefaultPack(s.factory, s.clock, live)
+    with pytest.raises(DomainError, match=re.escape("There's no published pack called nowhere.")):
+        await set_default.execute(s.admin, "nowhere")
+    draft_only = await s.upload().execute(s.admin, as_zip(pack_files("sea", version=1)))
+    assert draft_only.ok
+    with pytest.raises(DomainError, match="no published pack called sea"):
+        await set_default.execute(s.admin, "sea")
+    assert [p.default for p in await ListPacks(s.factory).execute()] == [False]
+    s.clock.advance(seconds=1)  # the log is newest first
+    await set_default.execute(s.admin, "base")
+    assert live.snapshot.default_pack == "base"  # refreshed on save
+    assert [(p.pack_id, p.default) for p in await ListPacks(s.factory).execute()] == [
+        ("base", True)
+    ]
+    assert await s.audit() == ["set_default_pack", "upload_pack"]
+    await set_default.execute(s.admin, "")  # no default
+    assert [p.default for p in await ListPacks(s.factory).execute()] == [False]
+
+
+def live_settings(s: Shelf) -> LiveSettings:
+    from test_settings import DEFAULTS
+
+    return LiveSettings(s.factory, DEFAULTS)

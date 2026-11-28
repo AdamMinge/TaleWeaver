@@ -9,6 +9,7 @@ class PackInfo(WireModel):
     description: str
     builtin: bool
     revision: int
+    default: bool = False  # the pack the server suggests first (since 1.7)
 
 
 class ArchetypeInfo(WireModel):

@@ -459,8 +459,10 @@ NO_VERSION = "No such pack version."
 
 @router.get("/packs")
 async def packs(request: Request, session: Session) -> HTMLResponse:
-    rows = await _services(request).pack_versions.execute(session.user)
-    return page(request, "packs.html", session, rows=rows)
+    services = _services(request)
+    rows = await services.pack_versions.execute(session.user)
+    default = services.live.snapshot.default_pack
+    return page(request, "packs.html", session, rows=rows, default=default)
 
 
 @router.get("/packs/{pack_id}")
@@ -468,7 +470,43 @@ async def pack(request: Request, session: Session, pack_id: str) -> HTMLResponse
     rows = await _services(request).pack_versions.execute(session.user, pack_id[:64])
     if not rows:
         return not_found(request, session, "No such pack.")
-    return page(request, "pack.html", session, row=rows[0])
+    default = _services(request).live.snapshot.default_pack
+    return page(request, "pack.html", session, row=rows[0], default=default)
+
+
+@router.post("/packs/default/clear")
+async def clear_default_pack(
+    request: Request, session: Session, csrf: CsrfField = None
+) -> Response:
+    check_csrf(session, csrf)
+    await _services(request).set_default_pack.execute(session.user, "")
+    return back(f"{PATH}/packs", done="No pack is the default now.")
+
+
+@router.post("/packs/{pack_id}/default")
+async def make_default_pack(
+    request: Request, session: Session, pack_id: str, csrf: CsrfField = None
+) -> Response:
+    check_csrf(session, csrf)
+    try:
+        await _services(request).set_default_pack.execute(session.user, pack_id[:64])
+    except DomainError as e:
+        return back(f"{PATH}/packs", error=str(e))
+    return back(f"{PATH}/packs", done=f"{pack_id[:64]} is now the default pack.")
+
+
+@router.get("/packs/versions/{version_id}/entries")
+async def pack_entries(
+    request: Request, session: Session, version_id: str, kind: str = ""
+) -> HTMLResponse:
+    wanted = _uuid(version_id)
+    if wanted is None:
+        return not_found(request, session, NO_VERSION)
+    try:
+        entries = await _services(request).browse_entries.execute(session.user, wanted, kind[:32])
+    except NotFoundError:
+        return not_found(request, session, NO_VERSION)
+    return page(request, "pack_entries.html", session, page=entries)
 
 
 @router.post("/packs/upload")

@@ -1316,3 +1316,25 @@ async def test_latest_published_and_the_catalog_ignore_drafts(
         summaries = await uow.packs.list_packs()
     assert latest is not None and latest.revision == 1
     assert [(s.pack_id, s.latest_revision, s.name) for s in summaries] == [("p", 1, live.name)]
+
+
+async def test_settings_put_all_delete(uow_factory: UnitOfWorkFactory) -> None:
+    from builders import T0
+
+    admin = user("root", role=UserRole.ADMIN)
+    async with uow_factory() as uow:
+        await uow.users.add(admin)
+        await uow.settings.put("memory", {"window": 12, "idle_minutes": 30}, T0, admin.id)
+        await uow.settings.put("default_pack", "base", T0, None)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.settings.all() == {
+            "memory": {"window": 12, "idle_minutes": 30},
+            "default_pack": "base",
+        }
+        await uow.settings.put("default_pack", "sea", T0, admin.id)  # replaces
+        await uow.settings.delete("memory")
+        await uow.settings.delete("never-set")  # no error
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.settings.all() == {"default_pack": "sea"}

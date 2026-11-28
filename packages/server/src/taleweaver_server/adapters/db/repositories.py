@@ -67,6 +67,7 @@ from .tables import (
     pack_versions,
     packs,
     party_members,
+    server_settings,
     story_blocks,
     turns,
     usage,
@@ -1078,3 +1079,23 @@ class SqlBrowse:
         found = (await self.conn.execute(query)).all()
         rows = [[cell(v) for v in r] for r in found[:limit]]
         return BrowsePage(table.columns, rows, more=len(found) > limit)
+
+
+class SqlSettings:
+    def __init__(self, conn: AsyncConnection) -> None:
+        self.conn = conn
+
+    async def all(self) -> dict[str, Any]:
+        rows = await self.conn.execute(select(server_settings.c.key, server_settings.c.value))
+        return {r.key: r.value for r in rows}
+
+    async def put(self, key: str, value: Any, at: datetime, by: UUID | None) -> None:
+        values = {"value": value, "updated_at": at, "updated_by": by}
+        await self.conn.execute(
+            pg_insert(server_settings)
+            .values(key=key, **values)
+            .on_conflict_do_update(index_elements=[server_settings.c.key], set_=values)
+        )
+
+    async def delete(self, key: str) -> None:
+        await self.conn.execute(delete(server_settings).where(server_settings.c.key == key))

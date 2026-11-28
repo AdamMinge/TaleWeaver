@@ -181,6 +181,32 @@ async def test_shops_downgrade_refuses_only_with_wares(pg_url: str) -> None:
     await admin.dispose()
 
 
+async def test_settings_downgrade_refuses_while_holding_data(pg_url: str) -> None:
+    admin = create_db_engine(pg_url).execution_options(isolation_level="AUTOCOMMIT")
+    async with admin.connect() as conn:
+        await conn.execute(text("drop database if exists settings_check with (force)"))
+        await conn.execute(text("create database settings_check"))
+    url = pg_url.rsplit("/", 1)[0] + "/settings_check"
+    await asyncio.to_thread(migrate, url)
+    engine = create_db_engine(url)
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "insert into server_settings (key, value, updated_at)"
+                " values ('default_pack', '\"base\"'::jsonb, now())"
+            )
+        )
+    with pytest.raises(RuntimeError, match="server_settings holds data"):
+        await asyncio.to_thread(_alembic, url, "downgrade", "0010")
+    async with engine.begin() as conn:
+        await conn.execute(text("delete from server_settings"))
+    await asyncio.to_thread(_alembic, url, "downgrade", "0010")  # empty: allowed
+    await engine.dispose()
+    async with admin.connect() as conn:
+        await conn.execute(text("drop database settings_check with (force)"))
+    await admin.dispose()
+
+
 async def test_two_concurrent_migrations_both_succeed(pg_url: str) -> None:
     admin = create_db_engine(pg_url).execution_options(isolation_level="AUTOCOMMIT")
     async with admin.connect() as conn:

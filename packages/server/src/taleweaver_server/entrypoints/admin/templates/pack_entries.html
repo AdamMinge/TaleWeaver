@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% set v = page.version %}
+{% block title %}{{ v.pack_id }} r{{ v.revision }} entries · TaleWeaver admin{% endblock %}
+{% block content %}
+<h1>{{ v.name }} <span class="muted">{{ v.pack_id }} r{{ v.revision }}{% if not v.published %} (draft){% endif %}</span></h1>
+<p><a href="/admin/packs/{{ v.pack_id|urlencode }}">Back to the pack</a></p>
+<p class="muted">This version's own entries; a pack it extends adds its own.</p>
+<nav class="kinds">
+{% for kind, n in page.kinds.items() %}
+  {% if kind == page.kind %}<strong>{{ kind }} ({{ n }})</strong>{% else %}<a href="?kind={{ kind|urlencode }}">{{ kind }} ({{ n }})</a>{% endif %}
+{% else %}<span class="muted">No entries.</span>{% endfor %}
+</nav>
+{% if page.kind %}
+<table>
+  <thead><tr><th>Id</th><th>Name</th><th>Entry</th></tr></thead>
+  <tbody>
+  {% for e in page.entries %}
+    <tr><td>{{ e.id }}</td><td>{{ e.name }}</td><td><pre class="dump">{{ e.dump }}</pre></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

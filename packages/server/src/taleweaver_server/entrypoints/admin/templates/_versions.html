@@ -8,6 +8,7 @@
       <td>{{ v.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
       <td class="muted">{{ v.checksum[:12] }}</td>
       <td class="actions">
+        <a href="/admin/packs/versions/{{ v.id }}/entries">Browse</a>
         <a href="/admin/packs/versions/{{ v.id }}/export">Export zip</a>
         {% if not v.published %}
         <form method="post" action="/admin/packs/versions/{{ v.id }}/publish" class="inline">

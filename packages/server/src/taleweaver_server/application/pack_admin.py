@@ -2,6 +2,7 @@
 with its validation report; publishing re-validates; any version exports as a zip."""
 
 import io
+import json
 import stat
 import zipfile
 from collections import Counter
@@ -9,6 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
+from taleweaver_engine.content import ContentEntry
 from taleweaver_engine.packs import (
     MANIFEST_FILE,
     SETTING_FILE,
@@ -17,6 +19,7 @@ from taleweaver_engine.packs import (
     load_pack,
     pack_fingerprint,
     parse_manifest,
+    parse_pack_partial,
 )
 
 from taleweaver_server.domain.errors import DomainError, NotFoundError
@@ -25,6 +28,7 @@ from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 
 from .admin import audit, require_admin
 from .packs import published_chain
+from .settings import DEFAULT_PACK, LiveSettings
 
 MB = 1024 * 1024
 MAX_UPLOAD = 5 * MB
@@ -33,6 +37,7 @@ MAX_FILES = 400
 ENTRY_SUFFIXES = (".yaml", ".yml")
 SAME_AS_LATEST = "These files are already the latest published version."
 ONLY_DRAFTS = "Only a draft can be published or discarded."
+DUMP_CAP = 2000
 
 
 class PackUploadError(DomainError):
@@ -280,3 +285,73 @@ class ListPackVersions:
             PackRow(pack_id, next((v.name for v in vs if v.published), vs[0].name), vs)
             for pack_id, vs in sorted(rows.items())
         ]
+
+
+# --- browsing a version's entries, and the default pack ---------------------------------
+
+
+@dataclass(frozen=True)
+class EntryRow:
+    id: str
+    name: str
+    dump: str  # the entry as JSON, cut at DUMP_CAP characters
+
+
+@dataclass(frozen=True)
+class EntriesPage:
+    version: PackVersion
+    kinds: Mapping[str, int]  # in the order the pack's files name them
+    kind: str  # "": none chosen
+    entries: list[EntryRow]
+
+
+def _dump(entry: ContentEntry) -> str:
+    text = json.dumps(entry.model_dump(mode="json"), indent=1, sort_keys=True, ensure_ascii=False)
+    return text if len(text) <= DUMP_CAP else text[: DUMP_CAP - 1] + "\u2026"
+
+
+class BrowseEntries:
+    """One version's own entries (drafts too), by kind."""
+
+    def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
+        self._uow_factory = uow_factory
+
+    async def execute(self, admin: User, version_id: UUID, kind: str) -> EntriesPage:
+        require_admin(admin)
+        async with self._uow_factory() as uow:
+            version = await uow.packs.get_version(version_id)
+        if version is None:
+            raise NotFoundError("pack version", version_id)
+        parsed, _ = parse_pack_partial(version.files.to_pack_files())
+        entries = [e for e, _ in parsed.entries] if parsed is not None else []
+        kinds = dict(Counter[str](e.kind for e in entries))
+        rows = sorted(
+            (EntryRow(e.id, e.name or e.id, _dump(e)) for e in entries if e.kind == kind),
+            key=lambda r: r.id,
+        )
+        return EntriesPage(version, kinds, kind if kind in kinds else "", rows)
+
+
+class SetDefaultPack:
+    """The pack the new-game wizard suggests first; "" clears it."""
+
+    def __init__(self, uow_factory: UnitOfWorkFactory, clock: Clock, live: LiveSettings) -> None:
+        self._uow_factory = uow_factory
+        self._clock = clock
+        self._live = live
+
+    async def execute(self, admin: User, pack_id: str) -> None:
+        require_admin(admin)
+        pack_id = pack_id.strip()
+        async with self._uow_factory() as uow:
+            if pack_id:
+                if await uow.packs.latest_published(pack_id) is None:
+                    raise DomainError(f"There's no published pack called {pack_id[:40]}.")
+                await uow.settings.put(DEFAULT_PACK, pack_id, self._clock(), admin.id)
+            else:
+                await uow.settings.delete(DEFAULT_PACK)
+            await audit(
+                uow, self._clock, admin, "set_default_pack", pack_id or "none", {"pack_id": pack_id}
+            )
+            await uow.commit()
+        await self._live.refresh()

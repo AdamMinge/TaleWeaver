@@ -6,6 +6,7 @@ from taleweaver_protocol import ArchetypeInfo, PackInfo
 from taleweaver_server.domain.ports import UnitOfWorkFactory
 
 from .packs import resolve_latest
+from .settings import default_pack_of
 
 
 class ListPacks:
@@ -15,6 +16,7 @@ class ListPacks:
     async def execute(self) -> list[PackInfo]:
         async with self._uow_factory() as uow:
             summaries = await uow.packs.list_packs()
+            default = default_pack_of(await uow.settings.all())
         return [
             PackInfo(
                 pack_id=s.pack_id,
@@ -22,6 +24,7 @@ class ListPacks:
                 description=s.description,
                 builtin=s.builtin,
                 revision=s.latest_revision,
+                default=s.pack_id == default,
             )
             for s in summaries
         ]

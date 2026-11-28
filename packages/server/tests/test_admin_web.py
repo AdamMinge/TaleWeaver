@@ -568,3 +568,24 @@ def test_export_downloads_a_zip() -> None:
     assert got.headers["content-type"] == "application/zip"
     assert got.headers["content-disposition"] == 'attachment; filename="base-r1.zip"'
     assert "pack.yml" in zipfile.ZipFile(io.BytesIO(got.content)).namelist()
+
+
+def test_browse_entries_and_make_default() -> None:
+    s = site()
+    asyncio.run(s.m.publish_base_pack())
+    s.login()
+    page = s.client.get("/admin/packs/base").text
+    browse = re.search(r'href="(/admin/packs/versions/[0-9a-f-]{36}/entries)"', page)
+    assert browse, page[:600]
+    kinds = s.client.get(browse.group(1)).text
+    assert "archetype" in kinds and "item" in kinds
+    items = s.client.get(browse.group(1) + "?kind=item").text
+    assert "sword" in items and "&#34;slot&#34;: &#34;main_hand&#34;" in items
+    assert 'class="tag">default' not in s.client.get("/admin/packs").text
+    done = post(s, "/admin/packs/base/default")
+    assert done.status_code == 303
+    after = s.client.get(done.headers["location"]).text
+    assert "base is now the default pack." in after and 'class="tag">default' in after
+    _, raw = asyncio.run(s.m.services.login.execute("root", PASSWORD))
+    listed = s.client.get("/api/v1/packs", headers={"Authorization": f"Bearer {raw}"})
+    assert listed.json()[0]["default"] is True

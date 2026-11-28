@@ -26,10 +26,14 @@ EXPIRED = "The form expired — reload the page."
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Warm the embedding model in the background, so no turn waits for it to load."""
-    embedder = app.state.services.embedder
+    """Warm the embedding model in the background, so no turn waits for it to load, and
+    keep the server settings fresh while the app runs."""
+    services = app.state.services
+    embedder = services.embedder
     warming = asyncio.create_task(embedder.warm()) if embedder is not None else None
+    refreshing = asyncio.create_task(services.live.run())
     yield
+    refreshing.cancel()
     if warming is not None and not warming.done():
         warming.cancel()
 
