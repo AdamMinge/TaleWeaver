@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ row.name }} · TaleWeaver admin{% endblock %}
+{% block content %}
+<h1>{{ row.name }} <span class="muted">{{ row.pack_id }}</span></h1>
+<p><a href="/admin/packs">All packs</a></p>
+{% set versions = row.versions %}
+{% include "_versions.html" %}
+{% endblock %}

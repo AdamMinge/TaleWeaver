@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Packs · TaleWeaver admin{% endblock %}
+{% block content %}
+<h1>Packs</h1>
+<section class="card">
+  <h2>Upload a pack</h2>
+  <p class="muted">A zip with pack.yml, setting.md and *.yaml files (at its root or in one folder), at most 5 MB.
+  It is validated and kept as a draft until you publish it.</p>
+  <form method="post" action="/admin/packs/upload" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <input type="file" name="file" accept=".zip,application/zip" required>
+    <button type="submit">Upload and validate</button>
+  </form>
+</section>
+{% for row in rows %}
+<h2><a href="/admin/packs/{{ row.pack_id|urlencode }}">{{ row.name }}</a> <span class="muted">{{ row.pack_id }}</span></h2>
+{% set versions = row.versions %}
+{% include "_versions.html" %}
+{% else %}<p class="muted">No packs yet.</p>{% endfor %}
+{% endblock %}

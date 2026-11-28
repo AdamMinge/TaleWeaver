@@ -501,3 +501,70 @@ def test_data_cells_are_escaped_and_cut() -> None:
     page = s.client.get(f"/admin/data/notes?game={game_id}").text
     assert "&lt;script&gt;" in page and "<script>y" not in page
     assert "y" * 300 not in page and "…" in page
+
+
+# --- packs ----------------------------------------------------------------------------
+
+
+def _zip_bytes(**files: str) -> bytes:
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as z:
+        for name, text in files.items():
+            z.writestr(name.replace("__", "."), text)
+    return buffer.getvalue()
+
+
+def test_packs_page_upload_report_publish_flow() -> None:
+    from pack_builders import pack_files
+
+    s = site()
+    asyncio.run(s.m.publish_base_pack())
+    s.login()
+    newer = pack_files(version=2, setting="# A darker world")
+    files = {"pack__yml": newer.manifest, "setting__md": newer.setting}
+    files |= {name.replace(".", "__"): text for name, text in newer.entries.items()}
+    data = _zip_bytes(**files)
+    report = s.client.post(
+        "/admin/packs/upload",
+        data={"csrf": s.csrf("/admin/packs")},
+        files={"file": ("base.zip", data, "application/zip")},
+        follow_redirects=False,
+    )
+    assert report.status_code == 200 and "draft" in report.text.lower() and "item" in report.text
+    version_id = re.search(r"/admin/packs/versions/([0-9a-f-]{36})/publish", report.text)
+    assert version_id, report.text[:600]
+    packs = s.client.get("/admin/packs").text
+    assert "r2" in packs and "draft" in packs.lower()
+    done = post(s, f"/admin/packs/versions/{version_id.group(1)}/publish")
+    assert done.status_code == 303 and "Published" in s.client.get(done.headers["location"]).text
+
+
+def test_upload_refusal_shows_the_sentence() -> None:
+    s = site()
+    s.login()
+    refused = s.client.post(
+        "/admin/packs/upload",
+        data={"csrf": s.csrf("/admin/packs")},
+        files={"file": ("x.zip", b"not a zip", "application/zip")},
+        follow_redirects=False,
+    )
+    assert "That file isn&#39;t a zip." in s.client.get(refused.headers["location"]).text
+
+
+def test_export_downloads_a_zip() -> None:
+    import io
+    import zipfile
+
+    s = site()
+    asyncio.run(s.m.publish_base_pack())
+    s.login()
+    page = s.client.get("/admin/packs").text
+    link = re.search(r'href="(/admin/packs/versions/[0-9a-f-]{36}/export)"', page)
+    assert link, page[:600]
+    got = s.client.get(link.group(1))
+    assert got.headers["content-type"] == "application/zip"
+    assert got.headers["content-disposition"] == 'attachment; filename="base-r1.zip"'
+    assert "pack.yml" in zipfile.ZipFile(io.BytesIO(got.content)).namelist()

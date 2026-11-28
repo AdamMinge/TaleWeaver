@@ -204,11 +204,28 @@ class MemoryPacks:
         versions = self._of(pack_id)
         return versions[-1].revision + 1 if versions else 1
 
+    async def versions(self, pack_id: str | None) -> list[PackVersion]:
+        found = [v for v in self.d.versions.values() if pack_id is None or v.pack_id == pack_id]
+        return sorted(found, key=lambda v: (v.pack_id, -v.revision))
+
+    async def set_published(self, id: UUID, name: str, description: str) -> None:
+        if id not in self.d.versions:
+            raise NotFoundError("pack version", id)
+        update = {"published": True, "name": name, "description": description}
+        self.d.versions[id] = self.d.versions[id].model_copy(update=update)
+
+    async def delete_draft(self, id: UUID) -> bool:
+        found = self.d.versions.get(id)
+        if found is None or found.published:
+            return False
+        del self.d.versions[id]
+        return True
+
     async def list_packs(self) -> list[PackSummary]:
-        ids = sorted({v.pack_id for v in self.d.versions.values()})
+        ids = sorted({v.pack_id for v in self.d.versions.values() if v.published})
         out = []
         for pack_id in ids:
-            latest = self._of(pack_id)[-1]
+            latest = [v for v in self._of(pack_id) if v.published][-1]
             out.append(
                 PackSummary(
                     pack_id=pack_id,

@@ -1256,3 +1256,63 @@ async def test_browse_pages_through_ties_without_losing_rows(
             got = await uow.browse.rows(table, g.id, 50, page * 50)
             seen += [r[table.columns.index("id")] for r in got.rows]
     assert len(seen) == 260 and len(set(seen)) == 260
+
+
+# --- pack drafts ---------------------------------------------------------------------
+
+
+async def test_versions_list_drafts_and_published(uow_factory: UnitOfWorkFactory) -> None:
+    live = version("p", 1, "c1")
+    draft = version("p", 2, "c2", published=False)
+    other = version("q", 1, "c3")
+    async with uow_factory() as uow:
+        for v in (live, draft, other):
+            await uow.packs.add_version(v)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert [v.revision for v in await uow.packs.versions("p")] == [2, 1]
+        assert {v.pack_id for v in await uow.packs.versions(None)} == {"p", "q"}
+
+
+async def test_set_published_and_delete_draft_only(uow_factory: UnitOfWorkFactory) -> None:
+    live = version("p", 1, "c1")
+    draft = version("p", 2, "c2", published=False)
+    async with uow_factory() as uow:
+        await uow.packs.add_version(live)
+        await uow.packs.add_version(draft)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.packs.delete_draft(live.id) is False
+        await uow.packs.set_published(draft.id, "Renamed", "a new description")
+        await uow.commit()
+    async with uow_factory() as uow:
+        got = await uow.packs.latest_published("p")
+        assert got is not None and got.id == draft.id and got.name == "Renamed"
+        assert await uow.packs.delete_draft(draft.id) is False  # published now
+    third = version("p", 3, "c4", published=False)
+    async with uow_factory() as uow:
+        await uow.packs.add_version(third)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.packs.delete_draft(third.id) is True
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.packs.get_version(third.id) is None
+
+
+async def test_latest_published_and_the_catalog_ignore_drafts(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    live = version("p", 1, "c1")
+    draft = version("p", 2, "c2", published=False).model_copy(update={"name": "Draft name"})
+    only_draft = version("q", 1, "c3", published=False)
+    async with uow_factory() as uow:
+        await uow.packs.add_version(live)
+        await uow.packs.add_version(draft)
+        await uow.packs.add_version(only_draft)
+        await uow.commit()
+    async with uow_factory() as uow:
+        latest = await uow.packs.latest_published("p")
+        summaries = await uow.packs.list_packs()
+    assert latest is not None and latest.revision == 1
+    assert [(s.pack_id, s.latest_revision, s.name) for s in summaries] == [("p", 1, live.name)]

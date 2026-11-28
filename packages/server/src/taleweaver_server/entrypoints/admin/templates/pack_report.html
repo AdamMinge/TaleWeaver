@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Validation report · TaleWeaver admin{% endblock %}
+{% block content %}
+<h1>Validation report</h1>
+{% if report.ok %}
+  {% set v = report.version %}
+  <p class="done">{{ v.pack_id }} r{{ v.revision }} is valid{% if not v.published %} and kept as a draft: players don't see it yet{% endif %}.</p>
+  <table>
+    <thead><tr><th>Kind</th><th>Entries</th></tr></thead>
+    <tbody>{% for kind, n in report.counts|dictsort %}<tr><td>{{ kind }}</td><td>{{ n }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p>Extends: {{ report.extends|join(", ") or "nothing" }} · checksum <span class="muted">{{ report.checksum[:12] }}</span></p>
+  {% if not v.published %}
+  <form method="post" action="/admin/packs/versions/{{ v.id }}/publish" class="inline">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <button type="submit">Publish</button>
+  </form>
+  <form method="post" action="/admin/packs/versions/{{ v.id }}/discard" class="inline">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <button type="submit">Discard</button>
+  </form>
+  {% endif %}
+{% else %}
+  <p class="error">The pack can't be used: {{ report.errors|length }} problem{{ "" if report.errors|length == 1 else "s" }}. Nothing was published.</p>
+  <ul>{% for e in report.errors %}<li><code>{{ e }}</code></li>{% endfor %}</ul>
+{% endif %}
+<p><a href="/admin/packs">Back to packs</a></p>
+{% endblock %}

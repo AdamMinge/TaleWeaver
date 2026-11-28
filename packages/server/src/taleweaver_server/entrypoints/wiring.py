@@ -57,6 +57,13 @@ from taleweaver_server.application.gear import GearService
 from taleweaver_server.application.jobs import Handler, RunNextJob
 from taleweaver_server.application.levelup import LevelUpService
 from taleweaver_server.application.metering import CheckSpend, CostReport, MeteredLLM
+from taleweaver_server.application.pack_admin import (
+    DiscardDraft,
+    ExportVersion,
+    ListPackVersions,
+    PublishDraft,
+    UploadPack,
+)
 from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.application.trade import TradeService
 from taleweaver_server.config import Settings
@@ -119,6 +126,11 @@ class Services:
     export_game: ExportGame
     owned_game: OwnedGame
     browse_data: BrowseData
+    upload_pack: UploadPack
+    publish_draft: PublishDraft
+    discard_draft: DiscardDraft
+    export_version: ExportVersion
+    pack_versions: ListPackVersions
     embedder: Embedder | None  # None: memory search is full-text only
     show_recap: ShowRecap
     models: tuple[str, str]  # (main, cheap)
@@ -233,6 +245,11 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         export_game=ExportGame(uow_factory, clock),
         owned_game=OwnedGame(uow_factory),
         browse_data=BrowseData(uow_factory),
+        upload_pack=UploadPack(uow_factory, clock),
+        publish_draft=PublishDraft(uow_factory, clock),
+        discard_draft=DiscardDraft(uow_factory, clock),
+        export_version=ExportVersion(uow_factory),
+        pack_versions=ListPackVersions(uow_factory),
         embedder=embedder,
         show_recap=ShowRecap(uow_factory, clock),
         models=models,

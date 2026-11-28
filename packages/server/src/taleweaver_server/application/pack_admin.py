@@ -1,0 +1,282 @@
+"""Packs in the admin panel: an uploaded zip (untrusted, read in memory) becomes a draft
+with its validation report; publishing re-validates; any version exports as a zip."""
+
+import io
+import stat
+import zipfile
+from collections import Counter
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from uuid import UUID, uuid4
+
+from taleweaver_engine.packs import (
+    MANIFEST_FILE,
+    SETTING_FILE,
+    PackError,
+    PackFiles,
+    load_pack,
+    pack_fingerprint,
+    parse_manifest,
+)
+
+from taleweaver_server.domain.errors import DomainError, NotFoundError
+from taleweaver_server.domain.models import PackFilesModel, PackVersion, User
+from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
+
+from .admin import audit, require_admin
+from .packs import published_chain
+
+MB = 1024 * 1024
+MAX_UPLOAD = 5 * MB
+MAX_UNPACKED = 20 * MB
+MAX_FILES = 400
+ENTRY_SUFFIXES = (".yaml", ".yml")
+SAME_AS_LATEST = "These files are already the latest published version."
+ONLY_DRAFTS = "Only a draft can be published or discarded."
+
+
+class PackUploadError(DomainError):
+    """An uploaded zip that can't be read as a pack; the message is one sentence."""
+
+
+# --- reading an untrusted zip ----------------------------------------------------------
+
+
+def _check_name(info: zipfile.ZipInfo) -> None:
+    name = info.filename
+    if (
+        name.startswith("/")
+        or "\\" in name
+        or ".." in name.split("/")
+        or stat.S_ISLNK(info.external_attr >> 16)
+    ):
+        raise PackUploadError(f"The name {name[:60]!r} isn't allowed in a pack.")
+
+
+def _files_of(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
+    """The zip's files after the size, count, name and layout checks."""
+    infos = [i for i in archive.infolist() if not i.is_dir()]
+    if len(infos) > MAX_FILES:
+        raise PackUploadError(f"The zip has too many files (more than {MAX_FILES}).")
+    if sum(i.file_size for i in infos) > MAX_UNPACKED:
+        raise PackUploadError("The zip is too large unpacked (more than 20 MB).")
+    for info in infos:
+        _check_name(info)
+    folders = {i.filename.split("/")[0] for i in infos if "/" in i.filename}
+    if (
+        any(i.filename.count("/") > 1 for i in infos)
+        or len(folders) > 1
+        or (folders and any("/" not in i.filename for i in infos))
+    ):
+        raise PackUploadError("A pack's files must sit at the zip's root or in one folder.")
+    return infos
+
+
+def _text_of(archive: zipfile.ZipFile, info: zipfile.ZipInfo, name: str) -> str:
+    if not (name in (MANIFEST_FILE, SETTING_FILE) or name.endswith(ENTRY_SUFFIXES)):
+        raise PackUploadError(f"{name[:60]!r} isn't a pack file (pack.yml, setting.md, *.yaml).")
+    try:
+        return archive.read(info).decode("utf-8")
+    except UnicodeDecodeError:
+        raise PackUploadError(f"{name[:60]!r} isn't UTF-8 text.") from None
+
+
+def read_zip(data: bytes) -> PackFiles:
+    """A pack's files from a zip: pack.yml, setting.md and *.yaml, at the root or inside
+    one folder. Nothing is written to disk."""
+    if len(data) > MAX_UPLOAD:
+        raise PackUploadError("The zip is too large (more than 5 MB).")
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile:
+        raise PackUploadError("That file isn't a zip.") from None
+    manifest, setting, entries = None, "", {}
+    for info in _files_of(archive):
+        name = info.filename.rsplit("/", 1)[-1]
+        text = _text_of(archive, info, name)
+        if name == MANIFEST_FILE:
+            manifest = text
+        elif name == SETTING_FILE:
+            setting = text
+        else:
+            entries[name] = text
+    if manifest is None:
+        raise PackUploadError("The zip has no pack.yml.")
+    return PackFiles(manifest=manifest, entries=entries, setting=setting)
+
+
+def write_zip(files: PackFiles) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr(MANIFEST_FILE, files.manifest)
+        for name in sorted(files.entries):
+            z.writestr(name, files.entries[name])
+        if files.setting:
+            z.writestr(SETTING_FILE, files.setting)
+    return buffer.getvalue()
+
+
+# --- drafts and the report ---------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class UploadReport:
+    ok: bool
+    errors: list[str] = field(default_factory=list)
+    version: PackVersion | None = None
+    counts: Mapping[str, int] = field(default_factory=dict)
+    extends: list[str] = field(default_factory=list)
+    checksum: str = ""
+
+
+async def _validate(uow: UnitOfWork, files: PackFiles) -> tuple[list[str], dict[str, int]]:
+    """(the engine's errors, entry counts by kind) against today's published ancestors."""
+    manifest = parse_manifest(files.manifest)
+    ancestors = await published_chain(uow, manifest.extends)
+    try:
+        resolved = load_pack(
+            manifest.id,
+            {manifest.id: files, **{i: v.files.to_pack_files() for i, v in ancestors.items()}},
+        )
+    except PackError as e:
+        return e.errors, {}
+    return [], dict(Counter(e.kind for e in resolved.registry.entries()))
+
+
+class UploadPack:
+    def __init__(self, uow_factory: UnitOfWorkFactory, clock: Clock) -> None:
+        self._uow_factory, self._clock = uow_factory, clock
+
+    async def execute(self, admin: User, data: bytes) -> UploadReport:
+        require_admin(admin)
+        files = read_zip(data)
+        try:
+            manifest = parse_manifest(files.manifest)
+        except PackError as e:
+            return UploadReport(ok=False, errors=e.errors)
+        checksum = pack_fingerprint(files)
+        async with self._uow_factory() as uow:
+            await uow.lock_pack(manifest.id)
+            latest = await uow.packs.latest_published(manifest.id)
+            if latest is not None and latest.checksum == checksum:
+                raise DomainError(SAME_AS_LATEST)
+            errors, counts = await _validate(uow, files)
+            if errors:
+                return UploadReport(ok=False, errors=errors, checksum=checksum)
+            draft = PackVersion(
+                id=uuid4(),
+                pack_id=manifest.id,
+                revision=await uow.packs.next_revision(manifest.id),
+                manifest_version=manifest.version,
+                name=manifest.name,
+                description=manifest.description,
+                checksum=checksum,
+                files=PackFilesModel.from_pack_files(files),
+                builtin=False,
+                published=False,
+                created_at=self._clock(),
+            )
+            await uow.packs.add_version(draft)
+            detail = {"revision": draft.revision}
+            await audit(uow, self._clock, admin, "upload_pack", manifest.id, detail)
+            await uow.commit()
+        return UploadReport(
+            ok=True, version=draft, counts=counts, extends=list(manifest.extends), checksum=checksum
+        )
+
+
+async def _draft(uow: UnitOfWork, version_id: UUID) -> PackVersion:
+    version = await uow.packs.get_version(version_id)
+    if version is None:
+        raise NotFoundError("pack version", version_id)
+    if version.published:
+        raise DomainError(ONLY_DRAFTS)
+    return version
+
+
+class PublishDraft:
+    def __init__(self, uow_factory: UnitOfWorkFactory, clock: Clock) -> None:
+        self._uow_factory, self._clock = uow_factory, clock
+
+    async def execute(self, admin: User, version_id: UUID) -> UploadReport:
+        """Re-validated against the ancestors published now; a failing draft stays a draft."""
+        require_admin(admin)
+        async with self._uow_factory() as uow:
+            found = await uow.packs.get_version(version_id)
+            if found is None:
+                raise NotFoundError("pack version", version_id)
+            await uow.lock_pack(found.pack_id)
+            draft = await _draft(uow, version_id)
+            files = draft.files.to_pack_files()
+            manifest = parse_manifest(files.manifest)
+            errors, counts = await _validate(uow, files)
+            if errors:
+                return UploadReport(ok=False, errors=errors, version=draft, checksum=draft.checksum)
+            await uow.packs.set_published(draft.id, manifest.name, manifest.description)
+            detail = {"revision": draft.revision}
+            await audit(uow, self._clock, admin, "publish_pack", draft.pack_id, detail)
+            await uow.commit()
+        live = draft.model_copy(update={"published": True})
+        return UploadReport(
+            ok=True,
+            version=live,
+            counts=counts,
+            extends=list(manifest.extends),
+            checksum=draft.checksum,
+        )
+
+
+class DiscardDraft:
+    def __init__(self, uow_factory: UnitOfWorkFactory, clock: Clock) -> None:
+        self._uow_factory, self._clock = uow_factory, clock
+
+    async def execute(self, admin: User, version_id: UUID) -> None:
+        require_admin(admin)
+        async with self._uow_factory() as uow:
+            draft = await _draft(uow, version_id)
+            await uow.packs.delete_draft(draft.id)
+            detail = {"revision": draft.revision}
+            await audit(uow, self._clock, admin, "discard_pack", draft.pack_id, detail)
+            await uow.commit()
+
+
+class ExportVersion:
+    def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
+        self._uow_factory = uow_factory
+
+    async def execute(self, admin: User, version_id: UUID) -> tuple[str, bytes]:
+        require_admin(admin)
+        async with self._uow_factory() as uow:
+            version = await uow.packs.get_version(version_id)
+        if version is None:
+            raise NotFoundError("pack version", version_id)
+        return f"{version.pack_id}-r{version.revision}.zip", write_zip(
+            version.files.to_pack_files()
+        )
+
+
+# --- the packs page ----------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PackRow:
+    pack_id: str
+    name: str
+    versions: list[PackVersion]
+
+
+class ListPackVersions:
+    def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
+        self._uow_factory = uow_factory
+
+    async def execute(self, admin: User, pack_id: str | None = None) -> list[PackRow]:
+        require_admin(admin)
+        async with self._uow_factory() as uow:
+            versions = await uow.packs.versions(pack_id)
+        rows: dict[str, list[PackVersion]] = {}
+        for v in versions:
+            rows.setdefault(v.pack_id, []).append(v)
+        return [
+            PackRow(pack_id, next((v.name for v in vs if v.published), vs[0].name), vs)
+            for pack_id, vs in sorted(rows.items())
+        ]

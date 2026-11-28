@@ -11,7 +11,7 @@ from typing import Annotated, Any
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
@@ -449,3 +449,93 @@ async def data_table(request: Request, session: Session, name: str) -> HTMLRespo
     except NotFoundError:
         return not_found(request, session, "No such table.")
     return page(request, "data_table.html", session, found=found)
+
+
+# --- packs -------------------------------------------------------------------------------
+
+UPLOAD_CAP = 5 * 1024 * 1024
+NO_VERSION = "No such pack version."
+
+
+@router.get("/packs")
+async def packs(request: Request, session: Session) -> HTMLResponse:
+    rows = await _services(request).pack_versions.execute(session.user)
+    return page(request, "packs.html", session, rows=rows)
+
+
+@router.get("/packs/{pack_id}")
+async def pack(request: Request, session: Session, pack_id: str) -> HTMLResponse:
+    rows = await _services(request).pack_versions.execute(session.user, pack_id[:64])
+    if not rows:
+        return not_found(request, session, "No such pack.")
+    return page(request, "pack.html", session, row=rows[0])
+
+
+@router.post("/packs/upload")
+async def upload_pack(
+    request: Request,
+    session: Session,
+    file: Annotated[UploadFile, File()],
+    csrf: CsrfField = None,
+) -> Response:
+    check_csrf(session, csrf)
+    data = await file.read(UPLOAD_CAP + 1)  # one byte over the cap is enough to refuse
+    try:
+        report = await _services(request).upload_pack.execute(session.user, data)
+    except DomainError as e:
+        return back(f"{PATH}/packs", error=str(e))
+    return page(request, "pack_report.html", session, report=report)
+
+
+@router.post("/packs/versions/{version_id}/publish")
+async def publish_draft(
+    request: Request, session: Session, version_id: str, csrf: CsrfField = None
+) -> Response:
+    check_csrf(session, csrf)
+    wanted = _uuid(version_id)
+    if wanted is None:
+        return not_found(request, session, NO_VERSION)
+    try:
+        report = await _services(request).publish_draft.execute(session.user, wanted)
+    except NotFoundError:
+        return not_found(request, session, NO_VERSION)
+    except DomainError as e:
+        return back(f"{PATH}/packs", error=str(e))
+    if not report.ok:
+        return page(request, "pack_report.html", session, report=report)
+    version = report.version
+    assert version is not None
+    return back(f"{PATH}/packs", done=f"Published {version.pack_id} r{version.revision}.")
+
+
+@router.post("/packs/versions/{version_id}/discard")
+async def discard_draft(
+    request: Request, session: Session, version_id: str, csrf: CsrfField = None
+) -> Response:
+    check_csrf(session, csrf)
+    wanted = _uuid(version_id)
+    if wanted is None:
+        return not_found(request, session, NO_VERSION)
+    try:
+        await _services(request).discard_draft.execute(session.user, wanted)
+    except NotFoundError:
+        return not_found(request, session, NO_VERSION)
+    except DomainError as e:
+        return back(f"{PATH}/packs", error=str(e))
+    return back(f"{PATH}/packs", done="Draft discarded.")
+
+
+@router.get("/packs/versions/{version_id}/export")
+async def export_version(request: Request, session: Session, version_id: str) -> Response:
+    wanted = _uuid(version_id)
+    if wanted is None:
+        return not_found(request, session, NO_VERSION)
+    try:
+        name, data = await _services(request).export_version.execute(session.user, wanted)
+    except NotFoundError:
+        return not_found(request, session, NO_VERSION)
+    return Response(
+        data,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )

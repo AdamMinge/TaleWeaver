@@ -158,10 +158,9 @@ class SqlPacks:
             "builtin": version.builtin,
             "created_at": version.created_at,
         }
-        await self.conn.execute(
-            pg_insert(packs)
-            .values(**pack_row)
-            .on_conflict_do_update(
+        upsert = pg_insert(packs).values(**pack_row)
+        await self.conn.execute(  # a draft never renames the live pack
+            upsert.on_conflict_do_update(
                 index_elements=[packs.c.id],
                 set_={
                     "name": version.name,
@@ -169,6 +168,8 @@ class SqlPacks:
                     "builtin": version.builtin,
                 },
             )
+            if version.published
+            else upsert.on_conflict_do_nothing(index_elements=[packs.c.id])
         )
         await self.conn.execute(
             insert(pack_versions).values(
@@ -198,6 +199,33 @@ class SqlPacks:
             .limit(1)
         )
 
+    async def versions(self, pack_id: str | None) -> list[PackVersion]:
+        query = self._select()
+        if pack_id is not None:
+            query = query.where(pack_versions.c.pack_id == pack_id)
+        query = query.order_by(pack_versions.c.pack_id, pack_versions.c.revision.desc())
+        return [_version(r) for r in await self.conn.execute(query)]
+
+    async def set_published(self, id: UUID, name: str, description: str) -> None:
+        result = await self.conn.execute(
+            update(pack_versions)
+            .where(pack_versions.c.id == id)
+            .values(published=True)
+            .returning(pack_versions.c.pack_id)
+        )
+        pack_id = result.scalar_one_or_none()
+        if pack_id is None:
+            raise NotFoundError("pack version", id)
+        await self.conn.execute(
+            update(packs).where(packs.c.id == pack_id).values(name=name, description=description)
+        )
+
+    async def delete_draft(self, id: UUID) -> bool:
+        result = await self.conn.execute(
+            delete(pack_versions).where(pack_versions.c.id == id, not_(pack_versions.c.published))
+        )
+        return bool(result.rowcount)
+
     async def next_revision(self, pack_id: str) -> int:
         query = select(func.coalesce(func.max(pack_versions.c.revision), 0)).where(
             pack_versions.c.pack_id == pack_id
@@ -207,6 +235,7 @@ class SqlPacks:
     async def list_packs(self) -> list[PackSummary]:
         latest = (
             select(pack_versions.c.pack_id, func.max(pack_versions.c.revision).label("latest"))
+            .where(pack_versions.c.published)
             .group_by(pack_versions.c.pack_id)
             .subquery()
         )
