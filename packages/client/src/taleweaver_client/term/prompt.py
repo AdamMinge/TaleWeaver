@@ -26,6 +26,8 @@ from .widgets import fragments
 
 ARROW = chr(0x276F) + " "  # the prompt's heavy angle
 MIN_LIVE = 3
+MENU_ROWS = 8  # room for the suggestions dropdown while a command is typed
+FIXED_ROWS = 2  # the input line and the status line
 SEPARATOR = " · "
 HINT = "/ commands · Tab panel"
 HINT_OPEN = "Esc close · Tab/Shift+Tab tabs · ↑↓ scroll · ←→ member"
@@ -85,6 +87,21 @@ class SlashCompleter(Completer):
                 yield Completion(f"/{name}", start_position=-len(text), display_meta=help)
 
 
+class _Session(PromptSession[str]):
+    """A prompt whose dropdown reserve is asked for at every draw (room for the menu only
+    while a command is being typed, within the terminal's budget)."""
+
+    reserve: Callable[[], int] = staticmethod(lambda: 0)
+
+    @property
+    def reserve_space_for_menu(self) -> int:
+        return self.reserve()
+
+    @reserve_space_for_menu.setter
+    def reserve_space_for_menu(self, value: int) -> None:
+        pass  # always computed
+
+
 class PlayPrompt:
     def __init__(self, io: TermIO, theme: Theme) -> None:
         self._io, self._theme = io, theme
@@ -96,7 +113,7 @@ class PlayPrompt:
         self.completer = SlashCompleter(self._rows)
         self.panel = TabPanel()
         self.on_fetch: Callable[[str, str], None] | None = None  # (tab, member): fetch it
-        self._session: PromptSession[str] = PromptSession(
+        self._session = _Session(
             message=self._message,
             bottom_toolbar=self._toolbar,
             completer=self.completer,
@@ -104,8 +121,10 @@ class PlayPrompt:
             key_bindings=self._keys(),
             input=io.input,
             output=io.output,
+            erase_when_done=True,  # what was typed returns as the story's own blocks
             style=Style.from_dict({"bottom-toolbar": "noreverse"}),
         )
+        self._session.reserve = lambda: self.budget(self._size().rows, self._typed())[2]
 
     # --- what play tells it ----------------------------------------------------------
 
@@ -210,23 +229,46 @@ class PlayPrompt:
         return kb
 
     def _page(self) -> int:
-        return max(1, self.panel.height(self._size().rows) - 1)
+        return max(1, self.budget(self._size().rows, self._typed())[1] - 1)
 
     # --- drawing -------------------------------------------------------------------------
 
     def _rows(self) -> list[tuple[str, str]]:
         return [*self._server_rows, *local_help()]
 
-    def live_lines(self, rows: int, columns: int) -> list[str]:
+    def erases_when_done(self) -> bool:
+        return bool(self._session.app.erase_when_done)
+
+    def _typed(self) -> str:
+        return self._session.default_buffer.text
+
+    def budget(self, rows: int, typed: str) -> tuple[int, int, int]:
+        """(live area, panel, dropdown) rows, so that with the input and status lines they
+        fit the terminal: the dropdown only while a command is typed, the panel when open,
+        and the live area what is left, at most a third of the terminal."""
+        free = max(0, rows - FIXED_ROWS)
+        menu = min(MENU_ROWS, max(0, free - MIN_LIVE)) if typed.startswith("/") else 0
+        free -= menu
+        wants_live = self._pending is not None or bool(self._live)
+        panel = 0
+        if self.panel.open:
+            keep = min(MIN_LIVE, free) if wants_live else 0
+            panel = min(self.panel.height(rows), max(0, free - keep))
+        live = min(max(MIN_LIVE, rows // 3), free - panel) if wants_live else 0
+        return max(live, 0), panel, menu
+
+    def live_lines(self, rows: int, columns: int, typed: str = "") -> list[str]:
         """The live area: the pending line, then the narration's newest lines, wrapped to
-        the width, at most a third of the terminal."""
+        the width, within the budget."""
         if self._pending is None and not self._live:
             return []
+        budget = self.budget(rows, typed)[0]
         lines = [PLAYER + self._pending] if self._pending is not None else []
         narration: list[str] = []
         for paragraph in self._live.split("\n"):
             narration += textwrap.wrap(paragraph, max(columns - 1, 10)) or [""]
-        room = max(MIN_LIVE, rows // 3) - len(lines)
+        lines = lines[:budget]
+        room = budget - len(lines)
         return lines + narration[-room:] if room > 0 else lines
 
     def _size(self) -> Any:
@@ -235,7 +277,7 @@ class PlayPrompt:
     def _message(self) -> StyleAndTextTuples:
         size = self._size()
         out: StyleAndTextTuples = []
-        live = self.live_lines(size.rows, size.columns)
+        live = self.live_lines(size.rows, size.columns, self._typed())
         player = f"{self._theme.style('player')} {self._theme.style('band')}".strip()
         for i, line in enumerate(live):
             mine = i == 0 and self._pending is not None
@@ -251,8 +293,6 @@ class PlayPrompt:
         if not self.panel.open:
             return fragments(line)
         size = self._size()
-        return [
-            *self.panel.fragments(size.rows, size.columns, self._theme),
-            ("", "\n"),
-            *fragments(line),
-        ]
+        height = self.budget(size.rows, self._typed())[1]
+        drawn = self.panel.fragments(size.rows, size.columns, self._theme, height)
+        return [*drawn, ("", "\n"), *fragments(line)] if height else fragments(line)

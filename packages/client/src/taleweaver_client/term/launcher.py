@@ -195,13 +195,17 @@ class Launcher:
                 self._services.store.forget_token()
                 self._say(LOG_IN_AGAIN, "warning")
                 return True
-            self._say(str(e), "error")
-            options = [Option("Try again"), Option("Use another server")]
-            picked = await self._ui.choose("Can't reach the server", options)
-            if picked is None:
-                return False
-            return True if picked[1] == 0 else await self._connect()
+            return await self._unreachable(e)
         return await self._games()
+
+    async def _unreachable(self, error: ApiError) -> bool:
+        """The server didn't answer: try again, pick another, or (Esc) leave."""
+        self._say(str(error), "error")
+        options = [Option("Try again"), Option("Use another server")]
+        picked = await self._ui.choose("Can't reach the server", options)
+        if picked is None:
+            return False
+        return True if picked[1] == 0 else await self._connect()
 
     # --- your games -----------------------------------------------------------------------
 
@@ -210,8 +214,9 @@ class Launcher:
             try:
                 games = [g for g in await self._api().games() if g.status != "archived"]
             except ApiError as e:
-                self._say(str(e), "error")
-                return e.status == UNAUTHORIZED and self._forget()
+                if e.status == UNAUTHORIZED:
+                    return self._forget()
+                return await self._unreachable(e)
             options = [Option(describe(g)) for g in games] + [Option(NEW_GAME)]
             picked = await self._ui.choose("Your games", options, keys=GAME_KEYS)
             if picked is None:
@@ -223,8 +228,12 @@ class Launcher:
                 return True
             if key == "a" and game is not None:
                 if await self._ui.confirm(f"Archive “{game.title}”?"):
-                    await self._api().archive_game(game.id)
-                    self._say(f"Archived “{game.title}”.", "dim")
+                    try:
+                        await self._api().archive_game(game.id)
+                    except ApiError as e:
+                        self._say(str(e), "error")
+                    else:
+                        self._say(f"Archived “{game.title}”.", "dim")
             elif key == "enter":
                 chosen = game if game is not None else await self._new_game()
                 if chosen is not None:
@@ -245,14 +254,22 @@ class Launcher:
 
     async def _new_game(self) -> GameSummary | None:
         api = self._api()
-        listed = await api.packs()
+        try:
+            listed = await api.packs()
+        except ApiError as e:
+            self._say(str(e), "error")
+            return None
         packs = sorted(listed, key=lambda p: not p.default)  # stable: the default first
         while True:
             picked = await self._ui.choose("Pack", [pack_option(p, self._theme) for p in packs])
             if picked is None:
                 return None
             pack = packs[picked[1]]
-            archetypes = await api.archetypes(pack.pack_id)
+            try:
+                archetypes = await api.archetypes(pack.pack_id)
+            except ApiError as e:
+                self._say(str(e), "error")
+                continue  # back to the pack
             klass = await self._ui.choose("Class", [class_option(a) for a in archetypes])
             if klass is None:
                 continue  # back to the pack

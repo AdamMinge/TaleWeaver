@@ -151,3 +151,38 @@ async def test_unreachable_server_shows_why(tmp_path: Path) -> None:
     )
     assert "Can't reach tw.example." in story and store.load() is None
     assert ui.titles() == ["Server address", "Server address"]
+
+
+UNREACHABLE = ApiError(None, "unreachable", "Cannot reach the server right now.")
+
+
+async def test_api_failures_in_the_wizard_and_archive_say_why_and_carry_on(tmp_path: Path) -> None:
+    server = FakeServer()
+    server.games = [a_game()]
+    server.failures = {"packs": UNREACHABLE}
+    ui = ScriptedUi(("enter", 1), ("a", 0), True)
+    _, story, _ = await launch(tmp_path, server, ui, logged_in(server))
+    assert story.count("Cannot reach the server right now.") == 1
+    assert server.games == []  # the first run archived it once the server was back
+    server.games = [a_game()]
+    server.failures = {"archive_game": UNREACHABLE, "archetypes": UNREACHABLE}
+    ui = ScriptedUi(("a", 0), True, ("enter", 1), ("enter", 0))
+    _, story, _ = await launch(tmp_path, server, ui, logged_in(server))
+    assert story.count("Cannot reach the server right now.") == 2
+    assert server.games  # not archived
+
+
+async def test_losing_the_server_on_the_list_offers_to_try_again(tmp_path: Path) -> None:
+    server = FakeServer()
+    server.games = [a_game()]
+    ui = ScriptedUi(("enter", 0), ("enter", 0))  # play, then "Try again", then quit
+    played: list[str] = []
+
+    async def play(game: GameSummary) -> None:
+        played.append(game.title)
+        server.failures = {"games": UNREACHABLE}  # the server goes away while playing
+
+    out, buffer = story_out()
+    await Launcher(fake_services(tmp_path, server, logged_in(server)), ui, out, THEME, play).run()
+    assert "Cannot reach the server right now." in buffer.getvalue()
+    assert ui.titles() == ["Your games", "Can't reach the server", "Your games"]

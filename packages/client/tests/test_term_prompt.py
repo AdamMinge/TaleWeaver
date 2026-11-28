@@ -89,3 +89,39 @@ async def test_output_while_typing_keeps_the_line() -> None:
             await asyncio.sleep(0.05)
         pipe.send_text("ld" + ENTER)
         assert await asyncio.wait_for(asking, 2) == "hello world"
+
+
+async def test_the_prompt_leaves_nothing_behind_when_a_line_is_sent() -> None:
+    with term() as (io, pipe, _, _):
+        prompt = PlayPrompt(io, THEME)
+        prompt.live_start("I wait")
+        prompt.live_feed("Rain falls on the marsh road.")
+        asking = asyncio.create_task(prompt.ask())
+        pipe.send_text("/stats" + ENTER)
+        assert await asyncio.wait_for(asking, 2) == "/stats"
+        assert prompt.erases_when_done()
+
+
+def test_live_panel_menu_and_status_fit_the_terminal() -> None:
+    for rows in range(6, 61):
+        with term(rows=rows) as (io, _, _, _):
+            prompt = PlayPrompt(io, THEME)
+            prompt.panel.open = True
+            prompt.live_start("I wait")
+            prompt.live_feed("\n".join(f"line {i}" for i in range(80)))
+            for typed in ("", "/st"):
+                live, panel, menu = prompt.budget(rows, typed)
+                assert live + panel + menu + 2 <= rows, (rows, typed, live, panel, menu)
+                lines = prompt.live_lines(rows, 80, typed)
+                assert len(lines) == live
+                if live > 1:  # the pending line, then the newest narration
+                    assert lines[-1] == "line 79"
+    with term(rows=24) as (io, _, _, _):
+        prompt = PlayPrompt(io, THEME)
+        assert prompt.budget(24, "") == (0, 0, 0)  # nothing streaming, no panel
+        prompt.live_start("I wait")
+        assert prompt.budget(24, "hello") == (8, 0, 0)  # no menu space unless a command is typed
+        assert prompt.budget(24, "/s")[2] == 8
+        prompt.panel.open = True
+        live, panel, menu = prompt.budget(24, "")
+        assert live >= 3 and panel >= 5 and menu == 0

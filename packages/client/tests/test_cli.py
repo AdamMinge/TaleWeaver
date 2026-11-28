@@ -41,3 +41,23 @@ def test_inline_flags_choose_the_theme(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "run_inline", lambda theme: seen.append(theme) or 0)
     assert main(["--inline", "--theme", "light", "--no-color"]) == 0
     assert seen[0].palette == LIGHT and not seen[0].color
+
+
+def test_ctrl_c_outside_a_prompt_exits_quietly(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import sys
+
+    from taleweaver_client.term import app
+    from taleweaver_client.term.theme import DARK, Theme
+
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+
+    def interrupted(coroutine: object) -> None:
+        coroutine.close()  # type: ignore[attr-defined]
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(app.asyncio, "run", interrupted)
+    assert app.run_inline(Theme(DARK), services=object()) == 130  # type: ignore[arg-type]
+    assert "Traceback" not in capsys.readouterr().err

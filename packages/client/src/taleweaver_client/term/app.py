@@ -1,7 +1,6 @@
 """`taleweaver --inline`: the launcher in the real terminal."""
 
 import asyncio
-import contextlib
 import sys
 
 from prompt_toolkit.patch_stdout import patch_stdout
@@ -17,13 +16,17 @@ NEEDS_A_TERMINAL = (
     "taleweaver needs a terminal to play; try it in Windows Terminal or any terminal app."
 )
 EXIT_NO_TERMINAL = 2
+EXIT_INTERRUPTED = 130  # the shells' convention for Ctrl+C
 
 
 def run_inline(theme: Theme, services: ClientServices | None = None) -> int:
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         print(NEEDS_A_TERMINAL, file=sys.stderr)
         return EXIT_NO_TERMINAL
-    asyncio.run(_main(theme, services or default_services()))
+    try:
+        asyncio.run(_main(theme, services or default_services()))
+    except KeyboardInterrupt:  # Ctrl+C while nothing was asking: just leave
+        return EXIT_INTERRUPTED
     return 0
 
 
@@ -38,5 +41,4 @@ async def _main(theme: Theme, services: ClientServices) -> None:
         io = TermIO(None, None, out)
 
         play = PlaySession(services, io, theme).run
-        with contextlib.suppress(KeyboardInterrupt):
-            await Launcher(services, PromptUi(io), out, theme, play).run()
+        await Launcher(services, PromptUi(io), out, theme, play).run()

@@ -280,3 +280,24 @@ async def test_an_error_ends_the_wait(tmp_path: Path) -> None:
     await t.type("I try again")
     assert conn.sent[-1] == Action(text="I try again")
     await t.leave()
+
+
+async def test_a_running_turn_while_opening_keeps_the_cut_and_drops_nothing(tmp_path: Path) -> None:
+    turn7 = [block(20, "player", "I run", turn=7), block(21, "narration", "Turn 7 ran.", turn=7)]
+    backlog = [block(n, "narration", f"Turn {n} happened.", turn=n) for n in range(1, 7)]
+    script = [
+        *turn7,  # the running turn committed between attaching and reading the backlog
+        *backlog[:3],
+        NarrationChunk(text="streaming meanwhile"),
+        *backlog[3:],
+    ]
+    conn = connected(*script)
+    t = Table(tmp_path, [conn])
+    t.start()
+    await until(lambda: t.prompt.status is not None)
+    story = t.story()
+    assert "Turn 1 happened" not in story and "Turn 4 happened" not in story
+    assert "Turn 5 happened" in story and "Turn 6 happened" in story and "Turn 7 ran." in story
+    assert story.index("Turn 5 happened") < story.index("Turn 7 ran.")  # in seq order
+    assert t.prompt.live_shown == ["streaming meanwhile"]
+    await t.leave()

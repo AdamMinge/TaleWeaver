@@ -63,9 +63,13 @@ class TabPanel:
         self.scroll = max(0, self.scroll + lines)
 
     def height(self, rows: int) -> int:
+        """The rows it would like (the prompt's budget may give it fewer)."""
         return max(MIN_ROWS, rows // 3)
 
-    def fragments(self, rows: int, columns: int, theme: Theme) -> StyleAndTextTuples:
+    def fragments(
+        self, rows: int, columns: int, theme: Theme, height: int | None = None
+    ) -> StyleAndTextTuples:
+        """The tab bar, then the tab's rows: `height` lines in all (default: `height(rows)`)."""
         bar = Text()
         for tab in TABS:
             style = "reverse bold" if tab == self.tab else theme.style("dim")
@@ -74,10 +78,10 @@ class TabPanel:
             bar.append(f"  {self.member}", style=theme.style("gold"))
         panel = self.panels.get(self.tab)
         body = render_rows(panel).plain.split("\n") if panel and panel.rows else ["…"]
-        room = self.height(rows) - 1
+        room = (self.height(rows) if height is None else height) - 1
         self.scroll = min(self.scroll, max(0, len(body) - room))
         out = fragments(bar)
-        for line in body[self.scroll : self.scroll + room]:
+        for line in body[self.scroll : self.scroll + max(room, 0)]:
             out.append(("", "\n"))
             out.extend(fragments(Text(line[: max(columns - 1, 10)])))
         return out

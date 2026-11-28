@@ -38,6 +38,7 @@ class FakeServer:
     created: list[NewGameRequest] = field(default_factory=list)
     calls: list[str] = field(default_factory=list)
     me_failures: list[ApiError] = field(default_factory=list)  # raised by the next me() calls
+    failures: dict[str, ApiError] = field(default_factory=dict)  # call name -> raised once
     pack_list: list[PackInfo] = field(
         default_factory=lambda: [
             PackInfo(pack_id="base", name="Base World", description="", builtin=True, revision=1)
@@ -88,10 +89,14 @@ class FakeApi:
 
     async def packs(self) -> list[PackInfo]:
         self._who()
+        if "packs" in self.server.failures:
+            raise self.server.failures.pop("packs")
         return list(self.server.pack_list)
 
     async def archetypes(self, pack_id: str) -> list[ArchetypeInfo]:
         self._who()
+        if "archetypes" in self.server.failures:
+            raise self.server.failures.pop("archetypes")
         return [
             ArchetypeInfo(
                 id="soldier",
@@ -107,6 +112,8 @@ class FakeApi:
 
     async def games(self) -> list[GameSummary]:
         self._who()
+        if "games" in self.server.failures:
+            raise self.server.failures.pop("games")
         return list(self.server.games)
 
     async def create_game(self, request: NewGameRequest) -> UUID:
@@ -128,6 +135,8 @@ class FakeApi:
 
     async def archive_game(self, game_id: UUID) -> None:
         self._who()
+        if "archive_game" in self.server.failures:
+            raise self.server.failures.pop("archive_game")
         self.server.games = [g for g in self.server.games if g.id != game_id]
 
 

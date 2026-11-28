@@ -101,7 +101,7 @@ class PlaySession:
         self._printer = StoryPrinter(self._theme, self._io.out.width)
         self._conn: PlayConnection | None = None
         self._last_seq = 0
-        self._backlog: list[StoryBlock] | None = None
+        self._backlog: dict[int, StoryBlock] | None = None  # seq -> block, while opening
         self._busy = self._ended = False
         self._status: StatusLine | None = None
         self._suggestions: list[str] = []
@@ -158,7 +158,7 @@ class PlaySession:
         except OpenRefusedError as e:
             return e.reason, False
         self._conn = conn
-        self._backlog = [] if self._last_seq == 0 else None
+        self._backlog = {} if self._last_seq == 0 else None
         self._turn_over()
         if reconnecting:
             self._line("Reconnected.", "good")
@@ -204,14 +204,15 @@ class PlaySession:
         if isinstance(message, StoryBlock) and message.seq is not None:
             self._show_stored(message)
             return
+        if isinstance(message, NarrationChunk):  # a running turn may stream mid-backlog
+            self._prompt.live_feed(message.text)
+            return
         self._flush_backlog()
         if isinstance(message, StoryBlock):
             self._print_block(message)
         elif isinstance(message, StatusLine):
             self._status = message
             self._prompt.set_status(message, THINKING if self._busy else "")
-        elif isinstance(message, NarrationChunk):
-            self._prompt.live_feed(message.text)
         elif isinstance(message, TurnDone):
             self._turn_over()
             self._refresh_tab()
@@ -224,13 +225,16 @@ class PlaySession:
             self._show_other(message)
 
     def _show_stored(self, block: StoryBlock) -> None:
-        if block.seq is None or block.seq <= self._last_seq:
+        if block.seq is None:
+            return
+        if self._backlog is not None:  # opening: a running turn's blocks may come first
+            self._backlog.setdefault(block.seq, block)
+            self._last_seq = max(self._last_seq, block.seq)
+            return
+        if block.seq <= self._last_seq:
             return  # already shown (the server replays from our last seq)
         self._last_seq = block.seq
-        if self._backlog is not None:
-            self._backlog.append(block)
-        else:
-            self._print_block(block)
+        self._print_block(block)
 
     def _show_other(self, message: ServerMessage) -> None:
         if isinstance(message, Notice):
@@ -251,8 +255,8 @@ class PlaySession:
     def _flush_backlog(self) -> None:
         if self._backlog is None:
             return
-        blocks, self._backlog = self._backlog, None
-        shown, cut = recent(blocks)
+        held, self._backlog = self._backlog, None
+        shown, cut = recent([held[seq] for seq in sorted(held)])
         if cut:
             plural = "turn" if cut == 1 else "turns"
             self._line(f"… {cut} earlier {plural}", "dim")
