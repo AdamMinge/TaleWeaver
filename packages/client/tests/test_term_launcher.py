@@ -1,0 +1,153 @@
+"""The inline launcher: server, login or invite, your games, a new game."""
+
+from pathlib import Path
+from typing import Any
+
+from client_fakes import PASSWORD, FakeServer, a_game, fake_services
+from taleweaver_client.api import ApiError
+from taleweaver_client.config import Credentials
+from taleweaver_client.server_check import ServerCheck
+from taleweaver_client.term.launcher import Launcher
+from taleweaver_client.term.theme import DARK, Theme
+from taleweaver_protocol import GameSummary, PackInfo
+from term_helpers import ScriptedUi, story_out
+
+SERVER = "https://tw.example"
+THEME = Theme(DARK, color=False)
+
+
+def logged_in(server: FakeServer) -> Credentials:
+    return Credentials(server_url=SERVER, username="mira", token=server.issue("mira").token)
+
+
+async def launch(
+    tmp_path: Path, server: FakeServer, ui: ScriptedUi, creds: Credentials | None = None, **kw: Any
+) -> tuple[list[GameSummary], str, Any]:
+    services = fake_services(tmp_path, server, creds)
+    if "check" in kw:
+        from dataclasses import replace
+
+        services = replace(services, check_server=kw["check"])
+    played: list[GameSummary] = []
+
+    async def play(game: GameSummary) -> None:
+        played.append(game)
+
+    out, story = story_out()
+    await Launcher(services, ui, out, THEME, play).run()
+    return played, story.getvalue(), services.store
+
+
+async def test_first_run_asks_the_server_then_logs_in(tmp_path: Path) -> None:
+    server = FakeServer()
+    ui = ScriptedUi("tw.example", ("enter", 0), "mira", PASSWORD)
+    _, story, store = await launch(tmp_path, server, ui)
+    creds = store.load()
+    assert creds.server_url == SERVER and creds.username == "mira" and creds.token
+    assert ui.titles()[:4] == ["Server address", "Log in", "Username", "Password"]
+    assert ui.asked[-1][1] == "Your games" and ui.asked[-1][2] == ["+ New game"]
+    assert "Connected to TaleWeaver" in story and creds.token not in story
+
+
+async def test_redeem_invite_creates_the_account(tmp_path: Path) -> None:
+    server = FakeServer()
+    creds = Credentials(server_url=SERVER)
+    ui = ScriptedUi(("enter", 1), "INVITE", "odo", "a-long-password")
+    _, _, store = await launch(tmp_path, server, ui, creds)
+    assert server.passwords["odo"] == "a-long-password" and store.load().username == "odo"
+
+
+async def test_wrong_password_says_why_and_asks_again(tmp_path: Path) -> None:
+    server = FakeServer()
+    ui = ScriptedUi(("enter", 0), "mira", "wrong", ("enter", 0), "mira", PASSWORD)
+    _, story, store = await launch(tmp_path, server, ui, Credentials(server_url=SERVER))
+    assert "wrong username or password" in story and store.load().token
+    assert ui.asked[4][2] == ["mira"]  # the username is offered again
+
+
+async def test_saved_token_goes_straight_to_the_games(tmp_path: Path) -> None:
+    server = FakeServer()
+    ui = ScriptedUi()
+    await launch(tmp_path, server, ui, logged_in(server))
+    assert ui.titles() == ["Your games"]
+
+
+async def test_expired_token_asks_to_log_in_again(tmp_path: Path) -> None:
+    server = FakeServer()
+    server.me_failures = [ApiError(401, "unauthorized", "not logged in")]
+    ui = ScriptedUi()
+    _, story, store = await launch(tmp_path, server, ui, logged_in(server))
+    assert "Please log in again." in story and store.load().token is None
+    assert ui.titles() == ["Log in"]
+
+
+async def test_enter_on_a_game_plays_it_then_returns_to_the_list(tmp_path: Path) -> None:
+    server = FakeServer()
+    game = a_game()
+    server.games = [game]
+    ui = ScriptedUi(("enter", 0))
+    played, _, _ = await launch(tmp_path, server, ui, logged_in(server))
+    assert played == [game]
+    assert ui.titles() == ["Your games", "Your games"]
+    assert ui.asked[0][2][0].startswith("Drowned Road — ") and ui.asked[0][2][-1] == "+ New game"
+
+
+async def test_archive_needs_confirmation(tmp_path: Path) -> None:
+    server = FakeServer()
+    server.games = [a_game()]
+    ui = ScriptedUi(("a", 0), False, ("a", 0), True)
+    played, _, _ = await launch(tmp_path, server, ui, logged_in(server))
+    assert server.games == [] and played == []
+    assert [k for k, _, _ in ui.asked] == ["choose", "confirm", "choose", "confirm", "choose"]
+
+
+async def test_logout_forgets_the_token(tmp_path: Path) -> None:
+    server = FakeServer()
+    ui = ScriptedUi(("l", 0))
+    _, _, store = await launch(tmp_path, server, ui, logged_in(server))
+    assert store.load().token is None and "logout" in server.calls
+    assert ui.titles() == ["Your games", "Log in"]
+
+
+async def test_new_game_lists_the_default_pack_first_and_starts_it(tmp_path: Path) -> None:
+    server = FakeServer()
+    server.pack_list = [
+        PackInfo(pack_id="base", name="Base World", description="", builtin=True, revision=1),
+        PackInfo(
+            pack_id="sea",
+            name="Salt Sea",
+            description="Islands",
+            builtin=False,
+            revision=2,
+            default=True,
+        ),
+    ]
+    ui = ScriptedUi(("enter", 0), ("enter", 0), ("enter", 1), "Mira", "Drowned Road", "A caravan.")
+    played, _, _ = await launch(tmp_path, server, ui, logged_in(server))
+    packs = ui.asked[1][2]
+    assert packs[0].startswith("Salt Sea") and "(default)" in packs[0] and "Base" in packs[1]
+    (request,) = server.created
+    assert (request.pack_id, request.hero_name, request.title, request.premise) == (
+        "sea",
+        "Mira",
+        "Drowned Road",
+        "A caravan.",
+    )
+    assert request.archetype_id == "scout" and [g.title for g in played] == ["Drowned Road"]
+
+
+async def test_escape_in_the_wizard_goes_back_one_step(tmp_path: Path) -> None:
+    server = FakeServer()
+    ui = ScriptedUi(("enter", 0), ("enter", 0), None, None)  # pack, then Esc at class, then Esc
+    await launch(tmp_path, server, ui, logged_in(server))
+    assert ui.titles() == ["Your games", "Pack", "Class", "Pack", "Your games"]
+
+
+async def test_unreachable_server_shows_why(tmp_path: Path) -> None:
+    server = FakeServer()
+    ui = ScriptedUi("tw.example")
+    _, story, store = await launch(
+        tmp_path, server, ui, check=lambda url: ServerCheck(False, "Can't reach tw.example.")
+    )
+    assert "Can't reach tw.example." in story and store.load() is None
+    assert ui.titles() == ["Server address", "Server address"]

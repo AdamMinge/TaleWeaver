@@ -1,0 +1,289 @@
+"""The way in: the server, a login or an invite, your games, a new game, then play.
+
+Plain `taleweaver --inline` walks through it inline; `/quit` in play comes back to the
+games list, and Esc or q on the list leaves.
+"""
+
+import asyncio
+import contextlib
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from typing import Protocol
+
+from rich.text import Text
+from taleweaver_protocol import ArchetypeInfo, GameSummary, NewGameRequest, PackInfo
+
+from taleweaver_client import __version__
+
+from ..api import ApiError
+from ..config import Credentials
+from ..server_check import normalize_server_url
+from ..services import Api, ClientServices
+from .io import Out, TermIO
+from .theme import Theme
+from .widgets import Option, ask_line, choose, confirm
+
+UNAUTHORIZED = 401
+LOG_IN_AGAIN = "Please log in again."
+NEW_GAME = "+ New game"
+NEEDS_A_NAME = "Your hero needs a name."
+GAME_KEYS = {"a": "archive", "l": "log out"}
+
+PlayRunner = Callable[[GameSummary], Awaitable[None]]
+
+
+class Ui(Protocol):
+    async def choose(
+        self,
+        title: str,
+        options: Sequence[Option],
+        *,
+        keys: Mapping[str, str] | None = None,
+        start: int = 0,
+        hint: str = "",
+    ) -> tuple[str, int] | None: ...
+    async def ask_line(
+        self, label: str, *, secret: bool = False, default: str = ""
+    ) -> str | None: ...
+    async def confirm(self, question: str) -> bool: ...
+
+
+class PromptUi:
+    """The real questions, asked in the terminal."""
+
+    def __init__(self, io: TermIO) -> None:
+        self._io = io
+
+    async def choose(
+        self,
+        title: str,
+        options: Sequence[Option],
+        *,
+        keys: Mapping[str, str] | None = None,
+        start: int = 0,
+        hint: str = "",
+    ) -> tuple[str, int] | None:
+        return await choose(self._io, title, options, keys=keys, start=start, hint=hint)
+
+    async def ask_line(self, label: str, *, secret: bool = False, default: str = "") -> str | None:
+        return await ask_line(self._io, label, secret=secret, default=default)
+
+    async def confirm(self, question: str) -> bool:
+        return await confirm(self._io, question)
+
+
+def describe(game: GameSummary) -> str:
+    when = game.last_played_at.astimezone().strftime("%d %b %Y")
+    return f"{game.title} — {game.hero_name} L{game.hero_level} · {game.pack_id} · {when}"
+
+
+def pack_option(pack: PackInfo, theme: Theme) -> Option:
+    label = Text(pack.name)
+    if pack.default:
+        label.append("  (default)", style=theme.style("good"))
+    return Option(label, pack.description)
+
+
+def class_option(archetype: ArchetypeInfo) -> Option:
+    attributes = ", ".join(f"{k} {v}" for k, v in archetype.attributes.items())
+    skills = ", ".join(f"{k} {v}" for k, v in archetype.skills.items())
+    return Option(archetype.name, " · ".join(p for p in (attributes, skills) if p))
+
+
+class Launcher:
+    def __init__(
+        self, services: ClientServices, ui: Ui, out: Out, theme: Theme, play: PlayRunner
+    ) -> None:
+        self._services, self._ui, self._out, self._theme = services, ui, out, theme
+        self._play = play
+        self._username = ""
+
+    # --- small helpers ------------------------------------------------------------------
+
+    def _say(self, text: str, style: str = "") -> None:
+        self._out.print(Text(text, style=self._theme.style(style)))
+
+    def _creds(self) -> Credentials | None:
+        return self._services.store.load()
+
+    def _api(self) -> Api:
+        creds = self._creds()
+        if creds is None:
+            raise RuntimeError("no server chosen yet")
+        return self._services.api_factory(creds.server_url, creds.token)
+
+    # --- the way in ---------------------------------------------------------------------
+
+    async def run(self) -> None:
+        banner = Text("TaleWeaver", style=self._theme.style("title"))
+        banner.append(f"  {__version__}", style=self._theme.style("dim"))
+        self._out.print(banner)
+        while True:
+            creds = self._creds()
+            if creds is None:
+                step = await self._connect()
+            elif creds.token is None:
+                step = await self._login()
+            else:
+                step = await self._signed_in()
+            if not step:
+                return
+
+    async def _connect(self) -> bool:
+        previous = self._creds()
+        raw = await self._ui.ask_line(
+            "Server address", default=previous.server_url if previous else ""
+        )
+        if raw is None or not raw.strip():
+            return False
+        url = normalize_server_url(raw)
+        result = await asyncio.to_thread(self._services.check_server, url)
+        if not result.ok:
+            self._say(result.message, "error")
+            return True
+        self._say(result.message, "good")
+        same = previous is not None and previous.server_url == url
+        if same and previous is not None and previous.token:
+            return True  # still logged in there
+        username = previous.username if same and previous is not None else None
+        self._services.store.save(Credentials(server_url=url, username=username))
+        return True
+
+    async def _login(self) -> bool:
+        options = [Option("Log in"), Option("Redeem an invite"), Option("Use another server")]
+        picked = await self._ui.choose("Log in", options)
+        if picked is None:
+            return False
+        if picked[1] == 2:  # noqa: PLR2004 - the third option
+            return await self._connect()
+        creds = self._creds()
+        default = self._username or (creds.username if creds and creds.username else "")
+        try:
+            if picked[1] == 0:
+                username = await self._ui.ask_line("Username", default=default)
+                password = await self._ui.ask_line("Password", secret=True) if username else None
+                if not username or password is None:
+                    return True
+                self._username = username.strip()
+                result = await self._api().login(self._username, password)
+            else:
+                code = await self._ui.ask_line("Invite code")
+                username = await self._ui.ask_line("Choose a username") if code else None
+                password = (
+                    await self._ui.ask_line("Choose a password (10+ characters)", secret=True)
+                    if username
+                    else None
+                )
+                if not code or not username or password is None:
+                    return True
+                self._username = username.strip()
+                result = await self._api().redeem_invite(code.strip(), self._username, password)
+        except ApiError as e:
+            self._say(str(e), "error")
+            return True
+        server = creds.server_url if creds else ""
+        self._services.store.save(
+            Credentials(server_url=server, username=result.user.username, token=result.token)
+        )
+        self._say(f"Welcome, {result.user.username}.", "good")
+        return True
+
+    async def _signed_in(self) -> bool:
+        try:
+            await self._api().me()
+        except ApiError as e:
+            if e.status == UNAUTHORIZED:
+                self._services.store.forget_token()
+                self._say(LOG_IN_AGAIN, "warning")
+                return True
+            self._say(str(e), "error")
+            options = [Option("Try again"), Option("Use another server")]
+            picked = await self._ui.choose("Can't reach the server", options)
+            if picked is None:
+                return False
+            return True if picked[1] == 0 else await self._connect()
+        return await self._games()
+
+    # --- your games -----------------------------------------------------------------------
+
+    async def _games(self) -> bool:
+        while True:
+            try:
+                games = [g for g in await self._api().games() if g.status != "archived"]
+            except ApiError as e:
+                self._say(str(e), "error")
+                return e.status == UNAUTHORIZED and self._forget()
+            options = [Option(describe(g)) for g in games] + [Option(NEW_GAME)]
+            picked = await self._ui.choose("Your games", options, keys=GAME_KEYS)
+            if picked is None:
+                return False
+            key, index = picked
+            game = games[index] if index < len(games) else None
+            if key == "l":
+                await self._logout()
+                return True
+            if key == "a" and game is not None:
+                if await self._ui.confirm(f"Archive “{game.title}”?"):
+                    await self._api().archive_game(game.id)
+                    self._say(f"Archived “{game.title}”.", "dim")
+            elif key == "enter":
+                chosen = game if game is not None else await self._new_game()
+                if chosen is not None:
+                    await self._play(chosen)
+
+    def _forget(self) -> bool:
+        self._services.store.forget_token()
+        self._say(LOG_IN_AGAIN, "warning")
+        return True
+
+    async def _logout(self) -> None:
+        with contextlib.suppress(ApiError):  # the token is forgotten here either way
+            await self._api().logout()
+        self._services.store.forget_token()
+        self._say("Logged out.", "dim")
+
+    # --- a new game -------------------------------------------------------------------------
+
+    async def _new_game(self) -> GameSummary | None:
+        api = self._api()
+        listed = await api.packs()
+        packs = sorted(listed, key=lambda p: not p.default)  # stable: the default first
+        while True:
+            picked = await self._ui.choose("Pack", [pack_option(p, self._theme) for p in packs])
+            if picked is None:
+                return None
+            pack = packs[picked[1]]
+            archetypes = await api.archetypes(pack.pack_id)
+            klass = await self._ui.choose("Class", [class_option(a) for a in archetypes])
+            if klass is None:
+                continue  # back to the pack
+            created = await self._details(api, pack, archetypes[klass[1]])
+            if created is not None:
+                return created
+
+    async def _details(
+        self, api: Api, pack: PackInfo, archetype: ArchetypeInfo
+    ) -> GameSummary | None:
+        while True:
+            hero = await self._ui.ask_line("Hero's name")
+            if hero is None:
+                return None
+            if hero.strip():
+                break
+            self._say(NEEDS_A_NAME, "error")
+        title = await self._ui.ask_line("Title (optional)")
+        premise = await self._ui.ask_line("Premise (optional)") if title is not None else None
+        if title is None or premise is None:
+            return None
+        request = NewGameRequest(
+            pack_id=pack.pack_id,
+            archetype_id=archetype.id,
+            hero_name=hero.strip(),
+            title=title.strip(),
+            premise=premise.strip(),
+        )
+        try:
+            game_id = await api.create_game(request)
+            return next(g for g in await api.games() if g.id == game_id)
+        except (ApiError, StopIteration) as e:
+            self._say(str(e) or "The game couldn't be created.", "error")
+            return None

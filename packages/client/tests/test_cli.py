@@ -22,3 +22,22 @@ def test_no_arguments_runs_the_app(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "run_app", lambda: ran.append(True))
     assert main([]) == 0
     assert ran == [True]
+
+
+def test_inline_needs_a_terminal(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import sys
+
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
+    assert main(["--inline"]) == 2
+    assert "taleweaver needs a terminal to play" in capsys.readouterr().err
+
+
+def test_inline_flags_choose_the_theme(monkeypatch: pytest.MonkeyPatch) -> None:
+    from taleweaver_client.term.theme import LIGHT, Theme
+
+    seen: list[Theme] = []
+    monkeypatch.setattr(cli, "run_inline", lambda theme: seen.append(theme) or 0)
+    assert main(["--inline", "--theme", "light", "--no-color"]) == 0
+    assert seen[0].palette == LIGHT and not seen[0].color
