@@ -104,6 +104,7 @@ class StoryBlock(WireModel):
     text: str
     speaker: str | None = None
     tone: Tone | None = None
+    turn: int | None = None  # the turn it belongs to (since 1.8); None: not known
 
 
 class NarrationChunk(WireModel):

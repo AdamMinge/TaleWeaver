@@ -28,3 +28,24 @@ def test_status_line_from_the_world() -> None:
 
 def test_a_secret_place_is_not_named() -> None:
     assert status_line(world_of(secret_place=True)).place == ""
+
+
+def test_story_block_carries_its_turn() -> None:
+    from uuid import uuid4
+
+    from builders import T0
+    from taleweaver_server.application.views import story_block
+    from taleweaver_server.domain.models import StoredBlock
+
+    stored = StoredBlock(
+        game_id=uuid4(),
+        seq=9,
+        turn=4,
+        kind="roll",
+        text="Persuade 14",
+        speaker=None,
+        created_at=T0,
+        tone="good",
+    )
+    block = story_block(stored)
+    assert (block.seq, block.turn, block.tone) == (9, 4, "good")

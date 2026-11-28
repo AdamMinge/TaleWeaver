@@ -47,6 +47,7 @@ from ..connection import (
     reason_for,
 )
 from ..input import RunLocal, Send, parse_input
+from ..tabs import LABELS, TAB_COMMANDS, TABS
 from .base import BaseScreen
 from .camp import CampScreen, Choice
 from .fight import FightScreen
@@ -54,7 +55,7 @@ from .gear import GearScreen
 from .levelup import LevelUpScreen
 from .loot import LootScreen
 from .shop import ShopScreen
-from .side_panel import LABELS, LEGACY_ALT_DIGITS, TABS, SidePanel
+from .side_panel import LEGACY_ALT_DIGITS, SidePanel
 from .status import render_status
 from .story import render_block
 
@@ -63,7 +64,6 @@ THINKING = "The game master is thinking…"
 WAIT = "Wait for the game master to finish."
 FIGHT_OVER = "The fight is over."
 REST = "We make camp and rest."  # the GM judges whether it's safe
-TAB_COMMANDS = {"gear": "worn"}  # /gear opens the gear screen; the tab's panel is /worn
 NOT_CONNECTED = "Not connected — one moment."
 
 

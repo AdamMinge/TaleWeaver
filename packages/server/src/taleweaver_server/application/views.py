@@ -143,7 +143,12 @@ def cost_panel(report: "SpendReport") -> Panel:
 
 def story_block(block: StoredBlock) -> StoryBlock:
     return StoryBlock(
-        seq=block.seq, kind=block.kind, text=block.text, speaker=block.speaker, tone=block.tone
+        seq=block.seq,
+        kind=block.kind,
+        text=block.text,
+        speaker=block.speaker,
+        tone=block.tone,
+        turn=block.turn,
     )
 
 

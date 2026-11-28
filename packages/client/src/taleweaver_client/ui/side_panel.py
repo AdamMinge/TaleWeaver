@@ -11,8 +11,8 @@ from rich.text import Text
 from taleweaver_protocol import Panel
 from textual.widgets import Static
 
-TABS = ("stats", "skills", "abilities", "gear", "inventory", "journal", "codex", "notes")
-LABELS = {tab: tab.capitalize() for tab in TABS}
+from ..tabs import LABELS, TABS, render_rows
+
 # What Textual makes of Alt+1…8 from terminals without the kitty keyboard protocol (xterm,
 # VTE, Windows Terminal send ESC 1…8, which it reads as macOS Option characters).
 LEGACY_ALT_DIGITS = (
@@ -26,20 +26,6 @@ LEGACY_ALT_DIGITS = (
     "bullet",
 )
 VIEW = "view"
-
-
-def render_rows(panel: Panel) -> Text:
-    """Headings in bold; other rows as `label  value`, labels padded to the widest."""
-    width = max((len(label) for label, value in panel.rows if value), default=0)
-    text = Text()
-    for i, (label, value) in enumerate(panel.rows):
-        if i:
-            text.append("\n")
-        if not value:
-            text.append(label, style="bold")
-        else:
-            text.append(f"{label.ljust(width)}  {value}")
-    return text
 
 
 class SidePanel(Static):
