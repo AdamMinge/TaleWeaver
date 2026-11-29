@@ -786,3 +786,21 @@ async def test_screens_get_the_status_line(tmp_path: Path) -> None:
     assert "HP 30/40" in fight.status_line().plain
     fight.close(None)
     await t.leave()
+
+
+async def test_play_uses_the_catalogue(tmp_path: Path) -> None:
+    from taleweaver_protocol import CatalogEntry, CommandCatalog
+
+    catalog = CommandCatalog(
+        commands=[CatalogEntry(name="sheet", usage="/sheet [who]", help="every stat")],
+        members=["Mira", "Odo"],
+    )
+    conn = connected(catalog)
+    t = await fight_table(tmp_path, conn)
+    await until(lambda: t.prompt.catalog == catalog)
+    assert t.prompt.panel.members == ["Mira", "Odo"]
+    t.prompt.panel.open = True
+    t.prompt.on_fetch("stats", "")
+    await until(lambda: Command(name="stats") in conn.sent)
+    assert Command(name="party") not in conn.sent  # the members came with the catalogue
+    await t.leave()

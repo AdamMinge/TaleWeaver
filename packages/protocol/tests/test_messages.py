@@ -316,3 +316,22 @@ def test_level_up_and_camp_round_trip() -> None:
         ScreenState(screen="camp", view=camp),
     ):
         assert parse_server_message(message.model_dump_json()) == message
+
+
+def test_catalog_round_trips() -> None:
+    from taleweaver_protocol import ArgChoice, CatalogEntry, CommandCatalog
+
+    catalog = CommandCatalog(
+        commands=[
+            CatalogEntry(
+                name="train",
+                usage="/train <skill> [on who]",
+                help="spend a skill point now",
+                choices=[ArgChoice(value="Melee", note="rank 2")],
+                on_who=True,
+            ),
+            CatalogEntry(name="inventory", aliases=["inv"], usage="/inventory, /inv", help="bag"),
+        ],
+        members=["Mira", "Odo"],
+    )
+    assert parse_server_message(catalog.model_dump_json()) == catalog

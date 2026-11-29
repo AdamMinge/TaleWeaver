@@ -3,7 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Awaitable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import UUID
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -16,6 +16,7 @@ from taleweaver_protocol import (
     PROTOCOL_VERSION,
     Action,
     Command,
+    CommandCatalog,
     ErrorMessage,
     GearIntent,
     Hello,
@@ -71,6 +72,17 @@ async def _receive_text(ws: WebSocket) -> str | None:
         raise WebSocketDisconnect(message.get("code", 1000))
     text = message.get("text")
     return text if isinstance(text, str) else None
+
+
+CATALOG_SINCE = (1, 8)
+
+
+def _speaks(version: str, since: tuple[int, int]) -> bool:
+    try:
+        major, minor = (int(part) for part in version.split("."))
+    except ValueError:
+        return False
+    return (major, minor) >= since
 
 
 def _compatible(version: str) -> bool:
@@ -160,6 +172,8 @@ class _Table:
     token: str  # checked again before each message: a disabled or reset player is closed
     authenticate: Authenticate
     owned_game: OwnedGame  # and a deleted (or archived) game
+    wants_catalog: bool = False  # the client speaks 1.8: it gets the command catalogue
+    last_catalog: list[CommandCatalog | None] = field(default_factory=lambda: [None])
 
     @property
     def game_id(self) -> UUID:
@@ -196,6 +210,11 @@ async def _status(t: _Table) -> None:
     except NotFoundError:  # archived meanwhile: nothing to show
         return
     await t.sessions.send(t.game_id, status_line(world))
+    if t.wants_catalog:  # older clients would refuse a message type they don't know
+        catalog = t.registry.catalog(world, t.user)
+        if catalog != t.last_catalog[0]:
+            t.last_catalog[0] = catalog
+            await _send(t.ws, catalog)
 
 
 async def _intent(t: _Table, intent: ScreenIntent) -> None:
@@ -313,6 +332,7 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
             token,
             services.authenticate,
             services.owned_game,
+            wants_catalog=_speaks(hello.protocol_version, CATALOG_SINCE),
         )
         recap = services.show_recap.execute(game_id, table.owner_id, table.sink())
         await _gm(sessions, game_id, recap)  # "Previously: …" after a while away

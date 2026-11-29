@@ -21,6 +21,7 @@ from taleweaver_protocol import (
     PROTOCOL_VERSION,
     Action,
     Command,
+    CommandCatalog,
     ErrorMessage,
     GearIntent,
     Hello,
@@ -84,7 +85,7 @@ def receive_any(ws) -> ServerMessage:  # type: ignore[no-untyped-def]
 
 def receive(ws) -> ServerMessage:  # type: ignore[no-untyped-def]
     """The next message that isn't a status line (most tests don't care about those)."""
-    while isinstance(message := receive_any(ws), StatusLine):
+    while isinstance(message := receive_any(ws), StatusLine | CommandCatalog):
         pass
     return message
 
@@ -656,7 +657,7 @@ def test_status_line_after_a_command(table: Table) -> None:
         TestClient(table.m.app) as client,
         client.websocket_connect(table.url(), headers=table.headers()) as ws,
     ):
-        assert isinstance(hello(ws), Welcome)
+        assert isinstance(hello(ws, "1.7"), Welcome)  # 1.7: no catalogue between them
         assert isinstance(receive_any(ws), StatusLine)  # after the (empty) start-up
         ws.send_text(Command(name="party").model_dump_json())
         assert isinstance(receive_any(ws), Panel)
@@ -942,3 +943,29 @@ def test_a_disabled_or_reset_player_is_closed_on_their_next_message(table: Table
         refused = receive(ws)
         assert isinstance(refused, ErrorMessage) and refused.code == "unauthorized"
         closes_with(ws, CLOSE_UNAUTHORIZED)
+
+
+def test_a_1_8_client_gets_the_catalogue_and_again_only_when_it_changes(table: Table) -> None:
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        ws.send_text(Hello(protocol_version=PROTOCOL_VERSION).model_dump_json())
+        seen = [receive_any(ws) for _ in range(3)]  # welcome, status, catalogue (in some order)
+        catalogs = [m for m in seen if isinstance(m, CommandCatalog)]
+        assert len(catalogs) == 1 and "sheet" in {e.name for e in catalogs[0].commands}
+        ws.send_text(Command(name="party").model_dump_json())
+        after = [receive_any(ws), receive_any(ws)]  # the panel and a status: nothing changed
+        assert not [m for m in after if isinstance(m, CommandCatalog)]
+
+
+def test_a_1_7_client_never_gets_a_catalogue(table: Table) -> None:
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        ws.send_text(Hello(protocol_version="1.7").model_dump_json())
+        seen = [receive_any(ws), receive_any(ws)]
+        ws.send_text(Command(name="party").model_dump_json())
+        seen += [receive_any(ws), receive_any(ws)]
+    assert not [m for m in seen if isinstance(m, CommandCatalog)]

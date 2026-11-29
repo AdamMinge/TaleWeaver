@@ -67,7 +67,7 @@ class Staged:
         return not (self.raises or self.ranks or self.learn)
 
 
-def _ability_note(ability: Ability) -> str:
+def ability_note(ability: Ability) -> str:
     cost = ability.cost
     parts = [f"{cost.mp} MP"] if cost.mp else []
     parts += [f"{cost.hp} HP"] if cost.hp else []
@@ -159,7 +159,7 @@ def levelup_view(  # noqa: PLR0913 - the plan's whole state
                 value=0,
                 staged=n,
                 can_add=left_p > 0 and not n,
-                note=_ability_note(ability),
+                note=ability_note(ability),
             )
         )
     preview: list[tuple[str, str]] = []

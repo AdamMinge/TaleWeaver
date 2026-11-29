@@ -93,6 +93,7 @@ class FakePrompt:
         self.panel = TabPanel()
         self.on_fetch: Any = None
         self.interrupted = 0
+        self.catalog: Any = None
 
     async def ask(self) -> str | None:
         return await self.lines.get()
@@ -120,6 +121,9 @@ class FakePrompt:
 
     def set_commands(self, rows: Sequence[tuple[str, str]]) -> None:
         self.commands = list(rows)
+
+    def set_catalog(self, catalog: Any) -> None:
+        self.catalog = catalog
 
     def invalidate(self) -> None:
         pass

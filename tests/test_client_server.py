@@ -23,7 +23,14 @@ from taleweaver_client.ui.games import GamesScreen
 from taleweaver_client.ui.login import LoginScreen
 from taleweaver_client.ui.new_game import NewGameScreen
 from taleweaver_client.ui.play import PlayScreen
-from taleweaver_protocol import Action, Command, NewGameRequest, Panel, StatusLine
+from taleweaver_protocol import (
+    Action,
+    Command,
+    CommandCatalog,
+    NewGameRequest,
+    Panel,
+    StatusLine,
+)
 from taleweaver_server.application.games import NewGame
 from taleweaver_server.domain.models import UserRole
 from textual.widgets import Input, OptionList, RichLog, Static
@@ -54,9 +61,10 @@ async def test_api_client_against_the_real_server() -> None:
 
 
 async def not_status(messages: AsyncIterator[Any]) -> AsyncIterator[Any]:
-    """The server's messages without the status lines it sends after everything."""
+    """The server's messages without the status lines (and catalogues) it sends after
+    everything."""
     async for message in messages:
-        if not isinstance(message, StatusLine):
+        if not isinstance(message, StatusLine | CommandCatalog):
             yield message
 
 

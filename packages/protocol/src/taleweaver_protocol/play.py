@@ -353,6 +353,31 @@ class ScreenState(WireModel):
         return self
 
 
+class ArgChoice(WireModel):
+    """A value that fits a command's argument now, with a short note."""
+
+    value: str
+    note: str = ""
+
+
+class CatalogEntry(WireModel):
+    name: str
+    aliases: list[str] = Field(default_factory=list)
+    usage: str
+    help: str
+    choices: list[ArgChoice] = Field(default_factory=list)  # empty: free text, or none
+    on_who: bool = False  # after the argument, " on " takes a party member
+
+
+class CommandCatalog(WireModel):
+    """Every command the player may use and what fits each now (since 1.8; sent only to
+    clients that speak it)."""
+
+    type: Literal["catalog"] = "catalog"
+    commands: list[CatalogEntry]
+    members: list[str] = Field(default_factory=list)  # the party's names, the hero first
+
+
 class Notice(WireModel):
     type: Literal["notice"] = "notice"
     text: str
@@ -373,7 +398,8 @@ ServerMessage = Annotated[
     | StatusLine
     | ScreenState
     | Notice
-    | ErrorMessage,
+    | ErrorMessage
+    | CommandCatalog,
     Field(discriminator="type"),
 ]
 

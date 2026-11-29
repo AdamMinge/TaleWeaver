@@ -10,12 +10,13 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from uuid import UUID
 
-from taleweaver_protocol import ErrorMessage, Panel, ServerMessage
+from taleweaver_protocol import CommandCatalog, ErrorMessage, Panel, ServerMessage
 
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.models import User, UserRole
 from taleweaver_server.domain.ports import Clock, Embedder, UnitOfWorkFactory
 
+from .catalog_commands import command_catalog
 from .command_base import (
     Command,
     CommandContext,
@@ -25,7 +26,7 @@ from .command_base import (
     of_member,
     of_world,
 )
-from .games import LoadGameWorld
+from .games import GameWorld, LoadGameWorld
 from .gear import GearCommand
 from .knowledge import knowledge_commands
 from .levelup import levelling_commands
@@ -132,8 +133,15 @@ class CommandRegistry:
         self._load_world, self._uow_factory = load_world, uow_factory
         self._clock, self._embedder = clock, embedder
 
+    def commands_for(self, user: User) -> list[Command]:
+        """The commands this player may use."""
+        return [c for c in self._commands if self._may(user, c)]
+
+    def catalog(self, world: GameWorld, user: User) -> CommandCatalog:
+        return command_catalog(world, user, self)
+
     def help_rows(self, user: User) -> list[tuple[str, str]]:
-        rows = [(c.usage, c.help) for c in self._commands if self._may(user, c)]
+        rows = [(c.usage, c.help) for c in self.commands_for(user)]
         rows += [*GM_COMMANDS, ("/help", "this list")]
         return sorted(rows)
 

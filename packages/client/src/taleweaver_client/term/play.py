@@ -15,6 +15,7 @@ from taleweaver_protocol import (
     Action,
     CampView,
     Command,
+    CommandCatalog,
     ErrorMessage,
     FightView,
     GameSummary,
@@ -78,6 +79,7 @@ class Prompt(Protocol):
     def live_feed(self, text: str) -> None: ...
     def live_clear(self) -> None: ...
     def set_commands(self, rows: Iterable[tuple[str, str]]) -> None: ...
+    def set_catalog(self, catalog: CommandCatalog) -> None: ...
     def invalidate(self) -> None: ...
     def interrupt(self) -> None: ...
 
@@ -301,6 +303,9 @@ class PlaySession:
                 self._say(suggestions_line(self._suggestions, self._theme))
         elif isinstance(message, Panel):
             self._show_panel(message)
+        elif isinstance(message, CommandCatalog):
+            self._prompt.set_catalog(message)
+            self._prompt.panel.members = list(message.members)
         else:
             self._show_other(message)
 

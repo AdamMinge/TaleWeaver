@@ -14,7 +14,7 @@ from prompt_toolkit.formatted_text import StyleAndTextTuples
 from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from prompt_toolkit.styles import Style
 from rich.text import Text
-from taleweaver_protocol import StatusLine
+from taleweaver_protocol import CatalogEntry, CommandCatalog, StatusLine
 
 from ..commands import local_help
 from ..tabs import TABS
@@ -67,17 +67,58 @@ def status_text(status: StatusLine | None, theme: Theme, extra: str = "", title:
 
 
 class SlashCompleter(Completer):
-    """`/` and the start of a name: every matching command, with its help."""
+    """`/` and the start of a name: every matching command, with its help; after the name,
+    the values that fit its argument now (from the server's catalogue); after ` on `, the
+    party's members for the commands that take one."""
 
-    def __init__(self, rows: Callable[[], Sequence[tuple[str, str]]]) -> None:
-        self._rows = rows
+    def __init__(
+        self,
+        rows: Callable[[], Sequence[tuple[str, str]]],
+        catalog: Callable[[], CommandCatalog | None] = lambda: None,
+    ) -> None:
+        self._rows, self._catalog = rows, catalog
 
     def get_completions(
         self, document: Document, complete_event: CompleteEvent
     ) -> Iterable[Completion]:
         text = document.text_before_cursor
-        if not text.startswith("/") or " " in text:
+        if not text.startswith("/"):
             return
+        if " " in text:
+            yield from self._arguments(text)
+            return
+        yield from self._names(text)
+
+    def _entry(self, name: str) -> CatalogEntry | None:
+        catalog = self._catalog()
+        if catalog is None:
+            return None
+        key = name.lower()
+        return next((e for e in catalog.commands if key == e.name or key in e.aliases), None)
+
+    def _arguments(self, text: str) -> Iterable[Completion]:
+        name, _, typed = text[1:].partition(" ")
+        entry = self._entry(name)
+        catalog = self._catalog()
+        if entry is None or catalog is None:
+            return
+        head = f"/{name} "
+        if entry.on_who and " on " in typed:
+            thing, _, who = typed.partition(" on ")
+            for member in catalog.members:
+                if member.lower().startswith(who.lower()):
+                    yield Completion(f"{head}{thing} on {member}", start_position=-len(text))
+            return
+        for choice in entry.choices:
+            if choice.value.lower().startswith(typed.lower()):
+                yield Completion(
+                    head + choice.value,
+                    start_position=-len(text),
+                    display=choice.value,
+                    display_meta=choice.note,
+                )
+
+    def _names(self, text: str) -> Iterable[Completion]:
         typed = text[1:].lower()
         seen: set[str] = set()
         for usage, help in self._rows():
@@ -112,7 +153,8 @@ class PlayPrompt:
         self._live = ""
         self._server_rows: list[tuple[str, str]] = []
         self._kept = ""  # what was typed when a screen interrupted the line
-        self.completer = SlashCompleter(self._rows)
+        self._catalog: CommandCatalog | None = None
+        self.completer = SlashCompleter(self._rows, lambda: self._catalog)
         self.panel = TabPanel()
         self.on_fetch: Callable[[str, str], None] | None = None  # (tab, member): fetch it
         self._session = _Session(
@@ -148,6 +190,10 @@ class PlayPrompt:
 
     def set_commands(self, rows: Sequence[tuple[str, str]]) -> None:
         self._server_rows = list(rows)
+
+    def set_catalog(self, catalog: CommandCatalog) -> None:
+        """The server's catalogue: its commands replace /help's rows for suggestions."""
+        self._catalog = catalog
 
     def invalidate(self) -> None:
         app = self._session.app
@@ -245,7 +291,15 @@ class PlayPrompt:
     # --- drawing -------------------------------------------------------------------------
 
     def _rows(self) -> list[tuple[str, str]]:
+        if self._catalog is not None:
+            server = [(self._usage(e), e.help) for e in self._catalog.commands]
+            return [*server, *local_help()]
         return [*self._server_rows, *local_help()]
+
+    @staticmethod
+    def _usage(entry: CatalogEntry) -> str:
+        """The names to suggest: the command's and its aliases'."""
+        return ", ".join(f"/{n}" for n in (entry.name, *entry.aliases))
 
     def erases_when_done(self) -> bool:
         return bool(self._session.app.erase_when_done)

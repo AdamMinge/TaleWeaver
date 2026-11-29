@@ -141,3 +141,66 @@ async def test_an_interrupted_line_keeps_what_was_typed() -> None:
         await asyncio.sleep(0.02)
         pipe.send_text("ord" + ENTER)
         assert await asyncio.wait_for(asking, 2) == "I draw my sword"
+
+
+def a_catalog():  # type: ignore[no-untyped-def]
+    from taleweaver_protocol import ArgChoice, CatalogEntry, CommandCatalog
+
+    members = [ArgChoice(value="Mira", note="L2"), ArgChoice(value="Odo", note="L1")]
+    return CommandCatalog(
+        commands=[
+            CatalogEntry(name="sheet", usage="/sheet [who]", help="every stat", choices=members),
+            CatalogEntry(
+                name="train",
+                usage="/train <skill> [on who]",
+                help="spend a skill point",
+                choices=[
+                    ArgChoice(value="Melee", note="rank 2"),
+                    ArgChoice(value="Melee (Fencing)"),
+                ],
+                on_who=True,
+            ),
+            CatalogEntry(
+                name="look",
+                usage="/look <thing>",
+                help="a closer look",
+                choices=[ArgChoice(value="Old Haske", note="person")],
+            ),
+            CatalogEntry(name="note", usage="/note <text>", help="a note"),
+            CatalogEntry(name="inventory", aliases=["inv"], usage="/inventory, /inv", help="bag"),
+        ],
+        members=["Mira", "Odo"],
+    )
+
+
+def test_arguments_complete_from_the_catalogue() -> None:
+    with term() as (io, _, _, _):
+        prompt = PlayPrompt(io, THEME)
+        prompt.set_catalog(a_catalog())
+        assert completions(prompt, "/sheet o") == [("/sheet Odo", "L1")]
+        assert [n for n, _ in completions(prompt, "/train mel")] == [
+            "/train Melee",
+            "/train Melee (Fencing)",
+        ]
+        assert ("/inv", "bag") in completions(prompt, "/in")
+        assert [n for n, _ in completions(prompt, "/inv ")] == []
+
+
+def test_on_who_completes_members() -> None:
+    with term() as (io, _, _, _):
+        prompt = PlayPrompt(io, THEME)
+        prompt.set_catalog(a_catalog())
+        assert [n for n, _ in completions(prompt, "/train Melee on ")] == [
+            "/train Melee on Mira",
+            "/train Melee on Odo",
+        ]
+        assert [n for n, _ in completions(prompt, "/train Melee on o")] == ["/train Melee on Odo"]
+
+
+def test_free_text_commands_suggest_nothing_and_spaces_complete_whole() -> None:
+    with term() as (io, _, _, _):
+        prompt = PlayPrompt(io, THEME)
+        prompt.set_catalog(a_catalog())
+        assert completions(prompt, "/note sh") == []
+        assert completions(prompt, "/look old") == [("/look Old Haske", "person")]
+        assert completions(prompt, "/look old h") == [("/look Old Haske", "person")]
