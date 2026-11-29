@@ -10,6 +10,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
 import platformdirs
@@ -70,3 +71,41 @@ def default_store() -> CredentialStore:
     # %APPDATA%\\taleweaver on Windows (roaming, no "author" folder), ~/.config/taleweaver on Linux.
     folder = platformdirs.user_config_path(APP_NAME, appauthor=False, roaming=True)
     return CredentialStore(folder / FILE_NAME)
+
+
+SETTINGS_FILE = "settings.json"
+
+
+class ClientSettings(BaseModel):
+    """What the player chose for this client (kept beside the login)."""
+
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    theme: Literal["dark", "light"] | None = None
+
+
+class SettingsStore:
+    def __init__(self, path: Path) -> None:
+        self.path = path
+
+    def load(self) -> ClientSettings:
+        try:
+            return ClientSettings.model_validate(json.loads(self.path.read_text(encoding="utf-8")))
+        except (OSError, ValueError, ValidationError):  # missing or damaged: the defaults
+            return ClientSettings()
+
+    def save(self, settings: ClientSettings) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=".settings-", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(settings.model_dump_json())
+            os.replace(tmp, self.path)
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.unlink(tmp)
+            raise
+
+
+def default_settings_store() -> SettingsStore:
+    return SettingsStore(default_store().path.parent / SETTINGS_FILE)

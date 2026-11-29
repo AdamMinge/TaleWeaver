@@ -23,7 +23,6 @@ RULES: dict[str, list[str]] = {
     "asyncpg": ["taleweaver_server.adapters.db"],
     "fastapi": ["taleweaver_server.entrypoints"],
     "uvicorn": ["taleweaver_server.entrypoints"],
-    "textual": ["taleweaver_client"],
     "prompt_toolkit": ["taleweaver_client.term"],
     "yaml": ["taleweaver_engine.packs"],
     "httpx": ["taleweaver_client.api", "taleweaver_client.server_check"],

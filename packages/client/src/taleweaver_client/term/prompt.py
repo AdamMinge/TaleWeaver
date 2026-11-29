@@ -22,7 +22,7 @@ from .io import TermIO
 from .panel import TabPanel
 from .story import PLAYER
 from .theme import Theme
-from .widgets import fragments
+from .widgets import ESCAPE_SECONDS, fragments
 
 ARROW = chr(0x276F) + " "  # the prompt's heavy angle
 MIN_LIVE = 3
@@ -169,6 +169,10 @@ class PlayPrompt:
             style=Style.from_dict({"bottom-toolbar": "noreverse"}),
         )
         self._session.reserve = lambda: self.budget(self._size().rows, self._typed())[2]
+        # Esc acts at once, and keys typed right after it stay keys: Alt+1…8 arrive as
+        # Esc and the digit together, well within this.
+        self._session.app.ttimeoutlen = ESCAPE_SECONDS
+        self._session.app.timeoutlen = ESCAPE_SECONDS
 
     # --- what play tells it ----------------------------------------------------------
 

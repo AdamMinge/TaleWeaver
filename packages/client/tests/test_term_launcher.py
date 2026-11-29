@@ -186,3 +186,35 @@ async def test_losing_the_server_on_the_list_offers_to_try_again(tmp_path: Path)
     await Launcher(fake_services(tmp_path, server, logged_in(server)), ui, out, THEME, play).run()
     assert "Cannot reach the server right now." in buffer.getvalue()
     assert ui.titles() == ["Your games", "Can't reach the server", "Your games"]
+
+
+async def test_t_on_the_games_list_toggles_and_saves_the_theme(tmp_path: Path) -> None:
+    from taleweaver_client.config import SettingsStore
+    from taleweaver_client.term.theme import LIGHT
+
+    server = FakeServer()
+    settings = SettingsStore(tmp_path / "settings.json")
+    ui = ScriptedUi(("t", 0))
+    out, story = story_out()
+    launcher = Launcher(
+        fake_services(tmp_path, server, logged_in(server)),
+        ui,
+        out,
+        THEME,
+        lambda g: None,  # type: ignore[arg-type,return-value]
+        settings=settings,
+    )
+    await launcher.run()
+    assert launcher.theme.palette == LIGHT and settings.load().theme == "light"
+    assert "Light colours." in story.getvalue()
+
+
+async def test_login_only_switches_the_server_and_logs_in(tmp_path: Path) -> None:
+    server = FakeServer()
+    ui = ScriptedUi(("enter", 0), "mira", PASSWORD)
+    services = fake_services(tmp_path, server, Credentials(server_url="https://old.example"))
+    out, _ = story_out()
+    done = await Launcher(services, ui, out, THEME, lambda g: None).login("tw.example")  # type: ignore[arg-type,return-value]
+    creds = services.store.load()
+    assert done and creds.server_url == SERVER and creds.token  # type: ignore[union-attr]
+    assert ui.titles() == ["Log in", "Username", "Password"]

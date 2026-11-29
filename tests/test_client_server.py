@@ -13,27 +13,25 @@ import uvicorn
 from api_helpers import PASSWORD, MemoryApp, memory_app
 from fastapi import FastAPI
 from taleweaver_client.api import ApiClient
-from taleweaver_client.config import CredentialStore
+from taleweaver_client.config import Credentials, CredentialStore
 from taleweaver_client.connection import ConnectionLostError, OpenRefusedError, PlayConnection
 from taleweaver_client.server_check import check_server
 from taleweaver_client.services import ClientServices
-from taleweaver_client.ui.app import TaleWeaverApp
-from taleweaver_client.ui.connect import ConnectScreen
-from taleweaver_client.ui.games import GamesScreen
-from taleweaver_client.ui.login import LoginScreen
-from taleweaver_client.ui.new_game import NewGameScreen
-from taleweaver_client.ui.play import PlayScreen
+from taleweaver_client.term.launcher import Launcher
+from taleweaver_client.term.play import PlaySession
+from taleweaver_client.term.theme import DARK, Theme
 from taleweaver_protocol import (
     Action,
     Command,
     CommandCatalog,
+    GameSummary,
     NewGameRequest,
     Panel,
     StatusLine,
 )
 from taleweaver_server.application.games import NewGame
 from taleweaver_server.domain.models import UserRole
-from textual.widgets import Input, OptionList, RichLog, Static
+from term_helpers import ENTER, ESC, ScriptedUi, term
 
 
 async def test_api_client_against_the_real_server() -> None:
@@ -141,79 +139,113 @@ async def test_unreachable_server_is_refused_and_retryable() -> None:
     assert e.value.reason.retry
 
 
-async def test_pilot_plays_against_the_real_server(tmp_path: Path) -> None:
+PLAIN = Theme(DARK, color=False)
+RIGHT = "\x1b[C"
+
+
+def services_for(store: CredentialStore) -> ClientServices:
+    return ClientServices(
+        store=store,
+        api_factory=ApiClient,
+        connection_factory=PlayConnection.open,
+        check_server=check_server,
+    )
+
+
+async def until(condition: Callable[[], bool], what: str, tries: int = 300) -> None:
+    for _ in range(tries):
+        if condition():
+            return
+        await asyncio.sleep(0.02)
+    raise AssertionError(f"timed out waiting for {what}")
+
+
+class Inline:
+    """The inline client's play session against a real server, driven by keys."""
+
+    def __init__(self, io: Any, pipe: Any, story: Any, services: ClientServices) -> None:
+        self.pipe, self.story_file = pipe, story
+        self.session = PlaySession(services, io, PLAIN)
+        self.task: asyncio.Task[None] | None = None
+
+    def start(self, game: GameSummary) -> None:
+        self.task = asyncio.create_task(self.session.run(game))
+
+    def story(self) -> str:
+        return str(self.story_file.getvalue())
+
+    def screen(self) -> Any:
+        return getattr(self.session, "_current", None)
+
+    def prompting(self) -> bool:
+        prompt = getattr(self.session, "_prompt", None)
+        return prompt is not None and self.screen() is None and prompt._session.app.is_running
+
+    async def type(self, line: str) -> None:
+        await until(self.prompting, "the prompt")
+        self.pipe.send_text(line + ENTER)
+        await asyncio.sleep(0.05)
+
+    async def press(self, keys: str) -> None:
+        self.pipe.send_text(keys)
+        await asyncio.sleep(0.15)
+
+    async def leave(self) -> None:
+        await self.type("/quit")
+        assert self.task is not None
+        await asyncio.wait_for(self.task, 5)
+
+
+def summary(game_id: UUID) -> GameSummary:
+    from datetime import UTC, datetime
+
+    return GameSummary(
+        id=game_id,
+        title="Drowned Road",
+        pack_id="base",
+        hero_name="Mira",
+        hero_level=1,
+        last_played_at=datetime.now(UTC),
+        status="active",
+    )
+
+
+async def test_the_inline_client_logs_in_starts_a_game_and_plays(tmp_path: Path) -> None:
     m = memory_app()
     await m.add_user()
     await m.publish_base_pack()
     async with serving(m.app) as base:
-        services = ClientServices(
-            store=CredentialStore(tmp_path / "credentials.json"),
-            api_factory=ApiClient,
-            connection_factory=PlayConnection.open,
-            check_server=check_server,
-        )
-        app = TaleWeaverApp(services)
-        async with app.run_test(size=(110, 40)) as pilot:
+        services = services_for(CredentialStore(tmp_path / "credentials.json"))
+        with term(rows=40, columns=110) as (io, pipe, _, story):
+            inline = Inline(io, pipe, story, services)
+            played: list[GameSummary] = []
 
-            async def until(condition: Callable[[], bool], what: str) -> None:
-                for _ in range(200):
-                    await pilot.pause(0.02)
-                    if condition():
-                        return
-                raise AssertionError(f"timed out waiting for {what}")
+            async def play(game: GameSummary) -> None:
+                played.append(game)
+                inline.start(game)
+                await until(lambda: "Mira L1" in inline.story() or inline.prompting(), "play")
+                await inline.type("/party")
+                await until(lambda: "HP 44/44" in inline.story(), "the party card")
+                await inline.type("look around")
+                await until(lambda: "game master isn't here yet" in inline.story(), "the reply")
+                await inline.leave()
 
-            def field(selector: str, value: str) -> None:
-                app.screen.query_one(selector, Input).value = value
-
-            await until(lambda: isinstance(app.screen, ConnectScreen), "connect screen")
-            field("#server", base)
-            await pilot.click("#connect")
-            await until(lambda: isinstance(app.screen, LoginScreen), "login screen")
-            field("#username", "mira")
-            field("#password", PASSWORD)
-            await pilot.click("#login")
-            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
-            await pilot.press("n")
-            await until(
-                lambda: (
-                    isinstance(app.screen, NewGameScreen)
-                    and app.screen.query_one("#packs", OptionList).option_count == 1
-                ),
-                "packs",
+            ui = ScriptedUi(
+                base,
+                ("enter", 0),
+                "mira",
+                PASSWORD,
+                ("enter", 0),
+                ("enter", 0),
+                ("enter", 0),
+                "Mira",
+                "Drowned Road",
+                "",
             )
-            await pilot.press("enter")
-            await until(
-                lambda: app.screen.query_one("#archetypes", OptionList).option_count == 2, "classes"
-            )
-            app.screen.query_one("#archetypes", OptionList).focus()
-            await pilot.press("enter")
-            await until(lambda: app.screen.query_one("#hero", Input).has_focus, "names step")
-            field("#hero", "Mira")
-            field("#title", "Drowned Road")
-            await pilot.click("#start")
-            await until(
-                lambda: (
-                    isinstance(app.screen, PlayScreen)
-                    and "Mira" in str(app.screen.query_one("#status", Static).render())
-                ),
-                "play screen",
-            )
-
-            def story() -> str:
-                return "\n".join(
-                    line.text for line in app.screen.query_one("#story", RichLog).lines
-                )
-
-            field("#input", "/party")
-            app.screen.query_one("#input", Input).focus()
-            await pilot.press("enter")
-            await until(
-                lambda: "HP" in str(app.screen.query_one("#panel", Static).render()), "party panel"
-            )
-            field("#input", "look around")
-            await pilot.press("enter")
-            await until(lambda: "game master isn't here yet" in story(), "placeholder reply")
-            assert "▸ look around" in story()
+            await Launcher(services, ui, io.out, PLAIN, play).run()
+    assert [g.title for g in played] == ["Drowned Road"]
+    told = story.getvalue()
+    assert "▸ You  look around" in told and "── Party" in told
 
 
 async def test_reopened_game_shows_the_story_so_far() -> None:
@@ -233,10 +265,9 @@ async def test_reopened_game_shows_the_story_so_far() -> None:
     assert [(b.seq, b.kind) for b in blocks] == [(1, "player"), (2, "system")]  # type: ignore[union-attr]
 
 
-async def test_pilot_plays_a_scripted_gm_turn(tmp_path: Path) -> None:
+async def test_the_inline_client_plays_a_scripted_gm_turn(tmp_path: Path) -> None:
     from brain_builders import OPENING, TALK, plan
     from llm_fakes import ScriptedLLM
-    from taleweaver_client.config import Credentials
 
     llm = ScriptedLLM(
         [
@@ -251,90 +282,46 @@ async def test_pilot_plays_a_scripted_gm_turn(tmp_path: Path) -> None:
     async with serving(m.app) as base:
         store = CredentialStore(tmp_path / "credentials.json")
         store.save(Credentials(server_url=base, username="mira", token=token))
-        services = ClientServices(
-            store=store,
-            api_factory=ApiClient,
-            connection_factory=PlayConnection.open,
-            check_server=check_server,
-        )
-        app = TaleWeaverApp(services)
-        async with app.run_test(size=(110, 40)) as pilot:
-
-            async def until(condition: Callable[[], bool], what: str) -> None:
-                for _ in range(200):
-                    await pilot.pause(0.02)
-                    if condition():
-                        return
-                raise AssertionError(f"timed out waiting for {what}")
-
-            def story() -> str:
-                return "\n".join(
-                    line.text for line in app.screen.query_one("#story", RichLog).lines
-                )
-
-            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
-            await app.push_screen(PlayScreen(game_id, "Drowned Road"))
-            await until(lambda: "You arrive in Wendt." in story(), "the opening")
-            assert "Now at: Wendt" in story()
-            app.screen.query_one("#input", Input).value = "I ask the ferryman"
-            app.screen.query_one("#input", Input).focus()
-            await pilot.press("enter")
-            await until(lambda: "1) Take the marsh road" in story(), "the turn")
-            shown = story()
-            assert "▸ I ask the ferryman" in shown and "Mira — Presence" in shown
+        with term(rows=40, columns=110) as (io, pipe, _, story):
+            inline = Inline(io, pipe, story, services_for(store))
+            inline.start(summary(game_id))
+            await until(lambda: "You arrive in Wendt." in inline.story(), "the opening")
+            assert "Now at: Wendt" in inline.story()
+            await inline.type("I ask the ferryman")
+            await until(lambda: "1) Take the marsh road" in inline.story(), "the turn")
+            shown = inline.story()
+            assert "▸ You  I ask the ferryman" in shown and "Mira — Presence" in shown
             assert "Old Haske: Wagons? Fools." in shown
+            await inline.leave()
 
 
-async def test_pilot_tabs_and_notes_against_the_real_server(tmp_path: Path) -> None:
-    from taleweaver_client.config import Credentials
-
+async def test_the_inline_client_tabs_and_notes(tmp_path: Path) -> None:
     m = memory_app()
     game_id, token = await game_and_token(m)
     async with serving(m.app) as base:
         store = CredentialStore(tmp_path / "credentials.json")
         store.save(Credentials(server_url=base, username="mira", token=token))
-        services = ClientServices(
-            store=store,
-            api_factory=ApiClient,
-            connection_factory=PlayConnection.open,
-            check_server=check_server,
-        )
-        app = TaleWeaverApp(services)
-        async with app.run_test(size=(120, 40)) as pilot:
-
-            async def until(condition: Callable[[], bool], what: str) -> None:
-                for _ in range(200):
-                    await pilot.pause(0.02)
-                    if condition():
-                        return
-                raise AssertionError(f"timed out waiting for {what}")
-
-            def panel() -> str:
-                return str(app.screen.query_one("#panel").render())
-
-            def status() -> str:
-                return str(app.screen.query_one("#status", Static).render())
-
-            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
-            await app.push_screen(PlayScreen(game_id, "Drowned Road"))
-            await until(lambda: "Mira L1 · HP 44/44" in status(), "the status bar")
-            app.screen.query_one("#input", Input).value = "/note find the wagons"
-            app.screen.query_one("#input", Input).focus()
-            await pilot.press("enter")
-            await until(lambda: "find the wagons" in panel(), "the noted reply")
-            await pilot.press("alt+8")
-            await until(lambda: "#1" in panel() and "8 Notes" in panel(), "the notes tab")
-            await pilot.press("alt+1")
-            await until(lambda: "Might" in panel(), "the stats tab")
+        with term(rows=40, columns=120) as (io, pipe, _, story):
+            inline = Inline(io, pipe, story, services_for(store))
+            inline.start(summary(game_id))
+            prompt = lambda: inline.session._prompt  # noqa: E731
+            await until(lambda: inline.prompting() and prompt()._status is not None, "the status")
+            await inline.type("/note find the wagons")
+            await until(lambda: "find the wagons" in inline.story(), "the noted reply")
+            await until(inline.prompting, "the prompt")
+            await inline.press("\x1b8")  # Alt+8: the notes tab
+            await until(lambda: "notes" in prompt().panel.panels, "the notes tab")
+            await inline.press("\x1b1")  # Alt+1: stats
+            await until(lambda: "stats" in prompt().panel.panels, "the stats tab")
+            assert any("Might" in label for label, _ in prompt().panel.panels["stats"].rows)
+            await inline.press(ESC)
+            await inline.leave()
 
 
-async def test_pilot_fights_against_the_real_server(tmp_path: Path) -> None:
+async def test_the_inline_client_fights(tmp_path: Path) -> None:
     from brain_builders import OPENING, foe, plan, start_combat
     from llm_fakes import ScriptedLLM
     from pack_builders import FIGHT_ENTRIES
-    from taleweaver_client.config import Credentials
-    from taleweaver_client.ui.fight import FightScreen
-    from taleweaver_client.ui.loot import LootScreen
 
     llm = ScriptedLLM(
         [
@@ -350,73 +337,32 @@ async def test_pilot_fights_against_the_real_server(tmp_path: Path) -> None:
     async with serving(m.app) as base:
         store = CredentialStore(tmp_path / "credentials.json")
         store.save(Credentials(server_url=base, username="mira", token=token))
-        services = ClientServices(
-            store=store,
-            api_factory=ApiClient,
-            connection_factory=PlayConnection.open,
-            check_server=check_server,
-        )
-        app = TaleWeaverApp(services)
-        async with app.run_test(size=(110, 40)) as pilot:
-
-            async def until(condition: Callable[[], bool], what: str) -> None:
-                for _ in range(300):
-                    await pilot.pause(0.02)
-                    if condition():
-                        return
-                raise AssertionError(f"timed out waiting for {what}")
-
-            def banner() -> str:
-                screen = app.screen
-                return (
-                    str(screen.query_one("#tabs", Static).render())
-                    if isinstance(screen, FightScreen)
-                    else ""
-                )
-
-            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
-            play = PlayScreen(game_id, "Drowned Road")
-            await app.push_screen(play)
-            await until(
-                lambda: (
-                    "You arrive in Wendt."
-                    in "\n".join(line.text for line in play.query_one("#story", RichLog).lines)
-                ),
-                "the opening",
-            )
-            play.query_one("#input", Input).value = "I walk on"
-            play.query_one("#input", Input).focus()
-            await pilot.press("enter")
-            await until(lambda: isinstance(app.screen, FightScreen), "the fight screen")
+        with term(rows=40, columns=110) as (io, pipe, _, story):
+            inline = Inline(io, pipe, story, services_for(store))
+            inline.start(summary(game_id))
+            await until(lambda: "You arrive in Wendt." in inline.story(), "the opening")
+            await inline.type("I walk on")
+            await until(lambda: getattr(inline.screen(), "kind", "") == "fight", "the fight")
+            fight = inline.screen()
             for _ in range(60):
-                if "Victory" in banner():
+                if fight.over:
                     break
-                await pilot.press("1")  # the first action: attack the wolf
-                await until(
-                    lambda: not app.screen._waiting or "Victory" in banner(), "the next view"
-                )  # type: ignore[attr-defined]
-            assert "Victory" in banner()
-            await pilot.press("enter")
-            await until(lambda: isinstance(app.screen, LootScreen), "the loot screen")
-            await pilot.press("enter")
-            await until(lambda: app.screen is play, "back to the story")
-            await until(
-                lambda: (
-                    "The wolf lies still"
-                    in "\n".join(line.text for line in play.query_one("#story", RichLog).lines)
-                ),
-                "the aftermath",
-            )
-            told = "\n".join(line.text for line in play.query_one("#story", RichLog).lines)
+                await inline.press("1")  # the first action: attack the wolf
+                await until(lambda: not fight.waiting or fight.over, "the next view")
+            assert fight.view.outcome == "victory"
+            await inline.press(ENTER)
+            await until(lambda: getattr(inline.screen(), "kind", "") == "loot", "the loot")
+            await inline.press(ENTER)
+            await until(lambda: "The wolf lies still" in inline.story(), "the aftermath")
+            told = inline.story()
+            await inline.leave()
     assert "+1 Potion" in told and "+5 gold" in told
 
 
-async def test_pilot_shops_against_the_real_server(tmp_path: Path) -> None:
+async def test_the_inline_client_shops(tmp_path: Path) -> None:
     from brain_builders import OPENING, plan
     from llm_fakes import ScriptedLLM
     from pack_builders import FIGHT_ENTRIES
-    from taleweaver_client.config import Credentials
-    from taleweaver_client.ui.shop import ShopScreen
 
     oda = {
         "op": "create_entity",
@@ -443,56 +389,31 @@ async def test_pilot_shops_against_the_real_server(tmp_path: Path) -> None:
     async with serving(m.app) as base:
         store = CredentialStore(tmp_path / "credentials.json")
         store.save(Credentials(server_url=base, username="mira", token=token))
-        services = ClientServices(
-            store=store,
-            api_factory=ApiClient,
-            connection_factory=PlayConnection.open,
-            check_server=check_server,
-        )
-        app = TaleWeaverApp(services)
-        async with app.run_test(size=(110, 40)) as pilot:
-
-            async def until(condition: Callable[[], bool], what: str) -> None:
-                for _ in range(300):
-                    await pilot.pause(0.02)
-                    if condition():
-                        return
-                raise AssertionError(f"timed out waiting for {what}")
-
-            def told() -> str:
-                return "\n".join(line.text for line in play.query_one("#story", RichLog).lines)
-
-            async def type_line(text: str) -> None:
-                play.query_one("#input", Input).value = text
-                play.query_one("#input", Input).focus()
-                await pilot.press("enter")
-
-            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
-            play = PlayScreen(game_id, "Drowned Road")
-            await app.push_screen(play)
-            await until(lambda: "You arrive in Wendt." in told(), "the opening")
-            await type_line("I look for a trader")
-            await until(lambda: "Oda will trade" in told(), "the merchant")
-            await type_line("/shop")
-            await until(lambda: isinstance(app.screen, ShopScreen), "the shop screen")
-            shop = app.screen
-            await pilot.press("enter")  # one potion into the basket
-            await until(lambda: shop._view.buys == {"potion": 1}, "the basket")  # type: ignore[attr-defined]
-            await pilot.press("p")
-            await until(lambda: "Mira buys Potion from Oda for 8 gold." in told(), "the trade line")
+        with term(rows=40, columns=110) as (io, pipe, _, story):
+            inline = Inline(io, pipe, story, services_for(store))
+            inline.start(summary(game_id))
+            await until(lambda: "You arrive in Wendt." in inline.story(), "the opening")
+            await inline.type("I look for a trader")
+            await until(lambda: "Oda will trade" in inline.story(), "the merchant")
+            await inline.type("/shop")
+            await until(lambda: getattr(inline.screen(), "kind", "") == "shop", "the shop")
+            shop = inline.screen()
+            await inline.press(ENTER)  # one potion into the basket
+            await until(lambda: shop.view.buys == {"potion": 1}, "the basket")
+            await inline.press("p")
             await until(
-                lambda: "42 gold" in str(play.query_one("#status", Static).render()), "purse"
+                lambda: "Mira buys Potion from Oda for 8 gold." in inline.story(), "the trade"
             )
-            await pilot.press("escape")
-            await until(lambda: app.screen is play, "back to the story")
+            await until(lambda: "42 gold" in shop.status_line().plain, "the purse")
+            await inline.press(ESC)
+            await until(inline.prompting, "back to the story")
+            await inline.leave()
 
 
-async def test_pilot_wears_gear_against_the_real_server(tmp_path: Path) -> None:
+async def test_the_inline_client_wears_gear(tmp_path: Path) -> None:
     from brain_builders import OPENING
     from fakes import memory_uow_factory
     from llm_fakes import ScriptedLLM
-    from taleweaver_client.config import Credentials
-    from taleweaver_client.ui.gear import GearScreen
 
     m = memory_app(llm=ScriptedLLM(list(OPENING), model="claude-opus-5-5"))
     game_id, token = await game_and_token(m)
@@ -503,45 +424,23 @@ async def test_pilot_wears_gear_against_the_real_server(tmp_path: Path) -> None:
     async with serving(m.app) as base:
         store = CredentialStore(tmp_path / "credentials.json")
         store.save(Credentials(server_url=base, username="mira", token=token))
-        services = ClientServices(
-            store=store,
-            api_factory=ApiClient,
-            connection_factory=PlayConnection.open,
-            check_server=check_server,
-        )
-        app = TaleWeaverApp(services)
-        async with app.run_test(size=(110, 40)) as pilot:
-
-            async def until(condition: Callable[[], bool], what: str) -> None:
-                for _ in range(300):
-                    await pilot.pause(0.02)
-                    if condition():
-                        return
-                raise AssertionError(f"timed out waiting for {what}")
-
-            def told() -> str:
-                return "\n".join(line.text for line in play.query_one("#story", RichLog).lines)
-
-            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
-            play = PlayScreen(game_id, "Drowned Road")
-            await app.push_screen(play)
-            await until(lambda: "You arrive in Wendt." in told(), "the opening")
-            play.query_one("#input", Input).value = "/gear"
-            play.query_one("#input", Input).focus()
-            await pilot.press("enter")
-            await until(lambda: isinstance(app.screen, GearScreen), "the gear screen")
-            await pilot.press("right", "enter")  # the bag's potion: drink it
-            await until(lambda: "Mira drinks Potion: +10 HP." in told(), "the drink line")
-            await pilot.press("escape")
-            await until(lambda: app.screen is play, "back to the story")
+        with term(rows=40, columns=110) as (io, pipe, _, story):
+            inline = Inline(io, pipe, story, services_for(store))
+            inline.start(summary(game_id))
+            await until(lambda: "You arrive in Wendt." in inline.story(), "the opening")
+            await inline.type("/gear")
+            await until(lambda: getattr(inline.screen(), "kind", "") == "gear", "the gear screen")
+            await inline.press(RIGHT + ENTER)  # the bag's potion: drink it
+            await until(lambda: "Mira drinks Potion: +10 HP." in inline.story(), "the drink line")
+            await inline.press(ESC)
+            await until(inline.prompting, "back to the story")
+            await inline.leave()
 
 
-async def test_pilot_levels_up_against_the_real_server(tmp_path: Path) -> None:
+async def test_the_inline_client_levels_up(tmp_path: Path) -> None:
     from brain_builders import OPENING
     from fakes import memory_uow_factory
     from llm_fakes import ScriptedLLM
-    from taleweaver_client.config import Credentials
-    from taleweaver_client.ui.levelup import LevelUpScreen
 
     m = memory_app(llm=ScriptedLLM(list(OPENING), model="claude-opus-5-5"))
     game_id, token = await game_and_token(m)
@@ -552,37 +451,19 @@ async def test_pilot_levels_up_against_the_real_server(tmp_path: Path) -> None:
     async with serving(m.app) as base:
         store = CredentialStore(tmp_path / "credentials.json")
         store.save(Credentials(server_url=base, username="mira", token=token))
-        services = ClientServices(
-            store=store,
-            api_factory=ApiClient,
-            connection_factory=PlayConnection.open,
-            check_server=check_server,
-        )
-        app = TaleWeaverApp(services)
-        async with app.run_test(size=(110, 40)) as pilot:
-
-            async def until(condition: Callable[[], bool], what: str) -> None:
-                for _ in range(300):
-                    await pilot.pause(0.02)
-                    if condition():
-                        return
-                raise AssertionError(f"timed out waiting for {what}")
-
-            def told() -> str:
-                return "\n".join(line.text for line in play.query_one("#story", RichLog).lines)
-
-            await until(lambda: isinstance(app.screen, GamesScreen), "games screen")
-            play = PlayScreen(game_id, "Drowned Road")
-            await app.push_screen(play)
-            await until(lambda: "You arrive in Wendt." in told(), "the opening")
-            play.query_one("#input", Input).value = "/levelup"
-            play.query_one("#input", Input).focus()
-            await pilot.press("enter")
-            await until(lambda: isinstance(app.screen, LevelUpScreen), "the level-up screen")
-            screen = app.screen
-            await pilot.press("plus")  # might, the first attribute
-            await until(lambda: screen._view.raises == {"might": 1}, "the staged raise")  # type: ignore[attr-defined]
-            await pilot.press("s")
-            await until(lambda: "Mira: Might 4\u21925." in told(), "the saved line")
-            await pilot.press("escape")
-            await until(lambda: app.screen is play, "back to the story")
+        with term(rows=40, columns=110) as (io, pipe, _, story):
+            inline = Inline(io, pipe, story, services_for(store))
+            inline.start(summary(game_id))
+            await until(lambda: "You arrive in Wendt." in inline.story(), "the opening")
+            await inline.type("/levelup")
+            await until(
+                lambda: getattr(inline.screen(), "kind", "") == "levelup", "the level-up screen"
+            )
+            screen = inline.screen()
+            await inline.press("+")  # might, the first attribute
+            await until(lambda: screen.view.raises == {"might": 1}, "the staged raise")
+            await inline.press("s")
+            await until(lambda: "Mira: Might 4\u21925." in inline.story(), "the saved line")
+            await inline.press(ESC)
+            await until(inline.prompting, "back to the story")
+            await inline.leave()

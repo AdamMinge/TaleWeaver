@@ -204,3 +204,16 @@ def test_free_text_commands_suggest_nothing_and_spaces_complete_whole() -> None:
         assert completions(prompt, "/note sh") == []
         assert completions(prompt, "/look old") == [("/look Old Haske", "person")]
         assert completions(prompt, "/look old h") == [("/look Old Haske", "person")]
+
+
+async def test_typing_straight_after_escape_is_not_swallowed() -> None:
+    with term() as (io, pipe, _, _):
+        prompt = PlayPrompt(io, THEME)
+        asking = asyncio.create_task(prompt.ask())
+        await asyncio.sleep(0.02)
+        pipe.send_text("\t")  # open the panel
+        await asyncio.sleep(0.05)
+        pipe.send_text("\x1b")  # Esc closes it
+        await asyncio.sleep(0.12)  # a quick typist
+        pipe.send_text("/quit" + ENTER)
+        assert await asyncio.wait_for(asking, 2) == "/quit"

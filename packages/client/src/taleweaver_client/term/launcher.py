@@ -15,18 +15,18 @@ from taleweaver_protocol import ArchetypeInfo, GameSummary, NewGameRequest, Pack
 from taleweaver_client import __version__
 
 from ..api import ApiError
-from ..config import Credentials
+from ..config import ClientSettings, Credentials, SettingsStore
 from ..server_check import normalize_server_url
 from ..services import Api, ClientServices
 from .io import Out, TermIO
-from .theme import Theme
+from .theme import DARK, LIGHT, Theme
 from .widgets import Option, ask_line, choose, confirm
 
 UNAUTHORIZED = 401
 LOG_IN_AGAIN = "Please log in again."
 NEW_GAME = "+ New game"
 NEEDS_A_NAME = "Your hero needs a name."
-GAME_KEYS = {"a": "archive", "l": "log out"}
+GAME_KEYS = {"a": "archive", "l": "log out", "t": "theme"}
 
 PlayRunner = Callable[[GameSummary], Awaitable[None]]
 
@@ -90,12 +90,23 @@ def class_option(archetype: ArchetypeInfo) -> Option:
 
 
 class Launcher:
-    def __init__(
-        self, services: ClientServices, ui: Ui, out: Out, theme: Theme, play: PlayRunner
+    def __init__(  # noqa: PLR0913 - the launcher's collaborators
+        self,
+        services: ClientServices,
+        ui: Ui,
+        out: Out,
+        theme: Theme,
+        play: PlayRunner,
+        *,
+        settings: SettingsStore | None = None,
     ) -> None:
-        self._services, self._ui, self._out, self._theme = services, ui, out, theme
-        self._play = play
+        self._services, self._ui, self._out, self.theme = services, ui, out, theme
+        self._play, self._settings = play, settings
         self._username = ""
+
+    @property
+    def _theme(self) -> Theme:
+        return self.theme
 
     # --- small helpers ------------------------------------------------------------------
 
@@ -127,6 +138,42 @@ class Launcher:
                 step = await self._signed_in()
             if not step:
                 return
+
+    async def login(self, server: str | None) -> bool:
+        """`taleweaver login [server]`: the server (when given) and the login, nothing more;
+        True when logged in."""
+        if server is not None:
+            if not await self._use_server(server):
+                return False
+            current = self._creds()
+            if current is not None and current.token:  # a fresh login was asked for
+                self._services.store.forget_token()
+        while True:
+            creds = self._creds()
+            if creds is not None and creds.token:
+                return True
+            step = await self._connect() if creds is None else await self._login()
+            if not step:
+                return False
+
+    async def _use_server(self, raw: str) -> bool:
+        url = normalize_server_url(raw)
+        result = await asyncio.to_thread(self._services.check_server, url)
+        if not result.ok:
+            self._say(result.message, "error")
+            return False
+        self._say(result.message, "good")
+        previous = self._creds()
+        if previous is None or previous.server_url != url:
+            self._services.store.save(Credentials(server_url=url))
+        return True
+
+    def _toggle_theme(self) -> None:
+        light = self.theme.palette is not LIGHT
+        self.theme = Theme(LIGHT if light else DARK, color=self.theme.color)
+        if self._settings is not None:
+            self._settings.save(ClientSettings(theme="light" if light else "dark"))
+        self._say("Light colours." if light else "Dark colours.", "dim")
 
     async def _connect(self) -> bool:
         previous = self._creds()
@@ -226,6 +273,9 @@ class Launcher:
             if key == "l":
                 await self._logout()
                 return True
+            if key == "t":
+                self._toggle_theme()
+                continue
             if key == "a" and game is not None:
                 if await self._ui.confirm(f"Archive “{game.title}”?"):
                     try:

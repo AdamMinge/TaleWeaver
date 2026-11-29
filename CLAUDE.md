@@ -46,7 +46,7 @@ uv run taleweaver ping http://localhost:8000         # client check against it
 | `taleweaver-protocol` | `taleweaver_protocol` | pydantic only: wire messages and view models |
 | `taleweaver-engine` | `taleweaver_engine` | pydantic only: pure rules, no I/O |
 | `taleweaver-server` | `taleweaver_server` | protocol, engine, FastAPI, SQLAlchemy, … |
-| `taleweaver` (client) | `taleweaver_client` | protocol, httpx (later Textual), never engine or server |
+| `taleweaver` (client) | `taleweaver_client` | protocol, httpx, websockets, prompt_toolkit, rich; never engine or server |
 
 All four share one version and are released together.
 

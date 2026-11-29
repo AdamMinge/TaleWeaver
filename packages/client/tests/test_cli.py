@@ -17,20 +17,13 @@ def test_ping_exit_code(
     assert "nope" in capsys.readouterr().out
 
 
-def test_no_arguments_runs_the_app(monkeypatch: pytest.MonkeyPatch) -> None:
-    ran: list[bool] = []
-    monkeypatch.setattr(cli, "run_app", lambda: ran.append(True))
-    assert main([]) == 0
-    assert ran == [True]
-
-
 def test_inline_needs_a_terminal(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     import sys
 
     monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
-    assert main(["--inline"]) == 2
+    assert main([]) == 2
     assert "taleweaver needs a terminal to play" in capsys.readouterr().err
 
 
@@ -38,8 +31,8 @@ def test_inline_flags_choose_the_theme(monkeypatch: pytest.MonkeyPatch) -> None:
     from taleweaver_client.term.theme import LIGHT, Theme
 
     seen: list[Theme] = []
-    monkeypatch.setattr(cli, "run_inline", lambda theme: seen.append(theme) or 0)
-    assert main(["--inline", "--theme", "light", "--no-color"]) == 0
+    monkeypatch.setattr(cli, "run_client", lambda theme: seen.append(theme) or 0)
+    assert main(["--theme", "light", "--no-color"]) == 0
     assert seen[0].palette == LIGHT and not seen[0].color
 
 
@@ -59,5 +52,66 @@ def test_ctrl_c_outside_a_prompt_exits_quietly(
         raise KeyboardInterrupt
 
     monkeypatch.setattr(app.asyncio, "run", interrupted)
-    assert app.run_inline(Theme(DARK), services=object()) == 130  # type: ignore[arg-type]
+    assert app.run_client(Theme(DARK), services=object()) == 130  # type: ignore[arg-type]
     assert "Traceback" not in capsys.readouterr().err
+
+
+def test_no_arguments_runs_the_launcher(monkeypatch: pytest.MonkeyPatch) -> None:
+    from taleweaver_client.term.theme import DARK
+
+    seen: list[object] = []
+    monkeypatch.setattr(cli, "run_client", lambda theme: seen.append(theme) or 0)
+    monkeypatch.setattr(cli, "saved_theme", lambda: None)
+    assert main([]) == 0
+    assert seen[0].palette == DARK  # type: ignore[attr-defined]
+
+
+def test_inline_flag_is_gone() -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(["--inline"])
+    assert raised.value.code == 2
+
+
+def test_saved_theme_is_used_and_the_flag_wins(monkeypatch: pytest.MonkeyPatch) -> None:
+    from taleweaver_client.term.theme import DARK, LIGHT
+
+    seen: list[object] = []
+    monkeypatch.setattr(cli, "run_client", lambda theme: seen.append(theme) or 0)
+    monkeypatch.setattr(cli, "saved_theme", lambda: "light")
+    main([])
+    main(["--theme", "dark"])
+    assert [t.palette for t in seen] == [LIGHT, DARK]  # type: ignore[attr-defined]
+
+
+def test_login_needs_a_terminal(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import sys
+
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
+    assert main(["login"]) == 2
+    assert "needs a terminal" in capsys.readouterr().err
+
+
+def test_login_passes_the_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[object] = []
+    monkeypatch.setattr(cli, "run_login", lambda theme, server: seen.append(server) or 0)
+    assert main(["login", "tw.example"]) == 0 and main(["login"]) == 0
+    assert seen == ["tw.example", None]
+
+
+def test_logout_forgets_the_token(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: object
+) -> None:
+    from pathlib import Path
+
+    from taleweaver_client.config import Credentials, CredentialStore
+
+    store = CredentialStore(Path(str(tmp_path)) / "credentials.json")
+    store.save(Credentials(server_url="https://tw.example", username="mira", token="tok-secret"))
+    monkeypatch.setattr(cli, "default_store", lambda: store)
+    monkeypatch.setattr(cli, "revoke", lambda creds: None)  # the server isn't asked in a test
+    assert main(["logout"]) == 0
+    assert store.load().token is None  # type: ignore[union-attr]
+    out = capsys.readouterr().out
+    assert "Logged out." in out and "tok-secret" not in out

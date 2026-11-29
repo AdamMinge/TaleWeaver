@@ -77,3 +77,14 @@ def test_default_store_uses_the_roaming_app_folder(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(config.platformdirs, "user_config_path", fake_path)
     assert config.default_store().path == Path("/somewhere/taleweaver/credentials.json")
     assert seen == {"name": "taleweaver", "appauthor": False, "roaming": True}
+
+
+def test_settings_round_trip_and_a_damaged_file_is_the_defaults(tmp_path: Path) -> None:
+    from taleweaver_client.config import ClientSettings, SettingsStore
+
+    s = SettingsStore(tmp_path / "taleweaver" / "settings.json")
+    assert s.load() == ClientSettings()
+    s.save(ClientSettings(theme="light"))
+    assert s.load().theme == "light"
+    s.path.write_text("{oops")
+    assert s.load() == ClientSettings()
