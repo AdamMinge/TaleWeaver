@@ -132,3 +132,10 @@ async def test_waiting_ignores_keys_and_escape_closes() -> None:
             assert "too hurt" in drawn(screen)
             await press(ESC)
             assert running.closed
+
+
+def test_every_stat_is_shown() -> None:
+    stats = [(f"Stat{i}", str(i)) for i in range(13)]
+    with term(rows=30, columns=80) as (io, _, _, _):
+        shown = drawn(GearScreen(io, THEME, a_view(stats=stats), Sent()), rows=30, columns=80)
+    assert all(f"Stat{i} {i}" in shown for i in range(13))

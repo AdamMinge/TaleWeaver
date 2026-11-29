@@ -111,7 +111,7 @@ class LevelUpScreen(InlineScreen):
             )
             title, lines = rows[0], rows[1:]
             if section == self.section:
-                height = max(1, left - 2 * len(others))
+                height = max(1, left - 1 - 2 * len(others))  # after its own title
                 out += [title, *windowed(lines, self.cursor[section], height)]
             else:
                 out += [title, *windowed(lines, self.cursor[section], 1)]

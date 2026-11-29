@@ -50,7 +50,7 @@ from ..services import ClientServices
 from ..tabs import TABS
 from .io import TermIO
 from .panel import TabPanel, member_names, tab_command
-from .prompt import INTERRUPTED, PlayPrompt
+from .prompt import INTERRUPTED, PlayPrompt, status_text
 from .screens import Screens
 from .story import StoryPrinter, card, suggestions_line
 from .theme import Theme
@@ -84,6 +84,7 @@ class Prompt(Protocol):
 
 class Screen(Protocol):
     kind: str
+    status_line: Callable[[], Text] | None
 
     async def run(self) -> Any: ...
     def close(self, result: Any = None) -> None: ...
@@ -211,7 +212,8 @@ class PlaySession:
                 delays = schedule(self._backoff)
             reconnecting = True
             for screen in self._open_screens():
-                screen.set_waiting(RECONNECTING)
+                if screen is self._fight or screen in self._forms.values():
+                    screen.set_waiting(RECONNECTING)  # the resent state or a resync frees it
             self._line(reason.message, "warning")
             self._prompt.set_status(self._status, RECONNECTING)
             await self._sleep(next(delays))
@@ -261,6 +263,8 @@ class PlaySession:
         self._prompt.set_status(self._status, reason.message)
 
     async def _send(self, message: Action | Command) -> bool:
+        if isinstance(message, Command):
+            self._dropping.discard(message.name)  # asked again: its answer is wanted
         if self._conn is None:
             self._line(NOT_CONNECTED, "warning")
             return False
@@ -398,7 +402,8 @@ class PlaySession:
                 self._fight.update_view(view)
             else:
                 self._fight = self._screens.fight(view, self._pick)
-                self._open(self._fight)
+                self._close_forms()
+                self._open(self._fight, first=True)
         elif isinstance(view, LootView):
             if self._fight is not None:  # the loot of the fight on screen: after it
                 self._loot_waiting = view
@@ -411,11 +416,26 @@ class PlaySession:
         else:
             self._show_form(view)
 
-    def _open(self, screen: Screen) -> None:
+    def _open(self, screen: Screen, *, first: bool = False) -> None:
         """Queue a screen; the prompt gives the terminal up (keeping what was typed)."""
-        self._waiting_screens.append(screen)
+        screen.status_line = self._status_text
+        if first:
+            self._waiting_screens.appendleft(screen)
+        else:
+            self._waiting_screens.append(screen)
         if self._current is None:
             self._prompt.interrupt()
+
+    def _status_text(self) -> Text:
+        return status_text(self._status, self._theme)
+
+    def _close_forms(self) -> None:
+        """A fight began: shops, gear and level-up close (the server refuses them now)."""
+        forms, self._forms = list(self._forms.values()), {}
+        for form in forms:
+            if form in self._waiting_screens:
+                self._waiting_screens.remove(form)
+            form.close(None)
 
     async def _run_screen(self, screen: Screen) -> None:
         self._current = screen

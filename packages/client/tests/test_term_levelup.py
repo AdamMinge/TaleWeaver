@@ -130,3 +130,14 @@ async def test_a_long_section_follows_the_cursor() -> None:
             shown = drawn(screen, rows=24, columns=80)
     assert "Skill 060" in shown and "Skill 000" not in shown
     assert len(shown.rstrip("\n").split("\n")) <= 23
+
+
+async def test_the_last_section_keeps_its_cursor_in_view() -> None:
+    abilities = [lrow(f"a{i:02}", f"Ability {i:02}", 0) for i in range(40)]
+    with term(rows=24, columns=80) as (io, pipe, _, _):
+        screen = LevelUpScreen(io, THEME, a_view(abilities=abilities), Sent())
+        async with Running(screen, pipe) as press:
+            await press(TAB + TAB + "\x1b[A")  # Abilities, then up: the last one
+            shown = drawn(screen, rows=24, columns=80)
+    assert "Ability 39" in shown
+    assert len(shown.rstrip("\n").split("\n")) <= 23

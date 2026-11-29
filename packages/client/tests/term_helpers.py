@@ -148,6 +148,7 @@ class FakeScreen:
         self.resynced = 0
         self.running = False
         self._done: Any = None
+        self.status_line: Any = None
 
     async def run(self) -> Any:
         import asyncio

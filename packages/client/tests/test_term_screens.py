@@ -111,3 +111,14 @@ async def test_waiting_ignores_sending_keys_and_a_view_clears_it() -> None:
         assert not camp.waiting and "Reconnecting" not in text(camp)
         io.input.send_text("r")
         assert await asyncio.wait_for(task, 2) == ("rest", "")
+
+
+def test_the_status_line_is_drawn_last() -> None:
+    from rich.text import Text as RichText
+
+    with term(rows=12) as (io, _, _, _):
+        camp = CampScreen(io, THEME, CAMP)
+        camp.status_line = lambda: RichText("Mira L2 · HP 30/44")
+        shown = text(camp, rows=12)
+    lines = shown.rstrip("\n").split("\n")
+    assert lines[-1] == "Mira L2 · HP 30/44" and len(lines) <= 12

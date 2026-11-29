@@ -710,3 +710,79 @@ async def test_a_levelup_state_opens_the_levelup_screen(tmp_path: Path) -> None:
     assert "isn't in the inline client" not in t.story()
     screen.close(None)
     await t.leave()
+
+
+# --- review fixes -------------------------------------------------------------------------
+
+
+async def test_asking_again_reopens_a_screen_closed_while_waiting(tmp_path: Path) -> None:
+    conn = connected(shop_state())
+    t = await fight_table(tmp_path, conn)
+    shop = t.screens.last("shop")
+    await until(lambda: shop.running)
+    shop.set_waiting("…")
+    shop.close(None)  # its answer died with a dropped connection: none comes
+    await t.type("/shop harl")
+    conn.queue.put_nowait(shop_state())
+    await until(lambda: len(t.screens.made) == 2, "the shop asked for again")
+    t.screens.made[-1].close(None)
+    await t.leave()
+
+
+async def test_loot_gear_reopens_a_gear_screen_closed_while_waiting(tmp_path: Path) -> None:
+    conn = connected(gear_state())
+    t = await fight_table(tmp_path, conn)
+    gear = t.screens.last("gear")
+    await until(lambda: gear.running)
+    gear.set_waiting("…")
+    gear.close(None)
+    conn.queue.put_nowait(loot_state())
+    await until(lambda: [s for s in t.screens.made if s.kind == "loot"])
+    loot = t.screens.last("loot")
+    await until(lambda: loot.running)
+    loot.close("gear")
+    await until(lambda: conn.sent[-1] == Command(name="gear"))
+    conn.queue.put_nowait(gear_state())
+    await until(lambda: len([s for s in t.screens.made if s.kind == "gear"]) == 2)
+    t.screens.last("gear").close(None)
+    await t.leave()
+
+
+async def test_camp_open_during_a_reconnect_keeps_its_keys(tmp_path: Path) -> None:
+    first = connected(camp_state())
+    second = connected()
+    t = await fight_table(tmp_path, first, second)
+    camp = t.screens.last("camp")
+    await until(lambda: camp.running)
+    first.queue.put_nowait(ConnectionLostError(reason_for(1006)))
+    await until(lambda: "Reconnected." in t.story())
+    assert not camp.waiting
+    camp.close(None)
+    await t.leave()
+
+
+async def test_a_fight_that_starts_while_a_shop_is_open_takes_over(tmp_path: Path) -> None:
+    conn = connected(shop_state())
+    t = await fight_table(tmp_path, conn)
+    shop = t.screens.last("shop")
+    await until(lambda: shop.running)
+    conn.queue.put_nowait(fight_state())
+    await until(lambda: [s for s in t.screens.made if s.kind == "fight"], "the fight")
+    fight = t.screens.last("fight")
+    await until(lambda: fight.running, "the fight running")
+    assert not shop.running
+    fight.close(None)
+    conn.queue.put_nowait(shop_state())  # the shop isn't dropped afterwards
+    await until(lambda: len([s for s in t.screens.made if s.kind == "shop"]) == 2)
+    t.screens.last("shop").close(None)
+    await t.leave()
+
+
+async def test_screens_get_the_status_line(tmp_path: Path) -> None:
+    conn = connected(fight_state())
+    t = await fight_table(tmp_path, conn)
+    fight = t.screens.last("fight")
+    await until(lambda: fight.running)
+    assert "HP 30/40" in fight.status_line().plain
+    fight.close(None)
+    await t.leave()

@@ -110,13 +110,11 @@ class GearScreen(InlineScreen):
 
     def body(self, room: int, columns: int) -> list[Text]:
         view = self.view
-        stats = Text(f"HP {view.hp} · MP {view.mp}", style="bold")
-        for label, value in view.stats:
-            stats.append(f" · {label} {value}", style=self.style("dim"))
+        stats = self._stats(columns)
         done = [Text(view.done, style=self.style("good"))] if view.done else []
         line = self._current()
         card = render_card(line, self.column, self._theme) if line is not None else []
-        left = max(0, room - 1 - len(done))
+        left = max(0, room - len(stats) - len(done))
         list_rows = max(
             2, min(left - min(len(card), left // 3), max(len(view.worn), len(view.bag)) + 1)
         )
@@ -138,7 +136,19 @@ class GearScreen(InlineScreen):
                 *bag_block[1 : 1 + each],
             ]
         card = card[: max(0, left - len(listing))]
-        return [stats, *listing, *card, *done]
+        return [*stats, *listing, *card, *done]
+
+    def _stats(self, columns: int) -> list[Text]:
+        """HP, MP and every stat, wrapped to the width (none is cut off)."""
+        view = self.view
+        lines = [Text(f"HP {view.hp} · MP {view.mp}", style="bold")]
+        for label, value in view.stats:
+            part = f"{label} {value}"
+            if len(lines[-1].plain) + 3 + len(part) > columns - 1:
+                lines.append(Text(part, style=self.style("dim")))
+            else:
+                lines[-1].append(f" · {part}", style=self.style("dim"))
+        return lines
 
     def _intent(self, action: Literal["look", "wear", "take_off", "use"], **fields: str) -> None:
         if self.waiting:

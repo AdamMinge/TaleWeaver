@@ -4,6 +4,7 @@ terminal's height. While a request is out the screen waits: keys that would send
 ignored until the next view (or an error) arrives."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from typing import Any, ClassVar
 
 from prompt_toolkit.application import Application
@@ -31,6 +32,7 @@ class InlineScreen(ABC):
         self._app: Application[Any] | None = None
         self._closed = False
         self._result: Any = None
+        self.status_line: Callable[[], Text] | None = None  # drawn in the last row
 
     # --- what a screen provides ----------------------------------------------------------
 
@@ -89,6 +91,8 @@ class InlineScreen(ABC):
         if self.notice:
             lines.append(Text(self.notice, style=self.style("warning")))
         lines.append(Text(self.hint(), style=self.style("dim")))
+        if self.status_line is not None:
+            lines.append(self.status_line())
         out: StyleAndTextTuples = []
         for i, line in enumerate(lines):
             if i:
