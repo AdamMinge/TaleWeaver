@@ -40,18 +40,22 @@ def revoke(creds: Credentials) -> None:
     """Tell the server the token is done with (best effort: it is forgotten here anyway)."""
 
     async def call() -> None:
-        with contextlib.suppress(ApiError):
-            await ApiClient(creds.server_url, creds.token).logout()
+        async with ApiClient(creds.server_url, creds.token) as api:
+            with contextlib.suppress(ApiError):
+                await api.logout()
 
     asyncio.run(call())
 
 
 def logout() -> int:
+    """Forget the token here first, then tell the server (a slow server can be given up on
+    with Ctrl+C: the login is gone from this computer either way)."""
     store = default_store()
     creds = store.load()
     if creds is not None and creds.token:
-        revoke(creds)
         store.forget_token()
+        with contextlib.suppress(KeyboardInterrupt):
+            revoke(creds)
     print(LOGGED_OUT)
     return 0
 

@@ -142,12 +142,9 @@ class Launcher:
     async def login(self, server: str | None) -> bool:
         """`taleweaver login [server]`: the server (when given) and the login, nothing more;
         True when logged in."""
-        if server is not None:
-            if not await self._use_server(server):
-                return False
-            current = self._creds()
-            if current is not None and current.token:  # a fresh login was asked for
-                self._services.store.forget_token()
+        if server is not None and not await self._use_server(server):
+            return False
+        await self._revoke_saved()  # a fresh login was asked for
         while True:
             creds = self._creds()
             if creds is not None and creds.token:
@@ -165,8 +162,18 @@ class Launcher:
         self._say(result.message, "good")
         previous = self._creds()
         if previous is None or previous.server_url != url:
+            await self._revoke_saved()  # the old server's token is done with
             self._services.store.save(Credentials(server_url=url))
         return True
+
+    async def _revoke_saved(self) -> None:
+        """Forget the saved token, telling its server first (best effort)."""
+        creds = self._creds()
+        if creds is None or not creds.token:
+            return
+        with contextlib.suppress(ApiError):
+            await self._api().logout()
+        self._services.store.forget_token()
 
     def _toggle_theme(self) -> None:
         light = self.theme.palette is not LIGHT

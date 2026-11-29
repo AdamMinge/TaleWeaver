@@ -39,6 +39,7 @@ class FakeServer:
     calls: list[str] = field(default_factory=list)
     me_failures: list[ApiError] = field(default_factory=list)  # raised by the next me() calls
     failures: dict[str, ApiError] = field(default_factory=dict)  # call name -> raised once
+    issued: int = 0
     pack_list: list[PackInfo] = field(
         default_factory=lambda: [
             PackInfo(pack_id="base", name="Base World", description="", builtin=True, revision=1)
@@ -46,7 +47,8 @@ class FakeServer:
     )
 
     def issue(self, username: str) -> TokenResponse:
-        token = f"tok-{username}-{len(self.tokens)}"
+        self.issued += 1  # never reused, even after a token is revoked
+        token = f"tok-{username}-{self.issued}"
         self.tokens[token] = username
         return TokenResponse(
             token=token, user=UserInfo(id=uuid4(), username=username, role="player")

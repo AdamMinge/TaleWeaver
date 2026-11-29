@@ -115,3 +115,23 @@ def test_logout_forgets_the_token(
     assert store.load().token is None  # type: ignore[union-attr]
     out = capsys.readouterr().out
     assert "Logged out." in out and "tok-secret" not in out
+
+
+def test_logout_forgets_first_even_if_the_server_hangs(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: object
+) -> None:
+    from pathlib import Path
+
+    from taleweaver_client.config import Credentials, CredentialStore
+
+    store = CredentialStore(Path(str(tmp_path)) / "credentials.json")
+    store.save(Credentials(server_url="https://tw.example", username="mira", token="tok-secret"))
+    monkeypatch.setattr(cli, "default_store", lambda: store)
+
+    def interrupted(creds: object) -> None:
+        assert store.load().token is None  # type: ignore[union-attr]  # forgotten before asking
+        raise KeyboardInterrupt  # the player gave up waiting on the server
+
+    monkeypatch.setattr(cli, "revoke", interrupted)
+    assert main(["logout"]) == 0
+    assert "Logged out." in capsys.readouterr().out
