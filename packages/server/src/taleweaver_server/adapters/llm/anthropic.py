@@ -20,8 +20,9 @@ from typing import Any
 
 import anthropic
 import httpx2
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
+from taleweaver_server.adapters.llm.lookups import parse_reply, run_lookup
 from taleweaver_server.application.schema import strict_json_schema
 from taleweaver_server.domain.llm import (
     Billed,
@@ -174,22 +175,9 @@ class AnthropicLLM:
             raise
 
     async def _run_tool(self, by_name: dict[str, LookupTool], block: Any) -> dict[str, Any]:
-        result: dict[str, Any] = {"type": "tool_result", "tool_use_id": block.id}
-        tool = by_name.get(block.name)
-        if tool is None:
-            return result | {"content": f"no tool named {block.name}", "is_error": True}
-        try:
-            arg = tool.input_model.model_validate(block.input)
-        except ValidationError:
-            return result | {
-                "content": "the input didn't match the tool's schema",
-                "is_error": True,
-            }
-        try:
-            return result | {"content": await tool.run(arg)}
-        except Exception:
-            log.exception("lookup tool %s failed", tool.name)
-            return result | {"content": "the lookup failed", "is_error": True}
+        outcome = await run_lookup(by_name, block.name, block.input)
+        result = {"type": "tool_result", "tool_use_id": block.id, "content": outcome.text}
+        return result | {"is_error": True} if outcome.is_error else result
 
     async def stream_text(
         self, call: ModelCall, prompt: Prompt, on_text: Callable[[str], Awaitable[None]]
@@ -224,10 +212,7 @@ class AnthropicLLM:
 
 
 def _parse[T: BaseModel](schema: type[T], message: Any) -> T:
-    try:
-        return schema.model_validate_json(_text(message))
-    except ValidationError:
-        raise LLMError("the structured reply didn't match its schema") from None
+    return parse_reply(schema, _text(message))
 
 
 def _error_type(error: anthropic.APIError) -> str | None:

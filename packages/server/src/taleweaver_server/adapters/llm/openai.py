@@ -22,8 +22,9 @@ from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
 
 import openai
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
+from taleweaver_server.adapters.llm.lookups import parse_reply, run_lookup
 from taleweaver_server.application.schema import strict_json_schema
 from taleweaver_server.domain.llm import (
     Billed,
@@ -178,19 +179,8 @@ class OpenAILLM:
             raise
 
     async def _run_tool(self, by_name: dict[str, LookupTool], item: Any) -> dict[str, Any]:
-        result: dict[str, Any] = {"type": "function_call_output", "call_id": item.call_id}
-        tool = by_name.get(item.name)
-        if tool is None:
-            return result | {"output": f"no tool named {item.name}"}
-        try:
-            arg = tool.input_model.model_validate_json(item.arguments)
-        except ValidationError:
-            return result | {"output": "the input didn't match the tool's schema"}
-        try:
-            return result | {"output": await tool.run(arg)}
-        except Exception:
-            log.exception("lookup tool %s failed", tool.name)
-            return result | {"output": "the lookup failed"}
+        outcome = await run_lookup(by_name, item.name, item.arguments)  # no error flag here
+        return {"type": "function_call_output", "call_id": item.call_id, "output": outcome.text}
 
     async def stream_text(
         self, call: ModelCall, prompt: Prompt, on_text: Callable[[str], Awaitable[None]]
@@ -222,10 +212,7 @@ class OpenAILLM:
 
 
 def _parse[T: BaseModel](schema: type[T], response: Any) -> T:
-    try:
-        return schema.model_validate_json(_text(response))
-    except ValidationError:
-        raise LLMError("the structured reply didn't match its schema") from None
+    return parse_reply(schema, _text(response))
 
 
 def _by_code(code: str | None) -> LLMError | None:
