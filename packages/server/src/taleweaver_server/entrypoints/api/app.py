@@ -18,6 +18,7 @@ from ..admin import routes as admin_routes
 from ..admin.session import COOKIE, LOGIN, PATH, BadCsrfError, NotAdminError, NotSignedInError
 from . import auth, catalog, client_index, games, health, play
 from .errors import install_error_handlers
+from .limits import BodyLimit
 from .sessions import PlaySessions
 
 API_PREFIX = "/api/v1"
@@ -50,6 +51,7 @@ def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> F
     install_error_handlers(app)
     app.include_router(client_index.router)
     _mount_admin(app)
+    app.add_middleware(BodyLimit)  # added last: outermost, before anything reads a body
     return app
 
 

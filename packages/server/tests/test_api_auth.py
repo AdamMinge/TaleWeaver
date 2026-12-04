@@ -77,5 +77,7 @@ async def test_validation_errors_use_the_error_format() -> None:
 async def test_oversized_login_fields_are_rejected_before_any_work() -> None:
     m = memory_app()
     async with client(m.app) as c:
-        r = await c.post("/auth/login", json={"username": "x" * 100_000, "password": PASSWORD})
-    assert r.status_code == 422
+        huge = await c.post("/auth/login", json={"username": "x" * 100_000, "password": PASSWORD})
+        long = await c.post("/auth/login", json={"username": "x" * 10_000, "password": PASSWORD})
+    assert huge.status_code == 413  # past the body limit: refused before the app reads it
+    assert long.status_code == 422  # under it: the field's own length check
