@@ -1,22 +1,21 @@
 """The "Previously:" recap: prepared by the worker once a game has been idle a while, and
 shown once when the player comes back. Built only from what the party knows."""
 
-from collections.abc import Callable
 from datetime import datetime, timedelta
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from taleweaver_server.domain.llm import ChatMessage, LLMClient, Prompt, SystemBlock
+from taleweaver_server.domain.llm import ChatMessage, Prompt, SystemBlock
 from taleweaver_server.domain.memory import Job
 from taleweaver_server.domain.models import NewBlock
 from taleweaver_server.domain.ports import Clock, UnitOfWorkFactory
 
 from ..games import owned_game
 from ..jobs import Postpone
-from ..metering import CheckSpend, SpendLimitError, day_start
-from ..settings import LiveSettings
+from ..metering import SpendLimitError, day_start
 from ..views import story_block
+from .access import ModelAccess
 from .game_master import TurnSink
 from .prompts import recap_instructions
 from .roles import RECAP
@@ -41,17 +40,10 @@ class PrepareRecap:
     def __init__(
         self,
         uow_factory: UnitOfWorkFactory,
-        llm_for: Callable[[UUID, UUID], LLMClient],
-        check_spend: CheckSpend,
-        live: LiveSettings,
+        access: ModelAccess,
         clock: Clock,
     ) -> None:
-        self._uow_factory, self._llm_for = uow_factory, llm_for
-        self._check_spend, self._live, self._clock = check_spend, live, clock
-
-    @property
-    def _models(self) -> tuple[str, str]:
-        return self._live.snapshot.models  # read per call: a change applies to the next one
+        self._uow_factory, self._access, self._clock = uow_factory, access, clock
 
     async def handle(self, job: Job) -> None:
         if job.game_id is not None:
@@ -64,7 +56,9 @@ class PrepareRecap:
             game = await uow.games.get(game_id)
             if game is None:
                 return False
-            idle_from = game.last_played_at + timedelta(minutes=self._live.snapshot.idle_minutes)
+            idle_from = game.last_played_at + timedelta(
+                minutes=self._access.live.snapshot.idle_minutes
+            )
             if now < idle_from:
                 raise Postpone(idle_from)
             state = await uow.games.get_state(game_id)
@@ -82,7 +76,7 @@ class PrepareRecap:
             ]
             last_turns = [t.narration for t in await uow.turns.recent(game_id, RECAP_TURNS)]
         try:
-            await self._check_spend.execute(game.owner_id)
+            await self._access.check(game.owner_id)
         except SpendLimitError:
             raise Postpone(_tomorrow(now)) from None
         message = (
@@ -97,8 +91,8 @@ class PrepareRecap:
             ),
             (ChatMessage("user", message),),
         )
-        llm = self._llm_for(game.owner_id, game_id)
-        reply = await llm.structured(RECAP.call(self._live.models_for(game)), prompt, RecapReply)
+        llm = self._access.llm(game.owner_id, game_id)
+        reply = await llm.structured(RECAP.call(self._access.models(game)), prompt, RecapReply)
         text = reply.value.text.strip()[:MAX_RECAP]
         if not text:
             return False

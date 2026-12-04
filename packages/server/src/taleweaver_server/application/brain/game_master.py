@@ -8,7 +8,7 @@ narration and the committed blocks go to a `TurnSink`, which never fails the tur
 
 import asyncio
 import logging
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from typing import Protocol
@@ -26,9 +26,8 @@ from taleweaver_server.domain.ports import Clock, Embedder, UnitOfWork, UnitOfWo
 
 from ..fight import FightService, FightStep
 from ..games import owned_game
-from ..metering import CheckSpend
-from ..settings import LiveSettings
 from ..views import story_block
+from .access import ModelAccess
 from .context import RECENT_TURNS, ContextBuilder, Remembered
 from .lookups import MemorySearch, lookup_tools
 from .memory import BEHIND_AFTER
@@ -59,9 +58,6 @@ class TurnSink(Protocol):
 
     async def chunk(self, text: str) -> None: ...
     async def send(self, message: ServerMessage) -> None: ...
-
-
-LLMFor = Callable[[UUID, UUID], LLMClient]  # (user, game) -> a metered client
 
 
 class _SafeSink:
@@ -115,29 +111,22 @@ def _results(results: Sequence[OpResult]) -> str:
 
 
 class GameMaster:
-    def __init__(  # noqa: PLR0913, PLR0917 - the coordinator's collaborators
+    def __init__(  # noqa: PLR0913 - the coordinator's collaborators
         self,
         uow_factory: UnitOfWorkFactory,
-        llm_for: LLMFor,
-        check_spend: CheckSpend,
-        live: LiveSettings,
+        access: ModelAccess,
         clock: Clock,
+        *,
         builder: ContextBuilder | None = None,
         embedder: Embedder | None = None,
         fights: FightService | None = None,
     ) -> None:
         self._uow_factory = uow_factory
-        self._llm_for = llm_for
-        self._check_spend = check_spend
-        self._live = live
+        self._access = access
         self._clock = clock
         self._builder = builder or ContextBuilder()
         self._embedder = embedder
         self._fights = fights or FightService(uow_factory, clock)
-
-    @property
-    def _models(self) -> tuple[str, str]:
-        return self._live.snapshot.models  # read per call: a change applies to the next one
 
     @staticmethod
     def _safe(sink: TurnSink) -> TurnSink:
@@ -147,7 +136,7 @@ class GameMaster:
 
     async def opening(self, game_id: UUID, owner_id: UUID, sink: TurnSink) -> bool:
         """Open a game that has no turn yet; False when it already began."""
-        sink, llm = self._safe(sink), self._llm_for(owner_id, game_id)
+        sink, llm = self._safe(sink), self._access.llm(owner_id, game_id)
         async with self._uow_factory() as uow:  # most games began long ago: don't wait for
             await owned_game(uow, game_id, owner_id)  # the lock (and a pooled connection)
             if await uow.turns.last(game_id) is not None:  # to find that out
@@ -157,15 +146,15 @@ class GameMaster:
             game = await owned_game(uow, game_id, owner_id)
             if await uow.turns.last(game_id) is not None:  # opened meanwhile
                 return False
-            await self._check_spend.execute(owner_id)
+            await self._access.check(owner_id)
             played = await self._play(uow, game, llm, sink, None)
             await uow.commit()
         await self._deliver(sink, played.stored, played.suggestions)
         return True
 
     async def take_turn(self, game_id: UUID, owner_id: UUID, text: str, sink: TurnSink) -> None:
-        await self._check_spend.execute(owner_id)
-        sink, llm = self._safe(sink), self._llm_for(owner_id, game_id)
+        await self._access.check(owner_id)
+        sink, llm = self._safe(sink), self._access.llm(owner_id, game_id)
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
             game = await owned_game(uow, game_id, owner_id)
@@ -190,8 +179,8 @@ class GameMaster:
 
     async def retell(self, game_id: UUID, owner_id: UUID, sink: TurnSink) -> None:
         """Narrate the last turn again: the same outcomes in new words."""
-        await self._check_spend.execute(owner_id)
-        sink, llm = self._safe(sink), self._llm_for(owner_id, game_id)
+        await self._access.check(owner_id)
+        sink, llm = self._safe(sink), self._access.llm(owner_id, game_id)
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
             game = await owned_game(uow, game_id, owner_id)
@@ -281,7 +270,7 @@ class GameMaster:
                 }
             )
             fight = await self._fights.start(uow, game.id, setup)
-        before, settings = original.state, self._live.snapshot
+        before, settings = original.state, self._access.live.snapshot
         if number - before.memory_next + 1 >= settings.memory_window:  # dedupes while pending
             await uow.jobs.enqueue("memory_pass", game.id, "pass", {}, now)
         idle = now + timedelta(minutes=settings.idle_minutes)  # each turn pushes the recap back
@@ -318,7 +307,7 @@ class GameMaster:
     async def _decide(self, turn: _Turn, work: TurnState, message: str) -> TurnPlan:
         system = self._builder.system(turn.game, turn.instructions)
         prompt = Prompt(system, (ChatMessage("user", message),))
-        call = turn.role.call(self._live.models_for(turn.game))
+        call = turn.role.call(self._access.models(turn.game))
         tools = lookup_tools(work, turn.search)
         reply = await turn.llm.structured(call, prompt, TurnPlan, tools)
         return reply.value
@@ -350,7 +339,7 @@ class GameMaster:
                 await turn.sink.chunk(shown)
 
         streamed = await turn.llm.stream_text(
-            NARRATE.call(self._live.models_for(turn.game)), prompt, on_text
+            NARRATE.call(self._access.models(turn.game)), prompt, on_text
         )
         rest = live.flush()
         if rest:

@@ -15,12 +15,13 @@ from taleweaver_protocol import ServerMessage, StoryBlock, TurnDone
 from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.fight import FightEnd, FightService, PendingFight
 from taleweaver_server.application.games import CreateGame, NewGame
-from taleweaver_server.application.metering import CheckSpend, MeteredLLM, SpendLimitError
+from taleweaver_server.application.metering import CheckSpend, SpendLimitError
 from taleweaver_server.application.packs import PublishPackVersion
 from taleweaver_server.application.settings import LiveSettings
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.llm import LLMUnavailableError, LLMUsage
 from taleweaver_server.domain.models import UsageRecord
+from taleweaver_server.entrypoints.wiring import model_access
 
 
 @dataclass
@@ -102,9 +103,7 @@ async def table(*, opened: bool = True, entries: str = BASE_ENTRIES, fights: Any
     live = fixed_live(factory)
     gm = GameMaster(
         factory,
-        lambda u, g: MeteredLLM(llm, factory, clock, live, user_id=u, game_id=g),
-        CheckSpend(factory, clock, live),
-        live,
+        model_access(llm, factory, clock, live, CheckSpend(factory, clock, live)),
         clock,
         fights=fights(factory, clock) if fights else None,
     )

@@ -8,6 +8,7 @@ from builders import T0, FakeClock, at, fixed_live
 from fakes import MemoryStore, memory_uow_factory
 from llm_fakes import ScriptedLLM
 from taleweaver_protocol import ServerMessage, StoryBlock
+from taleweaver_server.application.brain.access import ModelAccess
 from taleweaver_server.application.brain.recap import PrepareRecap, RecapReply, ShowRecap
 from taleweaver_server.application.jobs import Postpone
 from taleweaver_server.application.metering import CheckSpend
@@ -33,7 +34,7 @@ def preparer(store: MemoryStore, llm: Any, clock: FakeClock) -> PrepareRecap:
     factory = memory_uow_factory(store)
     live = fixed_live(factory, models=MODELS)
     spend = CheckSpend(factory, clock, live)
-    return PrepareRecap(factory, lambda u, g: llm, spend, live, clock)
+    return PrepareRecap(factory, ModelAccess(lambda u, g: llm, spend, live), clock)
 
 
 async def with_memories(store: MemoryStore):  # type: ignore[no-untyped-def]

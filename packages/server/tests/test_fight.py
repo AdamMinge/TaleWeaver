@@ -28,11 +28,12 @@ from taleweaver_server.application.fight import (
     setup_fight,
 )
 from taleweaver_server.application.games import CreateGame, NewGame
-from taleweaver_server.application.metering import CheckSpend, MeteredLLM
+from taleweaver_server.application.metering import CheckSpend
 from taleweaver_server.application.packs import PublishPackVersion
 from taleweaver_server.domain.llm import LLMUnavailableError
 from taleweaver_server.domain.models import GameOptions, GameStatus
 from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
+from taleweaver_server.entrypoints.wiring import model_access
 
 MODELS = ("claude-opus-5-5", "claude-haiku-5-5")
 
@@ -123,9 +124,7 @@ async def arena(
         live = fixed_live(factory, models=MODELS)
         story = FightStory(
             factory,
-            lambda u, g: MeteredLLM(llm, factory, clock, live, user_id=u, game_id=g),
-            CheckSpend(factory, clock, live),
-            live,
+            model_access(llm, factory, clock, live, CheckSpend(factory, clock, live)),
             clock,
         )
         service = FightService(

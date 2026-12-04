@@ -32,7 +32,7 @@ from taleweaver_protocol import ServerMessage  # noqa: E402
 from taleweaver_server.adapters.packs.files import BUILTIN_PACKS_DIR, read_pack_dir  # noqa: E402
 from taleweaver_server.application.brain.game_master import GameMaster  # noqa: E402
 from taleweaver_server.application.games import CreateGame, NewGame  # noqa: E402
-from taleweaver_server.application.metering import PRICES, CheckSpend, MeteredLLM  # noqa: E402
+from taleweaver_server.application.metering import PRICES, CheckSpend  # noqa: E402
 from taleweaver_server.application.packs import PublishPackVersion  # noqa: E402
 from taleweaver_server.application.settings import Defaults, LiveSettings  # noqa: E402
 from taleweaver_server.config import SettingsError, load_settings  # noqa: E402
@@ -47,7 +47,11 @@ from taleweaver_server.domain.llm import (  # noqa: E402
     Structured,
 )
 from taleweaver_server.entrypoints.bootstrap import utc_now  # noqa: E402
-from taleweaver_server.entrypoints.wiring import DEFAULT_MODELS, build_llm  # noqa: E402
+from taleweaver_server.entrypoints.wiring import (  # noqa: E402
+    DEFAULT_MODELS,
+    build_llm,
+    model_access,
+)
 
 SCENARIOS = Path(__file__).resolve().parent / "bench_scenarios"
 SPEND = "--yes-spend"
@@ -152,9 +156,7 @@ async def run_one(scenario: Scenario, models: tuple[str, str], provider: LLMClie
     counted = Counted(provider)
     gm = GameMaster(
         factory,
-        lambda u, g: MeteredLLM(counted, factory, clock, live, user_id=u, game_id=g),
-        CheckSpend(factory, clock, live),
-        live,
+        model_access(counted, factory, clock, live, CheckSpend(factory, clock, live)),
         clock,
     )
     row = Row(scenario.name, models)

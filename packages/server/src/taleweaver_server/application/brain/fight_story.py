@@ -21,9 +21,9 @@ from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 
 from ..fight import FightEnd, StorySink, Tactician, action_label
 from ..games import owned_game
-from ..metering import CheckSpend, SpendLimitError
-from ..settings import LiveSettings
+from ..metering import SpendLimitError
 from ..views import story_block
+from .access import ModelAccess
 from .context import ContextBuilder
 from .narration import LiveFilter, parse_narration
 from .prompts import aftermath_instructions, tactician_instructions
@@ -31,7 +31,6 @@ from .roles import AFTERMATH, TACTICIAN
 
 log = logging.getLogger(__name__)
 
-LLMFor = Callable[[UUID, UUID], LLMClient]  # (user, game) -> a metered client
 OUTCOMES = {"victory": "Victory", "defeat": "Defeat", "fled": "You got away"}
 
 
@@ -60,7 +59,7 @@ def tactic_message(engine: CombatEngine, boss: Combatant, legal: Sequence[Action
 
 def make_tactician(
     llm: LLMClient,
-    models: Callable[[], Awaitable[tuple[str, str]]],
+    models: tuple[str, str],
     check: Callable[[], Awaitable[None]] | None = None,
 ) -> Tactician:
     """A boss's pick by the model; `check` (the spend limit) runs before each call."""
@@ -70,7 +69,7 @@ def make_tactician(
         if check is not None:
             await check()
         prompt = Prompt(system, (ChatMessage("user", tactic_message(engine, boss, legal)),))
-        reply = await llm.structured(TACTICIAN.call(await models()), prompt, TacticReply)
+        reply = await llm.structured(TACTICIAN.call(models), prompt, TacticReply)
         return reply.value.choice, reply.value.line
 
     return pick
@@ -176,42 +175,32 @@ async def narrate_aftermath(  # noqa: PLR0913, PLR0917 - the aftermath's whole c
 class FightStory:
     """The tactician and the aftermath for `FightService`, metered per player."""
 
-    def __init__(  # noqa: PLR0913, PLR0917 - the model's collaborators
+    def __init__(
         self,
         uow_factory: UnitOfWorkFactory,
-        llm_for: LLMFor,
-        check_spend: CheckSpend,
-        live: LiveSettings,
+        access: ModelAccess,
         clock: Clock,
         builder: ContextBuilder | None = None,
     ) -> None:
         self._uow_factory = uow_factory
-        self._llm_for = llm_for
-        self._check_spend = check_spend
-        self._live = live
+        self._access = access
         self._clock = clock
         self._builder = builder or ContextBuilder()
 
-    @property
-    def _models(self) -> tuple[str, str]:
-        return self._live.snapshot.models  # read per call: a change applies to the next one
+    def tactician(self, owner_id: UUID, game: Game) -> Tactician:
+        """Boss moves for this game's fight, with the game's models (read once, here)."""
 
-    def tactician(self, owner_id: UUID, game_id: UUID) -> Tactician:
         async def check() -> None:
-            await self._check_spend.execute(owner_id)
+            await self._access.check(owner_id)
 
-        async def models() -> tuple[str, str]:  # the game's own, when an admin set them
-            async with self._uow_factory() as uow:
-                game = await uow.games.get(game_id)
-            return self._live.models_for(game) if game else self._live.snapshot.models
-
-        return make_tactician(self._llm_for(owner_id, game_id), models, check)
+        llm = self._access.llm(owner_id, game.id)
+        return make_tactician(llm, self._access.models(game), check)
 
     async def aftermath(
         self, game_id: UUID, owner_id: UUID, end: FightEnd, sink: StorySink
     ) -> None:
         async def check() -> None:
-            await self._check_spend.execute(owner_id)
+            await self._access.check(owner_id)
 
         try:
             async with self._uow_factory() as uow:
@@ -222,8 +211,8 @@ class FightStory:
                     game,
                     end,
                     sink,
-                    self._llm_for(owner_id, game_id),
-                    self._live.models_for(game),
+                    self._access.llm(owner_id, game_id),
+                    self._access.models(game),
                     clock=self._clock,
                     builder=self._builder,
                     check=check,

@@ -43,7 +43,7 @@ from taleweaver_protocol import (
 )
 
 from taleweaver_server.domain.errors import DomainError
-from taleweaver_server.domain.models import GameStatus
+from taleweaver_server.domain.models import Game, GameStatus
 from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 from taleweaver_server.domain.world import EntityStatus
 
@@ -68,7 +68,7 @@ MoveKind = Literal["attack", "ability", "item", "defend", "flee"]
 ChosenBy = Literal["player", "policy", "tactician"]
 Tactician = Callable[[CombatEngine, Combatant, list[Action]], Awaitable[tuple[int, str]]]
 """A boss's pick: an index into its legal actions, and a line it shouts (or "")."""
-TacticianFor = Callable[[UUID, UUID], Tactician]  # (owner, game): metered for that player
+TacticianFor = Callable[[UUID, Game], Tactician]  # (owner, game): metered for that player
 
 
 class StorySink(Protocol):
@@ -579,7 +579,8 @@ class FightService:
     ) -> FightStep:
         """Enemies move until it's the party's turn or the fight is over; then store it."""
         moves = list(fight.moves)
-        tactician = self._tactician_for(owner_id, game_id) if self._tactician_for else None
+        game = await uow.games.get(game_id)  # read once: the tactician's models, the loot's coin
+        tactician = self._tactician_for(owner_id, game) if self._tactician_for and game else None
         while actor is not None and actor.side == "enemy":
             moves.append(await self._enemy_move(engine, actor, fight, tactician))
             actor = engine.next_turn()
@@ -587,7 +588,6 @@ class FightService:
         view = screen(engine, actor, fight)
         if engine.is_over:
             end = await _finish(uow, game_id, engine)
-            game = await uow.games.get(game_id)
             registry = await uow.content.registry(game_id)
             loot = fight_loot(end, registry, game.currency if game else "")
             shown = ScreenState(screen="loot", view=loot) if loot else None

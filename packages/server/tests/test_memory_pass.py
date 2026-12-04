@@ -10,6 +10,7 @@ from builders import FakeClock, at, fixed_live, game, state, user, version
 from fakes import FakeEmbedder, MemoryStore, memory_uow_factory
 from llm_fakes import ScriptedLLM
 from schema_helpers import optional_params, union_params
+from taleweaver_server.application.brain.access import ModelAccess
 from taleweaver_server.application.brain.memory import (
     EmbedDocs,
     MemoryPass,
@@ -152,7 +153,7 @@ def keeper(
     factory = memory_uow_factory(store)
     live = fixed_live(factory, models=MODELS, window=window)
     spend = CheckSpend(factory, clock, live)
-    return MemoryPass(factory, lambda u, g: llm, spend, live, clock)
+    return MemoryPass(factory, ModelAccess(lambda u, g: llm, spend, live), clock)
 
 
 def prompt_of(llm: ScriptedLLM) -> str:

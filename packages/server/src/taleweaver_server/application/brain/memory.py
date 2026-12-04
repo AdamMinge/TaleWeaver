@@ -3,7 +3,7 @@ docs for search."""
 
 import logging
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict
 
-from taleweaver_server.domain.llm import ChatMessage, LLMClient, LLMError, Prompt, SystemBlock
+from taleweaver_server.domain.llm import ChatMessage, LLMError, Prompt, SystemBlock
 from taleweaver_server.domain.memory import Fact, Job, MemoryDoc
 from taleweaver_server.domain.models import Game
 from taleweaver_server.domain.plan import TurnRecord
@@ -19,8 +19,8 @@ from taleweaver_server.domain.ports import Clock, Embedder, UnitOfWork, UnitOfWo
 from taleweaver_server.domain.world import ENTITY_ID, Entity, EntityKind
 
 from ..jobs import Postpone
-from ..metering import CheckSpend, SpendLimitError, day_start
-from ..settings import LiveSettings
+from ..metering import SpendLimitError, day_start
+from .access import ModelAccess
 from .prompts import memory_instructions
 from .roles import MEMORY
 
@@ -133,17 +133,10 @@ class MemoryPass:
     def __init__(
         self,
         uow_factory: UnitOfWorkFactory,
-        llm_for: Callable[[UUID, UUID], LLMClient],
-        check_spend: CheckSpend,
-        live: LiveSettings,
+        access: ModelAccess,
         clock: Clock,
     ) -> None:
-        self._uow_factory, self._llm_for = uow_factory, llm_for
-        self._check_spend, self._live, self._clock = check_spend, live, clock
-
-    @property
-    def _models(self) -> tuple[str, str]:
-        return self._live.snapshot.models  # read per call: a change applies to the next one
+        self._uow_factory, self._access, self._clock = uow_factory, access, clock
 
     async def handle(self, job: Job) -> None:
         if job.game_id is not None:
@@ -154,13 +147,13 @@ class MemoryPass:
         if batch is None:
             return False
         try:
-            await self._check_spend.execute(batch.game.owner_id)
+            await self._access.check(batch.game.owner_id)
         except SpendLimitError:
             raise Postpone(_tomorrow(self._clock())) from None
-        llm = self._llm_for(batch.game.owner_id, game_id)
+        llm = self._access.llm(batch.game.owner_id, game_id)
         try:
             reply = await llm.structured(
-                MEMORY.call(self._live.models_for(batch.game)), self._prompt(batch), MemoryReply
+                MEMORY.call(self._access.models(batch.game)), self._prompt(batch), MemoryReply
             )
         except LLMError:
             await self._failed(game_id)
@@ -174,7 +167,7 @@ class MemoryPass:
                 return None
             state = await uow.games.get_state(game_id)
             first = state.memory_next
-            if state.turn - first + 1 < self._live.snapshot.memory_window:
+            if state.turn - first + 1 < self._access.live.snapshot.memory_window:
                 return None
             last = min(first + MEMORY_BATCH - 1, state.turn)  # never past the last turn
             recent = await uow.turns.recent(game_id, state.turn - first + 1)

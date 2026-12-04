@@ -41,6 +41,7 @@ from taleweaver_server.application.admin_games import (
     SearchGames,
     SetGameModels,
 )
+from taleweaver_server.application.brain.access import ModelAccess
 from taleweaver_server.application.brain.fight_story import FightStory
 from taleweaver_server.application.brain.game_master import GameMaster
 from taleweaver_server.application.brain.memory import (
@@ -220,6 +221,21 @@ def build_embedder(settings: Settings) -> Embedder | None:
     return FastEmbedder(cache_dir=settings.embed_cache_dir or None)
 
 
+def model_access(
+    llm: LLMClient,
+    uow_factory: UnitOfWorkFactory,
+    clock: Clock,
+    live: LiveSettings,
+    check_spend: CheckSpend,
+) -> ModelAccess:
+    """Every model call metered for the player and game it's made for."""
+
+    def llm_for(user_id: UUID, game_id: UUID) -> LLMClient:
+        return MeteredLLM(llm, uow_factory, clock, live, user_id=user_id, game_id=game_id)
+
+    return ModelAccess(llm_for, check_spend, live)
+
+
 def build_services(  # noqa: PLR0913 - the composition root takes the whole configuration
     settings: Settings,
     uow_factory: UnitOfWorkFactory,
@@ -238,18 +254,12 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     game_master = None
     fights = FightService(uow_factory, clock)
     if llm is not None:
-        model = llm  # bound for the closure, narrowed
-
-        def llm_for(user_id: UUID, game_id: UUID) -> LLMClient:
-            return MeteredLLM(model, uow_factory, clock, live, user_id=user_id, game_id=game_id)
-
-        story = FightStory(uow_factory, llm_for, check_spend, live, clock)
+        access = model_access(llm, uow_factory, clock, live, check_spend)
+        story = FightStory(uow_factory, access, clock)
         fights = FightService(
             uow_factory, clock, tactician_for=story.tactician, aftermath=story.aftermath
         )
-        game_master = GameMaster(
-            uow_factory, llm_for, check_spend, live, clock, embedder=embedder, fights=fights
-        )
+        game_master = GameMaster(uow_factory, access, clock, embedder=embedder, fights=fights)
     return Services(
         login=Login(uow_factory, hasher, codec, LoginThrottle(clock), clock),
         logout=Logout(uow_factory, codec),
@@ -317,12 +327,9 @@ def build_worker(services: Services, uow_factory: UnitOfWorkFactory) -> RunNextJ
         handlers["embed"] = EmbedDocs(uow_factory, services.embedder).handle
     llm, clock, live = services.llm, services.clock, services.live
     if llm is not None:
-
-        def llm_for(user_id: UUID, game_id: UUID) -> LLMClient:
-            return MeteredLLM(llm, uow_factory, clock, live, user_id=user_id, game_id=game_id)
-
-        keeper = MemoryPass(uow_factory, llm_for, services.check_spend, live, clock)
+        access = model_access(llm, uow_factory, clock, live, services.check_spend)
+        keeper = MemoryPass(uow_factory, access, clock)
         handlers["memory_pass"] = keeper.handle
-        recap = PrepareRecap(uow_factory, llm_for, services.check_spend, live, clock)
+        recap = PrepareRecap(uow_factory, access, clock)
         handlers["recap"] = recap.handle
     return RunNextJob(uow_factory, handlers, services.clock)
