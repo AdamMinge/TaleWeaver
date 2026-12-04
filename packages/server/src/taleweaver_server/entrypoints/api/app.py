@@ -68,8 +68,11 @@ def _mount_admin(app: FastAPI) -> None:
     @app.middleware("http")
     async def harden(request: Request, call_next: Any) -> Any:
         response = await call_next(request)
-        if request.url.path == PATH or request.url.path.startswith(f"{PATH}/"):
+        path = request.url.path
+        if path == PATH or path.startswith(f"{PATH}/"):
             response.headers.update(ADMIN_HEADERS)
+            if path.startswith(f"{PATH}/static/"):  # asked again, but a 304 while unchanged
+                response.headers["Cache-Control"] = "no-cache"
         return response
 
     app.mount(f"{PATH}/static", StaticFiles(directory=admin_routes.STATIC_DIR), name="admin-static")

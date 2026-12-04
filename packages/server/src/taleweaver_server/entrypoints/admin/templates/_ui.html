@@ -22,11 +22,11 @@
 </div>
 {%- endmacro %}
 
-{% macro pager(newer="", older="") -%}
+{% macro pager(newer="", older="", newer_label="Newer", older_label="Older") -%}
 {% if newer or older %}
 <div class="d-flex gap-2 mt-3">
-  {% if newer %}<a class="btn btn-outline-secondary btn-sm" href="{{ newer }}">Newer</a>{% endif %}
-  {% if older %}<a class="btn btn-outline-secondary btn-sm" href="{{ older }}">Older</a>{% endif %}
+  {% if newer %}<a class="btn btn-outline-secondary btn-sm" href="{{ newer }}">{{ newer_label }}</a>{% endif %}
+  {% if older %}<a class="btn btn-outline-secondary btn-sm" href="{{ older }}">{{ older_label }}</a>{% endif %}
 </div>
 {% endif %}
 {%- endmacro %}

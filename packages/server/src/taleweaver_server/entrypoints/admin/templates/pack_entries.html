@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-header d-print-none mb-3">
   <div class="page-pretitle"><a href="/admin/packs/{{ v.pack_id|urlencode }}">Back to the pack</a></div>
-  <h2 class="page-title gap-2">{{ v.name }} <span class="text-secondary">{{ v.pack_id }} r{{ v.revision }}</span>{% if not v.published %} {{ badge("draft") }} <span class="text-secondary">(draft)</span>{% endif %}</h2>
+  <h2 class="page-title gap-2">{{ v.name }} <span class="text-secondary">{{ v.pack_id }} r{{ v.revision }}</span>{% if not v.published %} {{ badge("draft") }}{% endif %}</h2>
 </div>
 {% if page.errors %}
 <div class="alert alert-danger" role="alert">

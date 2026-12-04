@@ -7,7 +7,7 @@
   <div class="list-group list-group-flush">
   {% for t in tables %}
     <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/admin/data/{{ t.name }}">
-      <span><code>{{ t.name }}</code></span>{% if t.scope %}<span class="text-secondary">per game</span>{% endif %}
+      <span><code>{{ t.name }}</code></span>{% if t.scope %}<span class="text-secondary">(per game)</span>{% endif %}
     </a>
   {% endfor %}
   </div>

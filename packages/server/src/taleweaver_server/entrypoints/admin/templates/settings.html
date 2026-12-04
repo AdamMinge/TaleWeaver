@@ -64,12 +64,12 @@
   <div class="card-body border-top">
     <form method="post" action="/admin/settings/prices" class="row g-2 align-items-end">
       <input type="hidden" name="csrf" value="{{ session.csrf }}">
-      <div class="col-md-3"><label class="form-label" for="price-model">Model</label><input id="price-model" name="model" class="form-control" required></div>
+      <div class="col-md-2"><label class="form-label" for="price-model">Model</label><input id="price-model" name="model" class="form-control" required></div>
       <div class="col-6 col-md-2"><label class="form-label" for="price-input">Input</label><input id="price-input" name="input" class="form-control" inputmode="decimal" required></div>
       <div class="col-6 col-md-2"><label class="form-label" for="price-output">Output</label><input id="price-output" name="output" class="form-control" inputmode="decimal" required></div>
       <div class="col-6 col-md-2"><label class="form-label" for="price-read">Cache read</label><input id="price-read" name="cache_read" class="form-control" inputmode="decimal" required></div>
       <div class="col-6 col-md-2"><label class="form-label" for="price-write">Cache write</label><input id="price-write" name="cache_write" class="form-control" inputmode="decimal" required></div>
-      <div class="col-md-1"><button type="submit" class="btn btn-primary w-100">Save</button></div>
+      <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Save a model's prices</button></div>
     </form>
   </div>
 </div>

@@ -312,7 +312,8 @@ def test_admin_pages_send_hardening_headers() -> None:
     s = site()
     for path in ("/admin/login", "/admin/static/admin.css"):
         headers = s.client.get(path).headers
-        assert headers["cache-control"] == "no-store", path
+        expected = "no-cache" if "/static/" in path else "no-store"
+        assert headers["cache-control"] == expected, path
         assert headers["x-frame-options"] == "DENY"
         assert headers["content-security-policy"] == CSP
         assert headers["referrer-policy"] == "same-origin"
@@ -765,3 +766,28 @@ def test_tables_scroll_on_narrow_screens() -> None:
     for path in paths:
         page = s.client.get(path).text
         assert page.count("<table") == page.count('class="table-responsive'), path
+
+
+# --- review fixes ----------------------------------------------------------------------------
+
+
+def test_static_files_are_revalidated_not_downloaded_again() -> None:
+    s = site()
+    first = s.client.get("/admin/static/tabler/tabler.min.css")
+    assert first.headers["cache-control"] == "no-cache" and first.headers.get("etag")
+    again = s.client.get(
+        "/admin/static/tabler/tabler.min.css", headers={"If-None-Match": first.headers["etag"]}
+    )
+    assert again.status_code == 304
+    assert again.headers["x-content-type-options"] == "nosniff"
+
+
+def test_the_game_page_names_each_pager_and_old_wording_stays() -> None:
+    s, game_id = with_game()
+    s.login()
+    pager = s.client.get(f"/admin/games/{game_id}?turns=2&story=2").text
+    assert "Newer turns" in pager and "Newer story" in pager
+    assert "Save a model's prices" in s.client.get("/admin/settings").text
+    assert "(per game)" in s.client.get("/admin/data").text
+    s.client.post("/admin/logout", data={"csrf": s.csrf()})
+    assert 'form method="post" action="/admin/login">' in s.client.get("/admin/login").text
