@@ -30,6 +30,7 @@ def _parser() -> argparse.ArgumentParser:
     login.add_argument("server", nargs="?", help="the server to use from now on")
     commands.add_parser("logout", help="forget this computer's login")
     commands.add_parser("update", help="install the client this server offers")
+    commands.add_parser("sandbox", help="test mode: play prepared scenarios (admins)")
     return parser
 
 
@@ -75,9 +76,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "update":
         return run_update()
     theme = choose_theme(args.theme or saved_theme(), args.no_color, os.environ)
-    if args.command == "login":
-        return run_login(theme, args.server)
-    return run_client(theme)
+    themed = {  # the commands that open the terminal UI
+        "login": lambda: run_login(theme, args.server),
+        "sandbox": lambda: run_sandbox(theme),
+    }
+    return themed.get(args.command, lambda: run_client(theme))()
 
 
 def run_update() -> int:
@@ -88,6 +91,12 @@ def run_update() -> int:
 
 def run_client(theme: Theme) -> int:
     from .term.app import run_client as run  # noqa: PLC0415 - only play needs prompt_toolkit
+
+    return run(theme)
+
+
+def run_sandbox(theme: Theme) -> int:
+    from .term.app import run_sandbox as run  # noqa: PLC0415
 
     return run(theme)
 

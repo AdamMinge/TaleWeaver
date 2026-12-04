@@ -9,7 +9,7 @@ from taleweaver_client.config import Credentials
 from taleweaver_client.server_check import ServerCheck
 from taleweaver_client.term.launcher import Launcher
 from taleweaver_client.term.theme import DARK, Theme
-from taleweaver_protocol import GameSummary, PackInfo
+from taleweaver_protocol import GameSummary, PackInfo, ScenarioInfo
 from term_helpers import ScriptedUi, story_out
 
 SERVER = "https://tw.example"
@@ -276,3 +276,53 @@ async def test_escape_on_the_options_starts_nothing(tmp_path: Path) -> None:
     ui = ScriptedUi(("enter", 0), ("enter", 0), ("enter", 0), "Mira", "", "", None)
     await launch(tmp_path, server, ui, logged_in(server))
     assert server.created == []
+
+
+# --- test mode ---------------------------------------------------------------------------
+
+SCENARIOS = [
+    ScenarioInfo(
+        id="fight_two_wolves", title="Fight · two wolves", summary="a soldier", opens="fight"
+    ),
+    ScenarioInfo(
+        id="shop_haggle", title="Shop · haggle and pay", summary="120 coins", opens="shop"
+    ),
+]
+
+
+async def sandbox(tmp_path: Path, server: FakeServer, ui: ScriptedUi) -> tuple[list[Any], str, Any]:
+    services = fake_services(tmp_path, server, logged_in(server))
+    played: list[tuple[GameSummary, str]] = []
+
+    async def play(game: GameSummary, command: str = "") -> None:
+        played.append((game, command))
+
+    out, story = story_out()
+    launcher = Launcher(services, ui, out, THEME, play, sandbox=True)
+    await launcher.run()
+    return played, story.getvalue(), launcher
+
+
+async def test_sandbox_lists_scenarios_and_plays_the_chosen_one(tmp_path: Path) -> None:
+    server = FakeServer(admins={"mira"}, scenarios=SCENARIOS)
+    ui = ScriptedUi(("enter", 1), ("enter", 0), None)  # the shop, then the wolves, then Esc
+    played, _, launcher = await sandbox(tmp_path, server, ui)
+    assert server.started == ["shop_haggle", "fight_two_wolves"]
+    assert [(g.title, g.sandbox, c) for g, c in played] == [
+        ("Shop · haggle and pay", True, "/shop x"),
+        ("Fight · two wolves", True, ""),
+    ]
+    assert ui.titles() == ["Test scenarios"] * 3
+    assert ui.asked[0][2][1].startswith("Shop · haggle and pay") and not launcher.failed
+
+
+async def test_sandbox_as_a_player_says_admins_only(tmp_path: Path) -> None:
+    server = FakeServer(scenarios=SCENARIOS)
+    played, story, launcher = await sandbox(tmp_path, server, ScriptedUi())
+    assert "Test mode is for admins." in story and played == [] and launcher.failed
+
+
+async def test_sandbox_on_an_old_server(tmp_path: Path) -> None:
+    server = FakeServer(admins={"mira"})
+    played, story, launcher = await sandbox(tmp_path, server, ScriptedUi())
+    assert "This server has no test mode; update it." in story and played == [] and launcher.failed

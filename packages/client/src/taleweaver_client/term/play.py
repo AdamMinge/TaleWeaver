@@ -57,6 +57,7 @@ from .story import StoryPrinter, card, suggestions_line
 from .theme import Theme
 
 THINKING = "The game master is thinking…"
+TEST_MARK = "TEST"
 WAIT = "Wait for the game master to finish."
 NOT_CONNECTED = "Not connected — one moment."
 PRESS_ENTER = "Press Enter to return to your games."
@@ -152,8 +153,11 @@ class PlaySession:
 
     # --- the session -------------------------------------------------------------------
 
-    async def run(self, game: GameSummary) -> None:
+    async def run(self, game: GameSummary, first_command: str = "") -> None:
+        """Play `game`; `first_command` (test mode: "/shop haske") is sent once, when the
+        first status line says the connection is up — not again after a reconnect."""
         self._game = game
+        self._first_command = first_command
         self._prompt = self._prompt_factory(self._io, self._theme)
         self._screens = self._screen_factory(self._io, self._theme)
         self._waiting_screens: deque[Screen] = deque()
@@ -175,7 +179,7 @@ class PlaySession:
         self._tasks: set[asyncio.Task[None]] = set()
         self._prompt.on_fetch = self._fetch_tab
         self._say(Text(f"── {game.title} ──", style=self._theme.style("title")))
-        self._prompt.set_status(None, "Connecting…")
+        self._set_status(None, "Connecting…")
         connection = asyncio.create_task(self._connection_loop())
         try:
             while True:
@@ -193,6 +197,16 @@ class PlaySession:
             connection.cancel()  # its connection closes as it goes
             with contextlib.suppress(asyncio.CancelledError):
                 await connection
+
+    def _set_status(self, status: StatusLine | None, extra: str) -> None:
+        """The status line; a test game always says so."""
+        marks = [TEST_MARK] if self._game.sandbox else []
+        self._prompt.set_status(status, " · ".join([*marks, extra] if extra else marks))
+
+    async def _send_first(self, line: str) -> None:
+        parsed = parse_input(line, [])
+        if isinstance(parsed, Send):
+            await self._send(parsed.message)
 
     def _say(self, renderable: RenderableType) -> None:
         self._io.out.print(renderable)
@@ -217,7 +231,7 @@ class PlaySession:
                 if screen is self._fight or screen in self._forms.values():
                     screen.set_waiting(RECONNECTING)  # the resent state or a resync frees it
             self._line(reason.message, "warning")
-            self._prompt.set_status(self._status, RECONNECTING)
+            self._set_status(self._status, RECONNECTING)
             await self._sleep(next(delays))
 
     async def _session(self, reconnecting: bool) -> tuple[CloseReason, bool]:
@@ -262,7 +276,7 @@ class PlaySession:
         self._turn_over()
         self._line(reason.message, "hp_bad")
         self._line(PRESS_ENTER, "dim")
-        self._prompt.set_status(self._status, reason.message)
+        self._set_status(self._status, reason.message)
 
     async def _send(self, message: Action | Command) -> bool:
         if isinstance(message, Command):
@@ -294,7 +308,10 @@ class PlaySession:
         elif isinstance(message, StatusLine):
             self._check_fight_still_on()
             self._status = message
-            self._prompt.set_status(message, THINKING if self._busy else "")
+            self._set_status(message, THINKING if self._busy else "")
+            if self._first_command:
+                line, self._first_command = self._first_command, ""
+                self._spawn(self._send_first(line))
         elif isinstance(message, TurnDone):
             self._turn_over()
             self._refresh_tab()
@@ -352,7 +369,7 @@ class PlaySession:
     def _turn_over(self) -> None:
         self._busy = False
         self._prompt.live_clear()
-        self._prompt.set_status(self._status, "")
+        self._set_status(self._status, "")
 
     # --- the tab panel ----------------------------------------------------------------------
 
@@ -551,4 +568,4 @@ class PlaySession:
             self._busy = True
             self._suggestions = []  # acted on: a number typed now means just that number
             self._prompt.live_start(message.text)
-            self._prompt.set_status(self._status, THINKING)
+            self._set_status(self._status, THINKING)

@@ -141,3 +141,9 @@ def test_update_is_a_subcommand(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: list[bool] = []
     monkeypatch.setattr(cli, "run_update", lambda: seen.append(True) or 0)
     assert main(["update"]) == 0 and seen == [True]
+
+
+def test_sandbox_subcommand_runs_test_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[object] = []
+    monkeypatch.setattr(cli, "run_sandbox", lambda theme: seen.append(theme) or 3)
+    assert main(["sandbox"]) == 3 and len(seen) == 1

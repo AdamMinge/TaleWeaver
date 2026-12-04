@@ -804,3 +804,27 @@ async def test_play_uses_the_catalogue(tmp_path: Path) -> None:
     await until(lambda: Command(name="stats") in conn.sent)
     assert Command(name="party") not in conn.sent  # the members came with the catalogue
     await t.leave()
+
+
+async def test_the_first_command_is_sent_once_after_connecting(tmp_path: Path) -> None:
+    conn, again = connected(), connected()
+    t = Table(tmp_path, [conn, again])
+    t.game = t.game.model_copy(update={"sandbox": True})
+    t.task = asyncio.create_task(t.session.run(t.game, "/shop haske"))
+    await until(lambda: Command(name="shop", args=["haske"]) in conn.sent, "the first command")
+    conn.queue.put_nowait(ConnectionLostError(reason_for(1006)))
+    await until(lambda: len(t.factory.after_seqs) == 2, "the reconnect")
+    await until(lambda: t.prompt.status is not None)
+    await asyncio.sleep(0.02)
+    assert conn.sent.count(Command(name="shop", args=["haske"])) == 1
+    assert not any(isinstance(m, Command) and m.name == "shop" for m in again.sent)
+    await t.leave()
+
+
+async def test_a_test_game_says_test_in_the_status_line(tmp_path: Path) -> None:
+    t = Table(tmp_path, [connected()])
+    t.game = t.game.model_copy(update={"sandbox": True})
+    t.start()
+    await until(lambda: t.prompt.status is not None)
+    assert "TEST" in t.prompt.extra
+    await t.leave()

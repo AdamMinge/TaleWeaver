@@ -12,6 +12,8 @@ from taleweaver_protocol import (
     NewGameRequest,
     PackInfo,
     Role,
+    SandboxGame,
+    ScenarioInfo,
     TokenResponse,
     UserInfo,
 )
@@ -35,6 +37,8 @@ class Api(Protocol):
     async def games(self) -> list[GameSummary]: ...
     async def create_game(self, request: NewGameRequest) -> UUID: ...
     async def archive_game(self, game_id: UUID) -> None: ...
+    async def scenarios(self) -> list[ScenarioInfo]: ...
+    async def start_scenario(self, scenario_id: str) -> SandboxGame: ...
 
 
 @dataclass(frozen=True)

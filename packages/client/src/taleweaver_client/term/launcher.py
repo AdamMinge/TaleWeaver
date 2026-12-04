@@ -6,7 +6,7 @@ games list, and Esc or q on the list leaves.
 
 import asyncio
 import contextlib
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Mapping, Sequence
 from typing import Protocol
 
 from rich.text import Text
@@ -34,7 +34,16 @@ NEW_GAME = "+ New game"
 NEEDS_A_NAME = "Your hero needs a name."
 GAME_KEYS = {"a": "archive", "l": "log out", "t": "theme"}
 
-PlayRunner = Callable[[GameSummary], Awaitable[None]]
+FORBIDDEN, NOT_FOUND = 403, 404
+ADMINS_ONLY = "Test mode is for admins."
+NO_TEST_MODE = "This server has no test mode; update it."
+SCENARIOS = "Test scenarios"
+
+
+class PlayRunner(Protocol):
+    """Plays a game; `command` (test mode) is sent once, when connected."""
+
+    def __call__(self, game: GameSummary, command: str = "") -> Awaitable[None]: ...
 
 
 class Ui(Protocol):
@@ -109,10 +118,13 @@ class Launcher:
         play: PlayRunner,
         *,
         settings: SettingsStore | None = None,
+        sandbox: bool = False,
     ) -> None:
         self._services, self._ui, self._out, self.theme = services, ui, out, theme
         self._play, self._settings = play, settings
         self._username = ""
+        self._sandbox = sandbox  # test mode: prepared scenarios instead of your games
+        self.failed = False  # test mode refused (not an admin, or an older server)
 
     @property
     def _theme(self) -> Theme:
@@ -262,7 +274,7 @@ class Launcher:
                 self._say(LOG_IN_AGAIN, "warning")
                 return True
             return await self._unreachable(e)
-        return await self._games()
+        return await (self._scenarios() if self._sandbox else self._games())
 
     async def _unreachable(self, error: ApiError) -> bool:
         """The server didn't answer: try again, pick another, or (Esc) leave."""
@@ -272,6 +284,34 @@ class Launcher:
         if picked is None:
             return False
         return True if picked[1] == 0 else await self._connect()
+
+    # --- test mode ------------------------------------------------------------------------
+
+    async def _scenarios(self) -> bool:
+        """Pick a scenario, play its fresh test game, back to the list; Esc leaves."""
+        while True:
+            try:
+                scenarios = await self._api().scenarios()
+            except ApiError as e:
+                return self._refused(e)
+            options = [Option(s.title, s.summary) for s in scenarios]
+            picked = await self._ui.choose(SCENARIOS, options)
+            if picked is None:
+                return False
+            try:
+                started = await self._api().start_scenario(scenarios[picked[1]].id)
+            except ApiError as e:
+                self._say(str(e), "error")
+                continue
+            await self._play(started.game, started.command)
+
+    def _refused(self, error: ApiError) -> bool:
+        if error.status == UNAUTHORIZED:
+            return self._forget()
+        message = {FORBIDDEN: ADMINS_ONLY, NOT_FOUND: NO_TEST_MODE}.get(error.status or 0)
+        self._say(message or str(error), "error")
+        self.failed = True
+        return False
 
     # --- your games -----------------------------------------------------------------------
 

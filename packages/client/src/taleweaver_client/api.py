@@ -18,6 +18,8 @@ from taleweaver_protocol import (
     PackInfo,
     RedeemInviteRequest,
     Role,
+    SandboxGame,
+    ScenarioInfo,
     TokenResponse,
     UserInfo,
 )
@@ -135,6 +137,15 @@ class ApiClient:
     async def archive_game(self, game_id: UUID) -> None:
         await self._request("DELETE", f"/games/{game_id}", None)
 
+    async def scenarios(self) -> list[ScenarioInfo]:
+        """Test mode's scenarios (admins; 403 for players, 404 on a server before 1.9)."""
+        return await self._get("/sandbox/scenarios", _SCENARIOS)
+
+    async def start_scenario(self, scenario_id: str) -> SandboxGame:
+        started = await self._request("POST", f"/sandbox/scenarios/{scenario_id}", _SANDBOX_GAME)
+        assert started is not None  # a 201 always has its body
+        return started
+
 
 def _present[V](value: V | None) -> V:
     """A parsed body is never None for these calls; an empty JSON `null` is unexpected."""
@@ -156,6 +167,8 @@ _TOKEN = TypeAdapter(TokenResponse)
 _USER = TypeAdapter(UserInfo)
 _INVITE = TypeAdapter(InviteResponse)
 _PACKS = TypeAdapter(list[PackInfo])
+_SCENARIOS = TypeAdapter(list[ScenarioInfo])
+_SANDBOX_GAME = TypeAdapter(SandboxGame)
 _ARCHETYPES = TypeAdapter(list[ArchetypeInfo])
 _GAMES = TypeAdapter(list[GameSummary])
 _CREATED = TypeAdapter(CreatedResponse)

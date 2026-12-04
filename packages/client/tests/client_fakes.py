@@ -18,6 +18,8 @@ from taleweaver_protocol import (
     LoginRequest,
     NewGameRequest,
     PackInfo,
+    SandboxGame,
+    ScenarioInfo,
     TokenResponse,
     UserInfo,
     Welcome,
@@ -38,6 +40,9 @@ class FakeServer:
     created: list[NewGameRequest] = field(default_factory=list)
     calls: list[str] = field(default_factory=list)
     me_failures: list[ApiError] = field(default_factory=list)  # raised by the next me() calls
+    admins: set[str] = field(default_factory=set)
+    scenarios: list[ScenarioInfo] | None = None  # None: a server without test mode (404)
+    started: list[str] = field(default_factory=list)
     failures: dict[str, ApiError] = field(default_factory=dict)  # call name -> raised once
     issued: int = 0
     pack_list: list[PackInfo] = field(
@@ -84,7 +89,34 @@ class FakeApi:
     async def me(self) -> UserInfo:
         if self.server.me_failures:
             raise self.server.me_failures.pop(0)
-        return UserInfo(id=uuid4(), username=self._who(), role="player")
+        who = self._who()
+        return UserInfo(
+            id=uuid4(), username=who, role="admin" if who in self.server.admins else "player"
+        )
+
+    async def scenarios(self) -> list[ScenarioInfo]:
+        who = self._who()
+        if self.server.scenarios is None:
+            raise ApiError(404, "not_found", "not found")
+        if who not in self.server.admins:
+            raise ApiError(403, "forbidden", "Admins only.")
+        return list(self.server.scenarios)
+
+    async def start_scenario(self, scenario_id: str) -> SandboxGame:
+        await self.scenarios()
+        self.server.started.append(scenario_id)
+        info = next(s for s in self.server.scenarios or [] if s.id == scenario_id)
+        game = GameSummary(
+            id=uuid4(),
+            title=info.title,
+            pack_id="warhammer_fantasy",
+            hero_name="Mira",
+            hero_level=1,
+            last_played_at=WHEN,
+            status="active",
+            sandbox=True,
+        )
+        return SandboxGame(game=game, command="" if info.opens == "fight" else f"/{info.opens} x")
 
     async def create_invite(self, role: str = "player") -> InviteResponse:
         return InviteResponse(code="NEW", expires_at=WHEN)

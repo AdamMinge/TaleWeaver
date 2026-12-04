@@ -38,6 +38,11 @@ def run_client(theme: Theme, services: ClientServices | None = None) -> int:
     return _run(lambda: _main(theme, services or default_services()))
 
 
+def run_sandbox(theme: Theme, services: ClientServices | None = None) -> int:
+    """`taleweaver sandbox`: test mode, prepared scenarios to play (admins)."""
+    return _run(lambda: _main(theme, services or default_services(), sandbox=True))
+
+
 def run_login(theme: Theme, server: str | None, services: ClientServices | None = None) -> int:
     """`taleweaver login [server]`: the server and the login only."""
     return _run(lambda: _login(theme, server, services or default_services()))
@@ -55,24 +60,30 @@ async def _login(theme: Theme, server: str | None, services: ClientServices) -> 
         out = _console(theme)
         io = TermIO(None, None, out)
 
-        async def no_play(game: GameSummary) -> None:
+        async def no_play(game: GameSummary, command: str = "") -> None:
             return None
 
         done = await Launcher(services, PromptUi(io), out, theme, no_play).login(server)
     return 0 if done else 1
 
 
-async def _main(theme: Theme, services: ClientServices) -> int:
+async def _main(theme: Theme, services: ClientServices, *, sandbox: bool = False) -> int:
     with patch_stdout(raw=True):
         out = _console(theme)
         io = TermIO(None, None, out)
         launcher: Launcher
 
-        async def play(game: GameSummary) -> None:  # in the theme chosen by then
-            await PlaySession(services, io, launcher.theme).run(game)
+        async def play(game: GameSummary, command: str = "") -> None:  # the theme by then
+            await PlaySession(services, io, launcher.theme).run(game, command)
 
         launcher = Launcher(
-            services, PromptUi(io), out, theme, play, settings=default_settings_store()
+            services,
+            PromptUi(io),
+            out,
+            theme,
+            play,
+            settings=default_settings_store(),
+            sandbox=sandbox,
         )
         await launcher.run()
-    return 0
+    return 1 if launcher.failed else 0

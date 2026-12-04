@@ -168,8 +168,8 @@ class Inline:
         self.session = PlaySession(services, io, PLAIN)
         self.task: asyncio.Task[None] | None = None
 
-    def start(self, game: GameSummary) -> None:
-        self.task = asyncio.create_task(self.session.run(game))
+    def start(self, game: GameSummary, command: str = "") -> None:
+        self.task = asyncio.create_task(self.session.run(game, command))
 
     def story(self) -> str:
         return str(self.story_file.getvalue())
@@ -471,3 +471,34 @@ async def test_the_inline_client_levels_up(tmp_path: Path) -> None:
             await inline.press(ESC)
             await until(inline.prompting, "back to the story")
             await inline.leave()
+
+
+async def test_the_inline_client_plays_a_shop_scenario(tmp_path: Path) -> None:
+    from llm_fakes import ScriptedLLM
+    from pack_builders import FIGHT_ENTRIES
+    from taleweaver_server.domain.models import UserRole
+    from test_sandbox_play import Scenarios
+
+    llm = ScriptedLLM([], model="claude-opus-5-5")  # any model call would fail the test
+    m = memory_app(llm=llm, scenarios=Scenarios())
+    await m.add_user("root", role=UserRole.ADMIN)
+    await m.publish_base_pack(FIGHT_ENTRIES)
+    async with serving(m.app) as base:
+        services = services_for(CredentialStore(tmp_path / "credentials.json"))
+        with term(rows=40, columns=110) as (io, pipe, _, story):
+            inline = Inline(io, pipe, story, services)
+            played: list[tuple[GameSummary, str]] = []
+
+            async def play(game: GameSummary, command: str = "") -> None:
+                played.append((game, command))
+                inline.start(game, command)
+                await until(lambda: getattr(inline.screen(), "kind", "") == "shop", "the shop")
+                assert "TEST" in str(inline.session._prompt._extra)
+                await inline.press(ESC)
+                await inline.leave()
+
+            ui = ScriptedUi(base, ("enter", 0), "root", PASSWORD, ("enter", 1))  # then Esc
+            launcher = Launcher(services, ui, io.out, PLAIN, play, sandbox=True)
+            await launcher.run()
+    assert [(g.title, g.sandbox, c) for g, c in played] == [("Shop · potions", True, "/shop haske")]
+    assert llm.calls == [] and not launcher.failed
