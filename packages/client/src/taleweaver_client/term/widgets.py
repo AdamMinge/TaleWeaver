@@ -14,6 +14,7 @@ from prompt_toolkit.layout import Layout, Window
 from prompt_toolkit.layout.controls import FormattedTextControl
 from rich.console import Console
 from rich.text import Text
+from taleweaver_protocol import GameOptionsInfo
 
 from .io import TermIO
 
@@ -178,4 +179,114 @@ async def confirm(io: TermIO, question: str) -> bool:
         return [("bold", question), ("#808080", " (y/N)")]
 
     result: bool = await _app(io, render, kb).run_async()
+    return result
+
+
+ROLLS = ("few", "normal", "many")
+OPTION_ROWS = ("Language", "Suggestions", "Rolls", "Permadeath")
+LANGUAGE_RANGE = (2, 30)
+LANGUAGE_NEEDED = "The language needs 2 to 30 characters."
+
+
+async def game_options(  # noqa: PLR0915 - one small handler per key
+    io: TermIO, defaults: GameOptionsInfo
+) -> GameOptionsInfo | None:
+    """The new game's options on one small form: ↑↓ row, ←→ or Space to change, typing for
+    the language; Enter accepts, Esc goes back (None)."""
+    state: dict[str, Any] = {
+        "row": 0,
+        "language": defaults.narration_language,
+        "suggestions": defaults.suggestions,
+        "rolls": defaults.rolls,
+        "permadeath": defaults.permadeath,
+        "notice": "",
+    }
+
+    def value(row: str) -> str:
+        if row == "Language":
+            return str(state["language"]) + ("_" if OPTION_ROWS[state["row"]] == "Language" else "")
+        if row == "Suggestions":
+            return "on" if state["suggestions"] else "off"
+        if row == "Rolls":
+            return str(state["rolls"])
+        return "on" if state["permadeath"] else "off"
+
+    def render() -> StyleAndTextTuples:
+        out: StyleAndTextTuples = [("bold", "Options\n")]
+        for i, row in enumerate(OPTION_ROWS):
+            here = i == state["row"]
+            out.append(("bold" if here else "", CURSOR if here else "  "))
+            out.append(("reverse" if here else "", f"{row:<12} {value(row)}"))
+            out.append(("", "\n"))
+        if state["notice"]:
+            out.append(("#e5c07b", state["notice"] + "\n"))
+        out.append(
+            ("#808080", "↑↓ option · ←→/Space change · type the language · Enter start · Esc back")
+        )
+        return out
+
+    def change(step: int) -> None:
+        row = OPTION_ROWS[state["row"]]
+        if row == "Suggestions":
+            state["suggestions"] = not state["suggestions"]
+        elif row == "Permadeath":
+            state["permadeath"] = not state["permadeath"]
+        elif row == "Rolls":
+            here = ROLLS.index(state["rolls"])
+            state["rolls"] = ROLLS[min(max(here + step, 0), len(ROLLS) - 1)]
+
+    kb = KeyBindings()
+
+    @kb.add("up")
+    def _up(event: KeyPressEvent) -> None:
+        state["row"] = max(0, state["row"] - 1)
+
+    @kb.add("down")
+    def _down(event: KeyPressEvent) -> None:
+        state["row"] = min(len(OPTION_ROWS) - 1, state["row"] + 1)
+
+    @kb.add("left")
+    def _left(event: KeyPressEvent) -> None:
+        change(-1)
+
+    @kb.add("right")
+    def _right(event: KeyPressEvent) -> None:
+        change(1)
+
+    @kb.add("backspace")
+    def _back(event: KeyPressEvent) -> None:
+        if OPTION_ROWS[state["row"]] == "Language":
+            state["language"] = state["language"][:-1]
+
+    @kb.add("<any>")
+    def _type(event: KeyPressEvent) -> None:
+        text = event.data
+        if OPTION_ROWS[state["row"]] != "Language":
+            if text == " ":
+                change(1)
+            return
+        if len(text) == 1 and text.isprintable() and len(state["language"]) < LANGUAGE_RANGE[1]:
+            state["language"] += text
+
+    @kb.add("enter")
+    def _accept(event: KeyPressEvent) -> None:
+        language = state["language"].strip()
+        if not LANGUAGE_RANGE[0] <= len(language) <= LANGUAGE_RANGE[1]:
+            state["notice"] = LANGUAGE_NEEDED
+            return
+        event.app.exit(
+            result=GameOptionsInfo(
+                narration_language=language,
+                suggestions=state["suggestions"],
+                rolls=state["rolls"],
+                permadeath=state["permadeath"],
+            )
+        )
+
+    @kb.add("escape")
+    @kb.add("c-c")
+    def _escape(event: KeyPressEvent) -> None:
+        event.app.exit(result=None)
+
+    result: GameOptionsInfo | None = await _app(io, render, kb).run_async()
     return result

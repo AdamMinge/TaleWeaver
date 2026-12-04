@@ -10,7 +10,13 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from typing import Protocol
 
 from rich.text import Text
-from taleweaver_protocol import ArchetypeInfo, GameSummary, NewGameRequest, PackInfo
+from taleweaver_protocol import (
+    ArchetypeInfo,
+    GameOptionsInfo,
+    GameSummary,
+    NewGameRequest,
+    PackInfo,
+)
 
 from taleweaver_client import __version__
 
@@ -20,7 +26,7 @@ from ..server_check import normalize_server_url
 from ..services import Api, ClientServices
 from .io import Out, TermIO
 from .theme import DARK, LIGHT, Theme
-from .widgets import Option, ask_line, choose, confirm
+from .widgets import Option, ask_line, choose, confirm, game_options
 
 UNAUTHORIZED = 401
 LOG_IN_AGAIN = "Please log in again."
@@ -45,6 +51,7 @@ class Ui(Protocol):
         self, label: str, *, secret: bool = False, default: str = ""
     ) -> str | None: ...
     async def confirm(self, question: str) -> bool: ...
+    async def options(self, defaults: GameOptionsInfo) -> GameOptionsInfo | None: ...
 
 
 class PromptUi:
@@ -69,6 +76,9 @@ class PromptUi:
 
     async def confirm(self, question: str) -> bool:
         return await confirm(self._io, question)
+
+    async def options(self, defaults: GameOptionsInfo) -> GameOptionsInfo | None:
+        return await game_options(self._io, defaults)
 
 
 def describe(game: GameSummary) -> str:
@@ -350,12 +360,16 @@ class Launcher:
         premise = await self._ui.ask_line("Premise (optional)") if title is not None else None
         if title is None or premise is None:
             return None
+        options = await self._ui.options(GameOptionsInfo())
+        if options is None:
+            return None
         request = NewGameRequest(
             pack_id=pack.pack_id,
             archetype_id=archetype.id,
             hero_name=hero.strip(),
             title=title.strip(),
             premise=premise.strip(),
+            options=options,
         )
         try:
             game_id = await api.create_game(request)

@@ -403,8 +403,8 @@ class SetDefaultPack:
                 if await uow.packs.latest_published(pack_id) is None:
                     raise DomainError(f"There's no published pack called {pack_id[:40]}.")
                 await uow.settings.put(DEFAULT_PACK_KEY, pack_id, self._clock(), admin.id)
-            else:
-                await uow.settings.delete(DEFAULT_PACK_KEY)
+            else:  # stored as "": cleared on purpose, so start-up won't pick one again
+                await uow.settings.put(DEFAULT_PACK_KEY, "", self._clock(), admin.id)
             await audit(
                 uow, self._clock, admin, "set_default_pack", pack_id or "none", {"pack_id": pack_id}
             )

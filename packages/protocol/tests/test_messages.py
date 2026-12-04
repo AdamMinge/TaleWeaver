@@ -335,3 +335,12 @@ def test_catalog_round_trips() -> None:
         members=["Mira", "Odo"],
     )
     assert parse_server_message(catalog.model_dump_json()) == catalog
+
+
+def test_the_narration_language_is_short_text() -> None:
+    from taleweaver_protocol import GameOptionsInfo
+
+    assert GameOptionsInfo(narration_language="  Polski ").narration_language == "Polski"
+    for bad in ("x", "x" * 31, "   "):
+        with pytest.raises(ValidationError):
+            GameOptionsInfo(narration_language=bad)

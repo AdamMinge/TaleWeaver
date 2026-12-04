@@ -122,7 +122,9 @@ async def test_new_game_lists_the_default_pack_first_and_starts_it(tmp_path: Pat
             default=True,
         ),
     ]
-    ui = ScriptedUi(("enter", 0), ("enter", 0), ("enter", 1), "Mira", "Drowned Road", "A caravan.")
+    ui = ScriptedUi(
+        ("enter", 0), ("enter", 0), ("enter", 1), "Mira", "Drowned Road", "A caravan.", "defaults"
+    )
     played, _, _ = await launch(tmp_path, server, ui, logged_in(server))
     packs = ui.asked[1][2]
     assert packs[0].startswith("Salt Sea") and "(default)" in packs[0] and "Base" in packs[1]
@@ -253,3 +255,24 @@ async def test_the_server_is_saved_where_it_really_answered(tmp_path: Path) -> N
     check = lambda url: ServerCheck(True, "Connected.", url="https://tw.example")  # noqa: E731
     _, _, store = await launch(tmp_path, server, ui, check=check)
     assert store.load().server_url == "https://tw.example"
+
+
+async def test_new_game_sends_the_chosen_options(tmp_path: Path) -> None:
+    from taleweaver_protocol import GameOptionsInfo
+
+    server = FakeServer()
+    chosen = GameOptionsInfo(
+        narration_language="Polski", suggestions=False, rolls="few", permadeath=True
+    )
+    ui = ScriptedUi(("enter", 0), ("enter", 0), ("enter", 0), "Mira", "", "", chosen)
+    await launch(tmp_path, server, ui, logged_in(server))
+    (request,) = server.created
+    assert request.options == chosen
+    assert ui.titles()[-2] == "Options"
+
+
+async def test_escape_on_the_options_starts_nothing(tmp_path: Path) -> None:
+    server = FakeServer()
+    ui = ScriptedUi(("enter", 0), ("enter", 0), ("enter", 0), "Mira", "", "", None)
+    await launch(tmp_path, server, ui, logged_in(server))
+    assert server.created == []

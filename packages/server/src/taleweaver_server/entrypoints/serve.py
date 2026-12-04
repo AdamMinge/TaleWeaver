@@ -14,7 +14,7 @@ from taleweaver_server.application.accounts import BootstrapAdmin
 from taleweaver_server.config import Settings, SettingsError, load_settings
 
 from .api.app import create_app
-from .bootstrap import install_builtin_packs, utc_now
+from .bootstrap import choose_default_pack, install_builtin_packs, utc_now
 from .wiring import build_embedder, build_llm, build_services
 
 EXIT_BAD_SETTINGS = 2
@@ -52,13 +52,15 @@ def uvicorn_options(settings: Settings) -> dict[str, Any]:
 
 
 async def _startup(settings: Settings) -> None:
-    """Install the built-in packs, then create the admin account if it's configured."""
+    """Install the built-in packs (Warhammer Fantasy the first default), then create the
+    admin account if it's configured."""
     engine = create_db_engine(settings.database_url)
     try:
         uow_factory = sql_uow_factory(engine)
         for result in await install_builtin_packs(uow_factory, utc_now):
             v, status = result.version, "new" if result.created else "unchanged"
             print(f"pack {v.pack_id}: revision {v.revision} ({status})")
+        await choose_default_pack(uow_factory, utc_now)  # once: an admin's choice stands
         if settings.admin_password is not None:
             created = await BootstrapAdmin(uow_factory, Argon2Hasher(), utc_now).execute(
                 settings.admin_username, settings.admin_password.get_secret_value()

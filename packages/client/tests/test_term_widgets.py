@@ -60,3 +60,44 @@ async def test_confirm_is_yes_only_on_y() -> None:
         with term() as (io, pipe, _, _):
             pipe.send_text(key)
             assert await confirm(io, "Archive it?") is expected
+
+
+async def test_the_options_form_keys() -> None:
+    from taleweaver_client.term.widgets import game_options
+    from taleweaver_protocol import GameOptionsInfo
+
+    left, backspace, space = "\x1b[D", "\x7f", " "
+    with term() as (io, pipe, drawn, _):
+        pipe.send_text(
+            DOWN
+            + space
+            + DOWN
+            + left
+            + DOWN
+            + space
+            + "\x1b[A" * 3
+            + backspace * 7
+            + "Polski"
+            + ENTER
+        )
+        chosen = await game_options(io, GameOptionsInfo())
+    assert chosen == GameOptionsInfo(
+        narration_language="Polski", suggestions=False, rolls="few", permadeath=True
+    )
+    assert "Language" in drawn.getvalue() and "Permadeath" in drawn.getvalue()
+    with term() as (io, pipe, _, _):
+        pipe.send_text(ENTER)
+        assert await game_options(io, GameOptionsInfo()) == GameOptionsInfo()
+    with term() as (io, pipe, _, _):
+        pipe.send_text(ESC)
+        assert await game_options(io, GameOptionsInfo()) is None
+
+
+async def test_the_language_must_be_two_to_thirty_characters() -> None:
+    from taleweaver_client.term.widgets import game_options
+    from taleweaver_protocol import GameOptionsInfo
+
+    with term() as (io, pipe, _, _):
+        pipe.send_text("\x7f" * 7 + "X" + ENTER + "y" + ENTER)  # "X" is refused, "Xy" taken
+        chosen = await game_options(io, GameOptionsInfo())
+    assert chosen is not None and chosen.narration_language == "Xy"

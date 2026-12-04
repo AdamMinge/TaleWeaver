@@ -69,6 +69,11 @@ class ScriptedUi:
         self.asked.append(("confirm", question, []))
         return bool(self._next())
 
+    async def options(self, defaults: Any) -> Any:
+        self.asked.append(("options", "Options", []))
+        answer = self._next()
+        return defaults if answer == "defaults" else answer
+
     def titles(self) -> list[str]:
         return [title for _, title, _ in self.asked]
 

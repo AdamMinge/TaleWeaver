@@ -1,14 +1,18 @@
 """A player's games: creating and listing them."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
+
+from pydantic import StringConstraints
 
 from ._base import WireModel
 
+Language = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=30)]
+
 
 class GameOptionsInfo(WireModel):
-    narration_language: str = "English"
+    narration_language: Language = "English"  # it goes into the GM's prompt: kept short
     suggestions: bool = True
     rolls: Literal["few", "normal", "many"] = "normal"
     permadeath: bool = False

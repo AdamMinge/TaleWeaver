@@ -244,6 +244,7 @@ async def test_the_inline_client_logs_in_starts_a_game_and_plays(tmp_path: Path)
                 "Mira",
                 "Drowned Road",
                 "",
+                "defaults",  # the options, as offered
             )
             await Launcher(services, ui, io.out, PLAIN, play).run()
     assert [g.title for g in played] == ["Drowned Road"]
