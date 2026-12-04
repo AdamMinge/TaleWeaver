@@ -185,7 +185,7 @@ async def test_help_fills_the_suggestions_quietly_and_merges_local_commands(tmp_
     await t.type("/help")
     conn.queue.put_nowait(help_panel)
     await until(lambda: "Commands" in t.story())
-    assert "/sheet [who]" in t.story() and "/quit, /q" in t.story()
+    assert "/sheet [who]" in t.story() and "/quit  " in t.story() and "/q," not in t.story()
     await t.leave()
 
 

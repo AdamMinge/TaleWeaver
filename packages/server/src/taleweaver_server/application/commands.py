@@ -1,6 +1,6 @@
 """The play screen's slash commands: one registry of small command objects (spec §12).
 
-Each command has a name, aliases, a usage line and help text, and answers with protocol
+Each command has one name, a usage line and help text, and answers with protocol
 messages (usually one Panel). `/help` is built from the registry, so it never drifts.
 Admin-only commands are invisible to players: asking for one is "unknown command".
 """
@@ -55,11 +55,7 @@ def default_commands(cost_report: CostReport) -> list[Command]:
     return [
         PanelCommand("party", "/party", "your party: HP and MP", of_world(party_panel)),
         PanelCommand(
-            "inventory",
-            "/inventory, /inv",
-            "the party's bag and purse",
-            of_world(inventory_panel),
-            aliases=("inv",),
+            "inventory", "/inventory", "the party's bag and purse", of_world(inventory_panel)
         ),
         PanelCommand("sheet", "/sheet [who]", "level, XP and every stat", of_member(sheet_panel)),
         PanelCommand("stats", "/stats [who]", "the five attributes", of_member(stats_panel)),
@@ -129,7 +125,7 @@ class CommandRegistry:
         embedder: Embedder | None = None,
     ) -> None:
         self._commands = list(commands)
-        self._by_name = {name: c for c in self._commands for name in (c.name, *c.aliases)}
+        self._by_name = {c.name: c for c in self._commands}
         self._load_world, self._uow_factory = load_world, uow_factory
         self._clock, self._embedder = clock, embedder
 

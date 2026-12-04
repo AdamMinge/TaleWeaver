@@ -25,7 +25,7 @@ def test_slash_lists_commands_with_their_help() -> None:
         prompt.set_commands(ROWS)
         listed = completions(prompt, "/")
     assert ("/sheet", "level, XP and every stat") in listed
-    assert any(name == "/quit" for name, _ in listed) and any(n == "/q" for n, _ in listed)
+    assert any(name == "/quit" for name, _ in listed) and not any(n == "/q" for n, _ in listed)
     assert completions(prompt, "hello") == []
 
 
@@ -167,7 +167,7 @@ def a_catalog():  # type: ignore[no-untyped-def]
                 choices=[ArgChoice(value="Old Haske", note="person")],
             ),
             CatalogEntry(name="note", usage="/note <text>", help="a note"),
-            CatalogEntry(name="inventory", aliases=["inv"], usage="/inventory, /inv", help="bag"),
+            CatalogEntry(name="inventory", usage="/inventory", help="bag"),
         ],
         members=["Mira", "Odo"],
     )
@@ -182,7 +182,7 @@ def test_arguments_complete_from_the_catalogue() -> None:
             "/train Melee",
             "/train Melee (Fencing)",
         ]
-        assert ("/inv", "bag") in completions(prompt, "/in")
+        assert ("/inventory", "bag") in completions(prompt, "/in")
         assert [n for n, _ in completions(prompt, "/inv ")] == []
 
 

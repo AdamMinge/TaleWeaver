@@ -98,10 +98,16 @@ async def test_unknown_member_and_ambiguous_prefix_are_command_errors() -> None:
     assert len(long.message) < 100
 
 
-async def test_aliases_and_case() -> None:
+async def test_case_doesnt_matter() -> None:
     t = await table()
-    assert (await t.panel("/INV")).panel == "inventory"
+    assert (await t.panel("/INVENTORY")).panel == "inventory"
     assert (await t.panel("/Party")).panel == "party"
+
+
+async def test_commands_have_one_name() -> None:
+    t = await table()
+    assert (await t.panel("/inventory")).panel == "inventory"
+    assert (await t.error("/inv")).message == "unknown command: /inv — /help lists them"
 
 
 @dataclass(frozen=True)

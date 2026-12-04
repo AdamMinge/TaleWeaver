@@ -188,7 +188,6 @@ class GearCommand:
     name: str = "gear"
     usage: str = "/gear [who]"
     help: str = "wear, take off or drink, for one member"
-    aliases: tuple[str, ...] = ()
     admin_only: bool = False
 
     async def run(self, ctx: CommandContext, args: Sequence[str]) -> list[ServerMessage]:

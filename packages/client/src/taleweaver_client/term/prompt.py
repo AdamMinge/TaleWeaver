@@ -94,7 +94,7 @@ class SlashCompleter(Completer):
         if catalog is None:
             return None
         key = name.lower()
-        return next((e for e in catalog.commands if key == e.name or key in e.aliases), None)
+        return next((e for e in catalog.commands if key == e.name), None)
 
     def _arguments(self, text: str) -> Iterable[Completion]:
         name, _, typed = text[1:].partition(" ")
@@ -302,8 +302,8 @@ class PlayPrompt:
 
     @staticmethod
     def _usage(entry: CatalogEntry) -> str:
-        """The names to suggest: the command's and its aliases'."""
-        return ", ".join(f"/{n}" for n in (entry.name, *entry.aliases))
+        """The name to suggest (one per command; an older server's aliases are ignored)."""
+        return f"/{entry.name}"
 
     def erases_when_done(self) -> bool:
         return bool(self._session.app.erase_when_done)

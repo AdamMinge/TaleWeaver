@@ -59,7 +59,7 @@ def command_catalog(world: GameWorld, user: User, registry: Listing) -> CommandC
     entries = [
         CatalogEntry(
             name=c.name,
-            aliases=list(c.aliases),
+            aliases=[],  # one name per command; the field stays for 1.8 readers
             usage=c.usage,
             help=c.help,
             choices=choices.get(c.name, []),

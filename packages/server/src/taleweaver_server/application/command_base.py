@@ -34,8 +34,6 @@ class Command(Protocol):
     @property
     def name(self) -> str: ...
     @property
-    def aliases(self) -> tuple[str, ...]: ...
-    @property
     def usage(self) -> str: ...
     @property
     def help(self) -> str: ...
@@ -56,7 +54,6 @@ class PanelCommand:
     usage: str
     help: str
     view: View
-    aliases: tuple[str, ...] = ()
     admin_only: bool = False
 
     async def run(self, ctx: CommandContext, args: Sequence[str]) -> list[ServerMessage]:

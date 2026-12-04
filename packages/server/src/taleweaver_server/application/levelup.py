@@ -282,7 +282,6 @@ class LevelUpCommand:
     name: str = "levelup"
     usage: str = "/levelup [who]"
     help: str = "spend attribute, skill and ability points"
-    aliases: tuple[str, ...] = ()
     admin_only: bool = False
 
     async def run(self, ctx: CommandContext, args: Sequence[str]) -> list[ServerMessage]:
@@ -298,7 +297,6 @@ class CampCommand:
     name: str = "camp"
     usage: str = "/camp"
     help: str = "the party at a glance: gear, level up or rest"
-    aliases: tuple[str, ...] = ()
     admin_only: bool = False
 
     async def run(self, ctx: CommandContext, args: Sequence[str]) -> list[ServerMessage]:
@@ -333,7 +331,6 @@ class SpendCommand:
     name: str
     usage: str
     help: str
-    aliases: tuple[str, ...] = ()
     admin_only: bool = False
 
     async def run(self, ctx: CommandContext, args: Sequence[str]) -> list[ServerMessage]:

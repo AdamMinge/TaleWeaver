@@ -10,19 +10,17 @@ class LocalCommand:
     name: str
     usage: str
     help: str
-    aliases: tuple[str, ...] = ()
 
 
 _COMMANDS = (
-    LocalCommand("quit", "/quit, /q", "back to your games", aliases=("q", "exit")),
+    LocalCommand("quit", "/quit", "back to your games"),
     LocalCommand("clear", "/clear", "clear the screen (the story itself is kept)"),
 )
 LOCAL_COMMANDS: Mapping[str, LocalCommand] = {c.name: c for c in _COMMANDS}
-_BY_NAME = {name: c for c in _COMMANDS for name in (c.name, *c.aliases)}
 
 
 def local_command(name: str) -> LocalCommand | None:
-    return _BY_NAME.get(name.lower())
+    return LOCAL_COMMANDS.get(name.lower())
 
 
 def local_help() -> list[tuple[str, str]]:

@@ -110,7 +110,7 @@ def test_hello_welcome_and_panels(table: Table) -> None:
         ws.send_text(Command(name="party").model_dump_json())
         party = receive(ws)
         assert isinstance(party, Panel) and party.rows[0] == ("Mira L1", "HP 44/44 · MP 11/11")
-        ws.send_text(Command(name="/inv").model_dump_json())
+        ws.send_text(Command(name="/inventory").model_dump_json())
         bag = receive(ws)
         assert isinstance(bag, Panel) and bag.rows == [("Potion", "2"), ("Purse", "50 gold")]
         ws.send_text(Command(name="sheet").model_dump_json())

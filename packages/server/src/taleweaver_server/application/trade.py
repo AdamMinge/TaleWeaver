@@ -383,7 +383,6 @@ class ShopCommand:
     name: str = "shop"
     usage: str = "/shop [merchant]"
     help: str = "trade with a merchant here"
-    aliases: tuple[str, ...] = ()
     admin_only: bool = False
 
     async def run(self, ctx: CommandContext, args: Sequence[str]) -> list[ServerMessage]:

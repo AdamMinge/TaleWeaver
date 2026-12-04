@@ -100,7 +100,7 @@ def test_free_text_commands_have_no_choices_and_help_is_listed() -> None:
     for name in ("note", "recall", "find"):
         assert values(c, name) == []
     assert {"help", "retry", "inventory"} <= {e.name for e in c.commands}
-    assert entry(c, "inventory").aliases == ["inv"]
+    assert all(e.aliases == [] for e in c.commands)  # one name per command
 
 
 def test_admin_only_commands_only_for_admins() -> None:

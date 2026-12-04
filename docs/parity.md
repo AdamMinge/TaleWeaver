@@ -49,7 +49,7 @@ When you change a feature, update its row.
 
 | Feature | Tests |
 |---|---|
-| Slots beside the party bag | `packages/server/tests/test_gear.py::test_view_lists_slots_bag_and_stats` `packages/client/tests/test_term_gear.py::test_worn_and_bag_rows` `packages/server/tests/test_commands.py::test_aliases_and_case` |
+| Slots beside the party bag | `packages/server/tests/test_gear.py::test_view_lists_slots_bag_and_stats` `packages/client/tests/test_term_gear.py::test_worn_and_bag_rows` `packages/server/tests/test_commands.py::test_commands_have_one_name` |
 | Wear, drink or take off | `packages/server/tests/test_gear.py::test_wear_swaps_and_puts_the_old_item_back` `packages/server/tests/test_gear.py::test_take_off_and_drink` `packages/client/tests/test_term_gear.py::test_enter_acts_per_row_and_column` |
 | Switch member | `packages/client/tests/test_term_gear.py::test_member_keys_send_looks` `packages/server/tests/test_play_ws.py::test_gear_over_the_wire` |
 
