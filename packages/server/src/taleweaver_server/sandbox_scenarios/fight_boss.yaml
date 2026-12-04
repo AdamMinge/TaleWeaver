@@ -1,0 +1,13 @@
+title: "Fight · Pack Leader (boss)"
+summary: "a named boss and its pack, against a level 2 soldier"
+pack: warhammer_fantasy
+hero: {archetype: imperial_soldier, name: Mira, level: 2}
+inventory: {healing_draught: 2}
+coins: 20
+opens:
+  fight:
+    foes:
+      - {creature: wolf, name: Pack Leader, boss: true}
+      - {creature: wolf}
+      - {creature: wolf}
+    can_flee: false

@@ -1,0 +1,12 @@
+title: "Level-up · points to spend"
+summary: "a level 3 soldier with 3 attribute points, 2 skill points and a pick"
+pack: warhammer_fantasy
+hero:
+  archetype: imperial_soldier
+  name: Mira
+  level: 3
+  attribute_points: 3
+  skill_points: 2
+  ability_picks: 1
+coins: 20
+opens: {levelup: hero}

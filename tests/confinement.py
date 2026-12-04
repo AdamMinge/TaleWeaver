@@ -24,7 +24,7 @@ RULES: dict[str, list[str]] = {
     "fastapi": ["taleweaver_server.entrypoints"],
     "uvicorn": ["taleweaver_server.entrypoints"],
     "prompt_toolkit": ["taleweaver_client.term"],
-    "yaml": ["taleweaver_engine.packs"],
+    "yaml": ["taleweaver_engine.packs", "taleweaver_server.adapters.sandbox"],
     "httpx": ["taleweaver_client.api", "taleweaver_client.server_check"],
     "httpx2": ["taleweaver_server.adapters.llm.anthropic"],  # the SDK's transport errors
     "pgvector": ["taleweaver_server.adapters.db"],

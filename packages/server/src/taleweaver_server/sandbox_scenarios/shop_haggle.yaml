@@ -1,0 +1,12 @@
+title: "Shop · haggle and pay"
+summary: "120 coins and a bag worth selling, at a neutral merchant"
+pack: warhammer_fantasy
+hero: {archetype: imperial_soldier, name: Mira}
+inventory: {mail_shirt: 1, halberd: 1, healing_draught: 2}
+coins: 120
+merchant:
+  id: haske
+  name: Old Haske
+  attitude: neutral
+  stock: {healing_draught: 5, greatsword: 1, scale_armour: 1, boiled_leather_coat: 1}
+opens: {shop: haske}

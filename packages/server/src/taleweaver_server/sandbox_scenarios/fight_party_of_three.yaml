@@ -1,0 +1,12 @@
+title: "Fight · party of three"
+summary: "a soldier, a rat catcher and an initiate against four goblins"
+pack: warhammer_fantasy
+hero: {archetype: imperial_soldier, name: Mira}
+companions:
+  - {id: hal, archetype: rat_catcher, name: Hal}
+  - {id: greta, archetype: initiate_of_sigmar, name: Greta}
+inventory: {healing_draught: 2}
+coins: 20
+opens:
+  fight:
+    foes: [{creature: goblin}, {creature: goblin}, {creature: goblin}, {creature: goblin}]

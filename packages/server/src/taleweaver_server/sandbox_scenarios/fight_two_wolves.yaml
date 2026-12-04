@@ -1,0 +1,9 @@
+title: "Fight · two wolves"
+summary: "a level 1 soldier and a draught against two wolves"
+pack: warhammer_fantasy
+hero: {archetype: imperial_soldier, name: Mira}
+inventory: {healing_draught: 1}
+coins: 20
+opens:
+  fight:
+    foes: [{creature: wolf}, {creature: wolf}]

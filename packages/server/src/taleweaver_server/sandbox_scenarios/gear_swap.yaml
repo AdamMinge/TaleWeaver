@@ -1,0 +1,13 @@
+title: "Gear · swap and compare"
+summary: "spare armour and weapons in the bag"
+pack: warhammer_fantasy
+hero: {archetype: imperial_soldier, name: Mira}
+inventory:
+  padded_jack: 1
+  mail_shirt: 1
+  scale_armour: 1
+  halberd: 1
+  greatsword: 1
+  healing_draught: 2
+coins: 20
+opens: {gear: hero}

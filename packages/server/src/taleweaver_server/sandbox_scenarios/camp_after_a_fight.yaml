@@ -1,0 +1,9 @@
+title: "Camp · after a hard fight"
+summary: "a hurt party of two with points waiting"
+pack: warhammer_fantasy
+hero: {archetype: imperial_soldier, name: Mira, level: 2, hp: 6, attribute_points: 2, skill_points: 1}
+companions:
+  - {id: hal, archetype: rat_catcher, name: Hal, hp: 3}
+inventory: {healing_draught: 1}
+coins: 35
+opens: {camp: true}

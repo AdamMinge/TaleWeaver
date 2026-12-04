@@ -31,6 +31,7 @@ from .models import (
     User,
 )
 from .plan import TurnRecord
+from .sandbox import Scenario
 from .world import Entity, EntityKind, EntityStatus
 
 Clock = Callable[[], datetime]
@@ -391,3 +392,10 @@ class UnitOfWork(Protocol):
 
 
 UnitOfWorkFactory = Callable[[], UnitOfWork]
+
+
+class ScenarioSource(Protocol):
+    """Test mode's prepared scenarios (sorted by id)."""
+
+    def all(self) -> list[Scenario]: ...
+    def get(self, id: str) -> Scenario | None: ...
