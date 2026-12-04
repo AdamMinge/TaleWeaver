@@ -182,6 +182,7 @@ class LiveSettings:
         self._uow_factory = uow_factory
         self.defaults = defaults
         self._provider = provider  # the server's: a game's models must belong to it
+        self._refreshing = asyncio.Lock()  # refreshes apply in the order they read
         self._snapshot = Snapshot.of(defaults)
 
     @property
@@ -204,14 +205,17 @@ class LiveSettings:
         return pair
 
     async def refresh(self) -> None:
-        try:
-            async with self._uow_factory() as uow:
-                stored = await uow.settings.all()
-            snapshot = snapshot_of(self.defaults, stored)
-        except Exception:  # the database is away, say: the last good settings stand
-            log.warning("settings refresh failed: keeping the last good settings", exc_info=True)
-            return
-        self._snapshot = snapshot
+        async with self._refreshing:  # a slow periodic read can't undo a save's newer one
+            try:
+                async with self._uow_factory() as uow:
+                    stored = await uow.settings.all()
+                snapshot = snapshot_of(self.defaults, stored)
+            except Exception:  # the database is away, say: the last good settings stand
+                log.warning(
+                    "settings refresh failed: keeping the last good settings", exc_info=True
+                )
+                return
+            self._snapshot = snapshot
 
     async def run(self, every: float = REFRESH_SECONDS, sleep: Sleep = asyncio.sleep) -> None:
         """Refresh now and then every `every` seconds, until cancelled."""

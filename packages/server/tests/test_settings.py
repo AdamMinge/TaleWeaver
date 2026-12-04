@@ -303,3 +303,34 @@ def test_a_games_models_from_another_provider_are_ignored() -> None:
     assert live.models_for(fitting) == ("gpt-6.2-astra", "gpt-6-luna")
     unknown = game_with(GameOptions(main_model="my-local-model", cheap_model="my-local-small"))
     assert live.models_for(unknown) == ("my-local-model", "my-local-small")  # can't tell: kept
+
+
+async def test_a_slow_refresh_cannot_undo_a_newer_one() -> None:
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    gate = asyncio.Event()
+    old = {"models": {"main": "claude-sonnet-5-5", "cheap": ""}}
+    new = {"models": {"main": "claude-opus-5", "cheap": ""}}
+    reads: list[tuple[dict[str, Any], asyncio.Event | None]] = [(old, gate), (new, None)]
+
+    @asynccontextmanager
+    async def factory() -> Any:
+        stored, wait = reads.pop(0)
+
+        class Settings:
+            async def all(self) -> dict[str, Any]:
+                if wait is not None:
+                    await wait.wait()  # a slow read of what was stored before the save
+                return stored
+
+        yield SimpleNamespace(settings=Settings())
+
+    live = LiveSettings(factory, DEFAULTS)
+    slow = asyncio.create_task(live.refresh())  # the periodic refresh, mid-read
+    await asyncio.sleep(0)
+    after_save = asyncio.create_task(live.refresh())  # a save's own refresh
+    await asyncio.sleep(0)
+    gate.set()
+    await asyncio.gather(slow, after_save)
+    assert live.snapshot.models[0] == "claude-opus-5"

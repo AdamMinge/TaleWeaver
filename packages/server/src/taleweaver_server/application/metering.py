@@ -121,7 +121,9 @@ class CostReport:
 
 
 class CheckSpend:
-    """Run before any model call made for a player."""
+    """Run before any model call made for a player. It reads the spend before the call
+    adds to it, so a player can overshoot by at most one in-flight turn per open game:
+    accepted, since serialising a player's calls across games would cost more."""
 
     def __init__(self, uow_factory: UnitOfWorkFactory, clock: Clock, live: LiveSettings) -> None:
         self._report = CostReport(uow_factory, clock, live)

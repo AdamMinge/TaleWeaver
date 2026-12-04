@@ -16,6 +16,7 @@ from taleweaver_server.entrypoints.wiring import Services
 
 from ..admin import routes as admin_routes
 from ..admin.session import COOKIE, LOGIN, PATH, BadCsrfError, NotAdminError, NotSignedInError
+from ..tasks import stop
 from . import auth, catalog, client_index, games, health, play
 from .errors import install_error_handlers
 from .limits import BodyLimit
@@ -34,9 +35,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     warming = asyncio.create_task(embedder.warm()) if embedder is not None else None
     refreshing = asyncio.create_task(services.live.run())
     yield
-    refreshing.cancel()
-    if warming is not None and not warming.done():
-        warming.cancel()
+    await stop(refreshing)
+    await stop(warming)
 
 
 def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> FastAPI:

@@ -14,6 +14,7 @@ from taleweaver_server.adapters.db.unit_of_work import sql_uow_factory
 from taleweaver_server.adapters.security import Argon2Hasher
 from taleweaver_server.config import Settings, SettingsError, load_settings
 
+from .tasks import stop
 from .wiring import build_embedder, build_llm, build_services, build_worker
 
 POLL_SECONDS = 2.0
@@ -59,7 +60,7 @@ async def _serve(settings: Settings) -> None:
     try:
         await run_worker(build_worker(services, uow_factory), stopping)
     finally:
-        refreshing.cancel()
+        await stop(refreshing)  # before the engine it reads through goes away
         await engine.dispose()
     log.info("worker stopped")
 
