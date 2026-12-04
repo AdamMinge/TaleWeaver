@@ -580,3 +580,15 @@ async def test_the_memory_window_comes_from_live_settings() -> None:
         await t.gm.take_turn(t.game_id, t.owner_id, f"act {n}", Sink())
         passes = [j for j in t.store.data.jobs.values() if j.kind == "memory_pass"]
         assert len(passes) == (1 if n >= 2 else 0), n
+
+
+async def test_a_games_models_override_the_servers() -> None:
+    from test_game_models_helpers import GAME_MODELS, give_models
+
+    t = await table()
+    await give_models(t.store, t.game_id)
+    before = len(t.llm.calls)
+    t.script(plan(), "Quiet.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I wait", Sink())
+    used = {call.model for call, _ in t.llm.calls[before:]}
+    assert used and used <= set(GAME_MODELS)

@@ -791,3 +791,17 @@ def test_the_game_page_names_each_pager_and_old_wording_stays() -> None:
     assert "(per game)" in s.client.get("/admin/data").text
     s.client.post("/admin/logout", data={"csrf": s.csrf()})
     assert 'form method="post" action="/admin/login">' in s.client.get("/admin/login").text
+
+
+def test_the_game_page_sets_models() -> None:
+    s, game_id = with_game()
+    s.login()
+    page = s.client.get(f"/admin/games/{game_id}").text
+    assert f'action="/admin/games/{game_id}/models"' in page
+    done = post(
+        s, f"/admin/games/{game_id}/models", main="claude-sonnet-5-5", cheap="claude-opus-5"
+    )
+    shown = s.client.get(done.headers["location"]).text
+    assert "Models saved for this game." in shown and 'value="claude-sonnet-5-5"' in shown
+    refused = post(s, f"/admin/games/{game_id}/models", main="gpt-6.2-astra", cheap="claude-opus-5")
+    assert "openai model" in s.client.get(refused.headers["location"]).text

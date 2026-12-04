@@ -668,3 +668,15 @@ async def test_a_long_battle_cry_is_cut() -> None:
     assert says and all(len(s) == 120 for s in says)
     screen = await a.service.view(a.game_id, a.owner_id)
     assert screen is not None and screen.view.taunt == f'Pack Leader: "{says[-1]}"'
+
+
+async def test_the_tactician_and_the_aftermath_use_the_games_models() -> None:
+    from test_game_models_helpers import give_models
+
+    llm = ScriptedLLM([TacticReply(choice=0, line="Die!")] * 20 + ["It ends."] * 3, model=MODELS[0])
+    a = await arena(llm=llm)
+    await give_models(a.store, a.game_id)
+    await a.begin(("wolf", "Pack Leader", True))
+    await a.until_over("Attack")
+    roles = {call.role: call.model for call, _ in llm.calls}
+    assert roles["tactician"] == roles["aftermath"] == "claude-sonnet-5-5"  # both main-tier

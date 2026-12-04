@@ -382,6 +382,28 @@ async def archive_game(
     return back(f"{PATH}/games/{wanted}", done="Archived.")
 
 
+@router.post("/games/{game_id}/models")
+async def set_game_models(  # noqa: PLR0913, PLR0917 - the form's fields
+    request: Request,
+    session: Session,
+    game_id: str,
+    main: Annotated[str, Form()] = "",
+    cheap: Annotated[str, Form()] = "",
+    csrf: CsrfField = None,
+) -> Response:
+    check_csrf(session, csrf)
+    wanted = _uuid(game_id)
+    if wanted is None:
+        return not_found(request, session, NO_GAME)
+    try:
+        await _services(request).set_game_models.execute(session.user, wanted, main, cheap)
+    except NotFoundError:
+        return not_found(request, session, NO_GAME)
+    except DomainError as e:
+        return back(f"{PATH}/games/{wanted}", error=str(e))
+    return back(f"{PATH}/games/{wanted}", done="Models saved for this game.")
+
+
 @router.get("/games/{game_id}/delete")
 async def delete_form(request: Request, session: Session, game_id: str) -> HTMLResponse:
     wanted = _uuid(game_id)

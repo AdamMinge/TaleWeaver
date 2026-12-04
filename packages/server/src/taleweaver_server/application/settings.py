@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from taleweaver_server.domain.models import Game
 from taleweaver_server.domain.ports import UnitOfWorkFactory
 
 log = logging.getLogger(__name__)
@@ -182,6 +183,13 @@ class LiveSettings:
     @property
     def snapshot(self) -> Snapshot:
         return self._snapshot
+
+    def models_for(self, game: Game) -> tuple[str, str]:
+        """The game's own models when an admin set them, else the server's."""
+        options = game.options
+        if options.main_model and options.cheap_model:
+            return options.main_model, options.cheap_model
+        return self._snapshot.models
 
     async def refresh(self) -> None:
         try:

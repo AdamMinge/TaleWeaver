@@ -373,6 +373,11 @@ class SqlGames:
     async def set_status(self, id: UUID, status: GameStatus) -> None:
         await self.conn.execute(update(games).where(games.c.id == id).values(status=status.value))
 
+    async def set_options(self, id: UUID, options: GameOptions) -> None:
+        await self.conn.execute(
+            update(games).where(games.c.id == id).values(options=options.model_dump(mode="json"))
+        )
+
     async def search(
         self,
         status: GameStatus | None,

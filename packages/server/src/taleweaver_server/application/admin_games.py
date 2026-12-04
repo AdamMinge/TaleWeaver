@@ -27,6 +27,8 @@ from taleweaver_server.domain.world import Entity
 
 from .admin import GameRow, _game_rows, audit, require_admin
 from .games import GameWorld
+from .settings import LiveSettings
+from .settings_admin import check_model
 from .views import sheet_panel
 
 GAMES_PAGE = 50
@@ -227,3 +229,35 @@ class ExportGame:
             await audit(uow, self._clock, admin, "export_game", game.title, {"id": str(game_id)})
             await uow.commit()
         return bundle
+
+
+BOTH_OR_NEITHER = "Set both models, or neither."
+
+
+class SetGameModels:
+    """An admin's models for one game ("" and "": back to the server's)."""
+
+    def __init__(
+        self, uow_factory: UnitOfWorkFactory, clock: Clock, live: LiveSettings, provider: str
+    ) -> None:
+        self._uow_factory, self._clock = uow_factory, clock
+        self._live, self._provider = live, provider
+
+    async def execute(self, admin: User, game_id: UUID, main: str, cheap: str) -> None:
+        require_admin(admin)
+        main, cheap = main.strip(), cheap.strip()
+        if bool(main) != bool(cheap):
+            raise DomainError(BOTH_OR_NEITHER)
+        for model in (main, cheap):
+            if model:
+                check_model(model, self._provider)
+        async with self._uow_factory() as uow:
+            await uow.lock_game(game_id)
+            game = await uow.games.get(game_id)
+            if game is None:
+                raise NotFoundError("game", game_id)
+            options = game.options.model_copy(update={"main_model": main, "cheap_model": cheap})
+            await uow.games.set_options(game_id, options)
+            detail = {"main": main or "server's", "cheap": cheap or "server's"}
+            await audit(uow, self._clock, admin, "set_game_models", game.title, detail)
+            await uow.commit()

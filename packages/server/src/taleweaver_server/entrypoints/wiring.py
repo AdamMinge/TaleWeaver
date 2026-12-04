@@ -38,6 +38,7 @@ from taleweaver_server.application.admin_games import (
     ExportGame,
     InspectGame,
     SearchGames,
+    SetGameModels,
 )
 from taleweaver_server.application.brain.fight_story import FightStory
 from taleweaver_server.application.brain.game_master import GameMaster
@@ -141,6 +142,7 @@ class Services:
     export_game: ExportGame
     owned_game: OwnedGame
     browse_data: BrowseData
+    set_game_models: SetGameModels
     upload_pack: UploadPack
     publish_draft: PublishDraft
     discard_draft: DiscardDraft
@@ -284,6 +286,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         export_game=ExportGame(uow_factory, clock),
         owned_game=OwnedGame(uow_factory),
         browse_data=BrowseData(uow_factory),
+        set_game_models=SetGameModels(uow_factory, clock, live, settings.llm_provider),
         upload_pack=UploadPack(uow_factory, clock),
         publish_draft=PublishDraft(uow_factory, clock),
         discard_draft=DiscardDraft(uow_factory, clock),

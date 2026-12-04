@@ -318,7 +318,7 @@ class GameMaster:
     async def _decide(self, turn: _Turn, work: TurnState, message: str) -> TurnPlan:
         system = self._builder.system(turn.game, turn.instructions)
         prompt = Prompt(system, (ChatMessage("user", message),))
-        call = turn.role.call(self._models)
+        call = turn.role.call(self._live.models_for(turn.game))
         tools = lookup_tools(work, turn.search)
         reply = await turn.llm.structured(call, prompt, TurnPlan, tools)
         return reply.value
@@ -349,7 +349,9 @@ class GameMaster:
             if shown:
                 await turn.sink.chunk(shown)
 
-        streamed = await turn.llm.stream_text(NARRATE.call(self._models), prompt, on_text)
+        streamed = await turn.llm.stream_text(
+            NARRATE.call(self._live.models_for(turn.game)), prompt, on_text
+        )
         rest = live.flush()
         if rest:
             await turn.sink.chunk(rest)

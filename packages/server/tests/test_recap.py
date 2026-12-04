@@ -126,3 +126,14 @@ async def test_show_once_per_turn() -> None:
     assert isinstance(block, StoryBlock) and block.kind == "system" and block.seq is not None
     assert block.text == "Previously: Rain."
     assert await show.execute(g.id, g.owner_id, Sink()) is False  # already shown
+
+
+async def test_the_recap_uses_the_games_cheap_model() -> None:
+    from test_game_models_helpers import give_models
+
+    store = MemoryStore()
+    g = await with_memories(store)
+    await give_models(store, g.id)
+    llm = ScriptedLLM([RecapReply(text="You reached Wendt.")])
+    assert await preparer(store, llm, FakeClock(IDLE_LATER)).execute(g.id) is True
+    assert llm.calls[0][0].model == "claude-opus-5"

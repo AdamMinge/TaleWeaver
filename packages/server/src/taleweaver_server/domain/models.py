@@ -93,6 +93,8 @@ class GameOptions(_Model):
     suggestions: bool = True
     rolls: RollFrequency = RollFrequency.NORMAL
     permadeath: bool = False
+    main_model: str = ""  # set by an admin for this game only ("": the server's)
+    cheap_model: str = ""
 
 
 class Game(_Model):

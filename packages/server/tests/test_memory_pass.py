@@ -403,3 +403,14 @@ async def test_a_small_window_never_skips_turns_not_yet_played() -> None:
         (summary,) = await uow.memory.summaries(g.id, 5)
     assert state.memory_next == 3  # turn 3 is read by the next pass, not skipped
     assert (summary.turn_from, summary.turn_to) == (1, 2)
+
+
+async def test_the_memory_pass_uses_the_games_cheap_model() -> None:
+    from test_game_models_helpers import give_models
+
+    store = MemoryStore()
+    g = await played(store)
+    await give_models(store, g.id)
+    llm = ScriptedLLM([reply()])
+    assert await keeper(store, llm).execute(g.id) is True
+    assert llm.calls[0][0].model == "claude-opus-5"

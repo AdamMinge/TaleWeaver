@@ -60,7 +60,7 @@ def tactic_message(engine: CombatEngine, boss: Combatant, legal: Sequence[Action
 
 def make_tactician(
     llm: LLMClient,
-    models: tuple[str, str],
+    models: Callable[[], Awaitable[tuple[str, str]]],
     check: Callable[[], Awaitable[None]] | None = None,
 ) -> Tactician:
     """A boss's pick by the model; `check` (the spend limit) runs before each call."""
@@ -70,7 +70,7 @@ def make_tactician(
         if check is not None:
             await check()
         prompt = Prompt(system, (ChatMessage("user", tactic_message(engine, boss, legal)),))
-        reply = await llm.structured(TACTICIAN.call(models), prompt, TacticReply)
+        reply = await llm.structured(TACTICIAN.call(await models()), prompt, TacticReply)
         return reply.value.choice, reply.value.line
 
     return pick
@@ -200,7 +200,12 @@ class FightStory:
         async def check() -> None:
             await self._check_spend.execute(owner_id)
 
-        return make_tactician(self._llm_for(owner_id, game_id), self._models, check)
+        async def models() -> tuple[str, str]:  # the game's own, when an admin set them
+            async with self._uow_factory() as uow:
+                game = await uow.games.get(game_id)
+            return self._live.models_for(game) if game else self._live.snapshot.models
+
+        return make_tactician(self._llm_for(owner_id, game_id), models, check)
 
     async def aftermath(
         self, game_id: UUID, owner_id: UUID, end: FightEnd, sink: StorySink
@@ -218,7 +223,7 @@ class FightStory:
                     end,
                     sink,
                     self._llm_for(owner_id, game_id),
-                    self._models,
+                    self._live.models_for(game),
                     clock=self._clock,
                     builder=self._builder,
                     check=check,

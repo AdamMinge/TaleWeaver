@@ -160,7 +160,7 @@ class MemoryPass:
         llm = self._llm_for(batch.game.owner_id, game_id)
         try:
             reply = await llm.structured(
-                MEMORY.call(self._models), self._prompt(batch), MemoryReply
+                MEMORY.call(self._live.models_for(batch.game)), self._prompt(batch), MemoryReply
             )
         except LLMError:
             await self._failed(game_id)

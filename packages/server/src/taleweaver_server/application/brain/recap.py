@@ -98,7 +98,7 @@ class PrepareRecap:
             (ChatMessage("user", message),),
         )
         llm = self._llm_for(game.owner_id, game_id)
-        reply = await llm.structured(RECAP.call(self._models), prompt, RecapReply)
+        reply = await llm.structured(RECAP.call(self._live.models_for(game)), prompt, RecapReply)
         text = reply.value.text.strip()[:MAX_RECAP]
         if not text:
             return False

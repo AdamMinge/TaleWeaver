@@ -52,7 +52,7 @@ class SettingsPage:
     prices: list[PriceRow]
 
 
-def _check_model(model: str, provider: str) -> None:
+def check_model(model: str, provider: str) -> None:
     if not MODEL_ID.fullmatch(model):
         raise DomainError(f"{model[:40]!r} isn't a model id.")
     named = provider_named_by(model)
@@ -137,7 +137,7 @@ class SaveModels(_Save):
         if not main or not cheap:
             raise DomainError("Choose a main model and a cheap model.")
         for model in (main, cheap):
-            _check_model(model, self._provider)
+            check_model(model, self._provider)
         value = {"main": main, "cheap": cheap}
         same = (main, cheap) == self._live.defaults.models
         await self._store(admin, MODELS_KEY, None if same else value, "set_models", value)

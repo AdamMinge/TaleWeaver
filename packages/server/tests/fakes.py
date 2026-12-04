@@ -28,6 +28,7 @@ from taleweaver_server.domain.models import (
     AuditEntry,
     AuthToken,
     Game,
+    GameOptions,
     GameState,
     GameStatus,
     Invite,
@@ -317,6 +318,9 @@ class MemoryGames:
 
     async def set_status(self, id: UUID, status: GameStatus) -> None:
         self.d.games[id] = self.d.games[id].model_copy(update={"status": status})
+
+    async def set_options(self, id: UUID, options: GameOptions) -> None:
+        self.d.games[id] = self.d.games[id].model_copy(update={"options": options})
 
 
 class MemoryContent:

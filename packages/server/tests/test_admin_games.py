@@ -197,3 +197,31 @@ async def test_delete_matches_titles_with_odd_whitespace() -> None:
     assert await delete.execute(d.admin, odd, " Drowned Road Part 2 ") == "Drowned  Road\tPart 2"
     with pytest.raises(DomainError):  # case still matters
         await delete.execute(d.admin, d.game_id, "drowned road")
+
+
+async def test_set_game_models_validates_audits_and_clears() -> None:
+    from builders import fixed_live
+    from taleweaver_server.application.admin_games import SetGameModels
+
+    d = await desk()
+    set_models = SetGameModels(d.factory, d.m.clock, fixed_live(d.factory), "anthropic")
+    for main, cheap, sentence in [
+        ("gpt-6.2-astra", "claude-opus-5", "gpt-6.2-astra is an openai model"),
+        ("", "claude-opus-5", "Set both models, or neither."),
+        ("claude sonnet", "claude-opus-5", "isn't a model id"),
+    ]:
+        with pytest.raises(DomainError, match=re.escape(sentence)):
+            await set_models.execute(d.admin, d.game_id, main, cheap)
+    await set_models.execute(d.admin, d.game_id, "claude-sonnet-5-5", "claude-opus-5")
+    async with d.factory() as uow:
+        game = await uow.games.get(d.game_id)
+    assert game is not None and (game.options.main_model, game.options.cheap_model) == (
+        "claude-sonnet-5-5",
+        "claude-opus-5",
+    )
+    d.m.clock.advance(seconds=1)
+    await set_models.execute(d.admin, d.game_id, "", "")  # back to the server's
+    async with d.factory() as uow:
+        game = await uow.games.get(d.game_id)
+    assert game is not None and game.options.main_model == "" == game.options.cheap_model
+    assert await d.audit() == ["set_game_models", "set_game_models"]

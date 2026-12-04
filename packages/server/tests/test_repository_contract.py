@@ -1338,3 +1338,17 @@ async def test_settings_put_all_delete(uow_factory: UnitOfWorkFactory) -> None:
         await uow.commit()
     async with uow_factory() as uow:
         assert await uow.settings.all() == {"default_pack": "sea"}
+
+
+async def test_set_options_round_trips(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory)
+    options = g.options.model_copy(
+        update={"main_model": "claude-sonnet-5-5", "cheap_model": "claude-opus-5"}
+    )
+    async with uow_factory() as uow:
+        await uow.games.set_options(g.id, options)
+        await uow.commit()
+    async with uow_factory() as uow:
+        loaded = await uow.games.get(g.id)
+    assert loaded is not None and loaded.options == options
+    assert loaded.model_copy(update={"options": g.options}) == g  # nothing else changed

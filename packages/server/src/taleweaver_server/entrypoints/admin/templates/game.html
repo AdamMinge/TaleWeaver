@@ -34,6 +34,20 @@
     <div class="text-secondary">Spend</div>
   </div></div></div>
 </div>
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">Models for this game</h3></div>
+  <div class="card-body">
+    <form method="post" action="/admin/games/{{ g.id }}/models" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <div class="col-md-5"><label class="form-label" for="game-main">Main model</label>
+        <input id="game-main" name="main" class="form-control" value="{{ g.options.main_model }}"></div>
+      <div class="col-md-5"><label class="form-label" for="game-cheap">Cheap model</label>
+        <input id="game-cheap" name="cheap" class="form-control" value="{{ g.options.cheap_model }}"></div>
+      <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Save</button></div>
+    </form>
+    <div class="form-hint mt-2">Both blank: the server's models (Settings). Players never see these.</div>
+  </div>
+</div>
 <h3 class="mb-2">Party</h3>
 <div class="row row-cards mb-3">
 {% for p in seen.party %}
