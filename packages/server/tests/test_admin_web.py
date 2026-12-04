@@ -805,3 +805,77 @@ def test_the_game_page_sets_models() -> None:
     assert "Models saved for this game." in shown and 'value="claude-sonnet-5-5"' in shown
     refused = post(s, f"/admin/games/{game_id}/models", main="gpt-6.2-astra", cheap="claude-opus-5")
     assert "openai model" in s.client.get(refused.headers["location"]).text
+
+
+def admin_routes(routes: Any, prefix: str = "") -> list[tuple[str, str]]:
+    """Every (method, path) the app serves, through included routers."""
+    from starlette.routing import Route
+
+    found: list[tuple[str, str]] = []
+    for r in routes:
+        if hasattr(r, "include_context"):
+            found += admin_routes(r.original_router.routes, prefix + r.include_context.prefix)
+        elif isinstance(r, Route):
+            found += [(m, prefix + r.path) for m in sorted((r.methods or set()) - {"HEAD"})]
+    return sorted(p for p in found if p[1].startswith("/admin"))
+
+
+ADMIN_ROUTES = [
+    ("GET", "/admin"),
+    ("GET", "/admin/audit"),
+    ("GET", "/admin/data"),
+    ("GET", "/admin/data/{name}"),
+    ("GET", "/admin/games"),
+    ("GET", "/admin/games/{game_id}"),
+    ("GET", "/admin/games/{game_id}/delete"),
+    ("GET", "/admin/games/{game_id}/export"),
+    ("GET", "/admin/login"),
+    ("GET", "/admin/packs"),
+    ("GET", "/admin/packs/versions/{version_id}/entries"),
+    ("GET", "/admin/packs/versions/{version_id}/export"),
+    ("GET", "/admin/packs/{pack_id}"),
+    ("GET", "/admin/settings"),
+    ("GET", "/admin/users"),
+    ("GET", "/admin/users/{username}"),
+    ("POST", "/admin/games/{game_id}/archive"),
+    ("POST", "/admin/games/{game_id}/delete"),
+    ("POST", "/admin/games/{game_id}/models"),
+    ("POST", "/admin/invites"),
+    ("POST", "/admin/login"),
+    ("POST", "/admin/logout"),
+    ("POST", "/admin/packs/default/clear"),
+    ("POST", "/admin/packs/upload"),
+    ("POST", "/admin/packs/versions/{version_id}/discard"),
+    ("POST", "/admin/packs/versions/{version_id}/publish"),
+    ("POST", "/admin/packs/{pack_id}/default"),
+    ("POST", "/admin/settings/limits"),
+    ("POST", "/admin/settings/memory"),
+    ("POST", "/admin/settings/models"),
+    ("POST", "/admin/settings/prices"),
+    ("POST", "/admin/users"),
+    ("POST", "/admin/users/{username}/disable"),
+    ("POST", "/admin/users/{username}/enable"),
+    ("POST", "/admin/users/{username}/limits"),
+    ("POST", "/admin/users/{username}/password"),
+]
+
+
+def test_the_admin_route_table_is_pinned() -> None:
+    assert admin_routes(site().m.app.routes) == ADMIN_ROUTES
+
+
+def test_every_admin_post_refuses_a_missing_csrf() -> None:
+    from uuid import uuid4
+
+    s = site()
+    s.login()
+    posts = [path for method, path in ADMIN_ROUTES if method == "POST" and path != "/admin/login"]
+    assert len(posts) == 19
+    for path in posts:
+        url = re.sub(r"\{(username)\}", "mira", path)
+        url = re.sub(r"\{\w+\}", str(uuid4()), url)
+        refused = s.client.post(url, data={}, follow_redirects=False)
+        assert refused.status_code == 403 and "The form expired" in refused.text, (
+            path,
+            refused.status_code,
+        )

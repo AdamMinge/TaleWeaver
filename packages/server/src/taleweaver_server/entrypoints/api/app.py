@@ -66,7 +66,7 @@ ADMIN_HEADERS = {
 
 
 def _mount_admin(app: FastAPI) -> None:
-    app.include_router(admin_routes.router, prefix=PATH)
+    app.include_router(admin_routes.router)  # already under /admin
 
     @app.middleware("http")
     async def harden(request: Request, call_next: Any) -> Any:
