@@ -8,6 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .config import CredentialStore
+from .server_check import normalize_server_url
 
 LOG_IN_FIRST = "Log in first: taleweaver login <server>."
 UP_TO_DATE = "TaleWeaver is up to date."
@@ -26,13 +27,14 @@ def update(
     if creds is None:
         say(LOG_IN_FIRST)
         return 1
+    server = normalize_server_url(creds.server_url)
     tail = [
         "tool",
         "install",
         "--reinstall",
         "taleweaver",
         "--index",
-        f"{creds.server_url}/client/simple/",
+        f"{server}/client/simple/",
     ]
     command = " ".join(["uv", *tail])
     uv = which("uv")

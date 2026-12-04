@@ -70,18 +70,22 @@ always offers the client released with this server.
 ## 6. Backups
 
 `deploy/backup.sh` writes a compressed `pg_dump` to `backups/` (override with
-`BACKUP_DIR`) and deletes dumps older than 14 days (`KEEP_DAYS`). Run it nightly with
-cron (`crontab -e`), adjusting the path:
+`BACKUP_DIR`), readable by your user only, and deletes dumps older than 14 days
+(`KEEP_DAYS`). `backups/` is git-ignored. Run it once by hand first (it creates
+`backups/` and shows that it works), then nightly with cron (`crontab -e`), adjusting the
+path:
 
 ```cron
-15 3 * * * /srv/taleweaver/deploy/backup.sh >> /srv/taleweaver/backups/backup.log 2>&1
+15 3 * * * /srv/taleweaver/deploy/backup.sh >> "$HOME/taleweaver-backup.log" 2>&1
 ```
 
 Copy `backups/` off the host too (rsync, a cloud bucket): a backup on the same disk
 doesn't survive the disk.
 
 To restore, stop nothing yourself: `deploy/restore.sh backups/<file>.dump` asks for
-confirmation, stops the api and worker, replaces the database, and starts them again.
+confirmation, makes a safety dump of the current database, stops the api and worker,
+replaces the database in one transaction (all or nothing), and starts them again even if
+the restore fails. On start the api brings the restored database's migrations up to date.
 Single games can also be exported from the admin panel (Games → Export JSON).
 
 ## Other ways to reach it
@@ -97,5 +101,8 @@ The Compose file is the same; only the front changes.
   only, and remove the `caddy` service. Players use the `https://<host>.<tailnet>.ts.net`
   address.
 
-In both cases keep `TALEWEAVER_FORWARDED_ALLOW_IPS` limited to the proxy that reaches the
-API, so the `/client` page shows the right `https://` install line.
+The production file sets `TALEWEAVER_FORWARDED_ALLOW_IPS: "*"` for the api, which is safe
+only because nothing but the proxy can reach it (no port is published). If you publish
+the api's port for a tunnel, change that line in `compose.prod.yml` to the proxy's
+address (for Tailscale on the host, the Docker bridge gateway, usually `172.17.0.1`) so
+the `/client` page shows the right `https://` install line.

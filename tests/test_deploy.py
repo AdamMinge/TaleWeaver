@@ -114,3 +114,33 @@ def test_deploy_notes_cover_the_three_ways_and_backups() -> None:
         "/client",
     ):
         assert topic in notes, topic
+
+
+def test_restore_never_leaves_a_half_restored_database() -> None:
+    text = (DEPLOY / "restore.sh").read_text()
+    assert "deploy/backup.sh" in text  # a safety dump first
+    assert "DROP SCHEMA public CASCADE" in text and "CREATE SCHEMA public" in text
+    assert "--exit-on-error" in text and "--single-transaction" in text
+    assert "trap" in text and "start api worker" in text
+
+
+def test_backups_are_private_and_never_committed() -> None:
+    backup = (DEPLOY / "backup.sh").read_text()
+    assert "umask 077" in backup and "trap" in backup  # no world-readable dumps, no .partial left
+    assert "backups/" in (ROOT / ".gitignore").read_text().split()
+    assert "backups" in (ROOT / ".dockerignore").read_text()
+    notes = (ROOT / "docs" / "deploy.md").read_text()
+    assert "/client/simple/" in notes and "run it once by hand" in notes.lower()
+
+
+def test_the_database_gets_only_its_own_settings_and_prod_has_its_own_name() -> None:
+    compose = prod()
+    db = compose["services"]["db"]
+    assert "env_file" not in db
+    assert db["environment"] == {
+        "POSTGRES_USER": "${POSTGRES_USER:?set POSTGRES_USER in .env}",
+        "POSTGRES_PASSWORD": "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}",
+        "POSTGRES_DB": "${POSTGRES_DB:?set POSTGRES_DB in .env}",
+    }
+    dev = yaml.safe_load((DEPLOY / "compose.yml").read_text())
+    assert compose["name"] != dev["name"]

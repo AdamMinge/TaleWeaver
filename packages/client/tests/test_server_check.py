@@ -86,3 +86,15 @@ def test_ping_follows_a_redirect_to_https() -> None:
 
     c = check_server("http://tw.example", transport=httpx.MockTransport(answer))
     assert c.ok, c.message
+
+
+def test_the_check_reports_where_the_server_really_is() -> None:
+    def answer(req: httpx.Request) -> httpx.Response:
+        if req.url.scheme == "http":
+            return httpx.Response(308, headers={"location": str(req.url.copy_with(scheme="https"))})
+        return httpx.Response(200, json=HEALTH)
+
+    c = check_server("http://tw.example/", transport=httpx.MockTransport(answer))
+    assert c.ok and c.url == "https://tw.example"
+    plain = check_server("http://localhost:8000", transport=serving(200, HEALTH))
+    assert plain.ok and plain.url == "http://localhost:8000"

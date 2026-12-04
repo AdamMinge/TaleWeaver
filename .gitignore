@@ -7,3 +7,6 @@ __pycache__/
 .import_linter_cache/
 dist/
 .worktrees/
+
+# database dumps made by deploy/backup.sh: never committed
+backups/

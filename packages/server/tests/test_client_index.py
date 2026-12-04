@@ -66,7 +66,17 @@ def test_the_client_page_shows_the_install_line(tmp_path: Path) -> None:
 
 def test_no_wheels_dir_says_so(tmp_path: Path) -> None:
     client = served(tmp_path, wheels=False)
-    assert client.get("/client/simple/").status_code == 404
+    assert client.get("/client/simple/").status_code == 200  # see the next test
     page = client.get("/client")
     assert page.status_code == 200 and "isn't published on this server" in page.text
     assert not re.search(r"uv tool install", page.text)
+
+
+def test_our_project_pages_never_404_so_uv_never_falls_back_to_pypi(tmp_path: Path) -> None:
+    """uv takes the next index (PyPI) for a project the first one 404s: an empty page stops
+    it there instead ("no versions"), so a look-alike package is never installed."""
+    client = served(tmp_path, wheels=False)
+    for project in ("taleweaver", "taleweaver-protocol", "TaleWeaver_Protocol"):
+        page = client.get(f"/client/simple/{project}/")
+        assert page.status_code == 200 and ".whl" not in page.text, project
+    assert client.get("/client/simple/requests/").status_code == 404

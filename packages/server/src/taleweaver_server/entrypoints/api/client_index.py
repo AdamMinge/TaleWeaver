@@ -76,24 +76,24 @@ async def install_page(request: Request) -> HTMLResponse:
 
 @router.get("/client/simple/", response_class=HTMLResponse)
 async def projects(request: Request) -> HTMLResponse:
-    wheels = _wheels(request)
-    if not wheels:
-        raise HTTPException(404, NOT_PUBLISHED)
-    links = "".join(f'<a href="{p}/">{p}</a><br>' for p in sorted(wheels))
+    links = "".join(f'<a href="{p}/">{p}</a><br>' for p in PROJECTS)
     return _page("Simple index", links)
 
 
 @router.get("/client/simple/{project}/", response_class=HTMLResponse)
 async def project_page(request: Request, project: str) -> HTMLResponse:
-    wheels = _wheels(request).get(normalize(project))
-    if not wheels:
+    """Our two projects always answer, even with no wheels: uv takes the next index (PyPI)
+    for a project the first one 404s, and a look-alike must never be installed."""
+    name = normalize(project)
+    if name not in PROJECTS:
         raise HTTPException(404, "No such project.")
+    wheels = _wheels(request).get(name, [])
     links = "".join(
         f'<a href="../../files/{html.escape(w.name)}#sha256={_hash(w)}">'
         f"{html.escape(w.name)}</a><br>"
         for w in wheels
     )
-    return _page(f"Links for {normalize(project)}", links)
+    return _page(f"Links for {name}", links)
 
 
 @router.get("/client/files/{name}")

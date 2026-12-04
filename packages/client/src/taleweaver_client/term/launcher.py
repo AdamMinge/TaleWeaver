@@ -160,6 +160,7 @@ class Launcher:
             self._say(result.message, "error")
             return False
         self._say(result.message, "good")
+        url = result.url or url
         previous = self._creds()
         if previous is None or previous.server_url != url:
             await self._revoke_saved()  # the old server's token is done with
@@ -195,6 +196,7 @@ class Launcher:
             self._say(result.message, "error")
             return True
         self._say(result.message, "good")
+        url = result.url or url  # an http:// address that moved to https:// is saved as https
         same = previous is not None and previous.server_url == url
         if same and previous is not None and previous.token:
             return True  # still logged in there

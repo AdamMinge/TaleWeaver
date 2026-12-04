@@ -21,6 +21,7 @@ class _AnyHealth(BaseModel):
 class ServerCheck:
     ok: bool
     message: str
+    url: str = ""  # where the server really answered (after redirects): the one to save
 
 
 def normalize_server_url(raw: str) -> str:
@@ -50,8 +51,10 @@ def check_server(url: str, *, transport: httpx.BaseTransport | None = None) -> S
     except (httpx.HTTPError, httpx.InvalidURL, ValidationError, ValueError) as e:
         reason = "not a TaleWeaver health response" if isinstance(e, ValidationError) else e
         return ServerCheck(False, f"Cannot reach a TaleWeaver server at {base}: {reason}")
+    answered = str(response.url).removesuffix(HEALTH_PATH).rstrip("/")
     return ServerCheck(
         True,
         f"Connected to TaleWeaver {health.server_version} "
         f"(protocol {health.protocol_version}, database {health.database}).",
+        url=answered or base,
     )

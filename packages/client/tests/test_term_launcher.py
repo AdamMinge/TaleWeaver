@@ -245,3 +245,11 @@ async def test_switching_server_revokes_the_old_token(tmp_path: Path) -> None:
     out, _ = story_out()
     await Launcher(services, ui, out, THEME, lambda g: None).login("tw.example")  # type: ignore[arg-type,return-value]
     assert old.token not in server.tokens
+
+
+async def test_the_server_is_saved_where_it_really_answered(tmp_path: Path) -> None:
+    server = FakeServer()
+    ui = ScriptedUi("http://tw.example")
+    check = lambda url: ServerCheck(True, "Connected.", url="https://tw.example")  # noqa: E731
+    _, _, store = await launch(tmp_path, server, ui, check=check)
+    assert store.load().server_url == "https://tw.example"

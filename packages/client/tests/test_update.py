@@ -86,3 +86,16 @@ def test_on_windows_update_prints_the_command_to_run_after_exiting(tmp_path: Pat
         said[1]
         == "uv tool install --reinstall taleweaver --index https://tw.example/client/simple/"
     )
+
+
+def test_update_normalizes_the_saved_server(tmp_path: Path) -> None:
+    ran: Ran = Ran()
+    update(
+        store(tmp_path, "https://tw.example/"),
+        run=ran,
+        which=lambda n: "uv",
+        say=lambda t: None,
+        windows=False,
+    )
+    ((args, _),) = ran.calls
+    assert args[-1] == "https://tw.example/client/simple/"
