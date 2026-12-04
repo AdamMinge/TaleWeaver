@@ -1,7 +1,7 @@
 """Setting a game's own models in tests (as the admin's SetGameModels does)."""
 
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fakes import MemoryStore, memory_uow_factory
 
@@ -20,3 +20,11 @@ async def give_models(
         await uow.games.set_options(game_id, options)
         await uow.commit()
     return options
+
+
+def game_with(options: Any) -> Any:
+    """A game (nothing stored) with these options."""
+    from builders import T0
+    from taleweaver_server.domain.models import Game
+
+    return Game.model_construct(id=uuid4(), title="t", options=options, created_at=T0)

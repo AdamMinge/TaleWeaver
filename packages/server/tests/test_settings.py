@@ -290,3 +290,16 @@ async def test_run_survives_an_unexpected_error(
         await live.run(every=30, sleep=fake_sleep)
     assert sleeps == [8, 11]  # the loop went on after the failure
     assert "settings refresh failed" in caplog.text
+
+
+def test_a_games_models_from_another_provider_are_ignored() -> None:
+    from taleweaver_server.domain.models import GameOptions
+    from test_game_models_helpers import game_with
+
+    live = LiveSettings(memory_uow_factory(), DEFAULTS, provider="openai")
+    stale = game_with(GameOptions(main_model="claude-sonnet-5-5", cheap_model="claude-opus-5"))
+    assert live.models_for(stale) == DEFAULTS.models  # the server's, not a Claude id for OpenAI
+    fitting = game_with(GameOptions(main_model="gpt-6.2-astra", cheap_model="gpt-6-luna"))
+    assert live.models_for(fitting) == ("gpt-6.2-astra", "gpt-6-luna")
+    unknown = game_with(GameOptions(main_model="my-local-model", cheap_model="my-local-small"))
+    assert live.models_for(unknown) == ("my-local-model", "my-local-small")  # can't tell: kept

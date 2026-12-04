@@ -7,6 +7,7 @@ import os
 import socket
 import subprocess
 from pathlib import Path
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -68,8 +69,19 @@ class Stack:
         empty_env = tmp_path / "empty.env"
         empty_env.write_text("")  # Compose reads this, never the repo's .env
         self.port = free_port()
-        self.env = os.environ | {"SMOKE_SCRIPT_DIR": str(script_dir), "SMOKE_PORT": str(self.port)}
-        self.compose = ["docker", "compose", "--env-file", str(empty_env), "-f", str(SMOKE)]
+        inherited = {k: v for k, v in os.environ.items() if not k.startswith("COMPOSE_")}
+        self.env = inherited | {"SMOKE_SCRIPT_DIR": str(script_dir), "SMOKE_PORT": str(self.port)}
+        project = f"taleweaver-smoke-{uuid4().hex[:8]}"  # never the dev stack, nor another run
+        self.compose = [
+            "docker",
+            "compose",
+            "-p",
+            project,
+            "--env-file",
+            str(empty_env),
+            "-f",
+            str(SMOKE),
+        ]
         self.base = f"http://127.0.0.1:{self.port}"
 
     def run(self, *args: str, timeout: int = 900) -> subprocess.CompletedProcess[str]:
@@ -94,7 +106,9 @@ class Stack:
         raise AssertionError("the api never came up:\n" + logs.stdout[-3000:])
 
     async def down(self) -> None:
-        down = await asyncio.to_thread(self.run, "down", "-v", "--remove-orphans", timeout=300)
+        down = await asyncio.to_thread(
+            self.run, "down", "-v", "--remove-orphans", "--rmi", "local", timeout=300
+        )
         assert down.returncode == 0, down.stderr[-2000:]
 
 
@@ -166,3 +180,16 @@ async def test_the_stack_plays_end_to_end(tmp_path: Path) -> None:
         assert "You arrive in Wendt." in told and "A wolf slinks out of the reeds." in told
     finally:
         await stack.down()
+
+
+def test_each_smoke_run_is_its_own_compose_project(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("COMPOSE_PROJECT_NAME", "taleweaver")  # e.g. the dev stack's
+    monkeypatch.setenv("COMPOSE_FILE", "deploy/compose.yml")
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    first, second = Stack(tmp_path / "a"), Stack(tmp_path / "b")
+    names = [s.compose[s.compose.index("-p") + 1] for s in (first, second)]
+    assert names[0] != names[1] and all(n.startswith("taleweaver-smoke-") for n in names)
+    assert not any(key.startswith("COMPOSE_") for key in first.env)

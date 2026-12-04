@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from taleweaver_server.domain.llm import provider_named_by
 from taleweaver_server.domain.models import Game
 from taleweaver_server.domain.ports import UnitOfWorkFactory
 
@@ -175,9 +176,12 @@ class LiveSettings:
     """The settings every consumer reads. `snapshot` never waits; `refresh` reads the
     database, keeping the last good snapshot when it can't."""
 
-    def __init__(self, uow_factory: UnitOfWorkFactory, defaults: Defaults) -> None:
+    def __init__(
+        self, uow_factory: UnitOfWorkFactory, defaults: Defaults, provider: str = ""
+    ) -> None:
         self._uow_factory = uow_factory
         self.defaults = defaults
+        self._provider = provider  # the server's: a game's models must belong to it
         self._snapshot = Snapshot.of(defaults)
 
     @property
@@ -187,9 +191,17 @@ class LiveSettings:
     def models_for(self, game: Game) -> tuple[str, str]:
         """The game's own models when an admin set them, else the server's."""
         options = game.options
-        if options.main_model and options.cheap_model:
-            return options.main_model, options.cheap_model
-        return self._snapshot.models
+        pair = (options.main_model, options.cheap_model)
+        if not all(pair):
+            return self._snapshot.models
+        if self._provider and any(
+            provider_named_by(m) not in (None, self._provider) for m in pair
+        ):  # set before the server changed provider: they'd fail every call
+            log.warning(
+                "game %s: its models aren't %s models; using the server's", game.id, self._provider
+            )
+            return self._snapshot.models
+        return pair
 
     async def refresh(self) -> None:
         try:

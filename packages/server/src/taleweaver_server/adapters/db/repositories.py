@@ -269,9 +269,15 @@ def _game_values(game: Game) -> dict[str, Any]:
         "setting": game.setting,
         "currency": game.currency,
         "rewards": data["rewards"],
-        "options": data["options"],
+        "options": options_json(game.options),
         "status": game.status.value,
     }
+
+
+def options_json(options: GameOptions) -> dict[str, Any]:
+    """Without defaults: an older server, whose GameOptions forbids keys it doesn't know,
+    can still read every game a newer one created (a rollback stays possible)."""
+    return options.model_dump(mode="json", exclude_defaults=True)
 
 
 def _game(row: Row[Any]) -> Game:
@@ -375,7 +381,7 @@ class SqlGames:
 
     async def set_options(self, id: UUID, options: GameOptions) -> None:
         await self.conn.execute(
-            update(games).where(games.c.id == id).values(options=options.model_dump(mode="json"))
+            update(games).where(games.c.id == id).values(options=options_json(options))
         )
 
     async def search(

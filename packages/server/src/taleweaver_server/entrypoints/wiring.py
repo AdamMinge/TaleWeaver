@@ -232,7 +232,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
 ) -> Services:
     codec = TokenCodec(settings.token_secret.get_secret_value().encode())
     load_world = LoadGameWorld(uow_factory)
-    live = LiveSettings(uow_factory, defaults_for(settings))
+    live = LiveSettings(uow_factory, defaults_for(settings), settings.llm_provider)
     cost_report = CostReport(uow_factory, clock, live)
     check_spend = CheckSpend(uow_factory, clock, live)
     game_master = None
