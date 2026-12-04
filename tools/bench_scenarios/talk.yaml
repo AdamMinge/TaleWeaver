@@ -1,0 +1,9 @@
+name: talk
+pack: warhammer_fantasy
+archetype: imperial_soldier
+hero: Mira
+title: The Ferry at Wendt
+premise: A ferryman on the Reik knows where the missing caravan went, and he isn't saying.
+actions:
+  - I greet the ferryman and ask about the caravan that crossed last week.
+  - I offer him a coin for anything he remembers.

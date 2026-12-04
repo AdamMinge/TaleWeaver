@@ -1,0 +1,9 @@
+name: check
+pack: warhammer_fantasy
+archetype: rat_catcher
+hero: Jakob
+title: Under Altdorf
+premise: Something in the sewers under Altdorf is eating the rats, and the rats were the only thing keeping the cellars quiet.
+actions:
+  - I climb down the slick ladder into the sewer, carefully.
+  - I try to jump the gap in the walkway where the stones have fallen.

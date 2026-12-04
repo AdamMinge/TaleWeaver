@@ -1,0 +1,8 @@
+name: fight
+pack: warhammer_fantasy
+archetype: imperial_soldier
+hero: Mira
+title: Wolves on the Road
+premise: Winter has come early to the Drakwald, and the wolves are bold.
+actions:
+  - I draw my sword and charge the wolf that blocks the road.
