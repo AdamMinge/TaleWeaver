@@ -223,7 +223,10 @@ async def test_the_inline_client_logs_in_starts_a_game_and_plays(tmp_path: Path)
             async def play(game: GameSummary) -> None:
                 played.append(game)
                 inline.start(game)
-                await until(lambda: "Mira L1" in inline.story() or inline.prompting(), "play")
+                prompt = lambda: inline.session._prompt  # noqa: E731
+                await until(  # connected: the first status line has come
+                    lambda: inline.prompting() and prompt()._status is not None, "play"
+                )
                 await inline.type("/party")
                 await until(lambda: "HP 44/44" in inline.story(), "the party card")
                 await inline.type("look around")
