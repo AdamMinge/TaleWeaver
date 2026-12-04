@@ -55,7 +55,8 @@ def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> F
 ADMIN_HEADERS = {
     "Cache-Control": "no-store",  # no admin page from the back button after signing out
     "X-Frame-Options": "DENY",
-    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+    # img-src data: for the form arrows and checks Tabler's stylesheet draws as data: SVGs
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
     "Referrer-Policy": "same-origin",
     "X-Content-Type-Options": "nosniff",
 }

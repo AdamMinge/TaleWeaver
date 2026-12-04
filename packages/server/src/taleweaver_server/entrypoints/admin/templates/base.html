@@ -1,35 +1,90 @@
+{%- from "_icons.html" import icon -%}
+{%- set nav = [
+  ("/admin", "Dashboard", "layout-dashboard"),
+  ("/admin/users", "Users", "users"),
+  ("/admin/games", "Games", "dice-5"),
+  ("/admin/packs", "Packs", "package"),
+  ("/admin/data", "Data", "database"),
+  ("/admin/settings", "Settings", "settings"),
+  ("/admin/audit", "Audit", "history"),
+] -%}
+{%- set here = request.url.path -%}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}TaleWeaver admin{% endblock %}</title>
+  <link rel="stylesheet" href="/admin/static/tabler/tabler.min.css">
   <link rel="stylesheet" href="/admin/static/admin.css">
+  <script src="/admin/static/admin.js"></script>
 </head>
 <body>
-  <header>
-    <strong>TaleWeaver admin</strong>
-    {% if session %}
-    <nav>
-      <a href="/admin">Dashboard</a>
-      <a href="/admin/users">Users</a>
-      <a href="/admin/games">Games</a>
-      <a href="/admin/packs">Packs</a>
-      <a href="/admin/data">Data</a>
-      <a href="/admin/settings">Settings</a>
-      <a href="/admin/audit">Audit</a>
-    </nav>
-    <form method="post" action="/admin/logout" class="inline">
-      <input type="hidden" name="csrf" value="{{ session.csrf }}">
-      <span class="who">{{ session.user.username }}</span>
-      <button type="submit">Sign out</button>
-    </form>
-    {% endif %}
-  </header>
-  <main>
-    {% if done %}<p class="done">{{ done }}</p>{% endif %}
-    {% if problem %}<p class="error">{{ problem }}</p>{% endif %}
-    {% block content %}{% endblock %}
-  </main>
+{% if session %}
+<div class="page">
+  <aside class="navbar navbar-vertical navbar-expand-lg" data-bs-theme="dark">
+    <div class="container-fluid">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu"
+              aria-controls="sidebar-menu" aria-expanded="false" aria-label="Menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="navbar-brand navbar-brand-autodark">
+        <a href="/admin" class="tw-brand">{{ icon("swords") }} TaleWeaver</a>
+      </div>
+      <div class="collapse navbar-collapse" id="sidebar-menu">
+        <ul class="navbar-nav pt-lg-3">
+          {%- for href, label, name in nav %}
+          {%- set active = here == href or (href != "/admin" and here.startswith(href + "/")) or here == href + "/" %}
+          <li class="nav-item{% if active %} active{% endif %}">
+            <a class="nav-link" href="{{ href }}"><span class="nav-link-icon">{{ icon(name) }}</span><span class="nav-link-title">{{ label }}</span></a>
+          </li>
+          {%- endfor %}
+        </ul>
+      </div>
+    </div>
+  </aside>
+  <div class="page-wrapper">
+    <header class="navbar navbar-expand-md d-print-none">
+      <div class="container-xl">
+        <div class="navbar-nav flex-row order-md-last ms-auto gap-2 align-items-center">
+          <button type="button" class="btn btn-ghost-secondary btn-icon" id="theme-toggle" aria-label="Light or dark">
+            <span class="tw-dark-only">{{ icon("sun") }}</span><span class="tw-light-only">{{ icon("moon") }}</span>
+          </button>
+          <span class="text-secondary">{{ session.user.username }}</span>
+          <form method="post" action="/admin/logout" class="m-0">
+            <input type="hidden" name="csrf" value="{{ session.csrf }}">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">{{ icon("logout") }} Sign out</button>
+          </form>
+        </div>
+      </div>
+    </header>
+    <div class="page-body">
+      <div class="container-xl">
+        {% if done %}
+        <div class="alert alert-success alert-dismissible" role="alert">
+          <div class="d-flex gap-2"><div>{{ icon("check", "icon alert-icon") }}</div><div>{{ done }}</div></div>
+          <a class="btn-close" data-bs-dismiss="alert" aria-label="Close"></a>
+        </div>
+        {% endif %}
+        {% if problem %}
+        <div class="alert alert-danger alert-dismissible" role="alert">
+          <div class="d-flex gap-2"><div>{{ icon("alert-triangle", "icon alert-icon") }}</div><div>{{ problem }}</div></div>
+          <a class="btn-close" data-bs-dismiss="alert" aria-label="Close"></a>
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="page page-center">
+  <div class="container container-tight py-4">
+    <div class="text-center mb-4"><span class="tw-brand fs-2">{{ icon("swords") }} TaleWeaver admin</span></div>
+    {% block bare %}{% endblock %}
+  </div>
+</div>
+{% endif %}
+<script src="/admin/static/tabler/tabler.min.js"></script>
 </body>
 </html>

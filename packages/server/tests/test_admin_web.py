@@ -314,7 +314,7 @@ def test_admin_pages_send_hardening_headers() -> None:
         headers = s.client.get(path).headers
         assert headers["cache-control"] == "no-store", path
         assert headers["x-frame-options"] == "DENY"
-        assert headers["content-security-policy"] == "default-src 'self'; frame-ancestors 'none'"
+        assert headers["content-security-policy"] == CSP
         assert headers["referrer-policy"] == "same-origin"
         assert headers["x-content-type-options"] == "nosniff"
     s.login()
@@ -647,3 +647,77 @@ def test_settings_forms_save_and_refuse_with_sentences() -> None:
         post(s, "/admin/settings/limits", daily="-1", monthly="30")
     )
     assert s.m.services.live.snapshot.daily_limit == Decimal("3.50")
+
+
+# --- the Tabler shell ---------------------------------------------------------------------
+
+CSP = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'"
+
+
+def every_admin_page() -> tuple[Site, list[str]]:
+    s, game_id = with_game()
+    s.login()
+    paths = [
+        "/admin",
+        "/admin/users",
+        "/admin/users/mira",
+        "/admin/audit",
+        "/admin/games",
+        f"/admin/games/{game_id}",
+        f"/admin/games/{game_id}/delete",
+        "/admin/data",
+        "/admin/packs",
+        "/admin/packs/base",
+        "/admin/settings",
+    ]
+    data = re.search(r'href="(/admin/data/[a-z_]+)"', s.client.get("/admin/data").text)
+    entries = re.search(
+        r'href="(/admin/packs/versions/[0-9a-f-]{36}/entries)"',
+        s.client.get("/admin/packs/base").text,
+    )
+    assert data and entries
+    return s, [*paths, data.group(1), entries.group(1), entries.group(1) + "?kind=item"]
+
+
+def test_every_admin_page_loads_only_its_own_files() -> None:
+    s, paths = every_admin_page()
+    pages = {path: s.client.get(path) for path in paths}
+    s.client.post("/admin/logout", data={"csrf": s.csrf()})
+    pages["/admin/login"] = s.client.get("/admin/login")
+    for path, response in pages.items():
+        assert response.status_code == 200, path
+        html = response.text
+        assert "/admin/static/tabler/tabler.min.css" in html, path
+        assert "/admin/static/tabler/tabler.min.js" in html and "/admin/static/admin.js" in html, (
+            path
+        )
+        for tag in re.findall(r"<script\b[^>]*>", html):
+            src = re.search(r'src="([^"]+)"', tag)
+            assert src and src.group(1).startswith("/admin/static/"), (path, tag)
+        for tag in re.findall(r"<link\b[^>]*>", html):
+            href = re.search(r'href="([^"]+)"', tag)
+            assert href and href.group(1).startswith("/admin/static/"), (path, tag)
+        assert 'style="' not in html and "<style" not in html, path
+    for asset in ("tabler/tabler.min.css", "tabler/tabler.min.js", "admin.js", "tabler/LICENSE"):
+        assert s.client.get(f"/admin/static/{asset}").status_code == 200, asset
+
+
+def test_the_sidebar_marks_the_current_page() -> None:
+    s = site()
+    s.login()
+    users = s.client.get("/admin/users").text
+    assert re.search(r'nav-item active">\s*<a[^>]*href="/admin/users"', users)
+    assert not re.search(r'nav-item active">\s*<a[^>]*href="/admin/games"', users)
+    dashboard = s.client.get("/admin").text
+    assert re.search(r'nav-item active">\s*<a[^>]*href="/admin"', dashboard)
+
+
+def test_flash_messages_are_alerts() -> None:
+    s = site()
+    s.login()
+    done = post(s, "/admin/users/mira/limits", daily="5", monthly="")
+    shown = s.client.get(done.headers["location"]).text
+    assert re.search(r'class="alert alert-success[^"]*"[^>]*>[\s\S]*Limits saved\.', shown)
+    refused = post(s, "/admin/users/root/disable")
+    shown = s.client.get(refused.headers["location"]).text
+    assert re.search(r'class="alert alert-danger[^"]*"[^>]*>[\s\S]*disable your own account', shown)
