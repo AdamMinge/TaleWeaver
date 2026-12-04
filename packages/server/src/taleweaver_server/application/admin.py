@@ -91,6 +91,7 @@ class GameRow:
     status: GameStatus
     turn: int
     last_played_at: datetime
+    test: bool = False  # a test-mode game (a scenario's)
 
 
 @dataclass(frozen=True)
@@ -116,6 +117,7 @@ async def game_rows(uow: UnitOfWork, found: list[Game]) -> list[GameRow]:
                 status=g.status,
                 turn=state.turn,
                 last_played_at=g.last_played_at,
+                test=bool(g.options.sandbox),
             )
         )
     return rows

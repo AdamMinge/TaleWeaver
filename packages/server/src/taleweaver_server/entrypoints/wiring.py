@@ -12,6 +12,7 @@ from taleweaver_server.adapters.embeddings.fastembed import FastEmbedder
 from taleweaver_server.adapters.llm.anthropic import AnthropicLLM
 from taleweaver_server.adapters.llm.openai import OpenAILLM
 from taleweaver_server.adapters.llm.replay import ReplayLLM
+from taleweaver_server.adapters.sandbox.files import SCENARIOS_DIR, FileScenarios
 from taleweaver_server.application.accounts import (
     Authenticate,
     BootstrapAdmin,
@@ -75,6 +76,7 @@ from taleweaver_server.application.pack_admin import (
     UploadPack,
 )
 from taleweaver_server.application.play import PlayCommands
+from taleweaver_server.application.sandbox import ListScenarios, StartScenario
 from taleweaver_server.application.settings import Defaults, LiveSettings
 from taleweaver_server.application.settings_admin import (
     SaveDefaultLimits,
@@ -91,6 +93,7 @@ from taleweaver_server.domain.ports import (
     Clock,
     Embedder,
     PasswordHasher,
+    ScenarioSource,
     SeedSource,
     UnitOfWorkFactory,
 )
@@ -117,6 +120,8 @@ class Services:
     list_archetypes: ListArchetypes
     list_games: ListGames
     create_game: CreateGame
+    list_scenarios: ListScenarios
+    start_scenario: StartScenario
     archive_game: ArchiveGame
     load_world: LoadGameWorld
     check_spend: CheckSpend
@@ -245,7 +250,9 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     seed_source: SeedSource = random_seed,
     llm: LLMClient | None = None,
     embedder: Embedder | None = None,
+    scenarios: ScenarioSource | None = None,
 ) -> Services:
+    scenarios = scenarios or FileScenarios(SCENARIOS_DIR)  # test mode's, shipped with us
     codec = TokenCodec(settings.token_secret.get_secret_value().encode())
     load_world = LoadGameWorld(uow_factory)
     live = LiveSettings(uow_factory, defaults_for(settings), settings.llm_provider)
@@ -271,6 +278,8 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         list_archetypes=ListArchetypes(uow_factory),
         list_games=ListGames(uow_factory),
         create_game=CreateGame(uow_factory, clock, seed_source),
+        list_scenarios=ListScenarios(scenarios),
+        start_scenario=StartScenario(uow_factory, clock, seed_source, scenarios),
         archive_game=ArchiveGame(uow_factory),
         load_world=load_world,
         check_spend=check_spend,

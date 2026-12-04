@@ -902,3 +902,32 @@ def test_the_game_pagers_keep_each_others_page() -> None:
     newer_story = re.search(r'href="([^"]*)"[^>]*>\s*Newer story', page)
     assert newer_turns and "turns=1" in newer_turns[1] and "story=3" in newer_turns[1]
     assert newer_story and "story=2" in newer_story[1] and "turns=2" in newer_story[1]
+
+
+def test_the_games_inspector_marks_test_games() -> None:
+    from taleweaver_server.domain.models import GameOptions
+
+    s, real_id = with_game()
+
+    async def make_test_game() -> str:
+        owner = next(u for u in await _users(s) if u.username == "mira")
+        new = NewGame(
+            owner_id=owner.id,
+            pack_id="base",
+            archetype_id="soldier",
+            hero_name="Mira",
+            title="A test game",
+            options=GameOptions(sandbox="fight_two_wolves"),
+        )
+        return str(await s.m.services.create_game.execute(new))
+
+    test_id = asyncio.run(make_test_game())
+    s.login()
+    games = s.client.get("/admin/games").text
+    row = re.search(r"A test game.*?</tr>", games, re.S)
+    assert row and re.search(r'class="badge [^"]*"[^>]*>\s*test\s*<', row[0])
+    real = re.search(r"Drowned Road.*?</tr>", games, re.S)
+    assert real and ">test<" not in real[0].replace(" ", "")
+    page = s.client.get(f"/admin/games/{test_id}").text
+    assert re.search(r'class="badge [^"]*"[^>]*>\s*test\s*<', page)
+    assert real_id

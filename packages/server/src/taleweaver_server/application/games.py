@@ -47,6 +47,56 @@ class NewGame(BaseModel):
     options: GameOptions = GameOptions()
 
 
+async def create_game_in(uow: UnitOfWork, new: NewGame, clock: Clock, seed: int) -> UUID:
+    """A new game inside the caller's unit of work (it commits): the snapshot of its pack,
+    the hero and the class's starting bag."""
+    owner = await uow.users.get(new.owner_id)
+    if owner is None:
+        raise NotFoundError("user", new.owner_id)
+    if owner.disabled:
+        raise DomainError("account disabled")
+    try:  # validated again: a parent may have changed since the pack was published
+        chain, resolved = await resolve_latest(uow, new.pack_id, validate=True)
+    except PackError as e:
+        raise DomainError(
+            f"pack {new.pack_id} no longer resolves with its parents: {e.errors[0]}"
+        ) from e
+    now = clock()
+    game = Game(
+        id=uuid4(),
+        owner_id=owner.id,
+        title=new.title,
+        premise=new.premise,
+        pack_version_id=chain[new.pack_id].id,
+        chain=tuple(
+            ChainLink(pack_id=ref.id, revision=chain[ref.id].revision) for ref in resolved.chain
+        ),
+        setting=resolved.setting,
+        currency=resolved.currency,
+        rewards=resolved.rewards,
+        options=new.options,
+        created_at=now,
+        last_played_at=now,
+    )
+    state = GameState(
+        game_id=game.id,
+        dice=Dice(seed).snapshot(),
+        clock=START_TIME,
+        coins=STARTING_COINS,
+    )
+    await uow.games.add(game, state)
+    await uow.content.add_snapshot(game.id, resolved.registry.entries())
+    # Checked after the snapshot on purpose: a failure here must roll it all back.
+    archetype = resolved.registry.find(Archetype, new.archetype_id)
+    if archetype is None:
+        raise NotFoundError("archetype", new.archetype_id)
+    hero = from_archetype(archetype, HERO_ID, new.hero_name)
+    await uow.party.add(game.id, hero, position=0, is_hero=True)
+    for item_id, count in starting_inventory([archetype]).items():
+        await uow.inventory.change(game.id, item_id, count)
+    return game.id
+
+
 class CreateGame:
     def __init__(
         self, uow_factory: UnitOfWorkFactory, clock: Clock, seed_source: SeedSource
@@ -57,53 +107,9 @@ class CreateGame:
 
     async def execute(self, new: NewGame) -> UUID:
         async with self._uow_factory() as uow:
-            owner = await uow.users.get(new.owner_id)
-            if owner is None:
-                raise NotFoundError("user", new.owner_id)
-            if owner.disabled:
-                raise DomainError("account disabled")
-            try:  # validated again: a parent may have changed since the pack was published
-                chain, resolved = await resolve_latest(uow, new.pack_id, validate=True)
-            except PackError as e:
-                raise DomainError(
-                    f"pack {new.pack_id} no longer resolves with its parents: {e.errors[0]}"
-                ) from e
-            now = self._clock()
-            game = Game(
-                id=uuid4(),
-                owner_id=owner.id,
-                title=new.title,
-                premise=new.premise,
-                pack_version_id=chain[new.pack_id].id,
-                chain=tuple(
-                    ChainLink(pack_id=ref.id, revision=chain[ref.id].revision)
-                    for ref in resolved.chain
-                ),
-                setting=resolved.setting,
-                currency=resolved.currency,
-                rewards=resolved.rewards,
-                options=new.options,
-                created_at=now,
-                last_played_at=now,
-            )
-            state = GameState(
-                game_id=game.id,
-                dice=Dice(self._seed_source()).snapshot(),
-                clock=START_TIME,
-                coins=STARTING_COINS,
-            )
-            await uow.games.add(game, state)
-            await uow.content.add_snapshot(game.id, resolved.registry.entries())
-            # Checked after the snapshot on purpose: a failure here must roll it all back.
-            archetype = resolved.registry.find(Archetype, new.archetype_id)
-            if archetype is None:
-                raise NotFoundError("archetype", new.archetype_id)
-            hero = from_archetype(archetype, HERO_ID, new.hero_name)
-            await uow.party.add(game.id, hero, position=0, is_hero=True)
-            for item_id, count in starting_inventory([archetype]).items():
-                await uow.inventory.change(game.id, item_id, count)
+            game_id = await create_game_in(uow, new, self._clock, self._seed_source())
             await uow.commit()
-        return game.id
+        return game_id
 
 
 @dataclass(frozen=True)
@@ -170,7 +176,7 @@ class ListGames:
             games = [
                 g
                 for g in await uow.games.list_for_owner(owner_id)
-                if g.status != GameStatus.ARCHIVED
+                if g.status != GameStatus.ARCHIVED and not g.options.sandbox  # test games hide
             ]
             return [game_summary(g, await uow.party.hero(g.id)) for g in games]
 

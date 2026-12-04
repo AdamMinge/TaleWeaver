@@ -95,6 +95,7 @@ class GameOptions(_Model):
     permadeath: bool = False
     main_model: str = ""  # set by an admin for this game only ("": the server's)
     cheap_model: str = ""
+    sandbox: str = ""  # a test game: the scenario it was built from ("": a real game)
 
 
 class Game(_Model):
