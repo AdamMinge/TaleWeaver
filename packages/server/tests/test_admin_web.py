@@ -931,3 +931,28 @@ def test_the_games_inspector_marks_test_games() -> None:
     page = s.client.get(f"/admin/games/{test_id}").text
     assert re.search(r'class="badge [^"]*"[^>]*>\s*test\s*<', page)
     assert real_id
+
+
+def test_the_dashboard_and_user_page_mark_test_games() -> None:
+    from taleweaver_server.domain.models import GameOptions
+
+    s, _ = with_game()
+
+    async def make_test_game() -> None:
+        owner = next(u for u in await _users(s) if u.username == "mira")
+        new = NewGame(
+            owner_id=owner.id,
+            pack_id="base",
+            archetype_id="soldier",
+            hero_name="Mira",
+            title="A test game",
+            options=GameOptions(sandbox="fight_two_wolves"),
+        )
+        await s.m.services.create_game.execute(new)
+
+    asyncio.run(make_test_game())
+    s.login()
+    for path in ("/admin", "/admin/users/mira"):
+        page = s.client.get(path).text
+        row = re.search(r"A test game.*?</tr>", page, re.S)
+        assert row and re.search(r'class="badge [^"]*"[^>]*>\s*test\s*<', row[0]), path

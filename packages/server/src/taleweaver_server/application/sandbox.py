@@ -3,7 +3,7 @@ state — party, bag, coins, a merchant, a fight — to play by hand with no gam
 
 from uuid import UUID
 
-from taleweaver_engine.character import CharacterSheet, from_archetype
+from taleweaver_engine.character import CharacterSheet, from_archetype, sheet_stats
 from taleweaver_engine.content import Archetype, Creature, Item
 from taleweaver_engine.dice import Dice
 from taleweaver_engine.encounter import rate
@@ -111,8 +111,9 @@ def _known(registry: Registry, kind: type, id: str) -> None:
         raise DomainError(f"the scenario names an unknown {kind.__name__.lower()}: {id}")
 
 
-def _shaped(sheet: CharacterSheet, member: Member) -> CharacterSheet:
-    """The class's sheet at the scenario's level, points, hurt and gear."""
+def _shaped(sheet: CharacterSheet, member: Member, registry: Registry) -> CharacterSheet:
+    """The class's sheet at the scenario's level, points, hurt and gear — validated like
+    any sheet, and checked against the engine: gear in its own slot, HP within the max."""
     update: dict[str, object] = {
         "level": member.level,
         "attribute_points": member.attribute_points,
@@ -121,23 +122,29 @@ def _shaped(sheet: CharacterSheet, member: Member) -> CharacterSheet:
         "hp": member.hp,
     }
     if member.equipment is not None:
+        for slot, item_id in member.equipment.items():
+            _known(registry, Item, item_id)
+            if registry.get(Item, item_id).slot != slot:
+                raise DomainError(f"{member.name}: {item_id} doesn't go in {slot}")
         update["equipment"] = dict(member.equipment)
-    return sheet.model_copy(update=update)
+    shaped = CharacterSheet.model_validate({**sheet.model_dump(), **update})
+    if member.hp is not None and member.hp > sheet_stats(shaped, registry).max_hp:
+        raise DomainError(f"{member.name} has more HP than its maximum")
+    return shaped
 
 
 async def _furnish(uow: UnitOfWork, game_id: UUID, scenario: Scenario) -> None:
     """The party, the bag, the coins, the place and the merchant, exactly as written."""
     registry = await uow.content.registry(game_id)
-    members = [scenario.hero, *scenario.companions]
-    for member in members:
-        for item_id in (member.equipment or {}).values():
-            _known(registry, Item, item_id)
-    await uow.party.save(game_id, _shaped(await uow.party.hero(game_id), scenario.hero))
+    hero = await uow.party.hero(game_id)
+    await uow.party.save(game_id, _shaped(hero, scenario.hero, registry))
     for position, companion in enumerate(scenario.companions, start=1):
         archetype = registry.find(Archetype, companion.archetype)
         if archetype is None:
             raise NotFoundError("archetype", companion.archetype)
-        sheet = _shaped(from_archetype(archetype, companion.id, companion.name), companion)
+        sheet = _shaped(
+            from_archetype(archetype, companion.id, companion.name), companion, registry
+        )
         await uow.party.add(game_id, sheet, position=position, is_hero=False)
         await uow.entities.put(_person(game_id, companion.id, companion.name, sheet=sheet))
     for item_id, count in (await uow.inventory.counts(game_id)).items():

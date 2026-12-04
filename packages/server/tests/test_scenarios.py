@@ -68,3 +68,45 @@ def test_the_shipped_scenarios_all_load() -> None:
     ids = [s.id for s in FileScenarios(SCENARIOS_DIR).all()]
     assert ids == sorted(ids) and len(ids) >= 7
     assert {"fight_two_wolves", "fight_boss", "shop_haggle", "levelup_points"} <= set(ids)
+
+
+def scenario(**over: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "id": "x",
+        "title": "X",
+        "summary": "x",
+        "pack": "warhammer_fantasy",
+        "hero": {"archetype": "imperial_soldier", "name": "Mira"},
+        "merchant": {"id": "haske", "name": "Old Haske", "stock": {"healing_draught": 1}},
+        "opens": {"shop": "haske"},
+    }
+    return base | over
+
+
+def test_impossible_numbers_are_refused() -> None:
+    from taleweaver_server.domain.sandbox import Scenario
+
+    for bad in (
+        {"hero": {"archetype": "imperial_soldier", "name": "Mira", "level": 0}},
+        {"hero": {"archetype": "imperial_soldier", "name": "Mira", "skill_points": -1}},
+        {"hero": {"archetype": "imperial_soldier", "name": "Mira", "hp": 0}},
+        {"coins": -5},
+        {"inventory": {"healing_draught": 0}},
+    ):
+        with pytest.raises(ValidationError):
+            Scenario.model_validate(scenario(**bad))
+
+
+def test_opens_must_name_something_in_the_scenario() -> None:
+    from taleweaver_server.domain.sandbox import Scenario
+
+    Scenario.model_validate(scenario())  # the merchant it names is there
+    with pytest.raises(ValidationError, match=r"opens\.shop names no merchant: hask"):
+        Scenario.model_validate(scenario(opens={"shop": "hask"}))
+    with pytest.raises(ValidationError, match=r"opens\.gear names no party member: bob"):
+        Scenario.model_validate(scenario(opens={"gear": "bob"}))
+    hal = {"id": "hal", "archetype": "rat_catcher", "name": "Hal"}
+    Scenario.model_validate(scenario(companions=[hal], opens={"levelup": "hal"}))
+    for clash in ("hero", "haske"):
+        with pytest.raises(ValidationError, match="ids must be different"):
+            Scenario.model_validate(scenario(companions=[hal | {"id": clash}]))

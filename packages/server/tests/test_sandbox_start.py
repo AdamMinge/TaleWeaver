@@ -12,7 +12,7 @@ from taleweaver_server.application.games import ListGames, world_in
 from taleweaver_server.application.packs import PublishPackVersion
 from taleweaver_server.application.sandbox import ListScenarios, StartScenario
 from taleweaver_server.application.trade import merchants_here
-from taleweaver_server.domain.errors import ForbiddenError, NotFoundError
+from taleweaver_server.domain.errors import DomainError, ForbiddenError, NotFoundError
 from taleweaver_server.domain.models import UserRole
 
 SCENARIOS = FileScenarios(SCENARIOS_DIR)
@@ -99,3 +99,41 @@ async def test_test_games_are_hidden_from_game_lists() -> None:
     factory, admin, _, start = await desk()
     await start.execute(admin, "fight_two_wolves")
     assert await ListGames(factory).execute(admin.id) == []
+
+
+class One:
+    def __init__(self, scenario: Any) -> None:
+        self.scenario = scenario
+
+    def all(self) -> list[Any]:
+        return [self.scenario]
+
+    def get(self, id: str) -> Any:
+        return self.scenario if id == self.scenario.id else None
+
+
+async def start_one(**hero: object) -> None:
+    from taleweaver_server.domain.sandbox import Scenario
+
+    factory, admin, _, _ = await desk()
+    bad = Scenario.model_validate(
+        {
+            "id": "bad",
+            "title": "Bad",
+            "summary": "bad",
+            "pack": "warhammer_fantasy",
+            "hero": {"archetype": "imperial_soldier", "name": "Mira", **hero},
+            "opens": {"camp": True},
+        }
+    )
+    await StartScenario(factory, FakeClock(), lambda: 7, One(bad)).execute(admin, "bad")
+
+
+async def test_hp_above_the_maximum_is_refused() -> None:
+    with pytest.raises(DomainError, match="more HP than its maximum"):
+        await start_one(hp=999)
+
+
+async def test_equipment_must_fit_its_slot() -> None:
+    with pytest.raises(DomainError, match="healing_draught doesn't go in main_hand"):
+        await start_one(equipment={"main_hand": "healing_draught"})
