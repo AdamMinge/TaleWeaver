@@ -355,3 +355,29 @@ def test_the_narration_language_has_no_control_characters() -> None:
             GameOptionsInfo(narration_language=bad)
     for good in ("Español", "Polski", "Brazilian Portuguese"):
         assert GameOptionsInfo(narration_language=good).narration_language == good
+
+
+def test_sandbox_models_round_trip() -> None:
+    from datetime import UTC, datetime
+    from uuid import uuid4
+
+    from taleweaver_protocol import PROTOCOL_VERSION, GameSummary, SandboxGame, ScenarioInfo
+
+    info = ScenarioInfo(id="shop", title="Shop", summary="a merchant", opens="shop")
+    assert ScenarioInfo.model_validate_json(info.model_dump_json()) == info
+    game = GameSummary(
+        id=uuid4(),
+        title="Shop",
+        pack_id="base",
+        hero_name="Mira",
+        hero_level=1,
+        last_played_at=datetime(2026, 12, 4, tzinfo=UTC),
+        status="active",
+        sandbox=True,
+    )
+    started = SandboxGame(game=game, command="/shop haske")
+    assert SandboxGame.model_validate_json(started.model_dump_json()) == started
+    old = game.model_dump(mode="json")
+    old.pop("sandbox")
+    assert GameSummary.model_validate(old).sandbox is False  # a 1.8 server's summary
+    assert PROTOCOL_VERSION == "1.9"

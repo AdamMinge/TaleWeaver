@@ -37,6 +37,7 @@ def game_summary(game: Game, hero: CharacterSheet) -> GameSummary:
         hero_level=hero.level,
         last_played_at=game.last_played_at,
         status=game.status.value,
+        sandbox=bool(game.options.sandbox),
     )
 
 

@@ -40,6 +40,24 @@ class GameSummary(WireModel):
     hero_level: int
     last_played_at: datetime
     status: Literal["active", "ended", "archived"]
+    sandbox: bool = False  # a test-mode game (1.9); older servers never send it
+
+
+class ScenarioInfo(WireModel):
+    """A test-mode scenario an admin can start (1.9)."""
+
+    id: str
+    title: str
+    summary: str
+    opens: Literal["fight", "shop", "gear", "levelup", "camp"]
+
+
+class SandboxGame(WireModel):
+    """A started scenario: its fresh test game, and the command to send once connected
+    ("" for a fight, which the server shows on connect)."""
+
+    game: GameSummary
+    command: str
 
 
 class CreatedResponse(WireModel):

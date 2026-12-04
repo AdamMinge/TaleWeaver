@@ -17,7 +17,7 @@ from taleweaver_server.entrypoints.wiring import Services
 from ..admin import routes as admin_routes
 from ..admin.session import COOKIE, LOGIN, PATH, BadCsrfError, NotAdminError, NotSignedInError
 from ..tasks import stop
-from . import auth, catalog, client_index, games, health, play
+from . import auth, catalog, client_index, games, health, play, sandbox
 from .errors import install_error_handlers
 from .limits import BodyLimit
 from .sessions import PlaySessions
@@ -46,7 +46,7 @@ def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> F
     app.state.services = services
     app.state.sessions = PlaySessions()
     app.state.play_commands = services.play_commands
-    for module in (health, auth, catalog, games, play):
+    for module in (health, auth, catalog, games, play, sandbox):
         app.include_router(module.router, prefix=API_PREFIX)
     install_error_handlers(app)
     app.include_router(client_index.router)

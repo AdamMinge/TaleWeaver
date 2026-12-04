@@ -13,7 +13,14 @@ from .auth import (
 )
 from .catalog import ArchetypeInfo, PackInfo
 from .errors import ErrorResponse
-from .games import CreatedResponse, GameOptionsInfo, GameSummary, NewGameRequest
+from .games import (
+    CreatedResponse,
+    GameOptionsInfo,
+    GameSummary,
+    NewGameRequest,
+    SandboxGame,
+    ScenarioInfo,
+)
 from .health import HealthResponse
 from .play import (
     CLOSE_BAD_HANDSHAKE,
@@ -109,6 +116,8 @@ __all__ = [
     "Panel",
     "RedeemInviteRequest",
     "Role",
+    "SandboxGame",
+    "ScenarioInfo",
     "ScreenIntent",
     "ScreenState",
     "ServerMessage",
