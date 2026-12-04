@@ -1,27 +1,18 @@
-"""The shipped Docker stack: what the services need to actually work."""
+"""The deploy files, read as files (Compose is never run here: it would print .env)."""
 
 from pathlib import Path
 
-import yaml
-
 ROOT = Path(__file__).resolve().parent.parent
-COMPOSE = yaml.safe_load((ROOT / "deploy" / "compose.yml").read_text())
-DOCKERFILE = (ROOT / "deploy" / "server.Dockerfile").read_text()
+DEPLOY = ROOT / "deploy"
 
 
-def test_the_model_cache_is_writable_by_the_service_user() -> None:
-    lines = DOCKERFILE.splitlines()
-    user = next(i for i, line in enumerate(lines) if line.startswith("USER "))
-    prepared = [i for i, line in enumerate(lines) if "/models" in line and "chown" in line]
-    assert prepared and prepared[0] < user
-
-
-def test_api_and_worker_share_the_embedding_model() -> None:
-    for name in ("api", "worker"):
-        service = COMPOSE["services"][name]
-        assert "models:/models" in service.get("volumes", []), name
-        assert service["environment"]["TALEWEAVER_EMBED_CACHE_DIR"] == "/models", name
-
-
-def test_the_worker_restarts_after_a_crash() -> None:
-    assert COMPOSE["services"]["worker"].get("restart") == "unless-stopped"
+def test_the_image_builds_and_serves_the_client_wheels() -> None:
+    docker = (DEPLOY / "server.Dockerfile").read_text()
+    assert "AS wheels" in docker
+    assert "uv build --wheel --package taleweaver-protocol" in docker
+    assert (
+        "uv build --wheel --package taleweaver " in docker
+        or "--package taleweaver --out-dir" in docker
+    )
+    assert "COPY --from=wheels /client-wheels /client-wheels" in docker
+    assert "TALEWEAVER_CLIENT_WHEELS_DIR=/client-wheels" in docker

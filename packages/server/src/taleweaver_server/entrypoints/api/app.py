@@ -16,7 +16,7 @@ from taleweaver_server.entrypoints.wiring import Services
 
 from ..admin import routes as admin_routes
 from ..admin.session import COOKIE, LOGIN, PATH, BadCsrfError, NotAdminError, NotSignedInError
-from . import auth, catalog, games, health, play
+from . import auth, catalog, client_index, games, health, play
 from .errors import install_error_handlers
 from .sessions import PlaySessions
 
@@ -48,6 +48,7 @@ def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> F
     for module in (health, auth, catalog, games, play):
         app.include_router(module.router, prefix=API_PREFIX)
     install_error_handlers(app)
+    app.include_router(client_index.router)
     _mount_admin(app)
     return app
 
