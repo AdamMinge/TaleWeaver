@@ -16,7 +16,13 @@ from taleweaver_engine.economy.prices import buy_price, sell_price
 from taleweaver_protocol import ShopIntent
 from taleweaver_server.application.games import CreateGame, GameWorld, LoadGameWorld, NewGame
 from taleweaver_server.application.packs import PublishPackVersion
-from taleweaver_server.application.trade import TradeError, TradeService, find_merchant, shop_view
+from taleweaver_server.application.trade import (
+    Basket,
+    TradeError,
+    TradeService,
+    find_merchant,
+    shop_view,
+)
 from taleweaver_server.domain.models import GameStatus
 from taleweaver_server.domain.world import Entity, EntityKind
 
@@ -103,7 +109,7 @@ def line(lines: Any, item: str) -> Any:
 async def test_view_prices_and_counts() -> None:
     m = await market()
     w = await m.world()
-    view = shop_view(w, find_merchant(w, ""), {"potion": 2}, {}, "")
+    view = shop_view(w, find_merchant(w, ""), Basket({"potion": 2}, {}, ""))
     assert [x.name for x in view.wares] == ["Axe", "Great Axe", "Potion"]
     potion = line(view.wares, "potion")
     assert (potion.price, potion.count, potion.basket) == (buy_price(8, 0), 1, 2)
@@ -122,12 +128,12 @@ async def test_basket_is_clamped() -> None:
         await uow.commit()
     w = await m.world()
     oda = find_merchant(w, "oda")
-    view = shop_view(w, oda, {"potion": 9, "dragon": 1}, {"potion": 9, "pebble": 1}, "")
+    view = shop_view(w, oda, Basket({"potion": 9, "dragon": 1}, {"potion": 9, "pebble": 1}, ""))
     assert view.buys == {"potion": 3} and view.sells == {"potion": 2}
     assert line(view.bag, "pebble").note == "won't buy" and line(view.bag, "pebble").price == 0
     await m.put("oda", shop={"axe": 0})
     w = await m.world()
-    view = shop_view(w, find_merchant(w, "oda"), {"axe": 1}, {}, "")
+    view = shop_view(w, find_merchant(w, "oda"), Basket({"axe": 1}, {}, ""))
     assert line(view.wares, "axe").note == "sold out" and view.buys == {}
     assert view.problem == "The basket is empty."
 
@@ -135,7 +141,7 @@ async def test_basket_is_clamped() -> None:
 async def test_compare_card_for_the_chosen_member() -> None:
     m = await market()
     w = await m.world()
-    view = shop_view(w, find_merchant(w, ""), {}, {}, "hero")
+    view = shop_view(w, find_merchant(w, ""), Basket({}, {}, "hero"))
     axe = line(view.wares, "axe")
     assert ("Attack", "slash 4 → slash 6") in axe.compare
     great = line(view.wares, "greataxe")
@@ -259,6 +265,6 @@ async def test_no_persuade_no_haggle() -> None:
     assert persuade in FIGHT_ENTRIES
     m = await market(FIGHT_ENTRIES.replace(persuade, ""))
     w = await m.world()
-    assert not shop_view(w, find_merchant(w, ""), {}, {}, "").can_haggle
+    assert not shop_view(w, find_merchant(w, ""), Basket({}, {}, "")).can_haggle
     with pytest.raises(TradeError, match=re.escape("No one here can haggle.")):
         await m.act("haggle")

@@ -101,7 +101,7 @@ class DashboardView:
     jobs: JobCounts
 
 
-async def _game_rows(uow: UnitOfWork, found: list[Game]) -> list[GameRow]:
+async def game_rows(uow: UnitOfWork, found: list[Game]) -> list[GameRow]:
     rows = []
     for g in found:
         owner = await uow.users.get(g.owner_id)
@@ -130,7 +130,7 @@ class Dashboard:
         now = self._clock()
         async with self._uow_factory() as uow:
             return DashboardView(
-                games=await _game_rows(uow, await uow.games.recent(RECENT_GAMES)),
+                games=await game_rows(uow, await uow.games.recent(RECENT_GAMES)),
                 spend_today=await uow.usage.spent_all(day_start(now)),
                 spend_month=await uow.usage.spent_all(month_start(now)),
                 jobs=await uow.jobs.counts(now),
@@ -187,7 +187,7 @@ class UserDetail(_Limits):
         require_admin(admin)
         async with self._uow_factory() as uow:
             user = await _user(uow, username)
-            games = await _game_rows(uow, await uow.games.list_for_owner(user.id))
+            games = await game_rows(uow, await uow.games.list_for_owner(user.id))
             return UserDetailView(await self._row(uow, user), games)
 
 

@@ -104,17 +104,14 @@ def _member(world: GameWorld, wanted: str) -> CharacterSheet:
         raise LevelUpError(str(e)) from None
 
 
-def levelup_view(  # noqa: PLR0913 - the plan's whole state
-    world: GameWorld,
-    member_id: str,
-    raises: Mapping[str, int],
-    ranks: Mapping[str, int],
-    learn: Sequence[str],
-    *,
-    done: str = "",
+NOTHING_STAGED = Staged({}, {}, [])
+
+
+def levelup_view(
+    world: GameWorld, member_id: str, staged: Staged, *, done: str = ""
 ) -> LevelUpView:
+    """The member's sheet with this plan previewed (`staged` comes cleaned: Staged.of)."""
     sheet = _member(world, member_id)
-    staged = Staged.of(raises, ranks, learn)
     after, _, problem = _try(sheet, staged, world)
     used_a, used_s = sum(staged.raises.values()), sum(staged.ranks.values())
     left_a = max(0, sheet.attribute_points - used_a)
@@ -222,12 +219,12 @@ class LevelUpService:
                 raise LevelUpError(reason)
             sheet = _member(world, intent.member)
             if intent.action == "look":
-                view = levelup_view(world, sheet.id, staged.raises, staged.ranks, staged.learn)
+                view = levelup_view(world, sheet.id, staged)
                 return LevelUpStep(ScreenState(screen="levelup", view=view), [])
             blocks = await _save(uow, world, sheet, staged, self._clock)
             world = await world_in(uow, game_id, owner_id)
             await uow.commit()
-        view = levelup_view(world, sheet.id, {}, {}, [], done=blocks[0].text)
+        view = levelup_view(world, sheet.id, NOTHING_STAGED, done=blocks[0].text)
         return LevelUpStep(ScreenState(screen="levelup", view=view), blocks)
 
 
@@ -291,7 +288,9 @@ class LevelUpCommand:
     async def run(self, ctx: CommandContext, args: Sequence[str]) -> list[ServerMessage]:
         _open(ctx)
         sheet = member(ctx.world, args)
-        return [ScreenState(screen="levelup", view=levelup_view(ctx.world, sheet.id, {}, {}, []))]
+        return [
+            ScreenState(screen="levelup", view=levelup_view(ctx.world, sheet.id, NOTHING_STAGED))
+        ]
 
 
 @dataclass(frozen=True)

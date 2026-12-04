@@ -129,14 +129,20 @@ class _Priced:
     earned: int  # for the sells
 
 
-def _price(  # noqa: PLR0913, PLR0917 - the shop's whole state
-    world: GameWorld,
-    merchant: Entity,
-    buys: Mapping[str, int],
-    sells: Mapping[str, int],
-    member_id: str,
-    done: str,
-) -> _Priced:
+@dataclass(frozen=True)
+class Basket:
+    """What the player put in the basket, and whose gear the cards compare against."""
+
+    buys: Mapping[str, int]
+    sells: Mapping[str, int]
+    member_id: str
+
+
+NO_BASKET = Basket({}, {}, "")
+
+
+def _price(world: GameWorld, merchant: Entity, basket: Basket, done: str) -> _Priced:
+    buys, sells, member_id = basket.buys, basket.sells, basket.member_id
     pct = haggle_pct(world, merchant)
     today = pct or 0
     living = _living(world)
@@ -217,23 +223,15 @@ def _price(  # noqa: PLR0913, PLR0917 - the shop's whole state
     return _Priced(view, paid, earned)
 
 
-def shop_view(  # noqa: PLR0913 - the shop's whole state
-    world: GameWorld,
-    merchant: Entity,
-    buys: Mapping[str, int],
-    sells: Mapping[str, int],
-    member_id: str,
-    *,
-    done: str = "",
-) -> ShopView:
+def shop_view(world: GameWorld, merchant: Entity, basket: Basket, *, done: str = "") -> ShopView:
     """The merchant's shop with this basket priced (clamped to stock and the bag)."""
-    return _price(world, merchant, buys, sells, member_id, done).view
+    return _price(world, merchant, basket, done).view
 
 
 def shop_screen(world: GameWorld, wanted: str) -> ScreenState:
     """`/shop [merchant]`: the shop with an empty basket."""
     _check_open(world)
-    view = shop_view(world, find_merchant(world, wanted), {}, {}, "")
+    view = shop_view(world, find_merchant(world, wanted), NO_BASKET)
     return ScreenState(screen="shop", view=view)
 
 
@@ -294,7 +292,7 @@ class TradeService:
             _check_open(world)
             merchant = _merchant(world, intent.merchant)
             if intent.action == "look":
-                view = shop_view(world, merchant, intent.buys, intent.sells, intent.member)
+                view = shop_view(world, merchant, Basket(intent.buys, intent.sells, intent.member))
                 return TradeStep(ScreenState(screen="shop", view=view), [])
             if intent.action == "haggle":
                 world, blocks, done = await self._haggle(uow, world, merchant)
@@ -304,7 +302,7 @@ class TradeService:
                 buys, sells = {}, {}
             await uow.commit()
         merchant = _merchant(world, intent.merchant)
-        view = shop_view(world, merchant, buys, sells, intent.member, done=done)
+        view = shop_view(world, merchant, Basket(buys, sells, intent.member), done=done)
         return TradeStep(ScreenState(screen="shop", view=view), blocks)
 
     async def _haggle(
@@ -342,7 +340,7 @@ class TradeService:
     async def _pay(
         self, uow: UnitOfWork, world: GameWorld, merchant: Entity, intent: ShopIntent
     ) -> tuple[GameWorld, list[StoredBlock], str]:
-        priced = _price(world, merchant, intent.buys, intent.sells, intent.member, "")
+        priced = _price(world, merchant, Basket(intent.buys, intent.sells, intent.member), "")
         view = priced.view
         asked_buys = {i: n for i, n in intent.buys.items() if n > 0}
         asked_sells = {i: n for i, n in intent.sells.items() if n > 0}

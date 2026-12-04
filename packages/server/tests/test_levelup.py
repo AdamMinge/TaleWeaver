@@ -11,7 +11,7 @@ from fakes import memory_uow_factory
 from pack_builders import FIGHT_ENTRIES
 from taleweaver_protocol import LevelUpIntent, Panel, ScreenState, StoryBlock
 from taleweaver_server.application.games import GameWorld, NewGame
-from taleweaver_server.application.levelup import LevelUpError, camp_view, levelup_view
+from taleweaver_server.application.levelup import LevelUpError, Staged, camp_view, levelup_view
 from taleweaver_server.domain.models import GameStatus
 
 ARROW = "→"
@@ -78,14 +78,14 @@ def row(rows: Any, id: str) -> Any:
 async def test_view_counts_points_and_previews_a_staged_plan() -> None:
     h = await hall()
     w = await h.world()
-    empty = levelup_view(w, "", {}, {}, [])
+    empty = levelup_view(w, "", Staged.of({}, {}, []))
     assert (empty.attribute_points, empty.skill_points, empty.ability_picks) == (2, 2, 1)
     assert [r.id for r in empty.attributes] == ["might", "agility", "wits", "spirit", "presence"]
     assert [r.name for r in empty.skills] == ["Melee", "Melee (Fencing)", "Persuade"]
     assert [r.id for r in empty.abilities] == ["cleave"]
     assert row(empty.abilities, "cleave").note.startswith("2 MP")
     assert empty.preview == [] and empty.problem == "" and empty.xp == "0/100"
-    view = levelup_view(w, "", {"might": 2}, {}, [])
+    view = levelup_view(w, "", Staged.of({"might": 2}, {}, []))
     might = row(view.attributes, "might")
     assert (might.value, might.staged, might.can_add) == (4, 2, False)
     assert view.attribute_points == 0 and ("Might", f"4 {ARROW} 6") in view.preview
@@ -118,12 +118,12 @@ async def test_caps_and_unknowns() -> None:
     hero = await h.hero()
     await h.hero(attributes=hero.attributes.model_copy(update={"might": 10}))
     w = await h.world()
-    might = row(levelup_view(w, "", {}, {}, []).attributes, "might")
+    might = row(levelup_view(w, "", Staged.of({}, {}, [])).attributes, "might")
     assert might.can_add is False and might.note == "max"
-    assert "unknown skill" in levelup_view(w, "", {}, {"juggling": 1}, []).problem
-    assert "unknown attribute" in levelup_view(w, "", {"charm": 1}, {}, []).problem
-    assert "not a known ability" in levelup_view(w, "", {}, {}, ["fireball"]).problem
-    assert levelup_view(w, "", {"agility": -3}, {}, []).raises == {}
+    assert "unknown skill" in levelup_view(w, "", Staged.of({}, {"juggling": 1}, [])).problem
+    assert "unknown attribute" in levelup_view(w, "", Staged.of({"charm": 1}, {}, [])).problem
+    assert "not a known ability" in levelup_view(w, "", Staged.of({}, {}, ["fireball"])).problem
+    assert levelup_view(w, "", Staged.of({"agility": -3}, {}, [])).raises == {}
 
 
 async def test_switching_member_shows_their_points() -> None:

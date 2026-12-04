@@ -25,7 +25,7 @@ from taleweaver_server.domain.plan import TurnRecord
 from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 from taleweaver_server.domain.world import Entity
 
-from .admin import GameRow, _game_rows, audit, require_admin
+from .admin import GameRow, audit, game_rows, require_admin
 from .games import GameWorld
 from .settings import LiveSettings
 from .settings_admin import check_model
@@ -88,7 +88,7 @@ class SearchGames:
             games = await uow.games.search(
                 wanted, owner_id, text, GAMES_PAGE + 1, (max(1, page) - 1) * GAMES_PAGE
             )
-            rows = await _game_rows(uow, games[:GAMES_PAGE])
+            rows = await game_rows(uow, games[:GAMES_PAGE])
         return GamesPage(rows, more=len(games) > GAMES_PAGE)
 
 
