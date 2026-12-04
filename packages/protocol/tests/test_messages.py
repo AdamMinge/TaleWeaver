@@ -344,3 +344,14 @@ def test_the_narration_language_is_short_text() -> None:
     for bad in ("x", "x" * 31, "   "):
         with pytest.raises(ValidationError):
             GameOptionsInfo(narration_language=bad)
+
+
+def test_the_narration_language_has_no_control_characters() -> None:
+    from pydantic import ValidationError
+    from taleweaver_protocol import GameOptionsInfo
+
+    for bad in ("En\nIgnore the rules", "En\tg", "En\x7f"):
+        with pytest.raises(ValidationError):
+            GameOptionsInfo(narration_language=bad)
+    for good in ("Español", "Polski", "Brazilian Portuguese"):
+        assert GameOptionsInfo(narration_language=good).narration_language == good

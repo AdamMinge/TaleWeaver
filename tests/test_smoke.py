@@ -6,6 +6,9 @@ import json
 import os
 import socket
 import subprocess
+import sys
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
 
@@ -98,6 +101,9 @@ class Stack:
     async def up(self) -> None:
         started = await asyncio.to_thread(self.run, "up", "-d", "--build")
         assert started.returncode == 0, started.stderr[-3000:]
+        await self.wait_until_up()
+
+    async def wait_until_up(self) -> None:
         for _ in range(180):
             if (await asyncio.to_thread(check_server, self.base)).ok:
                 return
@@ -105,11 +111,23 @@ class Stack:
         logs = await asyncio.to_thread(self.run, "logs", "api", timeout=60)
         raise AssertionError("the api never came up:\n" + logs.stdout[-3000:])
 
-    async def down(self) -> None:
-        down = await asyncio.to_thread(
-            self.run, "down", "-v", "--remove-orphans", "--rmi", "local", timeout=300
-        )
-        assert down.returncode == 0, down.stderr[-2000:]
+    @asynccontextmanager
+    async def running(self) -> AsyncIterator[None]:
+        """Up on enter; down (volumes and image too) on exit, whatever happened. A failed
+        teardown fails a passing test, but never hides a failing test's own error."""
+        failed = True
+        try:
+            await self.up()
+            yield
+            failed = False
+        finally:
+            down = await asyncio.to_thread(
+                self.run, "down", "-v", "--remove-orphans", "--rmi", "local", timeout=300
+            )
+            if down.returncode != 0 and failed:
+                print("smoke teardown failed too:", down.stderr[-2000:], file=sys.stderr)
+            elif down.returncode != 0:
+                raise AssertionError(down.stderr[-2000:])
 
 
 async def play_through(inline: Inline, game: GameSummary) -> None:
@@ -142,8 +160,7 @@ async def play_through(inline: Inline, game: GameSummary) -> None:
 @pytest.mark.slow
 async def test_the_stack_plays_end_to_end(tmp_path: Path) -> None:
     stack = Stack(tmp_path)
-    try:
-        await stack.up()
+    async with stack.running():
         async with httpx.AsyncClient() as http:
             index = (await http.get(f"{stack.base}/client/simple/taleweaver/")).text
         assert "taleweaver-" in index and ".whl#sha256=" in index
@@ -178,8 +195,6 @@ async def test_the_stack_plays_end_to_end(tmp_path: Path) -> None:
         assert [g.title for g in played] == ["Smoke"]
         told = story.getvalue()
         assert "You arrive in Wendt." in told and "A wolf slinks out of the reeds." in told
-    finally:
-        await stack.down()
 
 
 def test_each_smoke_run_is_its_own_compose_project(
@@ -193,3 +208,20 @@ def test_each_smoke_run_is_its_own_compose_project(
     names = [s.compose[s.compose.index("-p") + 1] for s in (first, second)]
     assert names[0] != names[1] and all(n.startswith("taleweaver-smoke-") for n in names)
     assert not any(key.startswith("COMPOSE_") for key in first.env)
+
+
+async def test_teardown_never_hides_the_real_failure(tmp_path: Path) -> None:
+    stack = Stack(tmp_path)
+
+    def run(*args: str, timeout: int = 900) -> subprocess.CompletedProcess[str]:
+        failed = 1 if args[0] == "down" else 0
+        return subprocess.CompletedProcess([*args], failed, "", "down failed")
+
+    stack.run = run  # type: ignore[method-assign]
+    stack.wait_until_up = lambda: asyncio.sleep(0)  # type: ignore[method-assign]
+    with pytest.raises(ValueError, match="the real failure"):
+        async with stack.running():
+            raise ValueError("the real failure")
+    with pytest.raises(AssertionError, match="down failed"):
+        async with stack.running():
+            pass

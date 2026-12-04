@@ -1,5 +1,7 @@
 """The inline widgets, driven by keys through prompt_toolkit's pipe input."""
 
+import asyncio
+
 from taleweaver_client.term.widgets import Option, ask_line, choose, confirm, window
 from term_helpers import DOWN, ENTER, ESC, term
 
@@ -101,3 +103,25 @@ async def test_the_language_must_be_two_to_thirty_characters() -> None:
         pipe.send_text("\x7f" * 7 + "X" + ENTER + "y" + ENTER)  # "X" is refused, "Xy" taken
         chosen = await game_options(io, GameOptionsInfo())
     assert chosen is not None and chosen.narration_language == "Xy"
+
+
+async def test_space_cycles_the_rolls_and_a_full_language_says_so() -> None:
+    from taleweaver_client.term.widgets import game_options
+    from taleweaver_protocol import GameOptionsInfo
+
+    with term() as (io, pipe, _, _):
+        pipe.send_text(DOWN + DOWN + " " + " " + ENTER)  # normal → many → few
+        chosen = await game_options(io, GameOptionsInfo())
+    assert chosen is not None and chosen.rolls == "few"
+    full = "The language is 30 characters at most."
+    with term() as (io, pipe, drawn, _):
+        asking = asyncio.create_task(game_options(io, GameOptionsInfo()))
+        pipe.send_text("\x7f" * 7 + "x" * 31)
+        for _ in range(200):  # keys sent at once are drawn once: wait for the notice
+            if full in drawn.getvalue():
+                break
+            await asyncio.sleep(0.01)
+        pipe.send_text(ENTER)
+        chosen = await asking
+    assert chosen is not None and chosen.narration_language == "x" * 30
+    assert full in drawn.getvalue()

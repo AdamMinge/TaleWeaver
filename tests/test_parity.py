@@ -1,6 +1,7 @@
 """docs/parity.md maps every Section 9 feature to the tests that prove it; this keeps the
 map honest: every row names tests, and every test it names exists."""
 
+import ast
 import re
 from pathlib import Path
 
@@ -10,13 +11,27 @@ SPEC = ROOT / "docs" / "superpowers" / "specs" / "2026-11-26-taleweaver-design.m
 REF = re.compile(r"`([\w/.]+\.py)::(test_\w+)`")
 
 
-def rows() -> list[tuple[str, list[tuple[str, str]]]]:
+def rows(text: str) -> list[tuple[str, list[tuple[str, str]]]]:
+    """The map's table rows as (feature, [(path, test)]); a row naming tests that doesn't
+    split into exactly two cells (a stray "|" in the feature, say) fails loudly."""
     found = []
-    for line in MAP.read_text(encoding="utf-8").splitlines():
+    for number, line in enumerate(text.splitlines(), start=1):
+        if not line.startswith("|"):
+            continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) == 2 and cells[0] not in ("Feature", "") and not set(cells[0]) <= {"-"}:
+        if len(cells) != 2:
+            assert not REF.search(line), f"line {number}: a row needs exactly two cells"
+            continue
+        if cells[0] not in ("Feature", "") and not set(cells[0]) <= {"-"}:
             found.append((cells[0], REF.findall(cells[1])))
     return found
+
+
+def defines(source: Path, name: str) -> bool:
+    """A top-level test function by that name (not one in a comment or a string)."""
+    tree = ast.parse(source.read_text(encoding="utf-8"))
+    kinds = (ast.FunctionDef, ast.AsyncFunctionDef)
+    return any(isinstance(n, kinds) and n.name == name for n in tree.body)
 
 
 def spec_groups() -> list[str]:
@@ -26,16 +41,14 @@ def spec_groups() -> list[str]:
 
 
 def test_every_parity_item_names_tests_that_exist() -> None:
-    found = rows()
+    found = rows(MAP.read_text(encoding="utf-8"))
     assert len(found) >= 40, "the map lost its rows"
     for feature, refs in found:
         assert refs, f"{feature}: no tests named"
         for path, name in refs:
             source = ROOT / path
             assert source.is_file(), f"{feature}: {path} doesn't exist"
-            assert re.search(rf"def {name}\(", source.read_text(encoding="utf-8")), (
-                f"{feature}: {path}::{name} doesn't exist"
-            )
+            assert defines(source, name), f"{feature}: {path}::{name} doesn't exist"
 
 
 def test_every_section_9_group_has_a_heading() -> None:
@@ -44,3 +57,15 @@ def test_every_section_9_group_has_a_heading() -> None:
     assert len(groups) >= 14
     for group in groups:
         assert group.rstrip(":") in headings, group
+
+
+def test_the_parity_parser_refuses_a_broken_row(tmp_path: Path) -> None:
+    import pytest
+
+    source = tmp_path / "test_x.py"
+    source.write_text("def test_real() -> None: ...\n# def test_commented() -> None: ...\n")
+    ok = "| Feature | Tests |\n|---|---|\n| A thing | `x/test_x.py::test_real` |\n"
+    assert rows(ok) == [("A thing", [("x/test_x.py", "test_real")])]
+    with pytest.raises(AssertionError, match="line 3"):
+        rows("| Feature | Tests |\n|---|---|\n| A | thing | `x/test_x.py::test_real` |\n")
+    assert defines(source, "test_real") and not defines(source, "test_commented")

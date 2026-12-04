@@ -186,6 +186,7 @@ ROLLS = ("few", "normal", "many")
 OPTION_ROWS = ("Language", "Suggestions", "Rolls", "Permadeath")
 LANGUAGE_RANGE = (2, 30)
 LANGUAGE_NEEDED = "The language needs 2 to 30 characters."
+LANGUAGE_FULL = "The language is 30 characters at most."
 
 
 async def game_options(  # noqa: PLR0915 - one small handler per key
@@ -225,15 +226,16 @@ async def game_options(  # noqa: PLR0915 - one small handler per key
         )
         return out
 
-    def change(step: int) -> None:
+    def change(step: int, *, wrap: bool = False) -> None:
         row = OPTION_ROWS[state["row"]]
         if row == "Suggestions":
             state["suggestions"] = not state["suggestions"]
         elif row == "Permadeath":
             state["permadeath"] = not state["permadeath"]
         elif row == "Rolls":
-            here = ROLLS.index(state["rolls"])
-            state["rolls"] = ROLLS[min(max(here + step, 0), len(ROLLS) - 1)]
+            here = ROLLS.index(state["rolls"]) + step  # ←→ stop at the ends; Space cycles
+            last = len(ROLLS) - 1
+            state["rolls"] = ROLLS[here % len(ROLLS) if wrap else min(max(here, 0), last)]
 
     kb = KeyBindings()
 
@@ -263,10 +265,14 @@ async def game_options(  # noqa: PLR0915 - one small handler per key
         text = event.data
         if OPTION_ROWS[state["row"]] != "Language":
             if text == " ":
-                change(1)
+                change(1, wrap=True)
             return
-        if len(text) == 1 and text.isprintable() and len(state["language"]) < LANGUAGE_RANGE[1]:
-            state["language"] += text
+        if len(text) != 1 or not text.isprintable():
+            return
+        if len(state["language"]) >= LANGUAGE_RANGE[1]:
+            state["notice"] = LANGUAGE_FULL
+            return
+        state["language"] += text
 
     @kb.add("enter")
     def _accept(event: KeyPressEvent) -> None:

@@ -8,7 +8,12 @@ from pydantic import StringConstraints
 
 from ._base import WireModel
 
-Language = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=30)]
+Language = Annotated[  # it goes into the GM's prompt: short, and no control characters
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=2, max_length=30, pattern=r"^[^\x00-\x1f\x7f]+$"
+    ),
+]
 
 
 class GameOptionsInfo(WireModel):

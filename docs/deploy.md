@@ -67,6 +67,11 @@ docker compose --env-file .env -f deploy/compose.prod.yml up -d --build
 Migrations run on start. The client wheels are rebuilt into the image, so `/client`
 always offers the client released with this server.
 
+Upgrading past the release that made Warhammer Fantasy the default pack: if you had
+cleared the default pack before it, Warhammer Fantasy becomes the default once, at that
+upgrade (older servers forgot a cleared default). Clear it again on the Packs page and
+it stays cleared.
+
 ## 6. Backups
 
 `deploy/backup.sh` writes a compressed `pg_dump` to `backups/` (override with
