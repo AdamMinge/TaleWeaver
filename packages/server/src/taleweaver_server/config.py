@@ -31,7 +31,8 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     admin_username: str = "admin"
     admin_password: SecretStr | None = None  # set: the admin account is created at start-up
-    llm_provider: Literal["anthropic", "openai", "none"] = "anthropic"
+    llm_provider: Literal["anthropic", "openai", "replay", "none"] = "anthropic"
+    replay_script: str = ""  # replay: the JSON file of scripted replies (tests only)
     main_model: str = ""  # "": the provider's default (see entrypoints.wiring.DEFAULT_MODELS)
     cheap_model: str = ""
     default_daily_limit_usd: Decimal = Decimal("2.00")
@@ -80,6 +81,14 @@ def check_models(settings: Settings) -> None:
             )
 
 
+def check_replay(settings: Settings) -> None:
+    """Scripted replies are for tests: never a real game's game master."""
+    if settings.environment == "prod":
+        raise SettingsError("llm_provider replay is for tests: it can't run in prod")
+    if not settings.replay_script:
+        raise SettingsError("llm_provider replay needs replay_script (a JSON file of replies)")
+
+
 def load_settings(**overrides: Any) -> Settings:
     try:
         settings = Settings(**overrides)
@@ -89,7 +98,9 @@ def load_settings(**overrides: Any) -> Settings:
             for err in e.errors(include_input=False, include_url=False)
         )
         raise SettingsError(f"invalid or missing settings: {problems}") from None
-    if settings.llm_provider != "none":
+    if settings.llm_provider == "replay":
+        check_replay(settings)
+    elif settings.llm_provider != "none":
         check_models(settings)
     if settings.environment == "prod":
         check_production(settings)

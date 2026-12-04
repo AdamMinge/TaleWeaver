@@ -1,0 +1,37 @@
+# The end-to-end smoke test's stack (tests/test_smoke.py). Test values only: it never
+# reads .env, its GM replays a script, and the api listens on 127.0.0.1 only.
+name: taleweaver-smoke
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: smoke
+      POSTGRES_PASSWORD: smoke-db-not-real
+      POSTGRES_DB: smoke
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smoke -d smoke"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/server.Dockerfile
+    environment:
+      TALEWEAVER_ENVIRONMENT: dev
+      TALEWEAVER_DATABASE_URL: postgresql+asyncpg://smoke:smoke-db-not-real@db:5432/smoke
+      TALEWEAVER_TOKEN_SECRET: smoke-test-secret-not-real-0123456789abcdef
+      TALEWEAVER_ADMIN_USERNAME: smoke
+      TALEWEAVER_ADMIN_PASSWORD: smoke-password-not-real
+      TALEWEAVER_LLM_PROVIDER: replay
+      TALEWEAVER_REPLAY_SCRIPT: /smoke/script.json
+      TALEWEAVER_EMBEDDER: none
+    volumes:
+      - ${SMOKE_SCRIPT_DIR:?the smoke test sets SMOKE_SCRIPT_DIR}:/smoke:ro
+    ports:
+      - "127.0.0.1:${SMOKE_PORT:?the smoke test sets SMOKE_PORT}:8000"
+    depends_on:
+      db:
+        condition: service_healthy

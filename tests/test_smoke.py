@@ -1,0 +1,168 @@
+"""The end-to-end smoke test: the real stack (Postgres and the api image) with a replayed
+GM, played through the real client. Slow (it builds the image) and needs Docker."""
+
+import asyncio
+import json
+import os
+import socket
+import subprocess
+from pathlib import Path
+
+import httpx
+import pytest
+import yaml
+from brain_builders import OPENING, foe, plan, start_combat
+from taleweaver_client.api import ApiClient
+from taleweaver_client.config import CredentialStore
+from taleweaver_client.connection import PlayConnection
+from taleweaver_client.server_check import check_server
+from taleweaver_client.services import ClientServices
+from taleweaver_client.term.launcher import Launcher
+from taleweaver_protocol import GameSummary
+from term_helpers import ENTER, ScriptedUi, term
+from test_client_server import PLAIN, Inline, until
+
+ROOT = Path(__file__).resolve().parent.parent
+SMOKE = ROOT / "deploy" / "compose.smoke.yml"
+ADMIN, PASSWORD = "smoke", "smoke-password-not-real"
+
+
+def test_the_smoke_compose_never_reads_env() -> None:
+    compose = yaml.safe_load(SMOKE.read_text())
+    for name, service in compose["services"].items():
+        assert "env_file" not in service, name
+    assert compose["name"] == "taleweaver-smoke"
+    (port,) = compose["services"]["api"]["ports"]
+    assert port.startswith("127.0.0.1:")
+    assert compose["services"]["api"]["environment"]["TALEWEAVER_LLM_PROVIDER"] == "replay"
+
+
+def replies() -> list[object]:
+    """The GM's replies, in the order the stack will ask for them."""
+    opening_plan, opening_text = OPENING
+    fight = plan(start_combat(foe("wolf")))
+    return [
+        opening_plan.model_dump(mode="json"),
+        opening_text,
+        fight.model_dump(mode="json"),
+        "A wolf slinks out of the reeds.",
+        "The fight is over; the reeds are quiet again.",
+    ]
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+class Stack:
+    """The smoke Compose stack on a free port, with the replies mounted."""
+
+    def __init__(self, tmp_path: Path) -> None:
+        script_dir = tmp_path / "smoke"
+        script_dir.mkdir()
+        (script_dir / "script.json").write_text(json.dumps(replies()))
+        script_dir.chmod(0o755)
+        (script_dir / "script.json").chmod(0o644)
+        empty_env = tmp_path / "empty.env"
+        empty_env.write_text("")  # Compose reads this, never the repo's .env
+        self.port = free_port()
+        self.env = os.environ | {"SMOKE_SCRIPT_DIR": str(script_dir), "SMOKE_PORT": str(self.port)}
+        self.compose = ["docker", "compose", "--env-file", str(empty_env), "-f", str(SMOKE)]
+        self.base = f"http://127.0.0.1:{self.port}"
+
+    def run(self, *args: str, timeout: int = 900) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [*self.compose, *args],
+            env=self.env,
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+
+    async def up(self) -> None:
+        started = await asyncio.to_thread(self.run, "up", "-d", "--build")
+        assert started.returncode == 0, started.stderr[-3000:]
+        for _ in range(180):
+            if (await asyncio.to_thread(check_server, self.base)).ok:
+                return
+            await asyncio.sleep(1)
+        logs = await asyncio.to_thread(self.run, "logs", "api", timeout=60)
+        raise AssertionError("the api never came up:\n" + logs.stdout[-3000:])
+
+    async def down(self) -> None:
+        down = await asyncio.to_thread(self.run, "down", "-v", "--remove-orphans", timeout=300)
+        assert down.returncode == 0, down.stderr[-2000:]
+
+
+async def play_through(inline: Inline, game: GameSummary) -> None:
+    """The opening, a turn that starts a fight, the fight to its end, the loot if won, and
+    the aftermath."""
+    slow = 1500  # tries of 20 ms: the replayed GM is quick, the containers less so
+    inline.start(game)
+    await until(lambda: OPENING[1] in inline.story(), "the opening", tries=slow)
+    prompt = lambda: inline.session._prompt  # noqa: E731
+    await until(lambda: inline.prompting() and prompt()._status is not None, "status")
+    await inline.type("I walk on")
+    await until(lambda: getattr(inline.screen(), "kind", "") == "fight", "the fight", tries=slow)
+    fight = inline.screen()
+    for _ in range(80):
+        if fight.over:
+            break
+        await inline.press("1")
+        await until(lambda: not fight.waiting or fight.over, "the next view", tries=slow)
+    assert fight.over
+    won = fight.view.outcome == "victory"
+    await inline.press(ENTER)
+    if won:
+        await until(lambda: getattr(inline.screen(), "kind", "") == "loot", "the loot", tries=slow)
+        await inline.press(ENTER)
+    await until(lambda: "the reeds are quiet again" in inline.story(), "the aftermath", tries=slow)
+    await inline.leave()
+
+
+@pytest.mark.docker
+@pytest.mark.slow
+async def test_the_stack_plays_end_to_end(tmp_path: Path) -> None:
+    stack = Stack(tmp_path)
+    try:
+        await stack.up()
+        async with httpx.AsyncClient() as http:
+            index = (await http.get(f"{stack.base}/client/simple/taleweaver/")).text
+        assert "taleweaver-" in index and ".whl#sha256=" in index
+        services = ClientServices(
+            store=CredentialStore(tmp_path / "credentials.json"),
+            api_factory=ApiClient,
+            connection_factory=PlayConnection.open,
+            check_server=check_server,
+        )
+        with term(rows=40, columns=110) as (io, pipe, _, story):
+            inline = Inline(io, pipe, story, services)
+            played: list[GameSummary] = []
+
+            async def play(game: GameSummary) -> None:
+                played.append(game)
+                await play_through(inline, game)
+
+            ui = ScriptedUi(
+                stack.base,
+                ("enter", 0),
+                ADMIN,
+                PASSWORD,  # the server, then log in
+                ("enter", 0),
+                ("enter", 0),
+                ("enter", 0),  # new game, the default pack, a class
+                "Mira",
+                "Smoke",
+                "",
+                "defaults",
+            )
+            await Launcher(services, ui, io.out, PLAIN, play).run()
+        assert [g.title for g in played] == ["Smoke"]
+        told = story.getvalue()
+        assert "You arrive in Wendt." in told and "A wolf slinks out of the reeds." in told
+    finally:
+        await stack.down()

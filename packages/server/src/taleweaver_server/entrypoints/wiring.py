@@ -11,6 +11,7 @@ import openai
 from taleweaver_server.adapters.embeddings.fastembed import FastEmbedder
 from taleweaver_server.adapters.llm.anthropic import AnthropicLLM
 from taleweaver_server.adapters.llm.openai import OpenAILLM
+from taleweaver_server.adapters.llm.replay import ReplayLLM
 from taleweaver_server.application.accounts import (
     Authenticate,
     BootstrapAdmin,
@@ -196,6 +197,9 @@ def build_llm(settings: Settings) -> LLMClient | None:
     if settings.llm_provider == "none":
         log.info("GM disabled: TALEWEAVER_LLM_PROVIDER is none")
         return None
+    if settings.llm_provider == "replay":  # tests only: config refuses it in prod
+        log.info("GM replays %s", settings.replay_script)
+        return ReplayLLM.from_file(settings.replay_script)
     if settings.llm_provider == "openai":
         key = settings.openai_api_key
         if key is None or not key.get_secret_value():
