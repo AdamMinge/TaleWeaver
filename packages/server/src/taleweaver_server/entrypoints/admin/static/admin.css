@@ -7,3 +7,6 @@ pre.dump { max-height: 16rem; }
 form.inline { display: inline; }
 td.actions { white-space: nowrap; }
 td.actions form, td.actions a { display: inline-block; margin-right: .25rem; }
+#theme-toggle .tw-dark-only, #theme-toggle .tw-light-only { display: inline-flex; }
+[data-bs-theme="dark"] #theme-toggle .tw-light-only, [data-bs-theme="light"] #theme-toggle .tw-dark-only,
+html:not([data-bs-theme]) #theme-toggle .tw-dark-only { display: none; }

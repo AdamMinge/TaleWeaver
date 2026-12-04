@@ -1,28 +1,37 @@
 {% extends "base.html" %}
+{% from "_ui.html" import badge, empty %}
 {% set v = page.version %}
 {% block title %}{{ v.pack_id }} r{{ v.revision }} entries · TaleWeaver admin{% endblock %}
 {% block content %}
-<h1>{{ v.name }} <span class="muted">{{ v.pack_id }} r{{ v.revision }}{% if not v.published %} (draft){% endif %}</span></h1>
-<p><a href="/admin/packs/{{ v.pack_id|urlencode }}">Back to the pack</a></p>
+<div class="page-header d-print-none mb-3">
+  <div class="page-pretitle"><a href="/admin/packs/{{ v.pack_id|urlencode }}">Back to the pack</a></div>
+  <h2 class="page-title gap-2">{{ v.name }} <span class="text-secondary">{{ v.pack_id }} r{{ v.revision }}</span>{% if not v.published %} {{ badge("draft") }} <span class="text-secondary">(draft)</span>{% endif %}</h2>
+</div>
 {% if page.errors %}
-<p class="error">This version doesn't resolve against today's published packs, so only its own entries are shown:</p>
-<ul>{% for e in page.errors %}<li><code>{{ e }}</code></li>{% endfor %}</ul>
+<div class="alert alert-danger" role="alert">
+  This version doesn't resolve against today's published packs, so only its own entries are shown:
+  <ul class="mb-0">{% for e in page.errors %}<li><code>{{ e }}</code></li>{% endfor %}</ul>
+</div>
 {% else %}
-<p class="muted">What a new game would get from this version, with the packs it extends.</p>
+<p class="text-secondary">What a new game would get from this version, with the packs it extends.</p>
 {% endif %}
-<nav class="kinds">
+<div class="mb-3 d-flex flex-wrap gap-2">
 {% for kind, n in page.kinds.items() %}
-  {% if kind == page.kind %}<strong>{{ kind }} ({{ n }})</strong>{% else %}<a href="?kind={{ kind|urlencode }}">{{ kind }} ({{ n }})</a>{% endif %}
-{% else %}<span class="muted">No entries.</span>{% endfor %}
-</nav>
+  {% if kind == page.kind %}<span class="btn btn-sm btn-primary">{{ kind }} ({{ n }})</span>{% else %}<a class="btn btn-sm btn-outline-secondary" href="?kind={{ kind|urlencode }}">{{ kind }} ({{ n }})</a>{% endif %}
+{% else %}<span class="text-secondary">No entries.</span>{% endfor %}
+</div>
 {% if page.kind %}
-<table>
-  <thead><tr><th>Id</th><th>Name</th><th>Entry</th></tr></thead>
-  <tbody>
-  {% for e in page.entries %}
-    <tr><td>{{ e.id }}</td><td>{{ e.name }}</td><td><pre class="dump">{{ e.dump }}</pre></td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table card-table">
+      <thead><tr><th>Id</th><th>Name</th><th>Entry</th></tr></thead>
+      <tbody>
+      {% for e in page.entries %}
+        <tr><td><code>{{ e.id }}</code></td><td>{{ e.name }}</td><td><pre class="dump">{{ e.dump }}</pre></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 {% endif %}
 {% endblock %}

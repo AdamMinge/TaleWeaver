@@ -1,12 +1,21 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Delete · TaleWeaver admin{% endblock %}
 {% block content %}
-<h1>Delete “{{ seen.game.title }}”?</h1>
-<p>This deletes the game, its story, turns, memory, party and notes for good. Its spend history stays.</p>
-<form method="post" action="/admin/games/{{ seen.game.id }}/delete" class="stack">
-  <input type="hidden" name="csrf" value="{{ session.csrf }}">
-  <label>Type the title to confirm <input name="title" autocomplete="off" required></label>
-  <button type="submit">Delete for good</button>
-</form>
-<p><a href="/admin/games/{{ seen.game.id }}">Cancel</a></p>
+<div class="card border-danger">
+  <div class="card-status-top bg-danger"></div>
+  <div class="card-body">
+    <h2 class="card-title">Delete “{{ seen.game.title }}”?</h2>
+    <p>This deletes the game, its story, turns, memory, party and notes for good. Its spend history stays.</p>
+    <form method="post" action="/admin/games/{{ seen.game.id }}/delete">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <div class="mb-3"><label class="form-label" for="confirm-title">Type the title to confirm</label>
+        <input id="confirm-title" name="title" class="form-control" autocomplete="off" required></div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger">{{ icon("trash") }} Delete for good</button>
+        <a href="/admin/games/{{ seen.game.id }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}

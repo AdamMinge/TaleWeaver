@@ -1,21 +1,30 @@
 {% extends "base.html" %}
+{% from "_ui.html" import badge, header, empty %}
+{% from "_icons.html" import icon %}
 {% block title %}Packs · TaleWeaver admin{% endblock %}
 {% block content %}
-<h1>Packs</h1>
-<section class="card">
-  <h2>Upload a pack</h2>
-  <p class="muted">A zip with pack.yml, setting.md and *.yaml files (at its root or in one folder), at most 5 MB.
-  It is validated and kept as a draft until you publish it.</p>
-  <form method="post" action="/admin/packs/upload" enctype="multipart/form-data" class="stack">
-    <input type="hidden" name="csrf" value="{{ session.csrf }}">
-    <input type="file" name="file" accept=".zip,application/zip" required>
-    <button type="submit">Upload and validate</button>
-  </form>
-</section>
+{{ header("Packs", "Content") }}
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">Upload a pack</h3></div>
+  <div class="card-body">
+    <p class="text-secondary">A zip with pack.yml, setting.md and *.yaml files (at its root or in one folder), at most 5 MB.
+    It is validated and kept as a draft until you publish it.</p>
+    <form method="post" action="/admin/packs/upload" enctype="multipart/form-data" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <div class="col-sm-8"><input type="file" name="file" class="form-control" accept=".zip,application/zip" required></div>
+      <div class="col-sm-4"><button type="submit" class="btn btn-primary w-100">{{ icon("upload") }} Upload and validate</button></div>
+    </form>
+  </div>
+</div>
 {% for row in rows %}
-<h2><a href="/admin/packs/{{ row.pack_id|urlencode }}">{{ row.name }}</a> <span class="muted">{{ row.pack_id }}</span>{% if row.pack_id == default %} <span class="tag">default</span>{% endif %}</h2>
-{% include "_default_form.html" %}
-{% set versions = row.versions %}
-{% include "_versions.html" %}
-{% else %}<p class="muted">No packs yet.</p>{% endfor %}
+<div class="card mb-3">
+  <div class="card-header">
+    <h3 class="card-title"><a href="/admin/packs/{{ row.pack_id|urlencode }}">{{ row.name }}</a>
+      <span class="text-secondary ms-1">{{ row.pack_id }}</span>{% if row.pack_id == default %} {{ badge("default") }}{% endif %}</h3>
+    <div class="card-actions">{% include "_default_form.html" %}</div>
+  </div>
+  {% set versions = row.versions %}
+  {% include "_versions.html" %}
+</div>
+{% else %}<div class="card"><div class="card-body">{{ empty("No packs yet.") }}</div></div>{% endfor %}
 {% endblock %}

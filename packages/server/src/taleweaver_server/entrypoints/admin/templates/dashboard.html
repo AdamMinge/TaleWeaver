@@ -1,23 +1,43 @@
 {% extends "base.html" %}
+{% from "_ui.html" import badge, header, empty %}
+{% from "_icons.html" import icon %}
 {% block content %}
-<h1>Dashboard</h1>
-<section class="cards">
-  <div class="card"><h2>Spend</h2>
-    <p>Today ${{ "%.2f"|format(view.spend_today) }} · This month ${{ "%.2f"|format(view.spend_month) }}</p></div>
-  <div class="card"><h2>Jobs</h2>
-    <p>{{ view.jobs.queued }} queued · {{ view.jobs.running }} running · {{ view.jobs.failed }} failed
-    · oldest overdue {{ view.jobs.oldest_queued_seconds }} s</p></div>
-</section>
-<h2>Recent games</h2>
-{% if view.games %}
-<table>
-  <thead><tr><th>Title</th><th>Owner</th><th>Hero</th><th>Turn</th><th>Last played</th><th>Status</th></tr></thead>
-  <tbody>
-  {% for g in view.games %}
-    <tr><td>{{ g.title }}</td><td>{{ g.owner }}</td><td>{{ g.hero }}</td><td>{{ g.turn }}</td>
-        <td>{{ g.last_played_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ g.status.value }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}<p class="muted">No games yet.</p>{% endif %}
+{{ header("Dashboard", "Overview") }}
+{% macro stat(label, value, sub, name, colour) -%}
+<div class="col-sm-6 col-lg-3">
+  <div class="card card-sm">
+    <div class="card-body">
+      <div class="row align-items-center">
+        <div class="col-auto"><span class="{{ colour }} text-white avatar">{{ icon(name) }}</span></div>
+        <div class="col">
+          <div class="h2 mb-0">{{ value }}</div>
+          <div class="text-secondary">{{ label }}{% if sub %} · {{ sub }}{% endif %}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{%- endmacro %}
+<div class="row row-deck row-cards mb-3">
+  {{ stat("Spend today", "$%.2f"|format(view.spend_today), "", "coin", "bg-primary") }}
+  {{ stat("This month", "$%.2f"|format(view.spend_month), "", "coin", "bg-green") }}
+  {{ stat("Jobs queued", view.jobs.queued, "%d running"|format(view.jobs.running), "player-play", "bg-azure") }}
+  {{ stat("Jobs failed", view.jobs.failed, "oldest overdue %d s"|format(view.jobs.oldest_queued_seconds), "alert-triangle", "bg-red" if view.jobs.failed else "bg-secondary") }}
+</div>
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Recent games</h3></div>
+  {% if view.games %}
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead><tr><th>Title</th><th>Owner</th><th>Hero</th><th>Turn</th><th>Last played</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for g in view.games %}
+        <tr><td>{{ g.title }}</td><td>{{ g.owner }}</td><td>{{ g.hero }}</td><td>{{ g.turn }}</td>
+            <td class="text-secondary">{{ g.last_played_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ badge(g.status.value) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="card-body">{{ empty("No games yet.") }}</div>{% endif %}
+</div>
 {% endblock %}

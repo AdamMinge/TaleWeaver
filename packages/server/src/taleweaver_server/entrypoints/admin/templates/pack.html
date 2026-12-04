@@ -1,10 +1,19 @@
 {% extends "base.html" %}
+{% from "_ui.html" import badge %}
 {% block title %}{{ row.name }} · TaleWeaver admin{% endblock %}
 {% block content %}
-<h1>{{ row.name }} <span class="muted">{{ row.pack_id }}</span></h1>
-<p><a href="/admin/packs">All packs</a></p>
-{% if row.pack_id == default %}<p><span class="tag">default</span> New games suggest this pack first.</p>{% endif %}
-{% include "_default_form.html" %}
-{% set versions = row.versions %}
-{% include "_versions.html" %}
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center">
+    <div class="col">
+      <div class="page-pretitle"><a href="/admin/packs">All packs</a></div>
+      <h2 class="page-title gap-2">{{ row.name }} <span class="text-secondary">{{ row.pack_id }}</span>{% if row.pack_id == default %} {{ badge("default") }}{% endif %}</h2>
+      {% if row.pack_id == default %}<div class="text-secondary">New games suggest this pack first.</div>{% endif %}
+    </div>
+    <div class="col-auto ms-auto">{% include "_default_form.html" %}</div>
+  </div>
+</div>
+<div class="card">
+  {% set versions = row.versions %}
+  {% include "_versions.html" %}
+</div>
 {% endblock %}

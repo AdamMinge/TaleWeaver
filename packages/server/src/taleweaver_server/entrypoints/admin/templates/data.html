@@ -1,11 +1,15 @@
 {% extends "base.html" %}
+{% from "_ui.html" import header %}
 {% block title %}Data · TaleWeaver admin{% endblock %}
 {% block content %}
-<h1>Data</h1>
-<p class="muted">Read-only. Tables with a game can be scoped by its id.</p>
-<ul>
-{% for t in tables %}
-  <li><a href="/admin/data/{{ t.name }}">{{ t.name }}</a>{% if t.scope %} <span class="muted">(per game)</span>{% endif %}</li>
-{% endfor %}
-</ul>
+{{ header("Data", "Database", subtitle="Read-only. Tables with a game can be scoped by its id.") }}
+<div class="card">
+  <div class="list-group list-group-flush">
+  {% for t in tables %}
+    <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/admin/data/{{ t.name }}">
+      <span><code>{{ t.name }}</code></span>{% if t.scope %}<span class="text-secondary">per game</span>{% endif %}
+    </a>
+  {% endfor %}
+  </div>
+</div>
 {% endblock %}

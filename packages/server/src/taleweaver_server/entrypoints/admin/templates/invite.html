@@ -1,9 +1,14 @@
 {% extends "base.html" %}
+{% from "_ui.html" import header %}
 {% block title %}Invite · TaleWeaver admin{% endblock %}
 {% block content %}
-<h1>A {{ role }} invite</h1>
-<p>Give this code to the player. It works once, until {{ expires.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
-<p><code class="secret">{{ code }}</code></p>
-<p class="muted">The code won't be shown again: copy it now.</p>
-<p><a href="/admin/users">Back to users</a></p>
+{{ header("A " ~ role ~ " invite", "Users") }}
+<div class="card">
+  <div class="card-body">
+    <p>Give this code to the player. It works once, until {{ expires.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
+    <p><code class="secret">{{ code }}</code></p>
+    <div class="alert alert-warning" role="alert">The code won't be shown again: copy it now.</div>
+    <a href="/admin/users" class="btn btn-outline-secondary">Back to users</a>
+  </div>
+</div>
 {% endblock %}

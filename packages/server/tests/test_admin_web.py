@@ -138,7 +138,7 @@ def test_dashboard_shows_spend_jobs_and_games_escaped() -> None:
     s.login()
     page = s.client.get("/admin").text
     assert "&lt;script&gt;x" in page and "<script>x" not in page
-    assert "Today" in page and "$0.00" in page and "queued" in page
+    assert "Spend today" in page and "$0.00" in page and "queued" in page
     assert 'name="csrf"' in page and "Sign out" in page
 
 
@@ -571,6 +571,9 @@ def test_export_downloads_a_zip() -> None:
     assert "pack.yml" in zipfile.ZipFile(io.BytesIO(got.content)).namelist()
 
 
+DEFAULT_BADGE = '<span class="badge bg-green-lt">default</span>'
+
+
 def test_browse_entries_and_make_default() -> None:
     s = site()
     asyncio.run(s.m.publish_base_pack())
@@ -582,11 +585,11 @@ def test_browse_entries_and_make_default() -> None:
     assert "archetype" in kinds and "item" in kinds
     items = s.client.get(browse.group(1) + "?kind=item").text
     assert "sword" in items and "&#34;slot&#34;: &#34;main_hand&#34;" in items
-    assert 'class="tag">default' not in s.client.get("/admin/packs").text
+    assert DEFAULT_BADGE not in s.client.get("/admin/packs").text
     done = post(s, "/admin/packs/base/default")
     assert done.status_code == 303
     after = s.client.get(done.headers["location"]).text
-    assert "base is now the default pack." in after and 'class="tag">default' in after
+    assert "base is now the default pack." in after and DEFAULT_BADGE in after
     _, raw = asyncio.run(s.m.services.login.execute("root", PASSWORD))
     listed = s.client.get("/api/v1/packs", headers={"Authorization": f"Bearer {raw}"})
     assert listed.json()[0]["default"] is True
@@ -721,3 +724,44 @@ def test_flash_messages_are_alerts() -> None:
     refused = post(s, "/admin/users/root/disable")
     shown = s.client.get(refused.headers["location"]).text
     assert re.search(r'class="alert alert-danger[^"]*"[^>]*>[\s\S]*disable your own account', shown)
+
+
+# --- the pages on Tabler -------------------------------------------------------------------
+
+
+def test_dashboard_shows_stat_cards() -> None:
+    s = site()
+    s.login()
+    page = s.client.get("/admin").text
+    assert page.count('class="card card-sm"') >= 4
+    for label in ("Spend today", "This month", "Jobs queued", "Jobs failed"):
+        assert label in page, label
+
+
+def test_lists_show_status_badges() -> None:
+    s, _ = with_game()
+    s.login()
+    games = s.client.get("/admin/games").text
+    assert re.search(r'class="badge [^"]*"[^>]*>\s*active\s*<', games)
+    packs = s.client.get("/admin/packs").text
+    assert re.search(r'class="badge [^"]*"[^>]*>\s*published\s*<', packs)
+    users = s.client.get("/admin/users").text
+    assert re.search(r'class="badge [^"]*"[^>]*>\s*active\s*<', users)
+
+
+def test_destructive_buttons_are_red() -> None:
+    s, game_id = with_game()
+    s.login()
+    delete = s.client.get(f"/admin/games/{game_id}/delete").text
+    assert re.search(
+        r'class="btn btn-danger[^"]*"[^>]*>[^<]*(<svg[\s\S]*?</svg>)?\s*Delete for good', delete
+    )
+    user = s.client.get("/admin/users/mira").text
+    assert re.search(r'class="btn btn-outline-danger[^"]*"[^>]*>[\s\S]*?Disable', user)
+
+
+def test_tables_scroll_on_narrow_screens() -> None:
+    s, paths = every_admin_page()
+    for path in paths:
+        page = s.client.get(path).text
+        assert page.count("<table") == page.count('class="table-responsive'), path

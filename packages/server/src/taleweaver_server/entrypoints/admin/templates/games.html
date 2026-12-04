@@ -1,28 +1,38 @@
 {% extends "base.html" %}
+{% from "_ui.html" import badge, header, pager, empty %}
 {% block title %}Games · TaleWeaver admin{% endblock %}
 {% block content %}
-<h1>Games</h1>
-<form method="get" action="/admin/games" class="inline-form">
-  <label>Status <select name="status">
-    {% for s in statuses %}<option value="{{ s }}"{% if s == status %} selected{% endif %}>{{ s or "any" }}</option>{% endfor %}
-  </select></label>
-  <label>Owner <input name="owner" value="{{ owner }}"></label>
-  <label>Title <input name="q" value="{{ q }}"></label>
-  <button type="submit">Filter</button>
-</form>
-{% if found.rows %}
-<table>
-  <thead><tr><th>Title</th><th>Owner</th><th>Hero</th><th>Turn</th><th>Last played</th><th>Status</th></tr></thead>
-  <tbody>
-  {% for g in found.rows %}
-    <tr><td><a href="/admin/games/{{ g.game_id }}">{{ g.title }}</a></td><td>{{ g.owner }}</td><td>{{ g.hero }}</td>
-        <td>{{ g.turn }}</td><td>{{ g.last_played_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ g.status.value }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}<p class="muted">No games match.</p>{% endif %}
-<p>
-  {% if number > 1 %}<a href="/admin/games?status={{ status|urlencode }}&owner={{ owner|urlencode }}&q={{ q|urlencode }}&page={{ number - 1 }}">Newer</a>{% endif %}
-  {% if found.more %}<a href="/admin/games?status={{ status|urlencode }}&owner={{ owner|urlencode }}&q={{ q|urlencode }}&page={{ number + 1 }}">Older</a>{% endif %}
-</p>
+{{ header("Games", "Every player's games") }}
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" action="/admin/games" class="row g-2 align-items-end">
+      <div class="col-sm-3"><label class="form-label" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+          {% for s in statuses %}<option value="{{ s }}"{% if s == status %} selected{% endif %}>{{ s or "any" }}</option>{% endfor %}
+        </select></div>
+      <div class="col-sm-3"><label class="form-label" for="owner">Owner</label>
+        <input id="owner" name="owner" class="form-control" value="{{ owner }}"></div>
+      <div class="col-sm-4"><label class="form-label" for="q">Title</label>
+        <input id="q" name="q" class="form-control" value="{{ q }}"></div>
+      <div class="col-sm-2"><button type="submit" class="btn btn-primary w-100">Filter</button></div>
+    </form>
+  </div>
+</div>
+<div class="card">
+  {% if found.rows %}
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead><tr><th>Title</th><th>Owner</th><th>Hero</th><th>Turn</th><th>Last played</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for g in found.rows %}
+        <tr><td><a href="/admin/games/{{ g.game_id }}">{{ g.title }}</a></td><td>{{ g.owner }}</td><td>{{ g.hero }}</td>
+            <td>{{ g.turn }}</td><td class="text-secondary">{{ g.last_played_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ badge(g.status.value) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="card-body">{{ empty("No games match.") }}</div>{% endif %}
+</div>
+{% set query = "/admin/games?status=" ~ (status|urlencode) ~ "&owner=" ~ (owner|urlencode) ~ "&q=" ~ (q|urlencode) %}
+{{ pager(query ~ "&page=%d"|format(number - 1) if number > 1 else "", query ~ "&page=%d"|format(number + 1) if found.more else "") }}
 {% endblock %}

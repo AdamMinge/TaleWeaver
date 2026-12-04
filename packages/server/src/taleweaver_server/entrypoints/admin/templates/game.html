@@ -1,62 +1,98 @@
 {% extends "base.html" %}
+{% from "_ui.html" import badge, pager, empty %}
+{% from "_icons.html" import icon %}
 {% block title %}{{ seen.game.title }} · TaleWeaver admin{% endblock %}
 {% block content %}
 {% set g = seen.game %}
-<h1>{{ g.title }} <span class="muted">{{ g.status.value }} · {{ seen.owner }}</span></h1>
-<p class="muted">{{ g.id }} · premise: {{ g.premise or "—" }}</p>
-<section class="cards">
-  <div class="card"><h2>State</h2>
-    <p>Turn {{ seen.state.turn }} · day {{ seen.state.clock.day }}, {{ "%02d"|format(seen.state.clock.hour) }}:00
-       · at {{ seen.state.location_id or "—" }} · {{ seen.state.coins }} {{ g.currency }}
-       {% if seen.state.pending_fight %} · <strong>a fight is going on</strong>{% endif %}</p></div>
-  <div class="card"><h2>Spend</h2><p>${{ "%.4f"|format(seen.usage_total) }} in all</p></div>
-  <div class="card"><h2>Actions</h2>
-    <p><a href="/admin/games/{{ g.id }}/export">Export JSON</a></p>
-    {% if g.status.value != "archived" %}
-    <form method="post" action="/admin/games/{{ g.id }}/archive">
-      <input type="hidden" name="csrf" value="{{ session.csrf }}">
-      <button type="submit">Archive</button>
-    </form>
-    {% endif %}
-    <p><a href="/admin/games/{{ g.id }}/delete">Delete…</a></p></div>
-</section>
-<h2>Party</h2>
-<section class="cards">
+<div class="page-header d-print-none mb-3">
+  <div class="row align-items-center">
+    <div class="col">
+      <div class="page-pretitle"><a href="/admin/games">Games</a> · {{ seen.owner }}</div>
+      <h2 class="page-title gap-2">{{ g.title }} {{ badge(g.status.value) }}</h2>
+      <div class="text-secondary small">{{ g.id }} · premise: {{ g.premise or "—" }}</div>
+    </div>
+    <div class="col-auto ms-auto d-flex gap-2 flex-wrap">
+      <a href="/admin/games/{{ g.id }}/export" class="btn btn-outline-secondary">{{ icon("download") }} Export JSON</a>
+      {% if g.status.value != "archived" %}
+      <form method="post" action="/admin/games/{{ g.id }}/archive" class="m-0">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <button type="submit" class="btn btn-outline-warning">{{ icon("archive") }} Archive</button>
+      </form>
+      {% endif %}
+      <a href="/admin/games/{{ g.id }}/delete" class="btn btn-outline-danger">{{ icon("trash") }} Delete…</a>
+    </div>
+  </div>
+</div>
+<div class="row row-cards mb-3">
+  <div class="col-md-8"><div class="card card-sm"><div class="card-body">
+    <div class="font-weight-medium">Turn {{ seen.state.turn }} · day {{ seen.state.clock.day }}, {{ "%02d"|format(seen.state.clock.hour) }}:00
+      · at {{ seen.state.location_id or "—" }} · {{ seen.state.coins }} {{ g.currency }}</div>
+    <div class="text-secondary">State{% if seen.state.pending_fight %} · <strong>a fight is going on</strong>{% endif %}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card card-sm"><div class="card-body">
+    <div class="font-weight-medium">${{ "%.4f"|format(seen.usage_total) }} in all</div>
+    <div class="text-secondary">Spend</div>
+  </div></div></div>
+</div>
+<h3 class="mb-2">Party</h3>
+<div class="row row-cards mb-3">
 {% for p in seen.party %}
-  <div class="card"><h3>{{ p.title }}</h3>
-  <table>{% for label, value in p.rows %}<tr><td>{{ label }}</td><td>{{ value }}</td></tr>{% endfor %}</table></div>
+  <div class="col-md-6 col-lg-4"><div class="card">
+    <div class="card-header"><h3 class="card-title">{{ p.title }}</h3></div>
+    <div class="table-responsive"><table class="table card-table table-sm">{% for label, value in p.rows %}<tr><td class="text-secondary">{{ label }}</td><td>{{ value }}</td></tr>{% endfor %}</table></div>
+  </div></div>
 {% endfor %}
-</section>
-<h2>Bag</h2>
-<p>{% for item, n in seen.inventory.items() %}{{ item }} ×{{ n }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">empty</span>{% endfor %}</p>
-<h2>Entities</h2>
-<table>
-  <thead><tr><th>Id</th><th>Kind</th><th>Name</th><th>Status</th><th>Summary</th></tr></thead>
-  <tbody>{% for e in seen.entities %}<tr><td>{{ e.id }}</td><td>{{ e.kind.value }}</td>
-    <td>{% if e.secret %}<strong>[secret]</strong> {% endif %}{{ e.name }}</td><td>{{ e.status.value }}</td><td>{{ e.summary }}</td></tr>{% endfor %}</tbody>
-</table>
-<h2>Facts</h2>
-<ul>{% for f in seen.facts %}<li>{% if f.secret %}<strong>[secret]</strong> {% endif %}{{ f.text }} <span class="muted">({{ f.subject_id or "—" }}, turn {{ f.created_turn }})</span></li>{% else %}<li class="muted">none</li>{% endfor %}</ul>
-<h2>Memory</h2>
-<ul>{% for d in seen.docs %}<li>{{ d.kind }} {{ d.turn_from }}–{{ d.turn_to }}: {% if d.secret %}<strong>[secret]</strong> {% endif %}{{ d.text }}</li>{% else %}<li class="muted">none</li>{% endfor %}</ul>
-<h2>Turns <span class="muted">(newest first)</span></h2>
-{% for t, plans, results in turns %}
-<details><summary>Turn {{ t.number }} · {{ t.kind }} · {{ t.player_input or "—" }}</summary>
-  <h4>Plans</h4><pre>{{ plans }}</pre>
-  <h4>Results</h4><pre>{{ results }}</pre>
-  <h4>Narration</h4><pre>{{ t.narration }}</pre>
-</details>
-{% else %}<p class="muted">No turns.</p>{% endfor %}
-<p>{% if turn_page > 1 %}<a href="/admin/games/{{ g.id }}?turns={{ turn_page - 1 }}">Newer turns</a>{% endif %}
-   {% if seen.turns_more %}<a href="/admin/games/{{ g.id }}?turns={{ turn_page + 1 }}">Older turns</a>{% endif %}</p>
-<h2>Story <span class="muted">(newest first)</span></h2>
-<table>{% for b in seen.story %}<tr><td class="muted">{{ b.seq }}</td><td>{{ b.kind }}</td><td>{% if b.speaker %}{{ b.speaker }}: {% endif %}{{ b.text }}</td></tr>{% else %}<tr><td class="muted">empty</td></tr>{% endfor %}</table>
-<p>{% if story_page > 1 %}<a href="/admin/games/{{ g.id }}?story={{ story_page - 1 }}">Newer</a>{% endif %}
-   {% if seen.story_more %}<a href="/admin/games/{{ g.id }}?story={{ story_page + 1 }}">Older</a>{% endif %}</p>
-<h2>Recent usage</h2>
-<table>
-  <thead><tr><th>When</th><th>Role</th><th>Model</th><th>In</th><th>Out</th><th>Cost</th></tr></thead>
-  <tbody>{% for u in seen.usage %}<tr><td>{{ u.created_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ u.role }}</td><td>{{ u.model }}</td>
-    <td>{{ u.usage.input_tokens }}</td><td>{{ u.usage.output_tokens }}</td><td>${{ "%.4f"|format(u.cost_usd) }}</td></tr>{% endfor %}</tbody>
-</table>
+</div>
+<div class="card mb-3"><div class="card-body">
+  <h3 class="card-title">Bag</h3>
+  <p class="mb-0">{% for item, n in seen.inventory.items() %}{{ item }} ×{{ n }}{% if not loop.last %} · {% endif %}{% else %}<span class="text-secondary">empty</span>{% endfor %}</p>
+</div></div>
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">Entities</h3></div>
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead><tr><th>Id</th><th>Kind</th><th>Name</th><th>Status</th><th>Summary</th></tr></thead>
+      <tbody>{% for e in seen.entities %}<tr><td><code>{{ e.id }}</code></td><td>{{ e.kind.value }}</td>
+        <td>{% if e.secret %}<strong>[secret]</strong> {% endif %}{{ e.name }}</td><td>{{ badge(e.status.value) }}</td><td>{{ e.summary }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+<div class="row row-cards mb-3">
+  <div class="col-md-6"><div class="card"><div class="card-header"><h3 class="card-title">Facts</h3></div><div class="card-body">
+    <ul class="mb-0">{% for f in seen.facts %}<li>{% if f.secret %}<strong>[secret]</strong> {% endif %}{{ f.text }} <span class="text-secondary">({{ f.subject_id or "—" }}, turn {{ f.created_turn }})</span></li>{% else %}<li class="text-secondary">none</li>{% endfor %}</ul>
+  </div></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-header"><h3 class="card-title">Memory</h3></div><div class="card-body">
+    <ul class="mb-0">{% for d in seen.docs %}<li>{{ d.kind }} {{ d.turn_from }}–{{ d.turn_to }}: {% if d.secret %}<strong>[secret]</strong> {% endif %}{{ d.text }}</li>{% else %}<li class="text-secondary">none</li>{% endfor %}</ul>
+  </div></div></div>
+</div>
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">Turns <span class="text-secondary">(newest first)</span></h3></div>
+  <div class="list-group list-group-flush">
+  {% for t, plans, results in turns %}
+    <details class="list-group-item"><summary>Turn {{ t.number }} · {{ t.kind }} · {{ t.player_input or "—" }}</summary>
+      <h4 class="mt-2">Plans</h4><pre class="tw-pre">{{ plans }}</pre>
+      <h4>Results</h4><pre class="tw-pre">{{ results }}</pre>
+      <h4>Narration</h4><pre class="tw-pre">{{ t.narration }}</pre>
+    </details>
+  {% else %}<div class="list-group-item">{{ empty("No turns.") }}</div>{% endfor %}
+  </div>
+</div>
+{{ pager("/admin/games/%s?turns=%d"|format(g.id, turn_page - 1) if turn_page > 1 else "", "/admin/games/%s?turns=%d"|format(g.id, turn_page + 1) if seen.turns_more else "") }}
+<div class="card my-3">
+  <div class="card-header"><h3 class="card-title">Story <span class="text-secondary">(newest first)</span></h3></div>
+  <div class="table-responsive">
+    <table class="table card-table">{% for b in seen.story %}<tr><td class="text-secondary">{{ b.seq }}</td><td>{{ b.kind }}</td><td>{% if b.speaker %}{{ b.speaker }}: {% endif %}{{ b.text }}</td></tr>{% else %}<tr><td class="text-secondary">empty</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{{ pager("/admin/games/%s?story=%d"|format(g.id, story_page - 1) if story_page > 1 else "", "/admin/games/%s?story=%d"|format(g.id, story_page + 1) if seen.story_more else "") }}
+<div class="card mt-3">
+  <div class="card-header"><h3 class="card-title">Recent usage</h3></div>
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead><tr><th>When</th><th>Role</th><th>Model</th><th>In</th><th>Out</th><th>Cost</th></tr></thead>
+      <tbody>{% for u in seen.usage %}<tr><td class="text-secondary">{{ u.created_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ u.role }}</td><td>{{ u.model }}</td>
+        <td>{{ u.usage.input_tokens }}</td><td>{{ u.usage.output_tokens }}</td><td>${{ "%.4f"|format(u.cost_usd) }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
 {% endblock %}

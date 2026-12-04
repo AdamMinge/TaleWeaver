@@ -1,89 +1,112 @@
 {% extends "base.html" %}
+{% from "_ui.html" import badge, header %}
+{% from "_icons.html" import icon %}
 {% block title %}Settings · TaleWeaver admin{% endblock %}
 {% block content %}
 {% set s = view.snapshot %}{% set d = view.defaults %}
-<h1>Settings</h1>
-<p class="muted">Changes apply within 30 seconds everywhere (at once in this process). A value
-equal to the default clears the override.</p>
+{{ header("Settings", "Server", subtitle="Changes apply within 30 seconds everywhere (at once in this process). A value equal to the default clears the override.") }}
+<div class="row row-cards mb-3">
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Provider</h3></div>
+      <div class="table-responsive">
+        <table class="table card-table">
+          <tr><th>Provider</th><td>{{ view.provider }}</td></tr>
+          <tr><th>Anthropic key</th><td>{{ "set" if view.keys.anthropic else "not set" }}</td></tr>
+          <tr><th>OpenAI key</th><td>{{ "set" if view.keys.openai else "not set" }}</td></tr>
+        </table>
+      </div>
+      <div class="card-footer text-secondary">The provider and its key come from the server's environment; changing them needs a restart.</div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Models</h3></div>
+      <div class="card-body">
+        <form method="post" action="/admin/settings/models">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <div class="mb-3"><label class="form-label" for="main">Main model</label>
+            <input id="main" name="main" class="form-control" value="{{ s.models[0] }}" required></div>
+          <div class="mb-3"><label class="form-label" for="cheap">Cheap model</label>
+            <input id="cheap" name="cheap" class="form-control" value="{{ s.models[1] }}" required>
+            <small class="form-hint">Defaults: {{ d.models[0] }} and {{ d.models[1] }}.</small></div>
+          <button type="submit" class="btn btn-primary">Save models</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
 
-<section class="card">
-  <h2>Provider</h2>
-  <table>
-    <tr><th>Provider</th><td>{{ view.provider }}</td></tr>
-    <tr><th>Anthropic key</th>
-    <td>{{ "set" if view.keys.anthropic else "not set" }}</td></tr>
-    <tr><th>OpenAI key</th>
-    <td>{{ "set" if view.keys.openai else "not set" }}</td></tr>
-  </table>
-  <p class="muted">The provider and its key come from the server's environment; changing
-  them needs a restart.</p>
-</section>
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">Prices</h3>
+    <div class="card-subtitle ms-2 text-secondary">Dollars per million tokens. A model with no price is charged at the dearest known rate.</div></div>
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead><tr><th>Model</th><th>Input</th><th>Output</th><th>Cache read</th><th>Cache write</th><th></th></tr></thead>
+      <tbody>
+      {% for r in view.prices %}
+        <tr>
+          <td><code>{{ r.model }}</code>{% if r.overridden %} {{ badge("override") }}{% endif %}</td>
+          <td>{{ r.price.input }}</td><td>{{ r.price.output }}</td>
+          <td>{{ r.price.cache_read }}</td><td>{{ r.price.cache_write }}</td>
+          <td class="text-end">{% if r.overridden %}
+            <form method="post" action="/admin/settings/prices" class="inline">
+              <input type="hidden" name="csrf" value="{{ session.csrf }}">
+              <input type="hidden" name="model" value="{{ r.model }}">
+              <input type="hidden" name="remove" value="1">
+              <button type="submit" class="btn btn-sm btn-outline-secondary">{{ "Use the default" if r.default else "Remove" }}</button>
+            </form>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-body border-top">
+    <form method="post" action="/admin/settings/prices" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <div class="col-md-3"><label class="form-label" for="price-model">Model</label><input id="price-model" name="model" class="form-control" required></div>
+      <div class="col-6 col-md-2"><label class="form-label" for="price-input">Input</label><input id="price-input" name="input" class="form-control" inputmode="decimal" required></div>
+      <div class="col-6 col-md-2"><label class="form-label" for="price-output">Output</label><input id="price-output" name="output" class="form-control" inputmode="decimal" required></div>
+      <div class="col-6 col-md-2"><label class="form-label" for="price-read">Cache read</label><input id="price-read" name="cache_read" class="form-control" inputmode="decimal" required></div>
+      <div class="col-6 col-md-2"><label class="form-label" for="price-write">Cache write</label><input id="price-write" name="cache_write" class="form-control" inputmode="decimal" required></div>
+      <div class="col-md-1"><button type="submit" class="btn btn-primary w-100">Save</button></div>
+    </form>
+  </div>
+</div>
 
-<section class="card">
-  <h2>Models</h2>
-  <form method="post" action="/admin/settings/models" class="stack">
-    <input type="hidden" name="csrf" value="{{ session.csrf }}">
-    <label>Main model <input name="main" value="{{ s.models[0] }}" required></label>
-    <label>Cheap model <input name="cheap" value="{{ s.models[1] }}" required></label>
-    <p class="muted">Defaults: {{ d.models[0] }} and {{ d.models[1] }}.</p>
-    <button type="submit">Save models</button>
-  </form>
-</section>
-
-<section class="card">
-  <h2>Prices</h2>
-  <p class="muted">Dollars per million tokens. A model with no price is charged at the dearest
-  known rate.</p>
-  <table>
-    <thead><tr><th>Model</th><th>Input</th><th>Output</th><th>Cache read</th><th>Cache write</th><th></th></tr></thead>
-    <tbody>
-    {% for r in view.prices %}
-      <tr>
-        <td>{{ r.model }}{% if r.overridden %} <span class="tag">override</span>{% endif %}</td>
-        <td>{{ r.price.input }}</td><td>{{ r.price.output }}</td>
-        <td>{{ r.price.cache_read }}</td><td>{{ r.price.cache_write }}</td>
-        <td>{% if r.overridden %}
-          <form method="post" action="/admin/settings/prices" class="inline">
-            <input type="hidden" name="csrf" value="{{ session.csrf }}">
-            <input type="hidden" name="model" value="{{ r.model }}">
-            <input type="hidden" name="remove" value="1">
-            <button type="submit">{{ "Use the default" if r.default else "Remove" }}</button>
-          </form>{% endif %}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  <form method="post" action="/admin/settings/prices" class="stack">
-    <input type="hidden" name="csrf" value="{{ session.csrf }}">
-    <label>Model <input name="model" required></label>
-    <label>Input <input name="input" inputmode="decimal" required></label>
-    <label>Output <input name="output" inputmode="decimal" required></label>
-    <label>Cache read <input name="cache_read" inputmode="decimal" required></label>
-    <label>Cache write <input name="cache_write" inputmode="decimal" required></label>
-    <button type="submit">Save a model's prices</button>
-  </form>
-</section>
-
-<section class="card">
-  <h2>Default spending limits</h2>
-  <form method="post" action="/admin/settings/limits" class="stack">
-    <input type="hidden" name="csrf" value="{{ session.csrf }}">
-    <label>Daily ($) <input name="daily" value="{{ s.daily_limit }}" inputmode="decimal" required></label>
-    <label>Monthly ($) <input name="monthly" value="{{ s.monthly_limit }}" inputmode="decimal" required></label>
-    <p class="muted">Now ${{ "%.2f"|format(s.daily_limit) }} a day and ${{ "%.2f"|format(s.monthly_limit) }} a month for
-    players without their own limits; defaults ${{ "%.2f"|format(d.daily_limit) }} and ${{ "%.2f"|format(d.monthly_limit) }}.</p>
-    <button type="submit">Save limits</button>
-  </form>
-</section>
-
-<section class="card">
-  <h2>Memory cadence</h2>
-  <form method="post" action="/admin/settings/memory" class="stack">
-    <input type="hidden" name="csrf" value="{{ session.csrf }}">
-    <label>Turns between memory passes (2–50) <input name="window" value="{{ s.memory_window }}" inputmode="numeric" required></label>
-    <label>Minutes idle before a recap (5–1440) <input name="idle_minutes" value="{{ s.idle_minutes }}" inputmode="numeric" required></label>
-    <p class="muted">Defaults: {{ d.memory_window }} turns and {{ d.idle_minutes }} minutes.</p>
-    <button type="submit">Save cadence</button>
-  </form>
-</section>
+<div class="row row-cards">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Default spending limits</h3></div>
+      <div class="card-body">
+        <form method="post" action="/admin/settings/limits">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <div class="mb-3"><label class="form-label" for="daily">Daily ($)</label>
+            <input id="daily" name="daily" class="form-control" value="{{ s.daily_limit }}" inputmode="decimal" required></div>
+          <div class="mb-3"><label class="form-label" for="monthly">Monthly ($)</label>
+            <input id="monthly" name="monthly" class="form-control" value="{{ s.monthly_limit }}" inputmode="decimal" required></div>
+          <p class="text-secondary">Now ${{ "%.2f"|format(s.daily_limit) }} a day and ${{ "%.2f"|format(s.monthly_limit) }} a month for
+          players without their own limits; defaults ${{ "%.2f"|format(d.daily_limit) }} and ${{ "%.2f"|format(d.monthly_limit) }}.</p>
+          <button type="submit" class="btn btn-primary">Save limits</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Memory cadence</h3></div>
+      <div class="card-body">
+        <form method="post" action="/admin/settings/memory">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <div class="mb-3"><label class="form-label" for="window">Turns between memory passes (2–50)</label>
+            <input id="window" name="window" class="form-control" value="{{ s.memory_window }}" inputmode="numeric" required></div>
+          <div class="mb-3"><label class="form-label" for="idle">Minutes idle before a recap (5–1440)</label>
+            <input id="idle" name="idle_minutes" class="form-control" value="{{ s.idle_minutes }}" inputmode="numeric" required></div>
+          <p class="text-secondary">Defaults: {{ d.memory_window }} turns and {{ d.idle_minutes }} minutes.</p>
+          <button type="submit" class="btn btn-primary">Save cadence</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

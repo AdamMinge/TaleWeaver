@@ -1,27 +1,31 @@
-<table>
-  <thead><tr><th>Revision</th><th>State</th><th>Uploaded (UTC)</th><th>Checksum</th><th></th></tr></thead>
-  <tbody>
-  {% for v in versions %}
-    <tr>
-      <td>r{{ v.revision }}</td>
-      <td>{% if v.published %}published{% else %}<strong>draft</strong>{% endif %}{% if v.builtin %} <span class="muted">(built-in)</span>{% endif %}</td>
-      <td>{{ v.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
-      <td class="muted">{{ v.checksum[:12] }}</td>
-      <td class="actions">
-        <a href="/admin/packs/versions/{{ v.id }}/entries">Browse</a>
-        <a href="/admin/packs/versions/{{ v.id }}/export">Export zip</a>
-        {% if not v.published %}
-        <form method="post" action="/admin/packs/versions/{{ v.id }}/publish" class="inline">
-          <input type="hidden" name="csrf" value="{{ session.csrf }}">
-          <button type="submit">Publish</button>
-        </form>
-        <form method="post" action="/admin/packs/versions/{{ v.id }}/discard" class="inline">
-          <input type="hidden" name="csrf" value="{{ session.csrf }}">
-          <button type="submit">Discard</button>
-        </form>
-        {% endif %}
-      </td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+{% from "_ui.html" import badge %}
+{% from "_icons.html" import icon %}
+<div class="table-responsive">
+  <table class="table card-table table-vcenter">
+    <thead><tr><th>Revision</th><th>State</th><th>Uploaded (UTC)</th><th>Checksum</th><th></th></tr></thead>
+    <tbody>
+    {% for v in versions %}
+      <tr>
+        <td>r{{ v.revision }}</td>
+        <td>{{ badge("published" if v.published else "draft") }}{% if v.builtin %} {{ badge("built-in") }}{% endif %}</td>
+        <td class="text-secondary">{{ v.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+        <td class="text-secondary"><code>{{ v.checksum[:12] }}</code></td>
+        <td class="actions text-end">
+          <a class="btn btn-sm btn-outline-secondary" href="/admin/packs/versions/{{ v.id }}/entries">{{ icon("eye") }} Browse</a>
+          <a class="btn btn-sm btn-outline-secondary" href="/admin/packs/versions/{{ v.id }}/export">{{ icon("download") }} Export zip</a>
+          {% if not v.published %}
+          <form method="post" action="/admin/packs/versions/{{ v.id }}/publish" class="inline">
+            <input type="hidden" name="csrf" value="{{ session.csrf }}">
+            <button type="submit" class="btn btn-sm btn-success">Publish</button>
+          </form>
+          <form method="post" action="/admin/packs/versions/{{ v.id }}/discard" class="inline">
+            <input type="hidden" name="csrf" value="{{ session.csrf }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger">{{ icon("trash") }} Discard</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>

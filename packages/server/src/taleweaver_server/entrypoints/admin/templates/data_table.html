@@ -1,25 +1,31 @@
 {% extends "base.html" %}
+{% from "_ui.html" import pager, empty %}
 {% block title %}{{ found.table.name }} · TaleWeaver admin{% endblock %}
 {% block content %}
 {% set t = found.table %}
-<h1>{{ t.name }}</h1>
-<p><a href="/admin/data">All tables</a></p>
-{% if t.scope %}
-<form method="get" action="/admin/data/{{ t.name }}" class="inline-form">
-  <label>Game id <input name="game" value="{{ found.game_id or '' }}" size="38"></label>
-  <button type="submit">Scope</button>
-</form>
-{% endif %}
-{% if found.page.rows %}
-<div class="scroll">
-<table>
-  <thead><tr>{% for c in found.page.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
-  <tbody>{% for row in found.page.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
-</table>
+<div class="page-header d-print-none mb-3">
+  <div class="page-pretitle"><a href="/admin/data">All tables</a></div>
+  <h2 class="page-title"><code>{{ t.name }}</code></h2>
 </div>
-{% else %}<p class="muted">No rows.</p>{% endif %}
-<p>
-  {% if found.number > 1 %}<a href="/admin/data/{{ t.name }}?game={{ found.game_id or '' }}&page={{ found.number - 1 }}">Newer</a>{% endif %}
-  {% if found.page.more %}<a href="/admin/data/{{ t.name }}?game={{ found.game_id or '' }}&page={{ found.number + 1 }}">Older</a>{% endif %}
-</p>
+{% if t.scope %}
+<div class="card mb-3"><div class="card-body">
+  <form method="get" action="/admin/data/{{ t.name }}" class="row g-2 align-items-end">
+    <div class="col-sm-9"><label class="form-label" for="game">Game id</label>
+      <input id="game" name="game" class="form-control" value="{{ found.game_id or '' }}"></div>
+    <div class="col-sm-3"><button type="submit" class="btn btn-primary w-100">Scope</button></div>
+  </form>
+</div></div>
+{% endif %}
+<div class="card">
+  {% if found.page.rows %}
+  <div class="table-responsive">
+    <table class="table card-table table-sm">
+      <thead><tr>{% for c in found.page.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in found.page.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}<div class="card-body">{{ empty("No rows.") }}</div>{% endif %}
+</div>
+{% set base = "/admin/data/" ~ t.name ~ "?game=" ~ (found.game_id or "") %}
+{{ pager(base ~ "&page=%d"|format(found.number - 1) if found.number > 1 else "", base ~ "&page=%d"|format(found.number + 1) if found.page.more else "") }}
 {% endblock %}

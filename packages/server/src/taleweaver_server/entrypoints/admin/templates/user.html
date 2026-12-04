@@ -1,50 +1,76 @@
 {% extends "base.html" %}
+{% from "_ui.html" import badge, header, empty %}
+{% from "_icons.html" import icon %}
 {% block title %}{{ detail.row.user.username }} · TaleWeaver admin{% endblock %}
 {% block content %}
 {% set r = detail.row %}
-<h1>{{ r.user.username }} <span class="muted">{{ r.user.role.value }}{% if r.user.disabled %} · disabled{% endif %}</span></h1>
-<p>Spent today ${{ "%.2f"|format(r.spent_today) }} of ${{ "%.2f"|format(r.daily_limit) }}
- · this month ${{ "%.2f"|format(r.spent_month) }} of ${{ "%.2f"|format(r.monthly_limit) }}</p>
-<h2>Games</h2>
-{% if detail.games %}
-<table>
-  <thead><tr><th>Title</th><th>Hero</th><th>Turn</th><th>Last played</th><th>Status</th></tr></thead>
-  <tbody>
-  {% for g in detail.games %}
-    <tr><td>{{ g.title }}</td><td>{{ g.hero }}</td><td>{{ g.turn }}</td>
-        <td>{{ g.last_played_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ g.status.value }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}<p class="muted">No games.</p>{% endif %}
-<section class="cards">
-  <div class="card">
-    <h2>Limits</h2>
-    <form method="post" action="/admin/users/{{ r.user.username|urlencode }}/limits" class="stack">
-      <input type="hidden" name="csrf" value="{{ session.csrf }}">
-      <label>Daily (USD, blank: default) <input name="daily" value="{{ '' if r.daily_is_default else r.daily_limit }}"></label>
-      <label>Monthly (USD, blank: default) <input name="monthly" value="{{ '' if r.monthly_is_default else r.monthly_limit }}"></label>
-      <button type="submit">Save limits</button>
-    </form>
+<div class="page-header d-print-none mb-3">
+  <div class="page-pretitle"><a href="/admin/users">Users</a></div>
+  <h2 class="page-title gap-2">{{ r.user.username }} {{ badge(r.user.role.value) }}{% if r.user.disabled %} {{ badge("disabled") }}{% endif %}</h2>
+</div>
+<div class="row row-cards mb-3">
+  <div class="col-sm-6"><div class="card card-sm"><div class="card-body">
+    <div class="font-weight-medium">${{ "%.2f"|format(r.spent_today) }} of ${{ "%.2f"|format(r.daily_limit) }}</div>
+    <div class="text-secondary">Spent today</div></div></div></div>
+  <div class="col-sm-6"><div class="card card-sm"><div class="card-body">
+    <div class="font-weight-medium">${{ "%.2f"|format(r.spent_month) }} of ${{ "%.2f"|format(r.monthly_limit) }}</div>
+    <div class="text-secondary">This month</div></div></div></div>
+</div>
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">Games</h3></div>
+  {% if detail.games %}
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead><tr><th>Title</th><th>Hero</th><th>Turn</th><th>Last played</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for g in detail.games %}
+        <tr><td>{{ g.title }}</td><td>{{ g.hero }}</td><td>{{ g.turn }}</td>
+            <td class="text-secondary">{{ g.last_played_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ badge(g.status.value) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
   </div>
-  <div class="card">
-    <h2>Access</h2>
-    {% if r.user.disabled %}
-    <form method="post" action="/admin/users/{{ r.user.username|urlencode }}/enable">
-      <input type="hidden" name="csrf" value="{{ session.csrf }}">
-      <button type="submit">Enable</button>
-    </form>
-    {% else %}
-    <form method="post" action="/admin/users/{{ r.user.username|urlencode }}/disable">
-      <input type="hidden" name="csrf" value="{{ session.csrf }}">
-      <button type="submit">Disable (signs them out)</button>
-    </form>
-    {% endif %}
-    <form method="post" action="/admin/users/{{ r.user.username|urlencode }}/password" class="stack">
-      <input type="hidden" name="csrf" value="{{ session.csrf }}">
-      <label>New password <input name="password" type="password" autocomplete="new-password" required></label>
-      <button type="submit">Reset password (signs them out)</button>
-    </form>
+  {% else %}<div class="card-body">{{ empty("No games.") }}</div>{% endif %}
+</div>
+<div class="row row-cards">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Limits</h3></div>
+      <div class="card-body">
+        <form method="post" action="/admin/users/{{ r.user.username|urlencode }}/limits">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <div class="mb-3"><label class="form-label" for="daily">Daily (USD, blank: default)</label>
+            <input id="daily" name="daily" class="form-control" value="{{ '' if r.daily_is_default else r.daily_limit }}"></div>
+          <div class="mb-3"><label class="form-label" for="monthly">Monthly (USD, blank: default)</label>
+            <input id="monthly" name="monthly" class="form-control" value="{{ '' if r.monthly_is_default else r.monthly_limit }}"></div>
+          <button type="submit" class="btn btn-primary">Save limits</button>
+        </form>
+      </div>
+    </div>
   </div>
-</section>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Access</h3></div>
+      <div class="card-body">
+        {% if r.user.disabled %}
+        <form method="post" action="/admin/users/{{ r.user.username|urlencode }}/enable" class="mb-3">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <button type="submit" class="btn btn-outline-success">{{ icon("check") }} Enable</button>
+        </form>
+        {% else %}
+        <form method="post" action="/admin/users/{{ r.user.username|urlencode }}/disable" class="mb-3">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <button type="submit" class="btn btn-outline-danger">{{ icon("lock") }} Disable (signs them out)</button>
+        </form>
+        {% endif %}
+        <form method="post" action="/admin/users/{{ r.user.username|urlencode }}/password">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <div class="mb-3"><label class="form-label" for="reset-password">New password</label>
+            <input id="reset-password" name="password" type="password" class="form-control" autocomplete="new-password" required></div>
+          <button type="submit" class="btn btn-outline-danger">{{ icon("key") }} Reset password (signs them out)</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

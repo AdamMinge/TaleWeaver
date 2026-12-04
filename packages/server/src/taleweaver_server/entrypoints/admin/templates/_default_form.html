@@ -2,12 +2,12 @@
   {% if row.pack_id == default %}
   <form method="post" action="/admin/packs/default/clear" class="inline">
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
-    <button type="submit">Clear the default</button>
+    <button type="submit" class="btn btn-sm btn-outline-secondary">Clear the default</button>
   </form>
   {% else %}
   <form method="post" action="/admin/packs/{{ row.pack_id|urlencode }}/default" class="inline">
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
-    <button type="submit">Make default</button>
+    <button type="submit" class="btn btn-sm btn-outline-primary">Make default</button>
   </form>
   {% endif %}
 {% endif %}

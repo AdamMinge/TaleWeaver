@@ -1,21 +1,23 @@
 {% extends "base.html" %}
+{% from "_ui.html" import header, pager, empty %}
 {% block title %}Audit · TaleWeaver admin{% endblock %}
 {% block content %}
-<h1>Audit log</h1>
-{% if entries %}
-<table>
-  <thead><tr><th>When (UTC)</th><th>Admin</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
-  <tbody>
-  {% for e in entries %}
-    <tr><td>{{ e.at.strftime("%Y-%m-%d %H:%M:%S") }}</td><td>{{ names.get(e.admin_id, "?") }}</td>
-        <td>{{ e.action }}</td><td>{{ e.target }}</td>
-        <td>{% for k, v in e.detail.items() %}{{ k }}={{ v }} {% endfor %}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}<p class="muted">Nothing yet.</p>{% endif %}
-<p>
-  {% if number > 1 %}<a href="/admin/audit?page={{ number - 1 }}">Newer</a>{% endif %}
-  {% if more %}<a href="/admin/audit?page={{ number + 1 }}">Older</a>{% endif %}
-</p>
+{{ header("Audit log", "Every admin action") }}
+<div class="card">
+  {% if entries %}
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead><tr><th>When (UTC)</th><th>Admin</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+      <tbody>
+      {% for e in entries %}
+        <tr><td class="text-secondary">{{ e.at.strftime("%Y-%m-%d %H:%M:%S") }}</td><td>{{ names.get(e.admin_id, "?") }}</td>
+            <td><code>{{ e.action }}</code></td><td>{{ e.target }}</td>
+            <td class="text-secondary">{% for k, v in e.detail.items() %}{{ k }}={{ v }} {% endfor %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="card-body">{{ empty("Nothing yet.") }}</div>{% endif %}
+</div>
+{{ pager("/admin/audit?page=%d"|format(number - 1) if number > 1 else "", "/admin/audit?page=%d"|format(number + 1) if more else "") }}
 {% endblock %}
