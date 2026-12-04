@@ -2,6 +2,7 @@
 
 import asyncio
 import sys
+from typing import Any
 
 import uvicorn
 
@@ -36,7 +37,18 @@ def main() -> None:
         embedder=build_embedder(settings),
     )
     app = create_app(settings, engine, services)
-    uvicorn.run(app, host=settings.host, port=settings.port)
+    uvicorn.run(app, **uvicorn_options(settings))
+
+
+def uvicorn_options(settings: Settings) -> dict[str, Any]:
+    """How uvicorn serves: behind the proxy, its forwarded scheme and client address count
+    (so the /client page shows an https:// install line)."""
+    return {
+        "host": settings.host,
+        "port": settings.port,
+        "proxy_headers": True,
+        "forwarded_allow_ips": settings.forwarded_allow_ips,
+    }
 
 
 async def _startup(settings: Settings) -> None:

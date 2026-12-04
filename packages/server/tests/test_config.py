@@ -69,3 +69,20 @@ def test_a_model_from_the_other_provider_fails_fast(
             llm_provider=provider,
             **{setting: model},
         )
+
+
+def test_uvicorn_trusts_forwarding_headers_only_from_the_configured_proxies() -> None:
+    from taleweaver_server.entrypoints.serve import uvicorn_options
+
+    settings = load_settings(
+        database_url="postgresql+asyncpg://u@h/d", token_secret="t" * 40, _env_file=None
+    )
+    assert uvicorn_options(settings)["forwarded_allow_ips"] == "127.0.0.1"
+    behind = load_settings(
+        database_url="postgresql+asyncpg://u@h/d",
+        token_secret="t" * 40,
+        _env_file=None,
+        forwarded_allow_ips="*",
+    )
+    options = uvicorn_options(behind)
+    assert options["forwarded_allow_ips"] == "*" and options["proxy_headers"] is True

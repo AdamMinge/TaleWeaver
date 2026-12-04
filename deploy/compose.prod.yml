@@ -1,0 +1,71 @@
+# Production: Caddy (automatic HTTPS) in front of the api and worker; Postgres private.
+# From the repo root, with a filled-in .env (see docs/deploy.md):
+#   docker compose --env-file .env -f deploy/compose.prod.yml up -d --build
+name: taleweaver
+
+services:
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"  # HTTP/3
+    environment:
+      TALEWEAVER_DOMAIN: ${TALEWEAVER_DOMAIN:?set TALEWEAVER_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data  # certificates: keep them, or Let's Encrypt rate limits bite
+      - caddy_config:/config
+    depends_on:
+      - api
+
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    env_file: ../.env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/server.Dockerfile
+    restart: unless-stopped
+    env_file: ../.env  # the database URL, the token secret, the admin, the API keys
+    environment:
+      TALEWEAVER_ENVIRONMENT: prod
+      TALEWEAVER_FORWARDED_ALLOW_IPS: "*"  # only Caddy can reach it: no port is published
+      TALEWEAVER_EMBED_CACHE_DIR: /models
+    volumes:
+      - models:/models
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ..
+      dockerfile: deploy/server.Dockerfile
+    command: ["taleweaver-worker"]
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      TALEWEAVER_ENVIRONMENT: prod
+      TALEWEAVER_EMBED_CACHE_DIR: /models
+    volumes:
+      - models:/models
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  models:
+  caddy_data:
+  caddy_config:

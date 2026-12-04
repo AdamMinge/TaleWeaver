@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     embed_cache_dir: str = ""  # where the embedding model is kept ("": the library's default)
     client_wheels_dir: str = ""  # the client wheels /client/simple/ serves ("": none)
     host: str = "0.0.0.0"  # listens on all interfaces inside its container
+    # Who may say, in X-Forwarded-* headers, that the request came over HTTPS: the reverse
+    # proxy. "*" only where nothing but the proxy can reach the server (the prod Compose).
+    forwarded_allow_ips: str = "127.0.0.1"
     port: int = 8000
 
 
