@@ -135,3 +135,9 @@ def test_logout_forgets_first_even_if_the_server_hangs(
     monkeypatch.setattr(cli, "revoke", interrupted)
     assert main(["logout"]) == 0
     assert "Logged out." in capsys.readouterr().out
+
+
+def test_update_is_a_subcommand(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[bool] = []
+    monkeypatch.setattr(cli, "run_update", lambda: seen.append(True) or 0)
+    assert main(["update"]) == 0 and seen == [True]

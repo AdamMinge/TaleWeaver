@@ -76,3 +76,13 @@ def test_newer_major_with_a_reshaped_body_still_says_update() -> None:
     assert c.message == (
         f'Server speaks protocol 2.0, this client speaks {PROTOCOL_VERSION}. Run "taleweaver update".'
     )
+
+
+def test_ping_follows_a_redirect_to_https() -> None:
+    def answer(req: httpx.Request) -> httpx.Response:
+        if req.url.scheme == "http":
+            return httpx.Response(308, headers={"location": str(req.url.copy_with(scheme="https"))})
+        return httpx.Response(200, json=HEALTH)
+
+    c = check_server("http://tw.example", transport=httpx.MockTransport(answer))
+    assert c.ok, c.message

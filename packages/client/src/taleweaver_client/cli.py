@@ -29,6 +29,7 @@ def _parser() -> argparse.ArgumentParser:
     login = commands.add_parser("login", help="log in (again), or switch to another server")
     login.add_argument("server", nargs="?", help="the server to use from now on")
     commands.add_parser("logout", help="forget this computer's login")
+    commands.add_parser("update", help="install the client this server offers")
     return parser
 
 
@@ -71,10 +72,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0 if result.ok else 1
     if args.command == "logout":
         return logout()
+    if args.command == "update":
+        return run_update()
     theme = choose_theme(args.theme or saved_theme(), args.no_color, os.environ)
     if args.command == "login":
         return run_login(theme, args.server)
     return run_client(theme)
+
+
+def run_update() -> int:
+    from .update import update  # noqa: PLC0415
+
+    return update(default_store())
 
 
 def run_client(theme: Theme) -> int:

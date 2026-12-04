@@ -33,7 +33,9 @@ def normalize_server_url(raw: str) -> str:
 def check_server(url: str, *, transport: httpx.BaseTransport | None = None) -> ServerCheck:
     base = normalize_server_url(url)
     try:
-        with httpx.Client(transport=transport, timeout=TIMEOUT_SECONDS) as client:
+        with httpx.Client(
+            transport=transport, timeout=TIMEOUT_SECONDS, follow_redirects=True
+        ) as client:
             response = client.get(base + HEALTH_PATH)
         if response.status_code not in _ANSWERING:
             raise ValueError(f"HTTP {response.status_code}")
