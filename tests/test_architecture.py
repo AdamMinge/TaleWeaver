@@ -30,3 +30,17 @@ def test_confinement_allows_the_owner(tmp_path: Path) -> None:
     pkg.mkdir()
     (pkg / "dice.py").write_text("import random\n")
     assert violations([tmp_path], RULES) == []
+
+
+MAX_MODULE_LINES = 650
+
+
+def test_no_source_module_is_over_650_lines() -> None:
+    root = Path(__file__).resolve().parent.parent / "packages"
+    too_long = {
+        str(path.relative_to(root)): lines
+        for path in sorted(root.glob("*/src/**/*.py"))
+        if "migrations" not in path.parts
+        and (lines := len(path.read_text(encoding="utf-8").splitlines())) > MAX_MODULE_LINES
+    }
+    assert not too_long, f"split these modules (over {MAX_MODULE_LINES} lines): {too_long}"
