@@ -530,3 +530,9 @@ async def test_gear_is_a_screen_and_worn_the_panel() -> None:
     assert isinstance(reply, ScreenState) and reply.screen == "gear"
     worn = await t.panel("/worn")
     assert worn.panel == "gear"
+
+
+async def test_party_lists_every_member() -> None:
+    t = await table(("haske", "Old Haske"))
+    shown = str((await t.panel("/party")).model_dump())
+    assert "Mira" in shown and "Old Haske" in shown

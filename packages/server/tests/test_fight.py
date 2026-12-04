@@ -346,8 +346,8 @@ async def test_a_bosses_choice_and_line_survive_the_replay() -> None:
     assert screen is not None and 'Pack Leader: "Die!"' in screen.view.log
 
 
-async def add_companion(a: Arena) -> None:
-    haske = CharacterSheet(id="haske", name="Haske", attributes=Attributes(), hp=1)
+async def add_companion(a: Arena, hp: int = 1) -> None:
+    haske = CharacterSheet(id="haske", name="Haske", attributes=Attributes(), hp=hp)
     async with memory_uow_factory(a.store)() as uow:
         await uow.party.add(a.game_id, haske, position=1, is_hero=False)
         await uow.entities.put(
@@ -680,3 +680,18 @@ async def test_the_tactician_and_the_aftermath_use_the_games_models() -> None:
     await a.until_over("Attack")
     roles = {call.role: call.model for call, _ in llm.calls}
     assert roles["tactician"] == roles["aftermath"] == "claude-sonnet-5-5"  # both main-tier
+
+
+async def test_the_player_picks_for_companions_too() -> None:
+    a = await arena()
+    await add_companion(a, hp=40)
+    await a.begin(("wolf", "", False))
+    actors: set[str] = set()
+    for _ in range(40):
+        screen = await a.service.view(a.game_id, a.owner_id)
+        if screen is None or screen.view.outcome:
+            break
+        actors.add(screen.view.actor)
+        assert screen.view.choices  # whoever acts, the player chooses
+        await a.choose("Defend")
+    assert {"Mira", "Haske"} <= actors

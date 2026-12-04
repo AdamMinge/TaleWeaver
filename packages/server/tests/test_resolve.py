@@ -394,3 +394,39 @@ def test_a_secret_merchant_gets_no_line() -> None:
     state.entities["haske"] = state.entities["haske"].model_copy(update={"secret": True})
     r = resolve(plan(shop_op("haske", ("potion", 1))), state, 1)
     assert r.errors == () and r.lines == ()
+
+
+def test_a_lead_gets_a_line_when_found_and_when_followed() -> None:
+    s = turn_state()
+    found = resolve(
+        plan(
+            {
+                "op": "create_entity",
+                "id": "ferry-rumour",
+                "kind": "thread",
+                "name": "The ferryman's rumour",
+                "summary": "he saw the wagons",
+                "secret": False,
+                "attitude": "none",
+                "place": "",
+                "template": "",
+            }
+        ),
+        s,
+        1,
+    )
+    assert [line.text for line in found.lines] == ["Lead: The ferryman's rumour"]
+    followed = resolve(
+        plan(
+            {
+                "op": "update_entity",
+                "id": "ferry-rumour",
+                "summary": "",
+                "status": "resolved",
+                "place": "",
+            }
+        ),
+        s,
+        2,
+    )
+    assert [line.text for line in followed.lines] == ["Lead followed: The ferryman's rumour"]
