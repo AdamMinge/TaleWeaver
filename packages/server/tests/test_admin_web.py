@@ -879,3 +879,26 @@ def test_every_admin_post_refuses_a_missing_csrf() -> None:
             path,
             refused.status_code,
         )
+
+
+# --- plan 10: admin fixes ----------------------------------------------------------------
+
+
+def test_uploading_without_a_file_says_so() -> None:
+    s = site()
+    s.login()
+    sent = s.client.post(
+        "/admin/packs/upload", data={"csrf": s.csrf("/admin/packs")}, follow_redirects=False
+    )
+    assert sent.status_code == 303 and sent.headers["location"] == "/admin/packs"
+    assert "Choose a zip file to upload." in s.client.get("/admin/packs").text
+
+
+def test_the_game_pagers_keep_each_others_page() -> None:
+    s, game_id = with_game()
+    s.login()
+    page = s.client.get(f"/admin/games/{game_id}?turns=2&story=3").text
+    newer_turns = re.search(r'href="([^"]*)"[^>]*>\s*Newer turns', page)
+    newer_story = re.search(r'href="([^"]*)"[^>]*>\s*Newer story', page)
+    assert newer_turns and "turns=1" in newer_turns[1] and "story=3" in newer_turns[1]
+    assert newer_story and "story=2" in newer_story[1] and "turns=2" in newer_story[1]

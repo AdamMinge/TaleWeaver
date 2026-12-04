@@ -258,6 +258,10 @@ class SetGameModels:
                 raise NotFoundError("game", game_id)
             options = game.options.model_copy(update={"main_model": main, "cheap_model": cheap})
             await uow.games.set_options(game_id, options)
-            detail = {"main": main or "server's", "cheap": cheap or "server's"}
+            detail = {
+                "game": str(game_id),
+                "main": main or "server's",
+                "cheap": cheap or "server's",
+            }
             await audit(uow, self._clock, admin, "set_game_models", game.title, detail)
             await uow.commit()

@@ -25,6 +25,7 @@ router = APIRouter(dependencies=[Depends(require_csrf)])
 
 UPLOAD_CAP = 5 * 1024 * 1024
 NO_VERSION = "No such pack version."
+NO_FILE = "Choose a zip file to upload."
 
 
 @router.get("/packs")
@@ -77,8 +78,10 @@ async def pack_entries(
 async def upload_pack(
     request: Request,
     session: Session,
-    file: Annotated[UploadFile, File()],
+    file: Annotated[UploadFile | None, File()] = None,
 ) -> Response:
+    if file is None or not file.filename:
+        return back(f"{PATH}/packs", error=NO_FILE)
     data = await file.read(UPLOAD_CAP + 1)  # one byte over the cap is enough to refuse
     try:
         report = await _services(request).upload_pack.execute(session.user, data)

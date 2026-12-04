@@ -91,14 +91,16 @@
   {% else %}<div class="list-group-item">{{ empty("No turns.") }}</div>{% endfor %}
   </div>
 </div>
-{{ pager("/admin/games/%s?turns=%d"|format(g.id, turn_page - 1) if turn_page > 1 else "", "/admin/games/%s?turns=%d"|format(g.id, turn_page + 1) if seen.turns_more else "", "Newer turns", "Older turns") }}
+{% set turns_at = "/admin/games/%s?story=%d&turns="|format(g.id, story_page) %}
+{{ pager(turns_at ~ (turn_page - 1) if turn_page > 1 else "", turns_at ~ (turn_page + 1) if seen.turns_more else "", "Newer turns", "Older turns") }}
 <div class="card my-3">
   <div class="card-header"><h3 class="card-title">Story <span class="text-secondary">(newest first)</span></h3></div>
   <div class="table-responsive">
     <table class="table card-table">{% for b in seen.story %}<tr><td class="text-secondary">{{ b.seq }}</td><td>{{ b.kind }}</td><td>{% if b.speaker %}{{ b.speaker }}: {% endif %}{{ b.text }}</td></tr>{% else %}<tr><td class="text-secondary">empty</td></tr>{% endfor %}</table>
   </div>
 </div>
-{{ pager("/admin/games/%s?story=%d"|format(g.id, story_page - 1) if story_page > 1 else "", "/admin/games/%s?story=%d"|format(g.id, story_page + 1) if seen.story_more else "", "Newer story", "Older story") }}
+{% set story_at = "/admin/games/%s?turns=%d&story="|format(g.id, turn_page) %}
+{{ pager(story_at ~ (story_page - 1) if story_page > 1 else "", story_at ~ (story_page + 1) if seen.story_more else "", "Newer story", "Older story") }}
 <div class="card mt-3">
   <div class="card-header"><h3 class="card-title">Recent usage</h3></div>
   <div class="table-responsive">

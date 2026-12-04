@@ -225,3 +225,6 @@ async def test_set_game_models_validates_audits_and_clears() -> None:
         game = await uow.games.get(d.game_id)
     assert game is not None and game.options.main_model == "" == game.options.cheap_model
     assert await d.audit() == ["set_game_models", "set_game_models"]
+    async with d.factory() as uow:
+        entries = await uow.audit.recent(50, 0)
+    assert all(e.detail["game"] == str(d.game_id) for e in entries)  # titles can repeat
