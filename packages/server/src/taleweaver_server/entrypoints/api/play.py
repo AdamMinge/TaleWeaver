@@ -50,6 +50,7 @@ from .sessions import PlaySessions, SessionSink
 HELLO_TIMEOUT_SECONDS = 10
 OLDEST_CLIENT = (1, 6)  # released together: older clients can't show what this server sends
 GM_OFF = "The game master is off on this server."
+NO_GM_IN_TEST = "No game master in test mode."
 TURN_FAILED = "Something went wrong with that turn — nothing changed. Please try again."
 log = logging.getLogger(__name__)
 
@@ -173,6 +174,7 @@ class _Table:
     authenticate: Authenticate
     owned_game: OwnedGame  # and a deleted (or archived) game
     wants_catalog: bool = False  # the client speaks 1.8: it gets the command catalogue
+    test: bool = False  # a test-mode game: no game master, ever (no model call)
     last_catalog: list[CommandCatalog | None] = field(default_factory=lambda: [None])
 
     @property
@@ -259,7 +261,9 @@ async def _show_fight(t: _Table) -> None:
 
 async def _command(t: _Table, command: Command) -> None:
     if command.name.lstrip("/").lower() == "retry":
-        if t.gm is None:
+        if t.test:
+            await _send(t.ws, ErrorMessage(code="gm_off", message=NO_GM_IN_TEST))
+        elif t.gm is None:
             await _send(t.ws, ErrorMessage(code="gm_off", message=GM_OFF))
         else:
             await _gm(t.sessions, t.game_id, t.gm.retell(t.game_id, t.owner_id, t.sink()))
@@ -277,7 +281,9 @@ async def _answer(t: _Table, raw: str | None) -> None:
         await _send(t.ws, ErrorMessage(code="bad_message", message="that message isn't valid"))
         return
     if isinstance(message, Action):
-        if t.gm is None:
+        if t.test:
+            await _send(t.ws, ErrorMessage(code="gm_off", message=NO_GM_IN_TEST))
+        elif t.gm is None:
             for reply in await t.commands.placeholder_reply(t.game_id, message.text):
                 await _send(t.ws, reply)
         else:
@@ -316,16 +322,17 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
     try:
         for block in await commands.backlog(game_id, hello.after_seq):  # after attaching
             await _send(ws, block)
+        test = bool(world.game.options.sandbox)
         table = _Table(
             ws,
             user,
             world,
             commands,
             services.commands,
-            services.game_master,
+            None if test else services.game_master,
             sessions,
             services.load_world,
-            services.fights,
+            services.sandbox_fights if test else services.fights,
             services.trade,
             services.gear,
             services.levelup,
@@ -333,6 +340,7 @@ async def play(ws: WebSocket, game_id: UUID) -> None:
             services.authenticate,
             services.owned_game,
             wants_catalog=_speaks(hello.protocol_version, CATALOG_SINCE),
+            test=test,
         )
         recap = services.show_recap.execute(game_id, table.owner_id, table.sink())
         await _gm(sessions, game_id, recap)  # "Previously: …" after a while away

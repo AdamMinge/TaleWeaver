@@ -131,6 +131,7 @@ class Services:
     llm: LLMClient | None  # None: no model configured, the GM is off
     game_master: GameMaster | None  # None when the GM is off
     fights: FightService  # bosses by the tactician and a told aftermath when the GM is on
+    sandbox_fights: FightService  # test games: no tactician, a plain aftermath, no model
     trade: TradeService
     gear: GearService
     levelup: LevelUpService
@@ -291,6 +292,9 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         llm=llm,
         game_master=game_master,
         fights=fights,
+        sandbox_fights=FightService(
+            uow_factory, clock, aftermath=FightStory(uow_factory, None, clock).aftermath
+        ),
         trade=TradeService(uow_factory, clock),
         gear=GearService(uow_factory, clock),
         levelup=LevelUpService(uow_factory, clock),

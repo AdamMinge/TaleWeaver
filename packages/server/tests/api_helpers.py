@@ -42,7 +42,9 @@ class MemoryApp:
         )
 
 
-def memory_app(*, llm: LLMClient | None = None, **settings: Any) -> MemoryApp:
+def memory_app(
+    *, llm: LLMClient | None = None, scenarios: Any = None, **settings: Any
+) -> MemoryApp:
     store, clock = MemoryStore(), FakeClock()
     config = load_settings(
         database_url=UNREACHABLE_DB, token_secret="t" * 40, _env_file=None, **settings
@@ -54,6 +56,7 @@ def memory_app(*, llm: LLMClient | None = None, **settings: Any) -> MemoryApp:
         clock=clock,
         seed_source=lambda: 7,
         llm=llm,
+        scenarios=scenarios,
     )
     return MemoryApp(
         create_app(config, create_db_engine(UNREACHABLE_DB), services), services, store, clock

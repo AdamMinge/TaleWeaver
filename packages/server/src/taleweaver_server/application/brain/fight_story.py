@@ -117,7 +117,7 @@ async def narrate_aftermath(  # noqa: PLR0913, PLR0917 - the aftermath's whole c
     game: Game,
     end: FightEnd,
     sink: StorySink,
-    llm: LLMClient,
+    llm: LLMClient | None,  # None: no model, the plain summary (test mode)
     models: tuple[str, str],
     *,
     clock: Clock,
@@ -140,17 +140,21 @@ async def narrate_aftermath(  # noqa: PLR0913, PLR0917 - the aftermath's whole c
         if shown := live.feed(chunk):
             await sink.chunk(shown)
 
-    try:
-        if check is not None:
-            await check()
-        narration = (await llm.stream_text(AFTERMATH.call(models), prompt, on_text)).text
-        if rest := live.flush():
-            await sink.chunk(rest)
-        blocks, suggestions = parse_narration(narration)
-    except (LLMError, SpendLimitError):
-        log.warning("the aftermath could not be told; storing a plain summary")
-        narration = plain_summary(end, registry, game.currency)
-        blocks, suggestions = [NewBlock(kind="system", text=narration)], []
+    narration = plain_summary(end, registry, game.currency)
+    blocks: list[NewBlock] = [NewBlock(kind="system", text=narration)]
+    suggestions: list[str] = []
+    if llm is not None:
+        try:
+            if check is not None:
+                await check()
+            narration = (await llm.stream_text(AFTERMATH.call(models), prompt, on_text)).text
+            if rest := live.flush():
+                await sink.chunk(rest)
+            blocks, suggestions = parse_narration(narration)
+        except (LLMError, SpendLimitError):
+            log.warning("the aftermath could not be told; storing a plain summary")
+            narration = plain_summary(end, registry, game.currency)
+            blocks, suggestions = [NewBlock(kind="system", text=narration)], []
     now = clock()
     stored = await uow.story.append(game.id, number, [*lines, *blocks], now)
     await uow.turns.add(
@@ -178,7 +182,7 @@ class FightStory:
     def __init__(
         self,
         uow_factory: UnitOfWorkFactory,
-        access: ModelAccess,
+        access: ModelAccess | None,  # None: no model (test mode): a plain aftermath
         clock: Clock,
         builder: ContextBuilder | None = None,
     ) -> None:
@@ -190,17 +194,23 @@ class FightStory:
     def tactician(self, owner_id: UUID, game: Game) -> Tactician:
         """Boss moves for this game's fight, with the game's models (read once, here)."""
 
-        async def check() -> None:
-            await self._access.check(owner_id)
+        access = self._access
+        if access is None:
+            raise RuntimeError("no tactician without a model")  # wiring never asks for one
 
-        llm = self._access.llm(owner_id, game.id)
-        return make_tactician(llm, self._access.models(game), check)
+        async def check() -> None:
+            await access.check(owner_id)
+
+        return make_tactician(access.llm(owner_id, game.id), access.models(game), check)
 
     async def aftermath(
         self, game_id: UUID, owner_id: UUID, end: FightEnd, sink: StorySink
     ) -> None:
+        access = self._access
+
         async def check() -> None:
-            await self._access.check(owner_id)
+            if access is not None:
+                await access.check(owner_id)
 
         try:
             async with self._uow_factory() as uow:
@@ -211,8 +221,8 @@ class FightStory:
                     game,
                     end,
                     sink,
-                    self._access.llm(owner_id, game_id),
-                    self._access.models(game),
+                    access.llm(owner_id, game_id) if access else None,
+                    access.models(game) if access else ("", ""),
                     clock=self._clock,
                     builder=self._builder,
                     check=check,

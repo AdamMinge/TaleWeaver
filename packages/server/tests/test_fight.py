@@ -694,3 +694,18 @@ async def test_the_player_picks_for_companions_too() -> None:
         assert screen.view.choices  # whoever acts, the player chooses
         await a.choose("Defend")
     assert {"Mira", "Haske"} <= actors
+
+
+async def test_plain_aftermath_records_a_fight_turn() -> None:
+    from taleweaver_server.application.brain.fight_story import FightStory
+
+    a = await arena()
+    story = FightStory(memory_uow_factory(a.store), None, FakeClock())
+    service = FightService(memory_uow_factory(a.store), FakeClock(), aftermath=story.aftermath)
+    a = Arena(a.store, a.game_id, a.owner_id, service)
+    await a.begin(("wolf", "", False))
+    step = await a.until_over("Attack")
+    assert step.ended.outcome == "victory"
+    async with memory_uow_factory(a.store)() as uow:
+        turn = await uow.turns.last(a.game_id)
+    assert turn is not None and turn.kind == "fight" and turn.narration.startswith("Victory.")
