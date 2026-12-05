@@ -492,7 +492,9 @@ def test_a_digit_while_waiting_moves_nothing() -> None:
     with term(rows=40, columns=120) as (io, _, _, _):
         screen = FightScreen(io, PLAIN, two_wolves(), Picks())
         screen.waiting = True
-        kb = __import__("prompt_toolkit.key_binding", fromlist=["KeyBindings"]).KeyBindings()
+        from prompt_toolkit.key_binding import KeyBindings
+
+        kb = KeyBindings()
         screen.bind(kb)
         handler = next(b.handler for b in kb.bindings if b.keys == ("2",))
         handler(None)

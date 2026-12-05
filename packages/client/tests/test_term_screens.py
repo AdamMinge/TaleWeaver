@@ -289,3 +289,50 @@ def test_camp_fits_long_names_and_draws_an_xp_bar() -> None:
     assert first.count("▰") + first.count("▱") == 13  # HP, MP and XP bars
     down = next(line for line in lines if "Hal" in line)
     assert down.index("Hal") == first.index("Bertholdt")  # the fallen line up with the rest
+
+
+def test_camp_rows_fit_with_late_game_numbers() -> None:
+    late = CampView(
+        members=[
+            CampMember(
+                id="a",
+                name="Bertholdtx",
+                level=12,
+                hp="104/128",
+                mp="12/20",
+                xp="2150/3000",
+                points=12,
+                down=False,
+            ),
+        ],
+        when="",
+        place="",
+        usable=[],
+    )
+    with term() as (io, _, _, _):
+        lines = text(CampScreen(io, THEME, late)).rstrip("\n").split("\n")
+    row = next(line for line in lines if "2150/3000" in line)
+    assert "● 12 points" in row and all(len(line) <= 80 for line in lines)
+
+
+def test_camp_measures_wide_names_in_cells() -> None:
+    wide = CampView(
+        members=[
+            CampMember(
+                id="a",
+                name="龍龍龍龍",
+                level=2,
+                hp="30/44",
+                mp="5/11",
+                xp="40/200",
+                points=0,
+                down=False,
+            )
+        ],
+        when="",
+        place="",
+        usable=[],
+    )
+    with term() as (io, _, _, _):
+        drawn = text(CampScreen(io, THEME, wide))
+    assert "龍龍龍龍" in drawn  # 8 cells: under the 10-cell column, so not cut

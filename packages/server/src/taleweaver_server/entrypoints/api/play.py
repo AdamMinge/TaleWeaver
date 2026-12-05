@@ -29,7 +29,7 @@ from taleweaver_protocol import (
 )
 
 from taleweaver_server.application.accounts import Authenticate
-from taleweaver_server.application.brain.game_master import GameMaster
+from taleweaver_server.application.brain.game_master import NO_GM_IN_TEST, GameMaster
 from taleweaver_server.application.commands import CommandRegistry
 from taleweaver_server.application.fight import FightService
 from taleweaver_server.application.games import GameWorld, LoadGameWorld, OwnedGame
@@ -50,7 +50,6 @@ from .sessions import PlaySessions, SessionSink
 HELLO_TIMEOUT_SECONDS = 10
 OLDEST_CLIENT = (1, 6)  # released together: older clients can't show what this server sends
 GM_OFF = "The game master is off on this server."
-NO_GM_IN_TEST = "No game master in test mode."
 TURN_FAILED = "Something went wrong with that turn — nothing changed. Please try again."
 log = logging.getLogger(__name__)
 
