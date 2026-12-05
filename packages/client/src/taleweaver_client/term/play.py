@@ -49,6 +49,7 @@ from ..connection import (
 from ..input import RunLocal, Send, parse_input
 from ..services import ClientServices
 from ..tabs import TABS
+from .feed import StoryFeed
 from .io import TermIO
 from .panel import TabPanel, member_names, tab_command
 from .prompt import INTERRUPTED, PlayPrompt, status_text
@@ -65,7 +66,6 @@ INVALID_INPUT = "That's too long or not valid."
 REST = "We make camp and rest."  # the GM judges whether it's safe
 FIGHT_OVER = "The fight is over."
 RECONNECTING = "Reconnecting…"
-RECENT_TURNS = 3
 HELP = "help"
 PARTY = "party"
 
@@ -125,16 +125,6 @@ PromptFactory = Callable[[TermIO, Theme], Prompt]
 ScreenFactory = Callable[[TermIO, Theme], ScreenMaker]
 
 
-def recent(blocks: list[StoryBlock], turns: int = RECENT_TURNS) -> tuple[list[StoryBlock], int]:
-    """The blocks of the last `turns` turns, and how many earlier turns were cut (blocks
-    from a server that doesn't number turns are all kept)."""
-    numbered = sorted({b.turn for b in blocks if b.turn is not None})
-    if len(numbered) <= turns:
-        return blocks, 0
-    keep = set(numbered[-turns:])
-    return [b for b in blocks if b.turn is None or b.turn in keep], len(numbered) - turns
-
-
 class PlaySession:
     def __init__(  # noqa: PLR0913 - the session's collaborators
         self,
@@ -168,10 +158,13 @@ class PlaySession:
         self._loot_waiting: LootView | None = None  # shown once the fight screen closes
         self._rejoined = False  # a reconnect whose first status line hasn't come yet
         self._fight_resent = False  # this connection sent the fight's screen
-        self._printer = StoryPrinter(self._theme, self._io.out.width)
+        self._feed = StoryFeed(
+            StoryPrinter(self._theme, self._io.out.width),
+            self._say,
+            lambda text: self._line(text, "dim"),
+            self._prompt.live_clear,
+        )
         self._conn: PlayConnection | None = None
-        self._last_seq = 0
-        self._backlog: dict[int, StoryBlock] | None = None  # seq -> block, while opening
         self._busy = self._ended = False
         self._status: StatusLine | None = None
         self._suggestions: list[str] = []
@@ -240,12 +233,12 @@ class PlaySession:
             return reason_for(CLOSE_UNAUTHORIZED), False
         try:
             conn, _ = await self._services.connection_factory(
-                creds.server_url, creds.token, self._game.id, after_seq=self._last_seq
+                creds.server_url, creds.token, self._game.id, after_seq=self._feed.last_seq
             )
         except OpenRefusedError as e:
             return e.reason, False
         self._conn = conn
-        self._backlog = {} if self._last_seq == 0 else None
+        self._feed.begin()
         self._turn_over()
         self._rejoined, self._fight_resent = reconnecting, False
         if reconnecting:
@@ -260,7 +253,7 @@ class PlaySession:
         except ConnectionLostError as e:
             return e.reason, True
         finally:
-            self._flush_backlog()
+            self._feed.flush()
             self._conn = None
             with contextlib.suppress(Exception):  # gone already, or the player left
                 await conn.close()
@@ -297,14 +290,14 @@ class PlaySession:
 
     def _show(self, message: ServerMessage) -> None:
         if isinstance(message, StoryBlock) and message.seq is not None:
-            self._show_stored(message)
+            self._feed.take(message)
             return
         if isinstance(message, NarrationChunk):  # a running turn may stream mid-backlog
             self._prompt.live_feed(message.text)
             return
-        self._flush_backlog()
+        self._feed.flush()
         if isinstance(message, StoryBlock):
-            self._print_block(message)
+            self._feed.print(message)
         elif isinstance(message, StatusLine):
             self._check_fight_still_on()
             self._status = message
@@ -326,18 +319,6 @@ class PlaySession:
         else:
             self._show_other(message)
 
-    def _show_stored(self, block: StoryBlock) -> None:
-        if block.seq is None:
-            return
-        if self._backlog is not None:  # opening: a running turn's blocks may come first
-            self._backlog.setdefault(block.seq, block)
-            self._last_seq = max(self._last_seq, block.seq)
-            return
-        if block.seq <= self._last_seq:
-            return  # already shown (the server replays from our last seq)
-        self._last_seq = block.seq
-        self._print_block(block)
-
     def _show_other(self, message: ServerMessage) -> None:
         if isinstance(message, Notice):
             self._line(message.text, "notice")
@@ -349,22 +330,6 @@ class PlaySession:
                 screen.show_error(message.message)
         elif isinstance(message, ScreenState):
             self._show_screen(message)
-
-    def _print_block(self, block: StoryBlock) -> None:
-        self._prompt.live_clear()
-        for renderable in self._printer.feed(block):
-            self._say(renderable)
-
-    def _flush_backlog(self) -> None:
-        if self._backlog is None:
-            return
-        held, self._backlog = self._backlog, None
-        shown, cut = recent([held[seq] for seq in sorted(held)])
-        if cut:
-            plural = "turn" if cut == 1 else "turns"
-            self._line(f"… {cut} earlier {plural}", "dim")
-        for block in shown:
-            self._print_block(block)
 
     def _turn_over(self) -> None:
         self._busy = False
