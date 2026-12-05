@@ -15,6 +15,8 @@ class Palette:
     red: str
     blue: str
     purple: str
+    cyan: str
+    orange: str
     dim: str
     rule: str
     narration: str  # "": the terminal's own foreground
@@ -28,6 +30,8 @@ DARK = Palette(
     red="#e06c75",
     blue="#61afef",
     purple="#c678dd",
+    cyan="#56b6c2",
+    orange="#d19a66",
     dim="#808080",
     rule="#585858",
     narration="#d8cfb8",
@@ -40,6 +44,8 @@ LIGHT = Palette(
     red="#e45649",
     blue="#4078f2",
     purple="#a626a4",
+    cyan="#0184bc",
+    orange="#c18401",
     dim="#696c77",
     rule="#a0a1a7",
     narration="",
@@ -73,6 +79,28 @@ def _styles(p: Palette) -> dict[str, str]:
         "gold": p.gold,
         "suggestion": p.blue,
         "good": p.green,
+        # framed screens: one colour per section (plan 12)
+        "frame_fight": p.red,
+        "frame_party": p.green,
+        "frame_foes": p.red,
+        "frame_move": p.gold,
+        "frame_shop": p.gold,
+        "frame_wares": p.cyan,
+        "frame_bag": p.purple,
+        "frame_card": p.blue,
+        "frame_gear": p.cyan,
+        "frame_worn": p.green,
+        "frame_level": p.purple,
+        "frame_attrs": p.gold,
+        "frame_skills": p.cyan,
+        "frame_camp": p.orange,
+        "frame_loot": p.green,
+        "frame_panel": p.gold,
+        "status_effect": p.purple,
+        "weakness": p.orange,
+        "chosen": f"bold {p.gold}",
+        "key": "bold",
+        "keycap": f"bold {p.band}",
     }
 
 
@@ -86,6 +114,11 @@ class Theme:
         if not self.color:
             return ""
         return _styles(self.palette).get(name, "")
+
+    def hp_style(self, value: int, maximum: int) -> str:
+        """Green above half, gold above a quarter, red below."""
+        name = "hp_ok" if value * 2 > maximum else "hp_low" if value * 4 > maximum else "hp_bad"
+        return self.style(name)
 
     def speaker(self, index: int) -> str:
         if not self.color:
