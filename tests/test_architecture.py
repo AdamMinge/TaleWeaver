@@ -44,3 +44,28 @@ def test_no_source_module_is_over_650_lines() -> None:
         and (lines := len(path.read_text(encoding="utf-8").splitlines())) > MAX_MODULE_LINES
     }
     assert not too_long, f"split these modules (over {MAX_MODULE_LINES} lines): {too_long}"
+
+
+def test_no_test_module_imports_another() -> None:
+    """Shared test code lives in helper modules: a test module never imports another."""
+    import ast
+
+    root = Path(__file__).resolve().parent.parent
+    found = []
+    for path in sorted(
+        [*root.glob("tests/test_*.py"), *root.glob("packages/*/tests/**/test_*.py")]
+    ):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            names = (
+                [node.module or ""]
+                if isinstance(node, ast.ImportFrom)
+                else [a.name for a in node.names]
+                if isinstance(node, ast.Import)
+                else []
+            )
+            found += [
+                f"{path.relative_to(root)}: {n}"
+                for n in names
+                if n.split(".")[-1].startswith("test_")
+            ]
+    assert not found, "\n".join(found)

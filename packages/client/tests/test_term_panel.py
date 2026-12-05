@@ -8,7 +8,7 @@ from taleweaver_client.term.prompt import PlayPrompt
 from taleweaver_client.term.theme import DARK, Theme
 from taleweaver_protocol import Command, Panel, TurnDone
 from term_helpers import ENTER, ESC, TAB, term, until
-from test_term_play import Table, connected
+from term_play_helpers import Table, connected
 
 THEME = Theme(DARK, color=False)
 SHIFT_TAB, PAGE_DOWN, LEFT, RIGHT = "\x1b[Z", "\x1b[6~", "\x1b[D", "\x1b[C"

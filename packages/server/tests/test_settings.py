@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from builders import T0, FakeClock, user
 from fakes import MemoryStore, memory_uow_factory
+from settings_helpers import DEFAULTS, HAIKU
 from taleweaver_server.application.metering import Price
 from taleweaver_server.application.settings import Defaults, LiveSettings, Snapshot
 from taleweaver_server.application.settings_admin import (
@@ -23,16 +24,6 @@ from taleweaver_server.application.settings_admin import (
 from taleweaver_server.domain.errors import DomainError, ForbiddenError
 from taleweaver_server.domain.models import User, UserRole
 from taleweaver_server.domain.ports import UnitOfWorkFactory
-
-HAIKU = Price(Decimal("0.10"), Decimal("0.50"), Decimal("0.01"), Decimal("0.125"))
-DEFAULTS = Defaults(
-    models=("claude-opus-5-5", "claude-haiku-5-5"),
-    prices={"claude-haiku-5-5": HAIKU},
-    daily_limit=Decimal("2.00"),
-    monthly_limit=Decimal("20.00"),
-    memory_window=8,
-    idle_minutes=20,
-)
 
 
 async def put(factory: UnitOfWorkFactory, key: str, value: Any) -> None:
@@ -293,8 +284,8 @@ async def test_run_survives_an_unexpected_error(
 
 
 def test_a_games_models_from_another_provider_are_ignored() -> None:
+    from game_models_helpers import game_with
     from taleweaver_server.domain.models import GameOptions
-    from test_game_models_helpers import game_with
 
     live = LiveSettings(memory_uow_factory(), DEFAULTS, provider="openai")
     stale = game_with(GameOptions(main_model="claude-sonnet-5-5", cheap_model="claude-opus-5"))

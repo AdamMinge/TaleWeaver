@@ -1,25 +1,20 @@
 """The real client against the real server (in-memory storage), in one process."""
 
-import asyncio
-from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
-import uvicorn
 from api_helpers import PASSWORD, MemoryApp, memory_app
-from fastapi import FastAPI
+from client_server_helpers import PLAIN, Inline, serving, until
 from taleweaver_client.api import ApiClient
 from taleweaver_client.config import Credentials, CredentialStore
 from taleweaver_client.connection import ConnectionLostError, OpenRefusedError, PlayConnection
 from taleweaver_client.server_check import check_server
 from taleweaver_client.services import ClientServices
 from taleweaver_client.term.launcher import Launcher
-from taleweaver_client.term.play import PlaySession
-from taleweaver_client.term.theme import DARK, Theme
 from taleweaver_protocol import (
     Action,
     Command,
@@ -64,23 +59,6 @@ async def not_status(messages: AsyncIterator[Any]) -> AsyncIterator[Any]:
     async for message in messages:
         if not isinstance(message, StatusLine | CommandCatalog):
             yield message
-
-
-@asynccontextmanager
-async def serving(app: FastAPI) -> AsyncIterator[str]:
-    """The app on a free local port, in this event loop."""
-    server = uvicorn.Server(
-        uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning", lifespan="off")
-    )
-    task = asyncio.create_task(server.serve())
-    while not server.started:
-        await asyncio.sleep(0.01)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    try:
-        yield f"http://127.0.0.1:{port}"
-    finally:
-        server.should_exit = True
-        await task
 
 
 async def game_and_token(m: MemoryApp, entries: str | None = None) -> tuple[UUID, str]:
@@ -139,7 +117,6 @@ async def test_unreachable_server_is_refused_and_retryable() -> None:
     assert e.value.reason.retry
 
 
-PLAIN = Theme(DARK, color=False)
 RIGHT = "\x1b[C"
 
 
@@ -150,50 +127,6 @@ def services_for(store: CredentialStore) -> ClientServices:
         connection_factory=PlayConnection.open,
         check_server=check_server,
     )
-
-
-async def until(condition: Callable[[], bool], what: str, tries: int = 300) -> None:
-    for _ in range(tries):
-        if condition():
-            return
-        await asyncio.sleep(0.02)
-    raise AssertionError(f"timed out waiting for {what}")
-
-
-class Inline:
-    """The inline client's play session against a real server, driven by keys."""
-
-    def __init__(self, io: Any, pipe: Any, story: Any, services: ClientServices) -> None:
-        self.pipe, self.story_file = pipe, story
-        self.session = PlaySession(services, io, PLAIN)
-        self.task: asyncio.Task[None] | None = None
-
-    def start(self, game: GameSummary, command: str = "") -> None:
-        self.task = asyncio.create_task(self.session.run(game, command))
-
-    def story(self) -> str:
-        return str(self.story_file.getvalue())
-
-    def screen(self) -> Any:
-        return getattr(self.session, "_current", None)
-
-    def prompting(self) -> bool:
-        prompt = getattr(self.session, "_prompt", None)
-        return prompt is not None and self.screen() is None and prompt._session.app.is_running
-
-    async def type(self, line: str) -> None:
-        await until(self.prompting, "the prompt")
-        self.pipe.send_text(line + ENTER)
-        await asyncio.sleep(0.05)
-
-    async def press(self, keys: str) -> None:
-        self.pipe.send_text(keys)
-        await asyncio.sleep(0.15)
-
-    async def leave(self) -> None:
-        await self.type("/quit")
-        assert self.task is not None
-        await asyncio.wait_for(self.task, 5)
 
 
 def summary(game_id: UUID) -> GameSummary:
@@ -476,8 +409,8 @@ async def test_the_inline_client_levels_up(tmp_path: Path) -> None:
 async def test_the_inline_client_plays_a_shop_scenario(tmp_path: Path) -> None:
     from llm_fakes import ScriptedLLM
     from pack_builders import FIGHT_ENTRIES
+    from sandbox_helpers import Scenarios
     from taleweaver_server.domain.models import UserRole
-    from test_sandbox_play import Scenarios
 
     llm = ScriptedLLM([], model="claude-opus-5-5")  # any model call would fail the test
     m = memory_app(llm=llm, scenarios=Scenarios())

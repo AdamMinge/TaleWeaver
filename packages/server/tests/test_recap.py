@@ -7,13 +7,13 @@ import pytest
 from builders import T0, FakeClock, at, fixed_live
 from fakes import MemoryStore, memory_uow_factory
 from llm_fakes import ScriptedLLM
+from memory_helpers import played
 from taleweaver_protocol import ServerMessage, StoryBlock
 from taleweaver_server.application.brain.access import ModelAccess
 from taleweaver_server.application.brain.recap import PrepareRecap, RecapReply, ShowRecap
 from taleweaver_server.application.jobs import Postpone
 from taleweaver_server.application.metering import CheckSpend
 from taleweaver_server.domain.memory import Fact, MemoryDoc
-from test_memory_pass import played
 
 MODELS = ("claude-opus-5-5", "claude-haiku-5-5")
 IDLE_LATER = T0 + timedelta(minutes=21)
@@ -130,7 +130,7 @@ async def test_show_once_per_turn() -> None:
 
 
 async def test_the_recap_uses_the_games_cheap_model() -> None:
-    from test_game_models_helpers import give_models
+    from game_models_helpers import give_models
 
     store = MemoryStore()
     g = await with_memories(store)

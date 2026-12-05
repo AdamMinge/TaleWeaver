@@ -6,9 +6,10 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from builders import FakeClock, at, fixed_live, game, state, user, version
+from builders import FakeClock, at, fixed_live
 from fakes import FakeEmbedder, MemoryStore, memory_uow_factory
 from llm_fakes import ScriptedLLM
+from memory_helpers import entity, played, stored_game
 from schema_helpers import optional_params, union_params
 from taleweaver_server.application.brain.access import ModelAccess
 from taleweaver_server.application.brain.memory import (
@@ -22,19 +23,6 @@ from taleweaver_server.application.schema import strict_json_schema
 from taleweaver_server.domain.llm import LLMUnavailableError, LLMUsage
 from taleweaver_server.domain.memory import EMBED_DIM, Fact, MemoryDoc
 from taleweaver_server.domain.models import UsageRecord
-from taleweaver_server.domain.plan import TurnRecord
-from taleweaver_server.domain.world import Entity
-
-
-async def stored_game(store: MemoryStore):  # type: ignore[no-untyped-def]
-    owner, v = user(), version()
-    g = game(owner.id, v)
-    async with memory_uow_factory(store)() as uow:
-        await uow.users.add(owner)
-        await uow.packs.add_version(v)
-        await uow.games.add(g, state(g.id))
-        await uow.commit()
-    return g
 
 
 def doc(game_id, text: str, turn: int) -> MemoryDoc:  # type: ignore[no-untyped-def]
@@ -83,54 +71,6 @@ async def test_the_embed_job_drains_everything() -> None:
 
 
 MODELS = ("claude-opus-5-5", "claude-haiku-5-5")
-
-
-def entity(game_id, id: str, kind: str, **update: object) -> Entity:  # type: ignore[no-untyped-def]
-    return Entity(
-        game_id=game_id,
-        id=id,
-        kind=kind,
-        name=id.title(),
-        summary="",
-        created_turn=0,
-        updated_turn=0,
-    ).model_copy(update=update)
-
-
-async def played(store: MemoryStore, turns: int = 9):  # type: ignore[no-untyped-def]
-    """A game with `turns` recorded turns, Wendt, Haske and a secret smuggler."""
-    g = await stored_game(store)
-    async with memory_uow_factory(store)() as uow:
-        for n in range(turns + 1):
-            await uow.turns.add(
-                TurnRecord(
-                    game_id=g.id,
-                    number=n,
-                    kind="opening" if n == 0 else "action",
-                    player_input=f"action {n}",
-                    plans=(),
-                    results=(),
-                    narration=f"narration of turn {n}" + (" Haske nods." if n == 3 else ""),
-                    created_at=at(n),
-                )
-            )
-        await uow.entities.put(entity(g.id, "wendt", "place"))
-        await uow.entities.put(entity(g.id, "haske", "person"))
-        await uow.entities.put(entity(g.id, "smuggler", "person", secret=True))
-        await uow.memory.add_fact(
-            Fact(
-                id=uuid4(),
-                game_id=g.id,
-                subject_id="haske",
-                text="Haske is old",
-                secret=False,
-                created_turn=0,
-            )
-        )
-        s = await uow.games.get_state(g.id)
-        await uow.games.save_state(s.model_copy(update={"turn": turns}))
-        await uow.commit()
-    return g
 
 
 def reply(**over: Any) -> MemoryReply:
@@ -407,7 +347,7 @@ async def test_a_small_window_never_skips_turns_not_yet_played() -> None:
 
 
 async def test_the_memory_pass_uses_the_games_cheap_model() -> None:
-    from test_game_models_helpers import give_models
+    from game_models_helpers import give_models
 
     store = MemoryStore()
     g = await played(store)

@@ -6,6 +6,8 @@ from uuid import uuid4
 import pytest
 from builders import FakeClock, fixed_live
 from fakes import memory_uow_factory
+from fight_helpers import arena
+from game_models_helpers import game_with
 from llm_fakes import ScriptedLLM
 from taleweaver_engine.combat.engine import CombatEngine
 from taleweaver_engine.dice import Dice
@@ -13,8 +15,6 @@ from taleweaver_server.application.brain.access import ModelAccess
 from taleweaver_server.application.brain.fight_story import FightStory, TacticReply
 from taleweaver_server.application.metering import CheckSpend, SpendLimitError
 from taleweaver_server.domain.models import GameOptions
-from test_fight import arena
-from test_game_models_helpers import game_with
 
 GAME = GameOptions(main_model="claude-sonnet-5-5", cheap_model="claude-opus-5")
 

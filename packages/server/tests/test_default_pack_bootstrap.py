@@ -17,9 +17,9 @@ async def stored(factory) -> object:  # type: ignore[no-untyped-def]
 
 async def test_bootstrap_sets_warhammer_as_default_once() -> None:
     from builders import T0
+    from settings_helpers import DEFAULTS
     from taleweaver_server.application.pack_admin import SetDefaultPack
     from taleweaver_server.application.settings import LiveSettings
-    from test_settings import DEFAULTS
 
     factory, clock = memory_uow_factory(MemoryStore()), FakeClock()
     await choose_default_pack(factory, clock)  # nothing published yet: nothing set

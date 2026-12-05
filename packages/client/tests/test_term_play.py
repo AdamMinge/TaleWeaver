@@ -1,16 +1,11 @@
 """Inline play: the story, live narration, sending, resync and the ends of a session."""
 
 import asyncio
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from client_fakes import FakeConnection, FakeServer, a_game, fake_services, scripted_factory
-from taleweaver_client.config import Credentials
+from client_fakes import FakeConnection
 from taleweaver_client.connection import ConnectionLostError, OpenRefusedError, reason_for
-from taleweaver_client.term.io import TermIO
-from taleweaver_client.term.play import PlaySession
-from taleweaver_client.term.theme import DARK, Theme
 from taleweaver_protocol import (
     Action,
     Command,
@@ -19,74 +14,15 @@ from taleweaver_protocol import (
     NarrationChunk,
     Panel,
     ScreenState,
-    StatusLine,
     StoryBlock,
     TurnDone,
 )
-from term_helpers import FakePrompt, FakeScreens, story_out, until
-
-THEME = Theme(DARK, color=False)
-STATUS = StatusLine(
-    hero="Mira",
-    level=1,
-    hp=30,
-    max_hp=40,
-    mp=5,
-    max_mp=10,
-    coins=3,
-    currency="gold",
-    day=1,
-    hour=9,
-    place="Wendt",
-)
+from term_helpers import until
+from term_play_helpers import STATUS, Table, connected
 
 
 def block(seq: int, kind: str, text: str, turn: int | None = 1, **kw: Any) -> StoryBlock:
     return StoryBlock(seq=seq, kind=kind, text=text, turn=turn, **kw)  # type: ignore[arg-type]
-
-
-class Table:
-    def __init__(self, tmp_path: Path, attempts: list[object]) -> None:
-        server = FakeServer()
-        self.game = a_game()
-        creds = Credentials(
-            server_url="https://tw.example", username="mira", token=server.issue("mira").token
-        )
-        self.factory = scripted_factory(self.game, attempts)
-        services = replace(fake_services(tmp_path, server, creds), connection_factory=self.factory)
-        self.services = services
-        self.prompt = FakePrompt()
-        self.screens = FakeScreens()
-        out, self.buffer = story_out()
-        self.session = PlaySession(
-            services,
-            TermIO(None, None, out),
-            THEME,
-            prompt_factory=lambda io, theme: self.prompt,
-            screen_factory=lambda io, theme: self.screens,
-            backoff=[0.0],
-            sleep=lambda s: asyncio.sleep(0),
-        )
-        self.task: asyncio.Task[None] | None = None
-
-    def start(self) -> None:
-        self.task = asyncio.create_task(self.session.run(self.game))
-
-    def story(self) -> str:
-        return self.buffer.getvalue()
-
-    async def type(self, line: str | None) -> None:
-        await self.prompt.lines.put(line)
-        await asyncio.sleep(0.005)
-
-    async def leave(self) -> None:
-        await self.type("/quit")
-        assert self.task is not None
-        await asyncio.wait_for(self.task, 2)
-
-
-def connected(*script: object) -> FakeConnection:
-    return FakeConnection([*script, STATUS])
 
 
 async def test_a_turn_prints_its_blocks_in_order_under_a_rule(tmp_path: Path) -> None:

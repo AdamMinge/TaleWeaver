@@ -248,7 +248,7 @@ async def test_default_pack_must_be_published_and_is_marked_in_the_catalog() -> 
 
 
 def live_settings(s: Shelf) -> LiveSettings:
-    from test_settings import DEFAULTS
+    from settings_helpers import DEFAULTS
 
     return LiveSettings(s.factory, DEFAULTS)
 

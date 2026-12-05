@@ -8,45 +8,13 @@ from uuid import UUID
 from api_helpers import MemoryApp, memory_app
 from llm_fakes import ScriptedLLM
 from pack_builders import FIGHT_ENTRIES
+from play_ws_helpers import hello, intent, receive, remember, until_done
+from sandbox_helpers import Scenarios
 from starlette.testclient import TestClient
 from taleweaver_protocol import Action, Command, ErrorMessage, ScreenState, StoryBlock, TurnDone
 from taleweaver_server.domain.models import UserRole
-from taleweaver_server.domain.sandbox import Scenario
-from test_play_ws import hello, intent, receive, remember, until_done
 
 NO_GM = "No game master in test mode."
-BOSS = Scenario.model_validate(
-    {
-        "id": "boss",
-        "title": "Fight · a boss",
-        "summary": "a wolf boss",
-        "pack": "base",
-        "hero": {"archetype": "soldier", "name": "Mira", "level": 3},
-        "inventory": {"potion": 2},
-        "coins": 10,
-        "opens": {"fight": {"foes": [{"creature": "wolf", "name": "Pack Leader", "boss": True}]}},
-    }
-)
-SHOP = Scenario.model_validate(
-    {
-        "id": "shop",
-        "title": "Shop · potions",
-        "summary": "a merchant",
-        "pack": "base",
-        "hero": {"archetype": "soldier", "name": "Mira"},
-        "coins": 30,
-        "merchant": {"id": "haske", "name": "Old Haske", "stock": {"potion": 3}},
-        "opens": {"shop": "haske"},
-    }
-)
-
-
-class Scenarios:
-    def all(self) -> list[Scenario]:
-        return [BOSS, SHOP]
-
-    def get(self, id: str) -> Scenario | None:
-        return next((s for s in self.all() if s.id == id), None)
 
 
 @dataclass

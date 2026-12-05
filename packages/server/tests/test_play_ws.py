@@ -10,6 +10,15 @@ from brain_builders import OPENING, TALK, foe, plan, start_combat
 from fakes import memory_uow_factory
 from llm_fakes import ScriptedLLM
 from pack_builders import BASE_ENTRIES, FIGHT_ENTRIES
+from play_ws_helpers import (
+    fight_step,
+    hello,
+    intent,
+    receive,
+    receive_any,
+    remember,
+    until_done,
+)
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 from taleweaver_protocol import (
@@ -77,22 +86,6 @@ async def _setup(llm: ScriptedLLM | None = None, entries: str = BASE_ENTRIES) ->
 @pytest.fixture
 def table() -> Table:
     return asyncio.run(_setup())
-
-
-def receive_any(ws) -> ServerMessage:  # type: ignore[no-untyped-def]
-    return parse_server_message(ws.receive_text())
-
-
-def receive(ws) -> ServerMessage:  # type: ignore[no-untyped-def]
-    """The next message that isn't a status line (most tests don't care about those)."""
-    while isinstance(message := receive_any(ws), StatusLine | CommandCatalog):
-        pass
-    return message
-
-
-def hello(ws, version: str = PROTOCOL_VERSION) -> ServerMessage:  # type: ignore[no-untyped-def]
-    ws.send_text(Hello(protocol_version=version).model_dump_json())
-    return receive(ws)
 
 
 def test_hello_welcome_and_panels(table: Table) -> None:
@@ -325,14 +318,6 @@ def test_resync_edge_cases(table: Table) -> None:
 def gm_table(*replies: object) -> tuple[Table, ScriptedLLM]:
     llm = ScriptedLLM(list(replies), model="claude-opus-5-5")
     return asyncio.run(_setup(llm)), llm
-
-
-def until_done(ws) -> list[ServerMessage]:  # type: ignore[no-untyped-def]
-    """Everything up to and including the turn's TurnDone (or an error)."""
-    seen = [receive(ws)]
-    while not isinstance(seen[-1], TurnDone | ErrorMessage):
-        seen.append(receive(ws))
-    return seen
 
 
 def shape(messages: list[ServerMessage]) -> list[str]:
@@ -672,26 +657,6 @@ WOLF_TURN = (plan(start_combat(foe("wolf"))), "A wolf slinks out of the reeds.")
 def fight_table(*replies: object) -> tuple[Table, ScriptedLLM]:
     llm = ScriptedLLM([*OPENING, *replies], model="claude-opus-5-5")
     return asyncio.run(_setup(llm, FIGHT_ENTRIES)), llm
-
-
-def intent(ws, label: str) -> ServerMessage:  # type: ignore[no-untyped-def]
-    """Pick the first choice starting with `label` on the screen last seen."""
-    intent = ScreenIntent(screen="fight", choice=fight_choices[label], step=fight_step[0])
-    ws.send_text(intent.model_dump_json())
-    return receive(ws)
-
-
-fight_choices: dict[str, int] = {}
-fight_step = [0]
-
-
-def remember(screen: ServerMessage) -> ScreenState:
-    assert isinstance(screen, ScreenState)
-    fight_choices.clear()
-    fight_step[0] = screen.view.step
-    for c in reversed(screen.view.choices):
-        fight_choices[c.label.split()[0]] = c.index
-    return screen
 
 
 def start_fight(ws) -> ScreenState:  # type: ignore[no-untyped-def]

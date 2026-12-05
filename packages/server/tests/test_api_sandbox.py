@@ -2,8 +2,8 @@
 
 from api_helpers import client, login, memory_app
 from pack_builders import FIGHT_ENTRIES
+from sandbox_helpers import Scenarios
 from taleweaver_server.domain.models import UserRole
-from test_sandbox_play import Scenarios
 
 
 async def app():  # type: ignore[no-untyped-def]

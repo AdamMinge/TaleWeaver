@@ -582,7 +582,7 @@ async def test_the_memory_window_comes_from_live_settings() -> None:
 
 
 async def test_a_games_models_override_the_servers() -> None:
-    from test_game_models_helpers import GAME_MODELS, give_models
+    from game_models_helpers import GAME_MODELS, give_models
 
     t = await table()
     await give_models(t.store, t.game_id)

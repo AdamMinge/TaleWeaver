@@ -16,6 +16,7 @@ import httpx
 import pytest
 import yaml
 from brain_builders import OPENING, foe, plan, start_combat
+from client_server_helpers import PLAIN, Inline, until
 from taleweaver_client.api import ApiClient
 from taleweaver_client.config import CredentialStore
 from taleweaver_client.connection import PlayConnection
@@ -24,7 +25,6 @@ from taleweaver_client.services import ClientServices
 from taleweaver_client.term.launcher import Launcher
 from taleweaver_protocol import GameSummary
 from term_helpers import ENTER, ScriptedUi, term
-from test_client_server import PLAIN, Inline, until
 
 ROOT = Path(__file__).resolve().parent.parent
 SMOKE = ROOT / "deploy" / "compose.smoke.yml"

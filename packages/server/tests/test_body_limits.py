@@ -4,9 +4,9 @@ import io
 import zipfile
 from collections.abc import Iterator
 
+from admin_web_helpers import site
 from api_helpers import memory_app
 from starlette.testclient import TestClient
-from test_admin_web import site
 
 BIG = 70 * 1024
 

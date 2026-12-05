@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from api_helpers import memory_app
-from test_client_server import serving
+from client_server_helpers import serving
 
 ROOT = Path(__file__).resolve().parent.parent
 
