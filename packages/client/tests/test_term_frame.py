@@ -134,14 +134,14 @@ def test_fit_goes_compact_when_short() -> None:
 def test_fit_shrinks_the_log_first_then_optional_lines_then_lists() -> None:
     from taleweaver_client.term.frame import fit
 
-    log = block("LOG", 5, rank=-1)
+    log = block("LOG", 5, rank=-1, bare=True)
     party = block("PARTY", 4, optional=frozenset({1, 3}))
     moves = block("MOVES", 4, minimum=3)
-    drawn = plain(fit([log, party, moves], 15, 80, THEME))  # framed: 6 rows of borders
-    assert drawn.count("│ log 4" + " " * 72 + "│") == 1  # the log kept its newest line only
+    drawn = plain(fit([log, party, moves], 13, 80, THEME))  # a bare log: no border
+    assert drawn.count("log 4") == 1 and not any("log 3" in d for d in drawn)  # the newest only
     assert sum("party" in d for d in drawn) == 4  # members kept both lines
-    assert len(drawn) == 15
-    tighter = plain(fit([log, party, moves], 13, 80, THEME))
+    assert len(drawn) == 13
+    tighter = plain(fit([log, party, moves], 11, 80, THEME))
     assert sum("party" in d for d in tighter) == 2  # second lines dropped next
     assert next(d for d in tighter if "moves" in d).startswith("│ moves 0")
 

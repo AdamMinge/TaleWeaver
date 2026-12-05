@@ -140,7 +140,7 @@ class _Shown:
             if self.keep_optional or i not in self.block.optional
         ]
         at = next((n for n, (i, _) in enumerate(kept) if i == self.block.cursor), None)
-        if self.block.rank < 0 and at is None:
+        if self.block.bare and at is None:
             at = len(kept) - 1  # a log keeps its newest lines
         span = window(len(kept), at or 0, max(self.rows, 0)) if kept else range(0)
         return [kept[n][1] for n in span]

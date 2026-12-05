@@ -10,41 +10,49 @@ from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from rich.text import Text
 from taleweaver_protocol import ShopIntent, ShopLine, ShopView
 
+from ..frame import CHOSEN, Block, Row, fit, keys
 from ..io import TermIO
 from ..theme import Theme
-from .base import WIDE, InlineScreen, beside, windowed
+from .base import InlineScreen
 from .card import item_card
 
 LEAVE_FIRST = "Leave without paying? Esc again to leave."
-HINT = "↑↓ choose · ←→ wares/bag · Enter add · - remove · h haggle · m compare · p pay · Esc leave"
 TIMES = chr(0xD7)  # the multiplication sign
 Column = Literal["wares", "bag"]
 COLUMNS: tuple[Column, ...] = ("wares", "bag")
+SIDES: tuple[tuple[Column, str, str], ...] = (
+    ("wares", "WARES", "frame_wares"),
+    ("bag", "YOUR BAG", "frame_bag"),
+)
 Send = Callable[[ShopIntent], Awaitable[None]]
 
 
 def render_column(lines: list[ShopLine], cursor: int, focused: bool, theme: Theme) -> list[Text]:
-    """One row per line: name, price each, count left, what's in the basket, the note."""
+    """One row per line: the chosen mark on the cursor (when this side has focus), the price
+    with its coin, how many are left, what's in the basket, the note."""
     if not lines:
-        return [Text("(nothing)", style=theme.style("dim"))]
+        return [Text("  (nothing)", style=theme.style("dim"))]
     width = max(len(line.name) for line in lines)
     rows = []
     for i, line in enumerate(lines):
-        row = Text(f"{line.name.ljust(width)}  {line.price:>5}  {line.count:>3}")
+        here = i == cursor and focused
+        row = Text(CHOSEN + " " if here else "  ", style=theme.style("chosen"))
+        row.append(line.name.ljust(width), style=theme.style("heading") if here else "")
+        row.append(f"  {line.price:>4} ", style=theme.style("gold")).append(
+            "●", style=theme.style("gold")
+        )
+        row.append(f"  {TIMES}{line.count}", style=theme.style("dim"))
         if line.basket:
-            row.append(f"  {TIMES}{line.basket}", style=theme.style("gold"))
+            row.append(f"  +{line.basket}", style=theme.style("good"))
         if line.note:
-            row.append(f"  {line.note}", style=theme.style("dim"))
-        if i == cursor:
-            row.stylize("reverse" if focused else "bold")
+            row.append(f"  {line.note}", style=f"italic {theme.style('dim')}".strip())
         rows.append(row)
     return rows
 
 
 def render_card(line: ShopLine, view: ShopView, theme: Theme) -> list[Text]:
     """What the highlighted item is, and what wearing it would change for the member."""
-    member = dict(view.members).get(view.member, view.member)
-    rows = item_card(line.name, line.about, line.compare, f"For {member}:", theme)
+    rows = item_card(line.name, line.about, line.compare, theme)
     if line.note:
         rows.append(Text(line.note, style=theme.style("dim")))
     return rows
@@ -74,8 +82,8 @@ def render_basket(view: ShopView, theme: Theme) -> list[Text]:
         else:
             money = "Even"
         rows = [
-            Text(" · ".join(parts)),
-            Text(money, style="bold").append(purse, style=theme.style("dim")),
+            Text("Basket  ", style=theme.style("heading")).append(" · ".join(parts)),
+            Text(money, style=theme.style("gold")).append(purse, style=theme.style("dim")),
         ]
     if view.problem and (view.buys or view.sells):
         rows.append(Text(view.problem, style=theme.style("error")))
@@ -86,6 +94,7 @@ def render_basket(view: ShopView, theme: Theme) -> list[Text]:
 
 class ShopScreen(InlineScreen):
     kind: ClassVar[str] = "shop"
+    framed: ClassVar[bool] = True
 
     def __init__(self, io: TermIO, theme: Theme, view: ShopView, send: Send) -> None:
         super().__init__(io, theme)
@@ -125,46 +134,52 @@ class ShopScreen(InlineScreen):
         return lines[i].item if 0 <= i < len(lines) else None
 
     def title(self) -> str:
-        return f"Shop · {self.view.merchant_name}"
+        return "SHOP"
 
-    def hint(self) -> str:
-        return HINT
+    def hint(self) -> Text:
+        moves = [("↑↓", "choose"), ("←→", "side"), ("⏎", "add"), ("-", "remove")]
+        return keys(
+            [*moves, ("h", "haggle"), ("m", "compare"), ("p", "pay"), ("Esc", "leave")], self._theme
+        )
 
     def body(self, room: int, columns: int) -> list[Text]:
         view = self.view
-        header = Text(view.attitude, style=self.style("dim"))
-        if view.haggle:
-            header.append(f" · {view.haggle}")
-        elif view.can_haggle:
-            header.append(" · h: haggle", style=self.style("dim"))
-        basket = render_basket(view, self._theme)
-        lines, i = self._lines(self.column), self.cursor[self.column]
-        card = render_card(lines[i], view, self._theme) if 0 <= i < len(lines) else []
-        left = max(0, room - 1 - len(basket))
-        list_rows = max(
-            2, min(left - min(len(card), left // 3), max(len(view.wares), len(view.bag)) + 1)
+        title = Text("SHOP  ", style=self.style("frame_shop"))
+        title.append(view.merchant_name, style=self.style("heading")).append(
+            f"  {view.attitude}", style=self.style("dim")
         )
-        blocks = []
-        for column in COLUMNS:
-            title = Text("Wares" if column == "wares" else "Your bag", style="bold")
+        right = (
+            Text("h haggle", style=self.style("dim"))
+            if view.can_haggle and not view.haggle
+            else None
+        )
+        purse = Text("purse ", style=self.style("dim")).append(
+            f"{view.coins} {view.currency} ●", style=self.style("gold")
+        )
+        about = (
+            Text(f"{view.haggle}   ", style=self.style("good")).append_text(purse)
+            if view.haggle
+            else purse
+        )
+        sides = []
+        for column, name, style in SIDES:
             rows = render_column(
                 self._lines(column), self.cursor[column], self.column == column, self._theme
             )
-            blocks.append((title, rows, self.cursor[column]))
-        if columns >= WIDE:
-            (wt, wr, wc), (bt, br, bc) = blocks
-            listing = beside(
-                [wt, *windowed(wr, wc, list_rows - 1)],
-                [bt, *windowed(br, bc, list_rows - 1)],
-                columns,
+            sides.append(
+                Block(name, self.style(style), rows, cursor=self.cursor[column], minimum=3)
             )
-        else:
-            each = max(1, (list_rows - 2) // 2)
-            listing = [
-                t for title, rows, cur in blocks for t in (title, *windowed(rows, cur, each))
-            ]
-        card = card[: max(0, left - len(listing))]
-        return [header, *listing, *card, *basket]
+        lines, i = self._lines(self.column), self.cursor[self.column]
+        member = dict(view.members).get(view.member, view.member)
+        out: list[Row] = [
+            Block(title, self.style("frame_shop"), [about], right=right),
+            (sides[0], sides[1]),
+        ]
+        if 0 <= i < len(lines):
+            card = render_card(lines[i], view, self._theme)
+            out.append(Block(f"FOR {member}", self.style("frame_card"), card, minimum=1, rank=-1))
+        out += render_basket(view, self._theme)
+        return fit(out, room, columns, self._theme)
 
     # --- keys ------------------------------------------------------------------------------------
 

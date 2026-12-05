@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from taleweaver_client.term.frame import CHOSEN
 from taleweaver_client.term.screens.gear import GearScreen, render_bag, render_card, render_worn
 from taleweaver_client.term.theme import DARK, Theme
 from taleweaver_protocol import GearIntent, GearLine, GearView, WornLine
@@ -68,10 +69,10 @@ def a_view(**kw: Any) -> GearView:
 def test_worn_and_bag_rows() -> None:
     view = a_view()
     worn_rows = [r.plain for r in render_worn(view.worn, 0, True, THEME)]
-    assert worn_rows[0].startswith("Main hand") and "Sword" in worn_rows[0]
-    assert worn_rows[1].startswith("Off hand") and DASH in worn_rows[1]
+    assert worn_rows[0].startswith(f"{CHOSEN} Main hand") and "Sword" in worn_rows[0]
+    assert worn_rows[1].startswith("  Off hand") and DASH in worn_rows[1]
     bag = [r.plain for r in render_bag(view.bag, 1, False, THEME)]
-    assert bag[0].startswith("Axe") and "wear" in bag[0]
+    assert bag[0].startswith("  Axe") and "wear" in bag[0]
     assert "only in a fight" in bag[1] and f"{chr(0xD7)}2" in bag[2] and "drink" in bag[2]
     assert "(nothing)" in render_bag([], 0, True, THEME)[0].plain
 
@@ -83,9 +84,9 @@ def test_card_names_what_the_change_does() -> None:
         return "\n".join(r.plain for r in rows)
 
     off = text(render_card(view.worn[0], "worn", THEME))
-    assert off.startswith("Sword") and "If taken off:" in off and f"slash 4 {ARROW}" in off
+    assert off.startswith("Sword") and f"slash 4 {ARROW}" in off  # IF TAKEN OFF: the title
     on = text(render_card(view.bag[0], "bag", THEME))
-    assert "If worn:" in on and f"slash 4 {ARROW} slash 6" in on
+    assert f"slash 4 {ARROW} slash 6" in on
     assert "Use  heal 10" in text(render_card(view.bag[2], "bag", THEME))
 
 
@@ -139,3 +140,31 @@ def test_every_stat_is_shown() -> None:
     with term(rows=30, columns=80) as (io, _, _, _):
         shown = drawn(GearScreen(io, THEME, a_view(stats=stats), Sent()), rows=30, columns=80)
     assert all(f"Stat{i} {i}" in shown for i in range(13))
+
+
+# --- the framed look (plan 12) ---------------------------------------------------------------
+
+
+def gear_lines(view: GearView, rows: int, columns: int = 80) -> list[str]:
+    with term(rows=rows, columns=columns) as (io, _, _, _):
+        return (
+            drawn(GearScreen(io, THEME, view, Sent()), rows=rows, columns=columns)
+            .rstrip("\n")
+            .split("\n")
+        )
+
+
+def test_gear_draws_framed_sections() -> None:
+    lines = gear_lines(a_view(), 24)
+    assert lines[0].startswith("╭─ GEAR") and "Mira" in lines[0]
+    assert any("╭─ WORN" in line and "╭─ BAG" in line for line in lines)
+    assert any("╭─ IF TAKEN OFF" in line for line in lines)
+    joined = "\n".join(lines)
+    assert "♥ 30/44" in joined and "◆ 11/11" in joined and f"{CHOSEN} Main hand" in joined
+    assert all(len(line) <= 80 for line in lines) and len(lines) <= 23
+
+
+def test_gear_goes_compact_when_short() -> None:
+    lines = gear_lines(a_view(), 12)
+    joined = "\n".join(lines)
+    assert "━ GEAR" in joined and "╭" not in joined and f"{CHOSEN} Main hand" in joined

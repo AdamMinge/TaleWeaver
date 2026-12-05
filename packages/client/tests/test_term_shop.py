@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from taleweaver_client.term.frame import CHOSEN
 from taleweaver_client.term.screens.shop import (
     LEAVE_FIRST,
     ShopScreen,
@@ -59,21 +60,19 @@ def a_view(**kw: Any) -> ShopView:
 def test_column_rows() -> None:
     lines = [ware("axe", "Axe", 12, 0, basket=1), ware("potion", "Potion", 8, 3, note="sold out")]
     rows = [r.plain for r in render_column(lines, 1, True, THEME)]
-    assert rows[0].startswith("Axe") and "12" in rows[0] and f"{TIMES}1" in rows[0]
-    assert rows[1].startswith("Potion") and "sold out" in rows[1]
-    styled = render_column(lines, 1, True, Theme(DARK))
-    assert "reverse" in str(styled[1].style) or any(
-        "reverse" in str(s.style) for s in styled[1].spans
-    )
+    assert "12" in rows[0] and f"{TIMES}0" in rows[0]
+    assert "sold out" in rows[1]
+    assert rows[1].startswith(f"{CHOSEN} Potion") and rows[0].startswith("  Axe")
+    assert "●" in rows[0] and "+1" in rows[0]  # the price's coin, what's in the basket
+    assert not render_column(lines, 1, False, THEME)[1].plain.startswith(CHOSEN)  # other side
     assert "(nothing)" in render_column([], 0, False, THEME)[0].plain
 
 
 def test_card_with_compare_rows() -> None:
     view = a_view()
     card = "\n".join(r.plain for r in render_card(view.wares[0], view, THEME))
-    assert card.startswith("Axe") and "Price  12" in card
-    assert "For Mira:" in card and f"Attack  slash 4 {ARROW} slash 6" in card
-    assert "For Mira" not in "\n".join(r.plain for r in render_card(view.wares[1], view, THEME))
+    assert card.startswith("Axe") and "Price   12" in card  # labels line up
+    assert f"Attack  slash 4 {ARROW} slash 6" in card  # "For Mira" is the card box's title
 
 
 def test_basket_line_forms() -> None:
@@ -173,3 +172,31 @@ def test_the_shop_fits_80x24_and_stacks_when_narrow() -> None:
     with term(rows=24, columns=60) as (io, _, _, _):
         shown = drawn(ShopScreen(io, THEME, a_view(wares=many), Sent()), rows=24, columns=60)
     assert len(shown.rstrip("\n").split("\n")) <= 23 and "Ware 0" in shown
+
+
+# --- the framed look (plan 12) ---------------------------------------------------------------
+
+
+def shop_lines(view: ShopView, rows: int, columns: int = 80, cursor: int = 0) -> list[str]:
+    with term(rows=rows, columns=columns) as (io, _, _, _):
+        screen = ShopScreen(io, THEME, view, Sent())
+        screen.cursor["wares"] = cursor
+        return drawn(screen, rows=rows, columns=columns).rstrip("\n").split("\n")
+
+
+def test_shop_draws_framed_sections() -> None:
+    lines = shop_lines(a_view(), 24)
+    assert lines[0].startswith("╭─ SHOP") and "Oda" in lines[0]
+    assert any("╭─ WARES" in line and "╭─ YOUR BAG" in line for line in lines)
+    assert any("╭─ FOR Mira" in line for line in lines)
+    joined = "\n".join(lines)
+    assert f"{CHOSEN} Axe" in joined and "●" in joined and "purse" in joined
+    assert all(len(line) <= 80 for line in lines) and len(lines) <= 23
+
+
+def test_a_short_terminal_goes_compact_and_keeps_the_cursor() -> None:
+    many = [ware(f"w{i}", f"Ware {i}", i, 1) for i in range(30)]
+    lines = shop_lines(a_view(wares=many), 12, cursor=20)
+    joined = "\n".join(lines)
+    assert "━ SHOP" in joined and "╭" not in joined
+    assert f"{CHOSEN} Ware 20" in joined and len(lines) <= 11
