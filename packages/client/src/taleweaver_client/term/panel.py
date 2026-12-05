@@ -5,7 +5,8 @@ from prompt_toolkit.formatted_text import StyleAndTextTuples
 from rich.text import Text
 from taleweaver_protocol import Command, Panel
 
-from ..tabs import LABELS, TAB_COMMANDS, TABS, render_rows
+from ..tabs import LABELS, TAB_COMMANDS, TABS
+from .story import panel_lines
 from .theme import Theme
 from .widgets import fragments
 
@@ -72,16 +73,18 @@ class TabPanel:
         """The tab bar, then the tab's rows: `height` lines in all (default: `height(rows)`)."""
         bar = Text()
         for tab in TABS:
-            style = "reverse bold" if tab == self.tab else theme.style("dim")
+            style = theme.style("chosen") if tab == self.tab else theme.style("dim")
             bar.append(f" {LABELS[tab]} ", style=style)
         if self.member:
             bar.append(f"  {self.member}", style=theme.style("gold"))
         panel = self.panels.get(self.tab)
-        body = render_rows(panel).plain.split("\n") if panel and panel.rows else ["…"]
+        body = panel_lines(panel, theme) if panel and panel.rows else [Text("…")]
         room = (self.height(rows) if height is None else height) - 1
         self.scroll = min(self.scroll, max(0, len(body) - room))
         out = fragments(bar)
         for line in body[self.scroll : self.scroll + max(room, 0)]:
             out.append(("", "\n"))
-            out.extend(fragments(Text(line[: max(columns - 1, 10)])))
+            cut = line.copy()
+            cut.truncate(max(columns - 1, 10))
+            out.extend(fragments(cut))
         return out

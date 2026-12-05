@@ -69,10 +69,17 @@ def test_status_line_colours_low_hp() -> None:
         )
 
     ok, low, bad = (status_text(status(hp), THEME) for hp in (30, 15, 8))
-    assert ok.plain.startswith("Mira L2 · HP 30/40 · MP 0/10 · 12 gold · Day 3, 19:00 · Wendt")
+    assert ok.plain == "♥ 30/40  ◆ 0/10  ● 12 gold  Mira L2 · Day 3, 19:00 · Wendt"
+    assert status_text(status(30), THEME, "TEST").plain.endswith("Wendt · TEST")
 
     def hp_style(text) -> str:  # type: ignore[no-untyped-def]
-        return next(str(s.style) for s in text.spans if "HP" in text.plain[s.start : s.end])
+        return next(
+            str(s.style)
+            for s in text.spans
+            if "30/40" in text.plain[s.start : s.end]
+            or "15/40" in text.plain[s.start : s.end]
+            or "8/40" in text.plain[s.start : s.end]
+        )
 
     assert hp_style(ok) == THEME.style("hp_ok") and hp_style(low) == THEME.style("hp_low")
     assert hp_style(bad) == THEME.style("hp_bad")

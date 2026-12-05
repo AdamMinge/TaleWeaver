@@ -36,33 +36,22 @@ _NAMES = re.compile(r"/([\w-]+)")
 
 
 def status_text(status: StatusLine | None, theme: Theme, extra: str = "", title: str = "") -> Text:
-    """`Mira L2 · HP 30/40 · MP 5/10 · 12 gold · Day 3, 19:00 · Wendt`, then any extra."""
+    """`♥ 30/44  ◆ 5/11  ● 12 gold  Mira L2 · Day 3, 19:00 · Wendt`, then any extra."""
     text = Text()
     if status is None:
-        parts: list[tuple[str, str]] = [(title, "bold")] if title else []
+        if title:
+            text.append(title, style=theme.style("heading"))
     else:
-        hp_style = (
-            "hp_ok"
-            if status.hp * 2 > status.max_hp
-            else "hp_low"
-            if status.hp * 4 > status.max_hp
-            else "hp_bad"
-        )
-        parts = [
-            (f"{status.hero} L{status.level}", "heading"),
-            (f"HP {status.hp}/{status.max_hp}", hp_style),
-            (f"MP {status.mp}/{status.max_mp}", "mp"),
-            (f"{status.coins} {status.currency}", "gold"),
-            (f"Day {status.day}, {status.hour:02d}:00", ""),
-        ]
-        if status.place:
-            parts.append((status.place, ""))
+        hp = theme.hp_style(status.hp, status.max_hp)
+        text.append(f"♥ {status.hp}/{status.max_hp}", style=hp)
+        text.append(f"  ◆ {status.mp}/{status.max_mp}", style=theme.style("mp"))
+        text.append(f"  ● {status.coins} {status.currency}", style=theme.style("gold"))
+        where = [f"{status.hero} L{status.level}", f"Day {status.day}, {status.hour:02d}:00"]
+        where += [status.place] if status.place else []
+        text.append("  " + SEPARATOR.join(where), style=theme.style("dim"))
     if extra:
-        parts.append((extra, "warning"))
-    for i, (part, style) in enumerate(parts):
-        if i:
-            text.append(SEPARATOR, style=theme.style("dim"))
-        text.append(part, style=theme.style(style))
+        text.append(SEPARATOR if text.plain else "", style=theme.style("dim"))
+        text.append(extra, style=theme.style("warning"))
     return text
 
 

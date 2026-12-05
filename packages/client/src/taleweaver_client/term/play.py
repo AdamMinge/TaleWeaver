@@ -408,7 +408,8 @@ class PlaySession:
             return
         if panel.panel == HELP:  # the server's commands, then the client's own
             panel = panel.model_copy(update={"rows": [*panel.rows, *local_help()]})
-        self._say(card(panel, self._theme, self._io.out.width()))
+        currency = self._status.currency if self._status else ""
+        self._say(card(panel, self._theme, self._io.out.width(), currency))
 
     # --- the mechanic screens (they never open each other: play routes them) -------------------
 

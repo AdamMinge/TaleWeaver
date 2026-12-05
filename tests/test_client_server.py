@@ -249,7 +249,7 @@ async def test_the_inline_client_logs_in_starts_a_game_and_plays(tmp_path: Path)
             await Launcher(services, ui, io.out, PLAIN, play).run()
     assert [g.title for g in played] == ["Drowned Road"]
     told = story.getvalue()
-    assert "▸ You  look around" in told and "── Party" in told
+    assert "▸ You  look around" in told and "╭─ Party" in told
 
 
 async def test_reopened_game_shows_the_story_so_far() -> None:
@@ -292,10 +292,10 @@ async def test_the_inline_client_plays_a_scripted_gm_turn(tmp_path: Path) -> Non
             await until(lambda: "You arrive in Wendt." in inline.story(), "the opening")
             assert "Now at: Wendt" in inline.story()
             await inline.type("I ask the ferryman")
-            await until(lambda: "1) Take the marsh road" in inline.story(), "the turn")
+            await until(lambda: " 1  Take the marsh road" in inline.story(), "the turn")
             shown = inline.story()
             assert "▸ You  I ask the ferryman" in shown and "Mira — Presence" in shown
-            assert "Old Haske: Wagons? Fools." in shown
+            assert "❝ Old Haske  Wagons? Fools." in shown
             await inline.leave()
 
 

@@ -1,6 +1,7 @@
 """How the story looks when printed into the terminal: each block, the turn rules, the
 GM's suggestions and command replies as small cards."""
 
+import re
 import zlib
 from collections.abc import Callable, Sequence
 
@@ -8,10 +9,12 @@ from rich.console import Group, RenderableType
 from rich.text import Text
 from taleweaver_protocol import Panel, StoryBlock
 
+from .frame import box
 from .theme import Theme
 
 PLAYER = "▸ You  "
-PREFIX = {"roll": "🎲 ", "change": "◆ "}
+PREFIX = {"roll": "◇ ", "change": "✚ "}  # one cell each (the old dice emoji was two)
+LOSS = ("-", chr(0x2212))  # a change that takes away: red, no gain mark
 TONE = {"good": "roll_good", "mixed": "roll_mixed", "bad": "roll_bad"}
 PREVIOUSLY = "Previously: "
 RULE = "─"
@@ -30,7 +33,7 @@ def _style_of(block: StoryBlock, theme: Theme) -> str:
     if block.kind == "roll":
         return theme.style(TONE.get(block.tone or "", ""))
     if block.kind == "change":
-        return theme.style("change")
+        return theme.style("error" if block.text.startswith(LOSS) else "change")
     if block.kind == "system":
         if block.text.startswith(PREVIOUSLY):
             return _join(theme.style("heading"), "italic" if theme.color else "")
@@ -42,40 +45,75 @@ def render_block(block: StoryBlock, theme: Theme) -> Text:
     if block.kind == "player":
         return Text(PLAYER + block.text, style=_join(theme.style("player"), theme.style("band")))
     if block.kind == "dialogue" and block.speaker:
-        line = Text(f"{block.speaker}: ", style=speaker_style(block.speaker, theme))
+        line = Text(f"❝ {block.speaker}  ", style=speaker_style(block.speaker, theme))
         line.append(block.text, style=theme.style("narration"))
         return line
-    return Text(PREFIX.get(block.kind, "") + block.text, style=_style_of(block, theme))
+    prefix = PREFIX.get(block.kind, "")
+    if block.kind == "change" and block.text.startswith(LOSS):
+        prefix = ""
+    return Text(prefix + block.text, style=_style_of(block, theme))
 
 
 def turn_rule(turn: int, width: int, theme: Theme) -> Text:
-    head = f"{RULE * 2} Turn {turn} "
-    return Text(head + RULE * max(0, width - len(head)), style=theme.style("rule"))
+    """`╶─ turn 12 ───────╴`, as wide as the terminal."""
+    head = f"╶{RULE} turn {turn} "
+    return Text(head + RULE * max(0, width - len(head) - 1) + "╴", style=theme.style("rule"))
 
 
 def suggestions_line(suggestions: Sequence[str], theme: Theme) -> Text:
-    return Text(
-        "  " + "   ".join(f"{i}) {s}" for i, s in enumerate(suggestions, 1)),
-        style=theme.style("suggestion"),
-    )
+    """One suggestion per line, its number as a keycap (typing it picks the move)."""
+    text = Text()
+    for i, suggestion in enumerate(suggestions, 1):
+        if i > 1:
+            text.append("\n")
+        text.append(f" {i} ", style=theme.style("keycap"))
+        text.append(f" {suggestion}", style=theme.style("suggestion"))
+    return text
 
 
-def card(panel: Panel, theme: Theme, width: int) -> RenderableType:
-    """A command's reply: a rule carrying the title, then the rows (headings bold, labels
-    padded to the widest)."""
-    head = f"{RULE * 2} {panel.title} "
-    title = Text(head, style=theme.style("title"))
-    title.append(RULE * max(0, width - len(head)), style=theme.style("rule"))
-    label_width = max((len(label) for label, value in panel.rows if value), default=0)
-    lines: list[RenderableType] = [title]
+VALUE_PATTERNS = (
+    (re.compile(r"HP (\d+)/(\d+)"), "hp"),
+    (re.compile(r"MP \d+/\d+"), "mp"),
+)
+
+
+def styled_value(value: str, theme: Theme, currency: str = "") -> Text:
+    """A panel value with HP, MP and money in their colours (the rest as sent)."""
+    text = Text(value)
+    for pattern, kind in VALUE_PATTERNS:
+        for found in pattern.finditer(value):
+            style = (
+                theme.hp_style(int(found[1]), int(found[2])) if kind == "hp" else theme.style("mp")
+            )
+            text.stylize(style, found.start(), found.end())
+    if currency:
+        for found in re.finditer(rf"\b\d+ {re.escape(currency)}\b", value):
+            text.stylize(theme.style("gold"), found.start(), found.end())
+    return text
+
+
+def panel_lines(panel: Panel, theme: Theme, currency: str = "") -> list[Text]:
+    """Headings bold in the card colour; `label  value` rows, labels dim and padded to the
+    widest, values coloured by what they are."""
+    width = max((len(label) for label, value in panel.rows if value), default=0)
+    lines = []
     for label, value in panel.rows:
         if not value:
-            lines.append(Text(label, style=theme.style("heading")))
+            lines.append(
+                Text(
+                    label, style=f"bold {theme.style('frame_panel')}".strip() if theme.color else ""
+                )
+            )
         else:
-            row = Text(label.ljust(label_width), style=theme.style("dim"))
-            row.append(f"  {value}")
-            lines.append(row)
-    return Group(*lines)
+            row = Text(f"{label.ljust(width)}  ", style=theme.style("dim"))
+            lines.append(row.append_text(styled_value(value, theme, currency)))
+    return lines
+
+
+def card(panel: Panel, theme: Theme, width: int, currency: str = "") -> RenderableType:
+    """A command's reply: a box titled with the panel's title, around its rows."""
+    lines = panel_lines(panel, theme, currency)
+    return Group(*box(panel.title, lines, max(20, width - 1), theme.style("frame_panel")))
 
 
 class StoryPrinter:

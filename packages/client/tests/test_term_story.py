@@ -35,14 +35,14 @@ def test_player_line_is_banded() -> None:
 def test_rolls_are_coloured_by_tone() -> None:
     for tone, name in (("good", "roll_good"), ("mixed", "roll_mixed"), ("bad", "roll_bad")):
         line = render_block(block("roll", "Persuade 14 vs 12", tone=tone), THEME)
-        assert line.plain == "🎲 Persuade 14 vs 12"
+        assert line.plain == "◇ Persuade 14 vs 12"
         assert THEME.style(name) in styles(line)
     assert THEME.style("roll_good") != THEME.style("roll_bad")
 
 
 def test_dialogue_uses_a_stable_speaker_colour() -> None:
     line = render_block(block("dialogue", '"Fools."', speaker="Haske"), THEME)
-    assert line.plain == 'Haske: "Fools."'
+    assert line.plain == '❝ Haske  "Fools."'
     assert speaker_style("Haske", THEME) == speaker_style("Haske", THEME)
     assert speaker_style("Haske", THEME) in styles(line)
     assert speaker_style("Haske", THEME) != speaker_style("Odo", THEME)
@@ -61,7 +61,9 @@ def test_no_color_keeps_markers_but_no_styles() -> None:
         line = render_block(b, plain)
         assert styles(line).strip() == ""
     assert render_block(block("player", "Go"), plain).plain.startswith("▸ You")
-    assert render_block(block("roll", "Hit"), plain).plain.startswith("🎲")
+    assert render_block(block("roll", "Hit"), plain).plain.startswith("◇")
+    assert render_block(block("change", "+5"), plain).plain.startswith("✚")
+    assert render_block(block("dialogue", "Hi", speaker="Odo"), plain).plain.startswith("❝")
 
 
 def test_printer_draws_a_rule_when_the_turn_changes() -> None:
@@ -74,14 +76,16 @@ def test_printer_draws_a_rule_when_the_turn_changes() -> None:
         block("narration", "d", turn=4),
     ):
         drawn += [r.plain for r in printer.feed(b)]  # type: ignore[attr-defined]
-    assert drawn[0].startswith("── Turn 3 ") and len(drawn[0]) == 40
+    assert drawn[0].startswith("╶─ turn 3 ") and len(drawn[0]) == 40
     assert drawn[1:4] == ["a", "b", "c"]
-    assert drawn[4].startswith("── Turn 4 ") and drawn[5] == "d"
+    assert drawn[4].startswith("╶─ turn 4 ") and drawn[5] == "d"
 
 
 def test_turn_rule_and_suggestions() -> None:
-    assert turn_rule(12, 30, THEME).plain == "── Turn 12 " + "─" * 19
-    assert suggestions_line(["Go", "Stay"], THEME).plain == "  1) Go   2) Stay"
+    assert turn_rule(12, 30, THEME).plain == "╶─ turn 12 " + "─" * 18 + "╴"
+    shown = suggestions_line(["Go", "Stay"], THEME)
+    assert shown.plain == " 1  Go\n 2  Stay"  # one per line, the number as a keycap
+    assert any(THEME.style("keycap") in str(s.style) for s in shown.spans)
 
 
 def test_card_pads_labels_and_bolds_headings() -> None:
@@ -91,8 +95,9 @@ def test_card_pads_labels_and_bolds_headings() -> None:
     console = Console(file=StringIO(), width=40, color_system=None)
     console.print(card(panel, THEME, 40))
     out = console.file.getvalue()  # type: ignore[attr-defined]
-    assert "Wendt" in out.splitlines()[0] and "─" in out.splitlines()[0]
+    assert out.splitlines()[0].startswith("╭─ Wendt") and out.splitlines()[-1].startswith("╰")
     assert "Haske  ferryman" in out and "Odo    a boy" in out and "People" in out
+    assert all(len(line) <= 40 for line in out.splitlines())
 
 
 def test_choose_theme_honours_no_color_env() -> None:
@@ -101,3 +106,36 @@ def test_choose_theme_honours_no_color_env() -> None:
     assert not choose_theme(None, False, {"NO_COLOR": "1"}).color
     assert choose_theme(None, False, {"NO_COLOR": ""}).color
     assert not choose_theme("dark", True, {}).color
+
+
+# --- the framed look (plan 12) ---------------------------------------------------------------
+
+
+def test_story_markers() -> None:
+    gain = render_block(block("change", "+1 lead: The silver"), THEME)
+    assert gain.plain == "✚ +1 lead: The silver" and THEME.style("change") in styles(gain)
+    minus = chr(0x2212)  # the minus sign the server writes losses with
+    loss = render_block(block("change", f"{minus}2 gold"), THEME)
+    assert loss.plain == f"{minus}2 gold" and THEME.style("error") in styles(loss)
+    assert render_block(block("change", "-3 HP"), THEME).plain == "-3 HP"
+
+
+def test_cards_are_framed_with_coloured_values() -> None:
+    panel = Panel(
+        panel="party",
+        title="Party",
+        rows=[("Mira L2", "HP 30/44 · MP 5/11"), ("Purse", "50 gold"), ("Members", "")],
+    )
+    shown = card(panel, THEME, 40, currency="gold")
+    lines = shown.renderables  # type: ignore[attr-defined]
+    assert lines[0].plain.startswith("╭─ Party")
+    mira = next(line for line in lines if "Mira" in line.plain)
+
+    def style_of(line: Text, part: str) -> str:
+        at = line.plain.index(part)
+        return " ".join(str(s.style) for s in line.spans if s.start <= at < s.end)
+
+    assert THEME.style("hp_ok") in style_of(mira, "HP 30/44")
+    assert THEME.style("mp") in style_of(mira, "MP 5/11")
+    purse = next(line for line in lines if "Purse" in line.plain)
+    assert THEME.style("gold") in style_of(purse, "50 gold")

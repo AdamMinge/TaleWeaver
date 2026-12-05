@@ -105,15 +105,16 @@ async def test_a_turn_prints_its_blocks_in_order_under_a_rule(tmp_path: Path) ->
         TurnDone(suggestions=["Go", "Stay"]),
     ):
         conn.queue.put_nowait(message)
-    await until(lambda: "1) Go" in t.story(), "suggestions")
+    await until(lambda: " 2  Stay" in t.story(), "suggestions")
     story = t.story()
     order = [
-        "── Turn 1 ",
+        "╶─ turn 1 ",
         "▸ You  I ask",
-        "🎲 Persuade",
+        "◇ Persuade",
         "Haske rubs",
-        'Haske: "Fools."',
-        "1) Go   2) Stay",
+        '❝ Haske  "Fools."',
+        " 1  Go",
+        " 2  Stay",
     ]
     positions = [story.index(part) for part in order]
     assert positions == sorted(positions)
@@ -169,7 +170,7 @@ async def test_command_replies_print_as_cards(tmp_path: Path) -> None:
     await t.type("/look")
     conn.queue.put_nowait(Panel(panel="look", title="Wendt", rows=[("Haske", "ferryman")]))
     await until(lambda: "Wendt" in t.story())
-    assert "── Wendt" in t.story() and "Haske  ferryman" in t.story()
+    assert "╭─ Wendt" in t.story() and "Haske  ferryman" in t.story()
     await t.leave()
 
 
@@ -463,7 +464,7 @@ async def test_victory_then_loot_then_the_story(tmp_path: Path) -> None:
     conn.queue.put_nowait(loot_state())
     conn.queue.put_nowait(block(5, "narration", "The wolf lies still.", turn=2))
     conn.queue.put_nowait(TurnDone(suggestions=["Skin it"]))
-    await until(lambda: "1) Skin it" in t.story())
+    await until(lambda: " 1  Skin it" in t.story())
     assert not [s for s in t.screens.made if s.kind == "loot"]  # not over the fight
     fight.close(None)
     await until(lambda: [s for s in t.screens.made if s.kind == "loot"], "the loot after")
@@ -783,7 +784,7 @@ async def test_screens_get_the_status_line(tmp_path: Path) -> None:
     t = await fight_table(tmp_path, conn)
     fight = t.screens.last("fight")
     await until(lambda: fight.running)
-    assert "HP 30/40" in fight.status_line().plain
+    assert "♥ 30/40" in fight.status_line().plain
     fight.close(None)
     await t.leave()
 
