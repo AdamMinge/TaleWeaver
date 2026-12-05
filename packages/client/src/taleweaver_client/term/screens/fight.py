@@ -85,6 +85,19 @@ def render_side(view: FightView, side: str, theme: Theme) -> tuple[list[Text], f
     return lines, frozenset(optional)
 
 
+def group_actions(choices: list[FightChoice]) -> list[list[FightChoice]]:
+    """Choices of one action together, in the order the server sent them; a choice without
+    an action (a server before 1.10) is an action of its own."""
+    groups: dict[str, list[FightChoice]] = {}
+    for choice in choices:
+        groups.setdefault(choice.action or f"#{choice.index}", []).append(choice)
+    return list(groups.values())
+
+
+def _key(group: list[FightChoice]) -> str:
+    return group[0].action or f"#{group[0].index}"
+
+
 def group_choices(view: FightView) -> dict[str, list[FightChoice]]:
     return {g: [c for c in view.choices if c.group == g] for g in GROUPS}
 
@@ -102,6 +115,8 @@ class FightScreen(InlineScreen):
         self._pick = pick
         self.tab = "actions"
         self.cursor = 0
+        self.aiming: str | None = None  # the action whose targets are shown (step two)
+        self.target = 0  # the cursor among those targets
         self.log: list[str] = []
         self._log_step, self._log_count = -1, 0
         self._ended = ""  # the fight ended unseen (while away): this instead of an outcome
@@ -116,7 +131,10 @@ class FightScreen(InlineScreen):
         super().update_view(view)
         if not self._shown():
             self.tab = "actions"
-        self.cursor = min(self.cursor, max(len(self._shown()) - 1, 0))
+        self.cursor = min(self.cursor, max(len(self._actions()) - 1, 0))
+        if self.aiming is not None and not self._targets():
+            self.aiming = None  # its action is gone (the next step, a reconnect)
+        self.target = min(self.target, max(len(self._targets()) - 1, 0))
 
     def end(self, text: str) -> None:
         """The fight ended while the player was away, or for good: say so; Enter closes."""
@@ -140,12 +158,25 @@ class FightScreen(InlineScreen):
     def _shown(self) -> list[FightChoice]:
         return group_choices(self.view)[self.tab]
 
+    def _actions(self) -> list[list[FightChoice]]:
+        return group_actions(self._shown())
+
+    def _targets(self) -> list[FightChoice]:
+        if self.aiming is None:
+            return []
+        groups = group_actions(self.view.choices)
+        return next((g for g in groups if _key(g) == self.aiming), [])
+
     def title(self) -> str:
         return "FIGHT"
 
     def hint(self) -> Text:
         if self.over:
             return keys([("⏎", "continue")], self._theme)
+        if self.aiming is not None:
+            return keys(
+                [("↑↓", "target"), ("⏎", "act"), ("1-9", "pick"), ("Esc", "back")], self._theme
+            )
         moves = [("↑↓", "choose"), ("⏎", "act"), ("⇥ ←→", "actions/abilities/items")]
         return keys([*moves, ("1-9", "pick")], self._theme)
 
@@ -171,18 +202,18 @@ class FightScreen(InlineScreen):
             return Block(
                 name.upper(), self.style(OUTCOME_STYLES.get(self.view.outcome, "frame_move")), lines
             )
-        shown = self._shown()
+        if self._targets():
+            return self._aim()
         rows = []
-        for i, choice in enumerate(shown):
-            mark = CHOSEN + " " if i == self.cursor else "  "
-            row = Text(mark, style=self.style("chosen"))
+        for i, group in enumerate(self._actions()):
+            first = group[0]
+            here = i == self.cursor
+            name = (first.action_label or first.label) + (f" {NEXT}" if len(group) > 1 else "")
+            row = Text(CHOSEN + " " if here else "  ", style=self.style("chosen"))
             row.append(f"{i + 1}  ", style=self.style("dim"))
-            row.append(
-                choice.label.ljust(LABEL),
-                style="bold" if i == self.cursor and self._theme.color else "",
-            )
-            if choice.detail:
-                row.append(f"  {choice.detail}", style=self.style("dim"))
+            row.append(name.ljust(LABEL), style="bold" if here and self._theme.color else "")
+            if first.detail:
+                row.append(f"  {first.detail}", style=self.style("dim"))
             rows.append(row)
         if not rows:
             rows = [Text("  (nothing here)", style=self.style("dim"))]
@@ -193,6 +224,28 @@ class FightScreen(InlineScreen):
             cursor=self.cursor,
             minimum=MIN_CHOICES,
         )
+
+    def _aim(self) -> Block:
+        """Step two: whom the chosen action is for, each target with its HP when it's one."""
+        targets = self._targets()
+        by_name = {c.name: c for c in self.view.combatants}
+        rows = []
+        for i, choice in enumerate(targets):
+            here = i == self.target
+            row = Text(CHOSEN + " " if here else "  ", style=self.style("chosen"))
+            row.append(f"{i + 1}  ", style=self.style("dim"))
+            name = choice.target or choice.label
+            row.append(name.ljust(NAME), style="bold" if here and self._theme.color else "")
+            who = by_name.get(choice.target)
+            if who is not None and who.alive:
+                hp = self._theme.hp_style(who.hp, who.max_hp)
+                row.append(" ♥ ", style=hp)
+                row.append_text(bar(who.hp, who.max_hp, BAR, hp, self.style("rule")))
+                row.append(f" {who.hp}/{who.max_hp}", style=hp)
+            rows.append(row)
+        action = targets[0].action_label or targets[0].label
+        title = Text(f"{action} → whom?", style=self.style("frame_move"))
+        return Block(title, self.style("frame_move"), rows, cursor=self.target, minimum=MIN_CHOICES)
 
     def body(self, room: int, columns: int) -> list[Text]:
         right = Text(self.view.rating, style=self.style("warning"))
@@ -239,8 +292,22 @@ class FightScreen(InlineScreen):
     def _choose(self, choice: FightChoice) -> None:
         if self.waiting or self.over:
             return
+        self.aiming = None  # the pick is made: the next view starts at the actions
         self.set_waiting("…")
         self._picking = asyncio.ensure_future(self._pick(choice.index, self.view.step))
+
+    def _act(self, index: int) -> None:
+        """An action with one choice is picked at once; with several, its targets open."""
+        if self.waiting or self.over:
+            return
+        actions = self._actions()
+        if index >= len(actions):
+            return
+        group = actions[index]
+        if len(group) == 1:
+            self._choose(group[0])
+        else:
+            self.aiming, self.target = _key(group), 0
 
     def bind(self, kb: KeyBindings) -> None:
         @kb.add("enter")
@@ -248,14 +315,19 @@ class FightScreen(InlineScreen):
             if self.over:
                 self.close(None)
                 return
-            shown = self._shown()
-            if self.cursor < len(shown):
-                self._choose(shown[self.cursor])
+            targets = self._targets()
+            if targets:
+                if self.target < len(targets):
+                    self._choose(targets[self.target])
+                return
+            self._act(self.cursor)
 
         @kb.add("escape")
         def _escape(event: KeyPressEvent) -> None:
             if self.over:
                 self.close(None)
+            elif self.aiming is not None:
+                self.aiming = None  # back to the actions
             else:
                 self.notice = NOT_YET
 
@@ -263,12 +335,19 @@ class FightScreen(InlineScreen):
 
             @kb.add(str(n))
             def _digit(event: KeyPressEvent, n: int = n) -> None:
-                shown = self._shown()
-                if 1 <= n <= len(shown):
+                targets = self._targets()
+                if targets:
+                    if n <= len(targets):
+                        self.target = n - 1
+                        self._choose(targets[n - 1])
+                elif n <= len(self._actions()):
                     self.cursor = n - 1
-                    self._choose(shown[n - 1])
+                    self._act(n - 1)
 
         def step_tab(step: int) -> None:
+            if self.aiming is not None:
+                self.aiming = None  # Tab, like Esc, goes back to the actions
+                return
             if not self.over:
                 self.tab = GROUPS[(GROUPS.index(self.tab) + step) % len(GROUPS)]
                 self.cursor = 0
@@ -285,8 +364,14 @@ class FightScreen(InlineScreen):
 
         @kb.add("up")
         def _up(event: KeyPressEvent) -> None:
-            self.cursor = max(0, self.cursor - 1)
+            if self.aiming is not None:
+                self.target = max(0, self.target - 1)
+            else:
+                self.cursor = max(0, self.cursor - 1)
 
         @kb.add("down")
         def _down(event: KeyPressEvent) -> None:
-            self.cursor = min(max(len(self._shown()) - 1, 0), self.cursor + 1)
+            if self.aiming is not None:
+                self.target = min(max(len(self._targets()) - 1, 0), self.target + 1)
+            else:
+                self.cursor = min(max(len(self._actions()) - 1, 0), self.cursor + 1)

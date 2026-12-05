@@ -7,6 +7,7 @@ from taleweaver_client.term.frame import CHOSEN
 from taleweaver_client.term.screens.fight import (
     NEXT,
     FightScreen,
+    group_actions,
     group_choices,
     render_side,
     render_turn_order,
@@ -277,3 +278,120 @@ def test_the_outcome_replaces_the_move() -> None:
     lines = lines_of(a_view(outcome="victory", choices=[], actor=""), 24, 80)
     joined = "\n".join(lines)
     assert "╭─ VICTORY" in joined and "'s move" not in joined and "Enter: continue" in joined
+
+
+# --- two-step moves: the action, then its target (plan 13) -----------------------------------
+
+
+def tagged(
+    index: int, label: str, action: str, name: str, target: str = "", **kw: Any
+) -> FightChoice:
+    return FightChoice(
+        index=index, label=label, action=action, action_label=name, target=target, **kw
+    )
+
+
+TAGGED = [
+    tagged(0, "Attack Wolf A", "attack", "Attack", "Wolf A"),
+    tagged(1, "Attack Wolf B", "attack", "Attack", "Wolf B"),
+    tagged(2, "Howl on Wolf A", "ability:howl", "Howl", "Wolf A", group="abilities"),
+    tagged(3, "Howl on Wolf B", "ability:howl", "Howl", "Wolf B", group="abilities"),
+    tagged(4, "Defend", "defend", "Defend"),
+    tagged(5, "Flee", "flee", "Flee"),
+]
+
+
+def two_wolves(**kw: Any) -> FightView:
+    foes = [fighter("wolf#1", "Wolf A", "enemy"), fighter("wolf#2", "Wolf B", "enemy", hp=10)]
+    return a_view(**({"combatants": [fighter("hero", "Mira"), *foes], "choices": TAGGED} | kw))
+
+
+def test_group_actions_keeps_order_and_untagged_choices_apart() -> None:
+    groups = group_actions(TAGGED)
+    assert [[c.index for c in g] for g in groups] == [[0, 1], [2, 3], [4], [5]]
+    flat = group_actions(CHOICES)  # a 1.9 server: no action fields
+    assert [[c.index for c in g] for g in flat] == [[c.index] for c in CHOICES]
+
+
+def test_each_action_is_listed_once() -> None:
+    lines = lines_of(two_wolves(), 24, 80)
+    joined = "\n".join(lines)
+    assert sum("Attack" in line and "Wolf" not in line for line in lines) == 1
+    assert f"Attack {NEXT}" in joined and "Attack Wolf" not in joined
+    defend = next(line for line in lines if "Defend" in line)
+    assert NEXT not in defend
+
+
+async def test_enter_on_a_single_target_action_picks_it() -> None:
+    picks = Picks()
+    with term(rows=40, columns=120) as (io, pipe, _, _):
+        screen = FightScreen(io, PLAIN, two_wolves(), picks)
+        task = asyncio.create_task(screen.run())
+        await press(screen, pipe, DOWN + ENTER)  # Defend
+        assert picks.made == [(4, 3)]
+        screen.close()
+        await task
+
+
+async def test_enter_opens_the_targets_and_enter_picks_one() -> None:
+    picks = Picks()
+    with term(rows=40, columns=120) as (io, pipe, _, _):
+        screen = FightScreen(io, PLAIN, two_wolves(), picks)
+        task = asyncio.create_task(screen.run())
+        await press(screen, pipe, ENTER)
+        drawn = shown(screen)
+        assert picks.made == [] and "Attack → whom?" in drawn
+        assert "Esc back" in drawn  # the hint says how to go back
+        assert "Wolf A" in drawn and "Wolf B" in drawn and "▰" in drawn
+        await press(screen, pipe, DOWN + ENTER)
+        assert picks.made == [(1, 3)]
+        screen.close()
+        await task
+
+
+async def test_escape_goes_back_from_the_targets() -> None:
+    with term(rows=40, columns=120) as (io, pipe, _, _):
+        screen = FightScreen(io, PLAIN, two_wolves(), Picks())
+        task = asyncio.create_task(screen.run())
+        await press(screen, pipe, ENTER)
+        assert "whom?" in shown(screen)
+        await press(screen, pipe, ESC)
+        assert "whom?" not in shown(screen) and f"Attack {NEXT}" in shown(screen)
+        await press(screen, pipe, ESC)
+        assert not task.done() and "Finish the fight first." in shown(screen)
+        screen.close()
+        await task
+
+
+async def test_digits_pick_within_each_step() -> None:
+    picks = Picks()
+    with term(rows=40, columns=120) as (io, pipe, _, _):
+        screen = FightScreen(io, PLAIN, two_wolves(), picks)
+        task = asyncio.create_task(screen.run())
+        await press(screen, pipe, "1")
+        assert "Attack → whom?" in shown(screen) and picks.made == []
+        await press(screen, pipe, "2")
+        assert picks.made == [(1, 3)]
+        screen.close()
+        await task
+
+
+async def test_a_view_without_action_fields_keeps_the_flat_list() -> None:
+    picks = Picks()
+    with term(rows=40, columns=120) as (io, pipe, _, _):
+        screen = FightScreen(io, PLAIN, a_view(), picks)
+        assert "Attack Wolf A" in shown(screen) and f"Attack Wolf A {NEXT}" not in shown(screen)
+        task = asyncio.create_task(screen.run())
+        await press(screen, pipe, ENTER)
+        assert picks.made == [(0, 3)]
+        screen.close()
+        await task
+
+
+def test_a_new_view_closes_a_target_step_whose_action_is_gone() -> None:
+    with term(rows=40, columns=120) as (io, _, _, _):
+        screen = FightScreen(io, PLAIN, two_wolves(), Picks())
+        screen.aiming = "attack"
+        assert "whom?" in shown(screen)
+        screen.update_view(two_wolves(choices=[c for c in TAGGED if c.action != "attack"], step=4))
+        assert screen.aiming is None and "whom?" not in shown(screen)
