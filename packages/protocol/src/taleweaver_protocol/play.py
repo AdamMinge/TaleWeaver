@@ -171,6 +171,7 @@ class FightChoice(WireModel):
     action: str = ""  # "attack", "ability:fireball", "item:potion", "defend", "flee"
     action_label: str = ""  # "Attack", "Fireball", "Use Potion"
     target: str = ""  # "Wolf A", "all foes", "Mira"; "" when there's none or it's random
+    target_id: str = ""  # the one combatant targeted (names can repeat); "" for none or several
 
 
 class FightView(WireModel):

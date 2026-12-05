@@ -392,3 +392,9 @@ def test_fight_choice_action_fields_default_empty() -> None:
         index=1, label="Attack Wolf B", action="attack", action_label="Attack", target="Wolf B"
     )
     assert FightChoice.model_validate_json(new.model_dump_json()) == new
+
+
+def test_fight_choice_target_id_defaults_empty() -> None:
+    from taleweaver_protocol import FightChoice
+
+    assert FightChoice(index=0, label="Defend").target_id == ""

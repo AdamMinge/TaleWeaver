@@ -395,3 +395,105 @@ def test_a_new_view_closes_a_target_step_whose_action_is_gone() -> None:
         assert "whom?" in shown(screen)
         screen.update_view(two_wolves(choices=[c for c in TAGGED if c.action != "attack"], step=4))
         assert screen.aiming is None and "whom?" not in shown(screen)
+
+
+# --- plan 14: the target step's edges -------------------------------------------------------
+
+
+def test_two_foes_with_one_name_show_their_own_hp() -> None:
+    foes = [fighter("wolf#1", "Wolf", "enemy", hp=30), fighter("wolf#2", "Wolf", "enemy", hp=10)]
+    choices = [
+        tagged(0, "Attack Wolf", "attack", "Attack", "Wolf", target_id="wolf#1"),
+        tagged(1, "Attack Wolf", "attack", "Attack", "Wolf", target_id="wolf#2"),
+    ]
+    view = a_view(combatants=[fighter("hero", "Mira"), *foes], choices=choices)
+    with term(rows=40, columns=120) as (io, _, _, _):
+        screen = FightScreen(io, PLAIN, view, Picks())
+        screen.aiming = "attack"
+        targets = [
+            line
+            for line in shown(screen).split("\n")
+            if ("Wolf" in line and "♥" in line and "1  " in line) or "2  Wolf" in line
+        ]
+    drawn = "\n".join(targets)
+    assert "30/44" in drawn and "10/44" in drawn
+
+
+def test_a_new_step_closes_the_target_step() -> None:
+    with term(rows=40, columns=120) as (io, _, _, _):
+        screen = FightScreen(io, PLAIN, two_wolves(), Picks())
+        screen.aiming = "attack"
+        screen.update_view(two_wolves(step=4))  # the same action, but a new turn
+        assert screen.aiming is None
+
+
+def test_long_target_names_keep_bars_aligned() -> None:
+    foes = [fighter("a", "Ancient Drake Matriarch", "enemy"), fighter("b", "Imp", "enemy")]
+    choices = [
+        tagged(0, "Attack A", "attack", "Attack", "Ancient Drake Matriarch", target_id="a"),
+        tagged(1, "Attack B", "attack", "Attack", "Imp", target_id="b"),
+    ]
+    view = a_view(combatants=[fighter("hero", "Mira"), *foes], choices=choices)
+    with term(rows=40, columns=120) as (io, _, _, _):
+        screen = FightScreen(io, PLAIN, view, Picks())
+        screen.aiming = "attack"
+        drawn = shown(screen).split("\n")
+        top = next(i for i, line in enumerate(drawn) if "whom?" in line)
+        rows = drawn[top + 1 : top + 3]  # the two target rows
+    hearts = {row.index("♥") for row in rows}
+    assert len(rows) == 2 and len(hearts) == 1  # one column for the bars
+
+
+def test_a_fallen_target_says_so() -> None:
+    party = [fighter("hero", "Mira"), fighter("hal", "Hal", alive=False, hp=0)]
+    foes = [fighter("wolf#1", "Wolf A", "enemy")]
+    choices = [
+        tagged(
+            0, "Raise on Hal", "ability:raise", "Raise", "Hal", target_id="hal", group="abilities"
+        ),
+        tagged(
+            1,
+            "Raise on Mira",
+            "ability:raise",
+            "Raise",
+            "Mira",
+            target_id="hero",
+            group="abilities",
+        ),
+    ]
+    view = a_view(combatants=[*party, *foes], choices=choices)
+    with term(rows=40, columns=120) as (io, _, _, _):
+        screen = FightScreen(io, PLAIN, view, Picks())
+        screen.tab, screen.aiming = "abilities", "ability:raise"
+        hal = next(line for line in shown(screen).split("\n") if "1  Hal" in line)
+    assert "fallen" in hal
+
+
+async def test_one_target_kinds_act_at_once() -> None:
+    choices = [
+        tagged(0, "Rally → all allies", "ability:rally", "Rally", "all allies", group="abilities"),
+        tagged(1, "Guard", "ability:guard", "Guard", "Mira", target_id="hero", group="abilities"),
+        tagged(2, "Wild shot", "ability:shot", "Wild shot", "", group="abilities"),
+    ]
+    picks = Picks()
+    with term(rows=40, columns=120) as (io, pipe, _, _):
+        screen = FightScreen(io, PLAIN, two_wolves(choices=choices), picks)
+        screen.tab = "abilities"
+        task = asyncio.create_task(screen.run())
+        for i, digit in enumerate("123"):
+            await press(screen, pipe, digit)
+            assert picks.made[-1] == (i, 3) and "whom?" not in shown(screen)
+            screen.update_view(two_wolves(choices=choices))
+        screen.close()
+        await task
+
+
+def test_a_digit_while_waiting_moves_nothing() -> None:
+    with term(rows=40, columns=120) as (io, _, _, _):
+        screen = FightScreen(io, PLAIN, two_wolves(), Picks())
+        screen.waiting = True
+        kb = __import__("prompt_toolkit.key_binding", fromlist=["KeyBindings"]).KeyBindings()
+        screen.bind(kb)
+        handler = next(b.handler for b in kb.bindings if b.keys == ("2",))
+        handler(None)
+        assert screen.cursor == 0 and screen.aiming is None

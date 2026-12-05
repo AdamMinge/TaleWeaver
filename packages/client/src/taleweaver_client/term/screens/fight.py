@@ -124,6 +124,8 @@ class FightScreen(InlineScreen):
     # --- what play tells it ------------------------------------------------------------
 
     def update_view(self, view: FightView) -> None:
+        if view.step != self.view.step:
+            self.aiming = None  # a new turn starts at the actions
         self._ended = ""  # the fight goes on after all (a reconnect's late status line)
         self._take_log(view)
         super().update_view(view)
@@ -226,16 +228,22 @@ class FightScreen(InlineScreen):
     def _aim(self) -> Block:
         """Step two: whom the chosen action is for, each target with its HP when it's one."""
         targets = self._targets()
-        by_name = {c.name: c for c in self.view.combatants}
+        by_id = {c.id: c for c in self.view.combatants}
+        by_name = {c.name: c for c in self.view.combatants}  # a server before target_id
         rows = []
         for i, choice in enumerate(targets):
             here = i == self.target
             row = self.mark(here)
             row.append(f"{i + 1}  ", style=self.style("dim"))
-            name = choice.target or choice.label
-            row.append(name.ljust(NAME), style="bold" if here and self._theme.color else "")
-            who = by_name.get(choice.target)
-            if who is not None and who.alive:
+            name = Text(
+                choice.target or choice.label, style="bold" if here and self._theme.color else ""
+            )
+            name.truncate(NAME, pad=True)  # by cells: wide names keep the bars in line
+            row.append_text(name)
+            who = by_id.get(choice.target_id) if choice.target_id else by_name.get(choice.target)
+            if who is not None and not who.alive:
+                row.append("  fallen", style=self.style("dim"))
+            elif who is not None:
                 hp = self._theme.hp_style(who.hp, who.max_hp)
                 row.append(" ♥ ", style=hp)
                 row.append_text(bar(who.hp, who.max_hp, BAR, hp, self.style("rule")))
@@ -332,6 +340,8 @@ class FightScreen(InlineScreen):
 
             @kb.add(str(n))
             def _digit(event: KeyPressEvent, n: int = n) -> None:
+                if self.waiting or self.over:
+                    return  # a pick is in flight: nothing moves
                 targets = self._targets()
                 if targets:
                     if n <= len(targets):

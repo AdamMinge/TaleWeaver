@@ -71,6 +71,11 @@ def action_label(engine: CombatEngine, actor: Combatant, action: Action) -> str:
             return "Flee"
 
 
+def _one(targets: Sequence[str]) -> str:
+    """The one combatant targeted, or "" for none (random) or several (a whole side)."""
+    return targets[0] if len(targets) == 1 else ""
+
+
 def _what(engine: CombatEngine, actor: Combatant, action: Action) -> dict[str, str]:
     """The action a choice belongs to, its name, and whom it targets (since 1.10)."""
     registry = engine.registry
@@ -80,6 +85,7 @@ def _what(engine: CombatEngine, actor: Combatant, action: Action) -> dict[str, s
                 "action": "attack",
                 "action_label": "Attack",
                 "target": engine.state.by_id(target).name,
+                "target_id": target,
             }
         case AbilityAction(ability, targets):
             name = registry.get(Ability, ability).name
@@ -87,6 +93,7 @@ def _what(engine: CombatEngine, actor: Combatant, action: Action) -> dict[str, s
                 "action": f"ability:{ability}",
                 "action_label": name,
                 "target": _target_of(engine, actor, targets),
+                "target_id": _one(targets),
             }
         case ItemAction(item, targets):
             name = f"Use {registry.get(Item, item).name}"
@@ -94,6 +101,7 @@ def _what(engine: CombatEngine, actor: Combatant, action: Action) -> dict[str, s
                 "action": f"item:{item}",
                 "action_label": name,
                 "target": _target_of(engine, actor, targets),
+                "target_id": _one(targets),
             }
         case DefendAction():
             return {"action": "defend", "action_label": "Defend", "target": ""}

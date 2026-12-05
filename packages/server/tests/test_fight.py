@@ -623,3 +623,14 @@ async def test_rated_fills_the_rating_the_same_for_one_seed() -> None:
     bare = fight.model_copy(update={"rating": ""})
     first, again = rated(bare, registry, 7), rated(bare, registry, 7)
     assert first.rating and first.rating == again.rating
+
+
+async def test_choices_carry_the_target_id() -> None:
+    a = await arena()
+    await a.begin(("wolf", "", False), ("wolf", "", False))
+    screen = await a.service.view(a.game_id, a.owner_id)
+    assert screen is not None
+    attacks = [c for c in screen.view.choices if c.action == "attack"]
+    assert [c.target_id for c in attacks] == ["wolf#1", "wolf#2"]
+    defend = next(c for c in screen.view.choices if c.action == "defend")
+    assert defend.target_id == ""
