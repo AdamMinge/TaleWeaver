@@ -95,7 +95,8 @@ class InlineScreen(ABC):
         fixed = (0 if self.framed else 1) + 1 + (1 if self.notice else 0)  # rule, hint, notice
         room = max(0, rows - 1 - fixed)  # one row stays for the status line
         lines = [] if self.framed else [self.rule(columns)]  # a framed screen's box is its title
-        lines += self.body(room, columns)[:room]
+        width = columns - 1 if self.framed else columns  # never the last column: no wrap
+        lines += self.body(room, width)[:room]
         if self.notice:
             style = self.notice_style if self.notice_style != "error" or not self.waiting else "dim"
             lines.append(Text(self.notice, style=self.style(style)))

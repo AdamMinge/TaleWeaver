@@ -3,11 +3,11 @@
 import asyncio
 from typing import Any
 
+from taleweaver_client.term.frame import CHOSEN
 from taleweaver_client.term.screens.fight import (
     NEXT,
     FightScreen,
     group_choices,
-    hp_bar,
     render_side,
     render_turn_order,
 )
@@ -88,27 +88,24 @@ async def press(screen: FightScreen, pipe: Any, keys: str) -> None:
 # --- pure renderers ---------------------------------------------------------------
 
 
-def test_hp_bar_edges() -> None:
-    assert hp_bar(0, 44).count("█") == 0 and len(hp_bar(0, 44)) == 10
-    assert hp_bar(1, 44).count("█") == 1
-    assert hp_bar(44, 44) == "█" * 10
-
-
 def test_turn_order_marks_the_actor() -> None:
     text = render_turn_order(a_view(), THEME)
-    assert text.plain == f"Turn order  ▶Mira {NEXT} Wolf A {NEXT} Mira"
+    assert text.plain == f"▶ Mira {NEXT} Wolf A {NEXT} Mira"
     styles = {text.plain[s.start : s.end]: str(s.style) for s in text.spans}
-    assert "reverse" in styles["▶Mira"] and DARK.red in styles["Wolf A"]
-    assert render_turn_order(a_view(actor=""), THEME).plain.startswith("Turn order  Mira")
+    assert DARK.gold in styles["▶ Mira"] and DARK.red in styles["Wolf A"]
+    assert render_turn_order(a_view(actor=""), THEME).plain.startswith("Mira")
 
 
 def test_sides_show_boss_statuses_known_and_down() -> None:
-    foes = render_side(a_view(), "enemy", THEME).plain
-    assert "Wolf A ★" in foes and "[Stun]" in foes and "weak: Fire" in foes
-    assert "Wolf B" in foes and "down" in foes and "MP" not in foes
-    party = render_side(a_view(), "party", THEME).plain
-    assert "Mira" in party and "HP 30/44" in party and "MP 5/11" in party
-    assert "Wolf" not in party
+    lines, optional = render_side(a_view(), "enemy", THEME)
+    foes = "\n".join(line.plain for line in lines)
+    assert "★ Wolf A" in foes and "Stun" in foes and "weak: Fire" in foes
+    assert "✝ Wolf B" in foes and "down" in foes and "◆" not in foes
+    assert optional == frozenset({1})  # the statuses line goes first when short of rows
+    party_lines, _ = render_side(a_view(), "party", THEME)
+    party = "\n".join(line.plain for line in party_lines)
+    assert "▶ Mira" in party and "♥" in party and "30/44" in party and "◆" in party
+    assert "5/11" in party and "Wolf" not in party
 
 
 def test_choices_grouped_in_server_order() -> None:
@@ -178,7 +175,7 @@ async def test_escape_refuses_until_the_outcome_then_closes() -> None:
         await press(screen, pipe, ESC)
         assert not task.done() and "Finish the fight first." in shown(screen)
         screen.update_view(a_view(outcome="victory", actor="", choices=[], step=9))
-        assert "Victory" in shown(screen) and "Enter: continue" in shown(screen)
+        assert "VICTORY" in shown(screen) and "Enter: continue" in shown(screen)
         await press(screen, pipe, ESC)
         await asyncio.wait_for(task, 2)
     assert picks.made == []
@@ -216,7 +213,7 @@ def test_crowded_fight_fits_80x24() -> None:
         drawn = shown(FightScreen(io, PLAIN, view, Picks()), rows=24, columns=80)
     lines = drawn.rstrip("\n").split("\n")
     assert len(lines) <= 23
-    assert "Member 0:" in drawn and "Turn order" in drawn
+    assert "Member 0's move" in drawn and "FIGHT" in drawn
     assert sum("Attack Foe" in line for line in lines) >= 3
 
 
@@ -225,11 +222,58 @@ def test_narrow_terminals_stack_the_sides() -> None:
         narrow = shown(FightScreen(io, PLAIN, a_view(), Picks()), rows=40, columns=60)
 
     def side_by_side(drawn: str) -> list[str]:
-        return [
-            line for line in drawn.split("\n") if line.startswith("Mira  ") and "Wolf A ★" in line
-        ]
+        return [line for line in drawn.split("\n") if "▶ Mira" in line and "★ Wolf A" in line]
 
     assert not side_by_side(narrow)
     with term(rows=40, columns=120) as (io, _, _, _):
         wide = shown(FightScreen(io, PLAIN, a_view(), Picks()), rows=40, columns=120)
     assert side_by_side(wide)
+
+
+# --- the framed look (plan 12) ---------------------------------------------------------------
+
+
+def lines_of(view: FightView, rows: int, columns: int, cursor: int = 0) -> list[str]:
+    with term(rows=rows, columns=columns) as (io, _, _, _):
+        screen = FightScreen(io, PLAIN, view, Picks())
+        screen.cursor = cursor
+        return shown(screen, rows=rows, columns=columns).rstrip("\n").split("\n")
+
+
+def test_fight_draws_framed_sections_at_80x24() -> None:
+    lines = lines_of(a_view(), 24, 80)
+    assert lines[0].startswith("╭─ FIGHT") and lines[0].endswith("─ fair (60% win) ─╮")
+    assert any("╭─ PARTY" in line and "╭─ FOES" in line for line in lines)
+    assert any(line.startswith("╭─ Mira's move") and "[Actions]" in line for line in lines)
+    joined = "\n".join(lines)
+    assert f"{CHOSEN} 1" in joined and "★ Wolf A" in joined and "✝ Wolf B" in joined
+    assert "♥" in joined and "▰" in joined and "weak: Fire" in joined
+    assert all(len(line) <= 80 for line in lines) and len(lines) <= 23
+
+
+def crowd(log: int = 0, choices: int = 12) -> FightView:
+    party = [fighter(f"p{i}", f"Member {i}", statuses=["Guard"]) for i in range(4)]
+    foes = [fighter(f"f{i}", f"Foe {i}", "enemy", known=["weak: Fire"]) for i in range(6)]
+    picks = [FightChoice(index=i, label=f"Attack Foe {i}") for i in range(choices)]
+    lines = [f"Foe {i % 6} bites Member {i % 4}." for i in range(log)]
+    return a_view(combatants=party + foes, choices=picks, actor="Member 0", log=lines)
+
+
+def test_fight_goes_compact_at_80x16() -> None:
+    lines = lines_of(crowd(), 16, 80)
+    joined = "\n".join(lines)
+    assert "╭" not in joined and "━ PARTY" in joined and "━ Member 0's move" in joined
+    assert f"{CHOSEN} 1" in joined and len(lines) <= 15
+
+
+def test_a_big_fight_fits() -> None:
+    lines = lines_of(crowd(log=30, choices=9), 24, 80, cursor=8)
+    assert len(lines) <= 23 and all(len(line) <= 80 for line in lines)
+    assert any(f"{CHOSEN} 9" in line for line in lines)
+    assert any("bites" in line for line in lines)  # the newest log line stays
+
+
+def test_the_outcome_replaces_the_move() -> None:
+    lines = lines_of(a_view(outcome="victory", choices=[], actor=""), 24, 80)
+    joined = "\n".join(lines)
+    assert "╭─ VICTORY" in joined and "'s move" not in joined and "Enter: continue" in joined

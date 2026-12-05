@@ -119,6 +119,7 @@ class Block:
     minimum: int = 1  # lines it may shrink to
     optional: frozenset[int] = frozenset()  # lines given up before any list shrinks
     rank: int = 0  # lower ranks give up rows first (a fight's log: -1)
+    bare: bool = False  # drawn as plain lines, no box or header (a fight's log)
 
 
 Row = Block | tuple[Block, Block] | Text
@@ -178,8 +179,10 @@ def fit(rows: Sequence[Row], room: int, width: int, theme: Theme) -> list[Text]:
 
 
 def _height(items: Sequence[Text | list[_Shown]], framed: bool) -> int:
-    border = 2 if framed else 1
-    return sum(1 if isinstance(i, Text) else border + max(s.rows for s in i) for i in items)
+    def border(s: _Shown) -> int:
+        return 0 if s.block.bare else 2 if framed else 1
+
+    return sum(1 if isinstance(i, Text) else max(border(s) + s.rows for s in i) for i in items)
 
 
 def _shrink(shown: list[_Shown]) -> bool:
@@ -218,13 +221,16 @@ def _draw(items: Sequence[Text | list[_Shown]], framed: bool, width: int) -> lis
 
 def _block(shown: _Shown, width: int, framed: bool) -> list[Text]:
     b, lines = shown.block, shown.lines()
+    if b.bare:
+        return [_cut(line, width) for line in lines]
     if framed:
         drawn = box(b.title, lines, width, b.style, right=b.right)
         height = 2 + shown.rows
         return drawn + [Text(" " * width)] * (height - len(drawn))
-    out = [compact(b.title, b.style, width, right=b.right)]
-    for line in lines:
-        cut = line.copy()
-        cut.truncate(width)
-        out.append(cut)
-    return out
+    return [compact(b.title, b.style, width, right=b.right), *(_cut(line, width) for line in lines)]
+
+
+def _cut(line: Text, width: int) -> Text:
+    cut = line.copy()
+    cut.truncate(width)
+    return cut
