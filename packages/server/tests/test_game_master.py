@@ -591,3 +591,19 @@ async def test_a_games_models_override_the_servers() -> None:
     await t.gm.take_turn(t.game_id, t.owner_id, "I wait", Sink())
     used = {call.model for call, _ in t.llm.calls[before:]}
     assert used and used <= set(GAME_MODELS)
+
+
+async def test_the_gm_refuses_a_test_game() -> None:
+    from taleweaver_server.domain.errors import DomainError
+
+    t = await table(opened=False)
+    async with memory_uow_factory(t.store)() as uow:
+        game = await uow.games.get(t.game_id)
+        assert game is not None
+        await uow.games.set_options(t.game_id, game.options.model_copy(update={"sandbox": "x"}))
+        await uow.commit()
+    with pytest.raises(DomainError, match=r"No game master in test mode\."):
+        await t.gm.take_turn(t.game_id, t.owner_id, "I wait", Sink())
+    with pytest.raises(DomainError, match=r"No game master in test mode\."):
+        await t.gm.opening(t.game_id, t.owner_id, Sink())
+    assert t.llm.calls == []

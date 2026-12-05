@@ -56,6 +56,7 @@ class StartScenario:
         if scenario is None:
             raise NotFoundError("scenario", scenario_id)
         async with self._uow_factory() as uow:
+            await uow.lock_user(admin.id)  # two starts at once (a double Enter): one game
             for old in await uow.games.list_for_owner(admin.id):
                 if old.options.sandbox == scenario_id:
                     await uow.lock_game(old.id)

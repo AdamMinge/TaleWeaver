@@ -928,3 +928,25 @@ def test_the_dashboard_and_user_page_mark_test_games() -> None:
         page = s.client.get(path).text
         row = re.search(r"A test game.*?</tr>", page, re.S)
         assert row and re.search(r'class="badge [^"]*"[^>]*>\s*test\s*<', row[0]), path
+
+
+def test_a_form_parsed_by_the_csrf_check_is_closed(monkeypatch: Any) -> None:
+    from starlette.datastructures import FormData
+
+    closed: list[bool] = []
+    original = FormData.close
+
+    async def close(self: FormData) -> None:
+        closed.append(True)
+        await original(self)
+
+    monkeypatch.setattr(FormData, "close", close)
+    s = site()
+    s.login()
+    s.client.post(
+        "/admin/logout",
+        data={"csrf": s.csrf()},
+        files={"extra": ("x.txt", b"a file nobody asked for", "text/plain")},
+        follow_redirects=False,
+    )
+    assert closed  # logout takes no form fields: the CSRF check's parse is closed too

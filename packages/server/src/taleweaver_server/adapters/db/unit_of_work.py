@@ -64,6 +64,9 @@ class SqlUnitOfWork:
         """Wait until no other transaction holds this game; held until commit or rollback."""
         await self._conn.execute(_LOCK, {"key": f"game:{game_id}"})
 
+    async def lock_user(self, user_id: UUID) -> None:
+        await self._conn.execute(_LOCK, {"key": f"user:{user_id}"})
+
     async def lock_pack(self, pack_id: str) -> None:
         await self._conn.execute(_LOCK, {"key": f"pack:{pack_id}"})
 

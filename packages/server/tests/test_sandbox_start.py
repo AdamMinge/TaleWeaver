@@ -1,5 +1,6 @@
 """Starting a scenario builds a fresh test game in exactly the scenario's state."""
 
+import asyncio
 import copy
 from typing import Any
 
@@ -137,3 +138,35 @@ async def test_hp_above_the_maximum_is_refused() -> None:
 async def test_equipment_must_fit_its_slot() -> None:
     with pytest.raises(DomainError, match="healing_draught doesn't go in main_hand"):
         await start_one(equipment={"main_hand": "healing_draught"})
+
+
+@pytest.mark.docker
+@pytest.mark.slow
+@pytest.mark.parametrize("uow_factory", ["sql"], indirect=True)
+async def test_start_scenario_in_postgres(uow_factory: Any) -> None:
+    from taleweaver_server.entrypoints.bootstrap import install_builtin_packs
+
+    await install_builtin_packs(uow_factory, FakeClock())
+    admin = user("root", role=UserRole.ADMIN)
+    async with uow_factory() as uow:
+        await uow.users.add(admin)
+        await uow.commit()
+    start = StartScenario(uow_factory, FakeClock(), lambda: 7, SCENARIOS)
+    await asyncio.gather(  # two starts at once (a double Enter) leave one game
+        start.execute(admin, "shop_haggle"), start.execute(admin, "shop_haggle")
+    )
+    async with uow_factory() as uow:
+        shops = [
+            g
+            for g in await uow.games.list_for_owner(admin.id)
+            if g.options.sandbox == "shop_haggle"
+        ]
+    assert len(shops) == 1
+    first = await start.execute(admin, "fight_two_wolves")
+    again = await start.execute(admin, "fight_two_wolves")
+    async with uow_factory() as uow:
+        games = await uow.games.list_for_owner(admin.id)
+        state = await uow.games.get_state(again)
+    assert [g.id for g in games if g.options.sandbox == "fight_two_wolves"] == [again]
+    assert first != again
+    assert state.pending_fight is not None  # the fight scenario's game, stored with its fight

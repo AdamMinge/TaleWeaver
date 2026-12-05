@@ -7,6 +7,7 @@ the engine (`price_of`, moved by the day's haggle); nothing about a basket is st
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 from uuid import UUID
 
 from taleweaver_engine.character import CharacterSheet
@@ -138,7 +139,7 @@ class Basket:
     member_id: str
 
 
-NO_BASKET = Basket({}, {}, "")
+NO_BASKET = Basket(MappingProxyType({}), MappingProxyType({}), "")  # shared: read-only
 
 
 def _price(world: GameWorld, merchant: Entity, basket: Basket, done: str) -> _Priced:

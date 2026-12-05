@@ -931,6 +931,9 @@ class InMemoryUnitOfWork:
     async def lock_game(self, game_id: UUID) -> None:
         await self._lock(f"game:{game_id}")
 
+    async def lock_user(self, user_id: UUID) -> None:
+        await self._lock(f"user:{user_id}")
+
     async def lock_pack(self, pack_id: str) -> None:
         await self._lock(f"pack:{pack_id}")
 

@@ -40,3 +40,21 @@ async def test_the_lifespan_stops_the_refresh_before_it_returns() -> None:
     async with m.app.router.lifespan_context(m.app):
         await asyncio.sleep(0)
     assert cleaned == [True]
+
+
+async def test_stop_lets_the_callers_cancellation_through() -> None:
+    import pytest
+
+    async def slow_cleanup() -> None:
+        try:
+            await asyncio.Event().wait()
+        finally:
+            await asyncio.sleep(0.05)
+
+    inner = asyncio.create_task(slow_cleanup())
+    await asyncio.sleep(0)
+    outer = asyncio.create_task(stop(inner))
+    await asyncio.sleep(0.01)
+    outer.cancel()  # the one stopping is itself cancelled while it waits
+    with pytest.raises(asyncio.CancelledError):
+        await outer

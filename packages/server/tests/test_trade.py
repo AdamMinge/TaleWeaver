@@ -268,3 +268,15 @@ async def test_no_persuade_no_haggle() -> None:
     assert not shop_view(w, find_merchant(w, ""), Basket({}, {}, "")).can_haggle
     with pytest.raises(TradeError, match=re.escape("No one here can haggle.")):
         await m.act("haggle")
+
+
+def test_empty_states_are_immutable() -> None:
+    import pytest
+    from taleweaver_server.application.levelup import NOTHING_STAGED
+    from taleweaver_server.application.trade import NO_BASKET
+
+    for mapping in (NO_BASKET.buys, NO_BASKET.sells, NOTHING_STAGED.raises, NOTHING_STAGED.ranks):
+        with pytest.raises(TypeError):
+            mapping["x"] = 1  # type: ignore[index]
+    with pytest.raises(AttributeError):
+        NOTHING_STAGED.learn.append("x")  # type: ignore[attr-defined]

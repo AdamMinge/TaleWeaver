@@ -3,6 +3,7 @@ the one-point commands, and the camp: the party at a glance."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from types import MappingProxyType
 from uuid import UUID
 
 from taleweaver_engine.character import CharacterSheet
@@ -49,9 +50,9 @@ class LevelUpError(DomainError):
 class Staged:
     """A plan as the player staged it, cleaned of zeros and negatives."""
 
-    raises: dict[str, int]
-    ranks: dict[str, int]
-    learn: list[str]
+    raises: Mapping[str, int]
+    ranks: Mapping[str, int]
+    learn: tuple[str, ...]
 
     @classmethod
     def of(
@@ -60,7 +61,7 @@ class Staged:
         return cls(
             {k: n for k, n in raises.items() if n > 0},
             {k: n for k, n in ranks.items() if n > 0},
-            list(dict.fromkeys(learn)),
+            tuple(dict.fromkeys(learn)),
         )
 
     def is_empty(self) -> bool:
@@ -104,7 +105,7 @@ def _member(world: GameWorld, wanted: str) -> CharacterSheet:
         raise LevelUpError(str(e)) from None
 
 
-NOTHING_STAGED = Staged({}, {}, [])
+NOTHING_STAGED = Staged(MappingProxyType({}), MappingProxyType({}), ())  # shared: read-only
 
 
 def levelup_view(
@@ -174,9 +175,9 @@ def levelup_view(
         attributes=attributes,
         skills=skills,
         abilities=abilities,
-        raises=staged.raises,
-        ranks=staged.ranks,
-        learn=staged.learn,
+        raises=dict(staged.raises),
+        ranks=dict(staged.ranks),
+        learn=list(staged.learn),
         preview=preview,
         problem=problem,
         done=done,

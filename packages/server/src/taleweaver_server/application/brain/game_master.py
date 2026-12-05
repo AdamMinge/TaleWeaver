@@ -110,6 +110,17 @@ def _results(results: Sequence[OpResult]) -> str:
     return "\n".join(f"- {r.summary}" for r in results) or "- nothing changed"
 
 
+NO_GM_IN_TEST = "No game master in test mode."
+
+
+async def _gm_game(uow: UnitOfWork, game_id: UUID, owner_id: UUID) -> Game:
+    """The owner's game, unless it's a test game: those never reach a model."""
+    game = await owned_game(uow, game_id, owner_id)
+    if game.options.sandbox:
+        raise DomainError(NO_GM_IN_TEST)
+    return game
+
+
 class GameMaster:
     def __init__(  # noqa: PLR0913 - the coordinator's collaborators
         self,
@@ -138,12 +149,12 @@ class GameMaster:
         """Open a game that has no turn yet; False when it already began."""
         sink, llm = self._safe(sink), self._access.llm(owner_id, game_id)
         async with self._uow_factory() as uow:  # most games began long ago: don't wait for
-            await owned_game(uow, game_id, owner_id)  # the lock (and a pooled connection)
+            await _gm_game(uow, game_id, owner_id)  # the lock (and a pooled connection)
             if await uow.turns.last(game_id) is not None:  # to find that out
                 return False
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
-            game = await owned_game(uow, game_id, owner_id)
+            game = await _gm_game(uow, game_id, owner_id)
             if await uow.turns.last(game_id) is not None:  # opened meanwhile
                 return False
             await self._access.check(owner_id)
@@ -157,7 +168,7 @@ class GameMaster:
         sink, llm = self._safe(sink), self._access.llm(owner_id, game_id)
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
-            game = await owned_game(uow, game_id, owner_id)
+            game = await _gm_game(uow, game_id, owner_id)
             if game.status == GameStatus.ENDED:
                 raise DomainError(STORY_ENDED)
             if (await uow.games.get_state(game_id)).pending_fight is not None:
@@ -183,7 +194,7 @@ class GameMaster:
         sink, llm = self._safe(sink), self._access.llm(owner_id, game_id)
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
-            game = await owned_game(uow, game_id, owner_id)
+            game = await _gm_game(uow, game_id, owner_id)
             if game.status == GameStatus.ENDED:
                 raise DomainError(STORY_ENDED)
             last = await uow.turns.last(game_id)
