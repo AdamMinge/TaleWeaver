@@ -184,3 +184,78 @@ def test_loot_draws_a_victory_box() -> None:
     with term() as (io, _, _, _):
         lines = text(LootScreen(io, THEME, LOOT)).rstrip("\n").split("\n")
     assert lines[0].startswith("╭─ VICTORY") and lines[-2].startswith("╰")
+
+
+# --- the form screens' shared machinery (plan 14) --------------------------------------------
+
+
+class _Bare:
+    """A minimal screen to test the base's helpers on."""
+
+    @staticmethod
+    def make(io: Any) -> Any:
+        from prompt_toolkit.key_binding import KeyBindings
+        from rich.text import Text
+        from taleweaver_client.term.screens.base import InlineScreen
+
+        class Bare(InlineScreen):
+            def title(self) -> str:
+                return "BARE"
+
+            def hint(self) -> str:
+                return ""
+
+            def body(self, room: int, columns: int) -> list[Text]:
+                return []
+
+            def bind(self, kb: KeyBindings) -> None:
+                pass
+
+        return Bare(io, THEME)
+
+
+async def test_dispatch_ignores_a_second_request_and_keeps_the_task() -> None:
+    started: list[int] = []
+    gate = asyncio.Event()
+
+    async def request(n: int) -> None:
+        started.append(n)
+        await gate.wait()
+
+    with term() as (io, _, _, _):
+        screen = _Bare.make(io)
+        assert screen.dispatch(lambda: request(1)) is True
+        assert screen.dispatch(lambda: request(2)) is False  # one request in flight
+        await asyncio.sleep(0)
+        assert started == [1] and screen.waiting and len(screen._tasks) == 1
+        gate.set()
+        await asyncio.sleep(0.01)
+        assert not screen._tasks  # the finished task is let go
+
+
+def test_confirm_leave_asks_once() -> None:
+    with term() as (io, _, _, _):
+        screen = _Bare.make(io)
+        assert screen.confirm_leave(False, "Leave?") is True  # nothing unsaved
+        assert screen.confirm_leave(True, "Leave?") is False and screen.notice == "Leave?"
+        assert screen.confirm_leave(True, "Leave?") is True
+
+
+def test_columns_keep_the_cursor_on_the_same_item() -> None:
+    from taleweaver_client.term.screens.columns import Columns
+
+    data = {"left": ["a", "b", "c"], "right": ["x"]}
+    cols: Columns[str, str] = Columns(("left", "right"), lambda c: data[c], lambda item: item)
+    cols.move(2)
+    assert cols.current() == "c"
+    held = cols.remember()
+    data["left"] = ["z", "c", "a"]  # the server's new view, in another order
+    cols.keep(held)
+    assert cols.current() == "c"
+    data["left"] = ["a"]  # the item is gone: clamped
+    cols.keep(cols.remember())
+    assert cols.current() == "a"
+    cols.switch()
+    assert cols.focus == "right" and cols.current() == "x"
+    cols.move(1)
+    assert cols.current() == "x"  # wraps within one item

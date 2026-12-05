@@ -2,7 +2,6 @@
 The client works nothing out: choices are the server's labels; a pick sends the choice's
 index and the view's step, and waits for the next view (or an error)."""
 
-import asyncio
 from collections.abc import Awaitable, Callable
 from typing import ClassVar
 
@@ -10,7 +9,7 @@ from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from rich.text import Text
 from taleweaver_protocol import FightChoice, FightView
 
-from ..frame import CHOSEN, Block, Row, bar, fit, keys
+from ..frame import Block, Row, bar, fit, keys
 from ..io import TermIO
 from ..theme import Theme
 from .base import InlineScreen
@@ -120,7 +119,6 @@ class FightScreen(InlineScreen):
         self.log: list[str] = []
         self._log_step, self._log_count = -1, 0
         self._ended = ""  # the fight ended unseen (while away): this instead of an outcome
-        self._picking: asyncio.Task[None] | None = None
         self._take_log(view)
 
     # --- what play tells it ------------------------------------------------------------
@@ -209,7 +207,7 @@ class FightScreen(InlineScreen):
             first = group[0]
             here = i == self.cursor
             name = (first.action_label or first.label) + (f" {NEXT}" if len(group) > 1 else "")
-            row = Text(CHOSEN + " " if here else "  ", style=self.style("chosen"))
+            row = self.mark(here)
             row.append(f"{i + 1}  ", style=self.style("dim"))
             row.append(name.ljust(LABEL), style="bold" if here and self._theme.color else "")
             if first.detail:
@@ -232,7 +230,7 @@ class FightScreen(InlineScreen):
         rows = []
         for i, choice in enumerate(targets):
             here = i == self.target
-            row = Text(CHOSEN + " " if here else "  ", style=self.style("chosen"))
+            row = self.mark(here)
             row.append(f"{i + 1}  ", style=self.style("dim"))
             name = choice.target or choice.label
             row.append(name.ljust(NAME), style="bold" if here and self._theme.color else "")
@@ -293,8 +291,7 @@ class FightScreen(InlineScreen):
         if self.waiting or self.over:
             return
         self.aiming = None  # the pick is made: the next view starts at the actions
-        self.set_waiting("…")
-        self._picking = asyncio.ensure_future(self._pick(choice.index, self.view.step))
+        self.dispatch(lambda: self._pick(choice.index, self.view.step))
 
     def _act(self, index: int) -> None:
         """An action with one choice is picked at once; with several, its targets open."""

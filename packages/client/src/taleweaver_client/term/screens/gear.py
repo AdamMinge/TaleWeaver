@@ -1,9 +1,8 @@
 """The gear screen: one member's worn slots beside the party's bag. Enter acts at once
 (wear, drink or take off); the server answers with the new view and a story line."""
 
-import asyncio
 from collections.abc import Awaitable, Callable
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from rich.text import Text
@@ -14,6 +13,7 @@ from ..io import TermIO
 from ..theme import Theme
 from .base import InlineScreen
 from .card import item_card
+from .columns import Columns
 
 TIMES = chr(0xD7)  # the multiplication sign
 Column = Literal["worn", "bag"]
@@ -76,20 +76,23 @@ class GearScreen(InlineScreen):
         super().__init__(io, theme)
         self.view: GearView = view
         self._send = send
-        self.column: Column = "worn"
-        self.cursor: dict[Column, int] = {"worn": 0, "bag": 0}
-        self._tasks: set[asyncio.Future[Any]] = set()
+        self.columns: Columns[Column, WornLine | GearLine] = Columns(
+            COLUMNS, self._lines, self._key
+        )
+        self.cursor = self.columns.cursor
+
+    @property
+    def column(self) -> Column:
+        return self.columns.focus
+
+    @column.setter
+    def column(self, column: Column) -> None:
+        self.columns.focus = column
 
     def update_view(self, view: GearView) -> None:
-        held = {c: self._key_at(c) for c in COLUMNS}
+        held = self.columns.remember()
         super().update_view(view)
-        for column in COLUMNS:
-            ids = [self._key(line) for line in self._lines(column)]
-            key = held[column]
-            if key in ids:
-                self.cursor[column] = ids.index(key)
-            else:
-                self.cursor[column] = min(self.cursor[column], max(len(ids) - 1, 0))
+        self.columns.keep(held)
 
     def resync(self) -> None:
         self.waiting = False
@@ -102,13 +105,8 @@ class GearScreen(InlineScreen):
     def _key(line: WornLine | GearLine) -> str:
         return line.slot if isinstance(line, WornLine) else line.item
 
-    def _key_at(self, column: Column) -> str | None:
-        lines, i = self._lines(column), self.cursor[column]
-        return self._key(lines[i]) if 0 <= i < len(lines) else None
-
     def _current(self) -> WornLine | GearLine | None:
-        lines, i = self._lines(self.column), self.cursor[self.column]
-        return lines[i] if 0 <= i < len(lines) else None
+        return self.columns.current()
 
     def title(self) -> str:
         return "GEAR"
@@ -167,33 +165,23 @@ class GearScreen(InlineScreen):
         return lines
 
     def _intent(self, action: Literal["look", "wear", "take_off", "use"], **fields: str) -> None:
-        if self.waiting:
-            return
         member = fields.pop("member", self.view.member)
-        self.set_waiting("…")
-        task = asyncio.ensure_future(self._send(GearIntent(member=member, action=action, **fields)))
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self.dispatch(lambda: self._send(GearIntent(member=member, action=action, **fields)))
 
     def bind(self, kb: KeyBindings) -> None:
-        def move(step: int) -> None:
-            lines = self._lines(self.column)
-            if lines:
-                self.cursor[self.column] = (self.cursor[self.column] + step) % len(lines)
-
         @kb.add("up")
         def _up(event: KeyPressEvent) -> None:
-            move(-1)
+            self.columns.move(-1)
 
         @kb.add("down")
         def _down(event: KeyPressEvent) -> None:
-            move(1)
+            self.columns.move(1)
 
         @kb.add("left")
         @kb.add("right")
         @kb.add("tab")
         def _switch(event: KeyPressEvent) -> None:
-            self.column = "bag" if self.column == "worn" else "worn"
+            self.columns.switch()
 
         @kb.add("enter")
         def _act(event: KeyPressEvent) -> None:
@@ -210,11 +198,9 @@ class GearScreen(InlineScreen):
                     self.notice = line.note
 
         def member(step: int) -> None:
-            ids = [id for id, _ in self.view.members]
-            if len(ids) < 2:  # noqa: PLR2004 - someone else to look at
-                return
-            here = ids.index(self.view.member) if self.view.member in ids else 0
-            self._intent("look", member=ids[(here + step) % len(ids)])
+            other = self.next_member(self.view.members, self.view.member, step)
+            if other is not None:
+                self._intent("look", member=other)
 
         @kb.add("[")
         def _previous(event: KeyPressEvent) -> None:

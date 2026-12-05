@@ -3,8 +3,9 @@ screen, erased when done), a title rule, the body, a notice and a key hint, all 
 terminal's height. While a request is out the screen waits: keys that would send are
 ignored until the next view (or an error) arrives."""
 
+import asyncio
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any, ClassVar
 
 from prompt_toolkit.application import Application
@@ -14,6 +15,7 @@ from prompt_toolkit.layout import Layout, Window
 from prompt_toolkit.layout.controls import FormattedTextControl
 from rich.text import Text
 
+from ..frame import CHOSEN
 from ..io import TermIO
 from ..theme import Theme
 from ..widgets import ESCAPE_SECONDS, fragments
@@ -26,6 +28,8 @@ class InlineScreen(ABC):
         self._io, self._theme = io, theme
         self.waiting = False
         self.notice = ""
+        self._tasks: set[asyncio.Future[None]] = set()  # requests in flight, kept referenced
+        self._confirm_leave = False
         self.notice_style = "error"  # "good" for a done line
         self._app: Application[Any] | None = None
         self._closed = False
@@ -66,6 +70,41 @@ class InlineScreen(ABC):
     def set_waiting(self, text: str) -> None:
         self.waiting, self.notice = True, text
         self.invalidate()
+
+    # --- what the form screens share -------------------------------------------------------
+
+    def dispatch(self, start: Callable[[], Awaitable[None]], waiting: str = "…") -> bool:
+        """Send one request: ignored while another is in flight (False); otherwise the
+        screen waits until the next view or an error, and the task is kept referenced."""
+        if self.waiting:
+            return False
+        self._confirm_leave = False
+        self.set_waiting(waiting)
+        task = asyncio.ensure_future(start())
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        return True
+
+    def mark(self, here: bool) -> Text:
+        """The chosen row's mark, or the blank it would take."""
+        return Text(CHOSEN + " " if here else "  ", style=self.style("chosen"))
+
+    def confirm_leave(self, unsaved: bool, notice: str) -> bool:
+        """Esc with unsaved work asks first (False, with the notice); a second Esc leaves."""
+        if unsaved and not self._confirm_leave:
+            self._confirm_leave = True
+            self.notice = notice
+            return False
+        return True
+
+    @staticmethod
+    def next_member(members: list[tuple[str, str]], current: str, step: int) -> str | None:
+        """The member `step` away from `current` (round the party); None alone."""
+        ids = [id for id, _ in members]
+        if len(ids) < 2:  # noqa: PLR2004 - someone else to switch to
+            return None
+        here = ids.index(current) if current in ids else 0
+        return ids[(here + step) % len(ids)]
 
     def invalidate(self) -> None:
         if self._app is not None and self._app.is_running:

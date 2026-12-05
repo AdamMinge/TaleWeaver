@@ -2,9 +2,8 @@
 The basket is the player's input: each change sends the whole basket, and the server's
 view (priced, clamped to stock and bag) replaces it. The client computes nothing."""
 
-import asyncio
 from collections.abc import Awaitable, Callable
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from rich.text import Text
@@ -15,6 +14,7 @@ from ..io import TermIO
 from ..theme import Theme
 from .base import InlineScreen
 from .card import item_card
+from .columns import Columns
 
 LEAVE_FIRST = "Leave without paying? Esc again to leave."
 TIMES = chr(0xD7)  # the multiplication sign
@@ -99,24 +99,26 @@ class ShopScreen(InlineScreen):
         super().__init__(io, theme)
         self.view: ShopView = view
         self._send = send
-        self.column: Column = "wares"
-        self.cursor: dict[Column, int] = {"wares": 0, "bag": 0}
-        self._confirm_leave = False
-        self._tasks: set[asyncio.Future[Any]] = set()
+        self.columns: Columns[Column, ShopLine] = Columns(
+            COLUMNS, self._lines, lambda line: line.item
+        )
+        self.cursor = self.columns.cursor  # per column, kept on the same item across views
+
+    @property
+    def column(self) -> Column:
+        return self.columns.focus
+
+    @column.setter
+    def column(self, column: Column) -> None:
+        self.columns.focus = column
 
     # --- what play tells it ---------------------------------------------------------------
 
     def update_view(self, view: ShopView) -> None:
         """The server's answer: its basket replaces ours; the cursor stays on its item."""
-        held = {c: self._item_at(c) for c in COLUMNS}
+        held = self.columns.remember()
         super().update_view(view)
-        for column in COLUMNS:
-            ids = [line.item for line in self._lines(column)]
-            item = held[column]
-            if item in ids:
-                self.cursor[column] = ids.index(item)
-            else:
-                self.cursor[column] = min(self.cursor[column], max(len(ids) - 1, 0))
+        self.columns.keep(held)
 
     def resync(self) -> None:
         """After a reconnect: ask again with the basket the server last confirmed."""
@@ -127,10 +129,6 @@ class ShopScreen(InlineScreen):
 
     def _lines(self, column: Column) -> list[ShopLine]:
         return self.view.wares if column == "wares" else self.view.bag
-
-    def _item_at(self, column: Column) -> str | None:
-        lines, i = self._lines(column), self.cursor[column]
-        return lines[i].item if 0 <= i < len(lines) else None
 
     def title(self) -> str:
         return "SHOP"
@@ -183,8 +181,6 @@ class ShopScreen(InlineScreen):
     # --- keys ------------------------------------------------------------------------------------
 
     def _intent(self, action: Literal["look", "haggle", "pay"], **change: object) -> None:
-        if self.waiting:
-            return
         view = self.view
         fields: dict[str, object] = {
             "merchant": view.merchant,
@@ -194,22 +190,14 @@ class ShopScreen(InlineScreen):
             "member": view.member,
         }
         fields.update(change)
-        self._confirm_leave = False
-        self.set_waiting("…")
-        task = asyncio.ensure_future(self._send(ShopIntent.model_validate(fields)))
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self.dispatch(lambda: self._send(ShopIntent.model_validate(fields)))
 
     def bind(self, kb: KeyBindings) -> None:
-        def move(step: int) -> None:
-            lines = self._lines(self.column)
-            if lines:
-                self.cursor[self.column] = (self.cursor[self.column] + step) % len(lines)
-
         def add(step: int) -> None:
-            item = self._item_at(self.column)
-            if item is None:
+            line = self.columns.current()
+            if line is None:
                 return
+            item = line.item
             key = "buys" if self.column == "wares" else "sells"
             basket = dict(getattr(self.view, key))
             basket[item] = max(0, basket.get(item, 0) + step)
@@ -217,17 +205,17 @@ class ShopScreen(InlineScreen):
 
         @kb.add("up")
         def _up(event: KeyPressEvent) -> None:
-            move(-1)
+            self.columns.move(-1)
 
         @kb.add("down")
         def _down(event: KeyPressEvent) -> None:
-            move(1)
+            self.columns.move(1)
 
         @kb.add("left")
         @kb.add("right")
         @kb.add("tab")
         def _switch(event: KeyPressEvent) -> None:
-            self.column = "bag" if self.column == "wares" else "wares"
+            self.columns.switch()
 
         @kb.add("enter")
         @kb.add("+")
@@ -248,16 +236,11 @@ class ShopScreen(InlineScreen):
 
         @kb.add("m")
         def _member(event: KeyPressEvent) -> None:
-            ids = [id for id, _ in self.view.members]
-            if len(ids) < 2:  # noqa: PLR2004 - someone else to compare with
-                return
-            here = ids.index(self.view.member) if self.view.member in ids else 0
-            self._intent("look", member=ids[(here + 1) % len(ids)])
+            member = self.next_member(self.view.members, self.view.member, 1)
+            if member is not None:
+                self._intent("look", member=member)
 
         @kb.add("escape")
         def _leave(event: KeyPressEvent) -> None:
-            if (self.view.buys or self.view.sells) and not self._confirm_leave:
-                self._confirm_leave = True
-                self.notice = LEAVE_FIRST
-                return
-            self.close(None)
+            if self.confirm_leave(bool(self.view.buys or self.view.sells), LEAVE_FIRST):
+                self.close(None)

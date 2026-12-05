@@ -1,9 +1,8 @@
 """The level-up screen: stage raises, ranks and abilities, see what they'd change, then
 save them all at once. The server prices nothing here but checks everything."""
 
-import asyncio
 from collections.abc import Awaitable, Callable
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from rich.text import Text
@@ -80,8 +79,6 @@ class LevelUpScreen(InlineScreen):
         self._send = send
         self.section: Section = "attributes"
         self.cursor: dict[Section, int] = dict.fromkeys(SECTIONS, 0)
-        self._confirm_leave = False
-        self._tasks: set[asyncio.Future[Any]] = set()
 
     def update_view(self, view: LevelUpView) -> None:
         super().update_view(view)
@@ -153,8 +150,6 @@ class LevelUpScreen(InlineScreen):
         learn: list[str] | None = None,
         member: str | None = None,
     ) -> None:
-        if self.waiting:
-            return
         view = self.view
         intent = LevelUpIntent(
             member=member or view.member,
@@ -163,11 +158,7 @@ class LevelUpScreen(InlineScreen):
             ranks=dict(view.ranks) if ranks is None else ranks,
             learn=list(view.learn) if learn is None else learn,
         )
-        self._confirm_leave = False
-        self.set_waiting("…")
-        task = asyncio.ensure_future(self._send(intent))
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self.dispatch(lambda: self._send(intent))
 
     def _stage(self, step: int) -> None:
         rows = self._rows(self.section)
@@ -223,11 +214,9 @@ class LevelUpScreen(InlineScreen):
             self._send_plan("save")
 
         def member(step: int) -> None:
-            ids = [id for id, _ in self.view.members]
-            if len(ids) < 2:  # noqa: PLR2004 - someone else to level
-                return
-            here = ids.index(self.view.member) if self.view.member in ids else 0
-            self._send_plan("look", {}, {}, [], member=ids[(here + step) % len(ids)])
+            other = self.next_member(self.view.members, self.view.member, step)
+            if other is not None:
+                self._send_plan("look", {}, {}, [], member=other)
 
         @kb.add("[")
         def _previous(event: KeyPressEvent) -> None:
@@ -239,8 +228,5 @@ class LevelUpScreen(InlineScreen):
 
         @kb.add("escape")
         def _leave(event: KeyPressEvent) -> None:
-            if self._staged() and not self._confirm_leave:
-                self._confirm_leave = True
-                self.notice = LEAVE_FIRST
-                return
-            self.close(None)
+            if self.confirm_leave(self._staged(), LEAVE_FIRST):
+                self.close(None)
