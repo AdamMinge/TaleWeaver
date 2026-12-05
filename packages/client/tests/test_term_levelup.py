@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from taleweaver_client.term.frame import CHOSEN
 from taleweaver_client.term.screens.levelup import (
     LEAVE_FIRST,
     LevelUpScreen,
@@ -54,19 +55,19 @@ def test_section_rows() -> None:
         lrow("might", "Might", 4, staged=2),
         lrow("wits", "Wits", 10, can_add=False, note="max"),
     ]
-    text = plain(render_section("Attributes", rows, 1, True, THEME))
-    assert text[0] == "Attributes"
-    assert text[1].startswith("Might") and "4" in text[1] and "+2" in text[1]
-    assert text[2].startswith("Wits") and "max" in text[2]
+    text = plain(render_section(rows, 1, True, THEME))
+    assert text[0].startswith("  Might") and "4" in text[0] and "+2" in text[0]
+    assert text[1].startswith(f"{CHOSEN} Wits") and "max" in text[1]
 
 
 def test_points_preview_and_problem() -> None:
     shown = "\n".join(plain(render_points(a_view(preview=[("Max hp", f"44 {ARROW} 48")]), THEME)))
-    assert "Level 2 · XP 10/200" in shown and "2 attribute · 1 skill · 1 ability" in shown
+    assert "XP" in shown and "10/200" in shown
+    assert "● 2 attribute" in shown and "● 1 skill" in shown and "● 1 ability" in shown
     assert f"Max hp  44 {ARROW} 48" in shown
-    problem = "\n".join(plain(render_points(a_view(problem="no attribute points left"), THEME)))
+    problem = "\n".join(level_lines(a_view(problem="no attribute points left"), 24))
     assert "no attribute points left" in problem
-    done = "\n".join(plain(render_points(a_view(done=f"Mira: Might 4{ARROW}5."), THEME)))
+    done = "\n".join(level_lines(a_view(done=f"Mira: Might 4{ARROW}5."), 24))
     assert "Mira: Might" in done
 
 
@@ -141,3 +142,37 @@ async def test_the_last_section_keeps_its_cursor_in_view() -> None:
             shown = drawn(screen, rows=24, columns=80)
     assert "Ability 39" in shown
     assert len(shown.rstrip("\n").split("\n")) <= 23
+
+
+# --- the framed look (plan 12) ---------------------------------------------------------------
+
+
+def level_lines(view: LevelUpView, rows: int, columns: int = 80) -> list[str]:
+    with term(rows=rows, columns=columns) as (io, _, _, _):
+        screen = LevelUpScreen(io, THEME, view, Sent())
+        return "".join(p for _, p, *_ in screen.render(rows, columns)).rstrip("\n").split("\n")
+
+
+def test_levelup_draws_framed_sections() -> None:
+    lines = level_lines(
+        a_view(
+            raises={"might": 1},
+            attributes=[lrow("might", "Might", 4, staged=1), lrow("agility", "Agility", 3)],
+        ),
+        24,
+    )
+    assert lines[0].startswith("╭─ LEVEL UP") and "Mira · Level 2" in lines[0]
+    joined = "\n".join(lines)
+    assert "XP" in joined and "▰" in joined and "● 2 attribute" in joined and "● 1 skill" in joined
+    assert any("╭─ ATTRIBUTES" in line and "╭─ SKILLS" in line for line in lines)
+    assert any("╭─ ABILITIES" in line for line in lines)
+    assert f"{CHOSEN} Might" in joined and "+1" in joined
+    assert all(len(line) <= 80 for line in lines) and len(lines) <= 23
+
+
+def test_levelup_goes_compact_when_short() -> None:
+    many = [lrow(f"s{i}", f"Skill {i}", 1) for i in range(12)]
+    lines = level_lines(a_view(skills=many), 12)
+    joined = "\n".join(lines)
+    assert "━ LEVEL UP" in joined and "╭" not in joined and len(lines) <= 11
+    assert f"{CHOSEN} Might" in joined

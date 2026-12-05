@@ -5,8 +5,9 @@ from typing import ClassVar
 
 from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from rich.text import Text
-from taleweaver_protocol import CampView
+from taleweaver_protocol import CampMember, CampView
 
+from ..frame import CHOSEN, Block, bar, fit, keys, ratio
 from ..io import TermIO
 from ..theme import Theme
 from .base import InlineScreen
@@ -23,28 +24,50 @@ class CampScreen(InlineScreen):
         self.cursor = 0
 
     def title(self) -> str:
-        where = " · ".join(p for p in (self.view.when, self.view.place) if p)
-        return f"Camp · {where}" if where else "Camp"
+        return "CAMP"
 
-    def hint(self) -> str:
-        return "↑↓ member · g gear · l level up · r rest · Esc close"
+    def hint(self) -> Text:
+        pairs = [("↑↓", "member"), ("g", "gear"), ("l", "level up"), ("r", "rest")]
+        return keys([*pairs, ("Esc", "close")], self._theme)
+
+    def _member(self, m: CampMember, here: bool, width: int) -> Text:
+        theme = self._theme
+        if m.down:
+            row = Text("  ✝ ", style=theme.style("dim")).append(
+                m.name.ljust(width), style=theme.style("dim")
+            )
+            return row.append(f"  L{m.level}  down", style=theme.style("dim"))
+        row = Text(CHOSEN + " " if here else "  ", style=theme.style("chosen"))
+        row.append(m.name.ljust(width), style=theme.style("heading")).append(
+            f"  L{m.level}  ", style=theme.style("dim")
+        )
+        for glyph, value, width_of, style in (
+            ("♥", m.hp, 10, None),
+            ("◆", m.mp, 5, theme.style("mp")),
+        ):
+            pair = ratio(value)
+            shade = style if style is not None else (theme.hp_style(*pair) if pair else "")
+            row.append(f"{glyph} ", style=shade)
+            if pair and pair[1] > 0:
+                row.append_text(bar(*pair, width_of, shade, theme.style("rule")))
+            row.append(f" {value}  ", style=shade)
+        row.append(f"XP {m.xp}", style=theme.style("status_effect"))
+        if m.points:
+            row.append(f"  ● {m.points} points", style=theme.style("gold"))
+        return row
 
     def body(self, room: int, columns: int) -> list[Text]:
         members = self.view.members
         width = max((len(m.name) for m in members), default=0)
-        out = []
-        for i, m in enumerate(members):
-            row = Text(f"{m.name.ljust(width)}  L{m.level}  HP {m.hp}  MP {m.mp}  XP {m.xp}")
-            if m.points:
-                row.append(f"  {m.points} points", style=self.style("good"))
-            if m.down:
-                row.append("  down", style=self.style("error"))
-            if i == self.cursor:
-                row.stylize("reverse")
-            out.append(row)
+        lines = [self._member(m, i == self.cursor, width) for i, m in enumerate(members)]
         if self.view.usable:
-            out.append(Text(f"Usable: {', '.join(self.view.usable)}", style=self.style("dim")))
-        return out
+            lines.append(Text(f"Usable: {', '.join(self.view.usable)}", style=self.style("dim")))
+        where = " · ".join(p for p in (self.view.when, self.view.place) if p)
+        right = Text(where, style=self.style("dim")) if where else None
+        block = Block(
+            self.title(), self.style("frame_camp"), lines, right=right, cursor=self.cursor
+        )
+        return fit([block], room, columns, self._theme)
 
     def bind(self, kb: KeyBindings) -> None:
         def move(step: int) -> None:

@@ -94,7 +94,6 @@ def render_basket(view: ShopView, theme: Theme) -> list[Text]:
 
 class ShopScreen(InlineScreen):
     kind: ClassVar[str] = "shop"
-    framed: ClassVar[bool] = True
 
     def __init__(self, io: TermIO, theme: Theme, view: ShopView, send: Send) -> None:
         super().__init__(io, theme)

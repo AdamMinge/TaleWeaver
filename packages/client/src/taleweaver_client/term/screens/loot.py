@@ -6,6 +6,7 @@ from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from rich.text import Text
 from taleweaver_protocol import LootView
 
+from ..frame import Block, fit, keys
 from ..io import TermIO
 from ..theme import Theme
 from .base import InlineScreen
@@ -21,20 +22,28 @@ class LootScreen(InlineScreen):
         self.view: LootView = view
 
     def title(self) -> str:
-        return "Loot"
+        return "VICTORY"
 
-    def hint(self) -> str:
-        return "Enter continue · g gear"
+    def hint(self) -> Text:
+        return keys([("⏎", "continue"), ("g", "gear")], self._theme)
 
     def body(self, room: int, columns: int) -> list[Text]:
-        out = []
+        lines = []
         if self.view.coins:
-            out.append(Text(f"+{self.view.coins} {self.view.currency}", style=self.style("gold")))
+            coin = f"+ {self.view.coins} {self.view.currency}"
+            lines.append(Text(coin, style=self.style("gold")))
         for item in self.view.items:
             name = item.name + (f" {TIMES}{item.count}" if item.count > 1 else "")
-            out.append(Text(name, style="bold"))
-            out += [Text(f"  {label}  {value}") for label, value in item.rows]
-        return out
+            lines.append(
+                Text("+ ", style=self.style("good")).append(name, style=self.style("heading"))
+            )
+            width = max((len(label) for label, _ in item.rows), default=0)
+            lines += [
+                Text(f"    {label.ljust(width)}  {value}", style=self.style("dim"))
+                for label, value in item.rows
+            ]
+        block = Block(self.title(), self.style("frame_loot"), lines, minimum=1)
+        return fit([block], room, columns, self._theme)
 
     def bind(self, kb: KeyBindings) -> None:
         @kb.add("enter")

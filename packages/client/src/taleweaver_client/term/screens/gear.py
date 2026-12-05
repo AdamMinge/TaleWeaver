@@ -71,7 +71,6 @@ def render_card(line: WornLine | GearLine, column: Column, theme: Theme) -> list
 
 class GearScreen(InlineScreen):
     kind: ClassVar[str] = "gear"
-    framed: ClassVar[bool] = True
 
     def __init__(self, io: TermIO, theme: Theme, view: GearView, send: Send) -> None:
         super().__init__(io, theme)
@@ -125,10 +124,11 @@ class GearScreen(InlineScreen):
             name, style=self.style("heading")
         )
         right = Text("[ ] member", style=self.style("dim")) if len(view.members) > 1 else None
+        stats = self._stats(columns - 4)  # the header keeps every stat (none cut off)
         worn = render_worn(view.worn, self.cursor["worn"], self.column == "worn", self._theme)
         bag = render_bag(view.bag, self.cursor["bag"], self.column == "bag", self._theme)
         rows: list[Row] = [
-            Block(title, self.style("frame_gear"), self._stats(columns - 4), right=right),
+            Block(title, self.style("frame_gear"), stats, right=right, minimum=len(stats)),
             (
                 Block(
                     "WORN", self.style("frame_worn"), worn, cursor=self.cursor["worn"], minimum=3

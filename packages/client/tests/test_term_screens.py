@@ -55,9 +55,10 @@ async def run_with(screen, keys: str) -> object:  # type: ignore[no-untyped-def]
 def test_camp_rows() -> None:
     with term() as (io, _, _, _):
         shown = text(CampScreen(io, THEME, CAMP))
-    assert "Camp" in shown and "Day 3, 18:00 · Wendt" in shown
-    assert "Mira  L2  HP 30/44  MP 5/11  XP 40/100" in shown and "2 points" in shown
-    assert "Odo " in shown and "down" in shown and f"Usable: Potion {X}2" in shown
+    assert "CAMP" in shown and "Day 3, 18:00 · Wendt" in shown
+    assert "Mira" in shown and "L2" in shown and "30/44" in shown and "5/11" in shown
+    assert "XP 40/100" in shown and "● 2 points" in shown
+    assert "✝ Odo" in shown and "down" in shown and f"Usable: Potion {X}2" in shown
     assert "g gear" in shown and "r rest" in shown
 
 
@@ -75,9 +76,9 @@ async def test_camp_keys_hand_back_choices() -> None:
 def test_loot_lists_items_and_coin() -> None:
     with term() as (io, _, _, _):
         shown = text(LootScreen(io, THEME, LOOT))
-    assert "Loot" in shown and "+5 gold" in shown and f"Potion {X}2" in shown
-    assert "Use  heal 10" in shown and "Dagger" in shown and f"Dagger {X}" not in shown
-    assert "Enter continue" in shown and "g gear" in shown
+    assert "VICTORY" in shown and "+ 5 gold" in shown and f"+ Potion {X}2" in shown
+    assert "Use    heal 10" in shown and "+ Dagger" in shown and f"Dagger {X}" not in shown
+    assert "⏎ continue" in shown and "g gear" in shown
 
 
 async def test_loot_closes_and_g_asks_for_gear() -> None:
@@ -133,7 +134,6 @@ def test_screens_have_no_title_rule_and_bold_keys() -> None:
 
     class Plain(InlineScreen):
         kind = "plain"
-        framed = True
 
         def title(self) -> str:
             return "Plain"
@@ -164,3 +164,23 @@ def test_screens_have_no_title_rule_and_bold_keys() -> None:
     assert styled(drawn, "bold") == "Esc"
     assert styled(failed, DARK.red) == "That didn't work."
     assert styled(done, DARK.green) == "Saved."
+
+
+# --- the framed look (plan 12) ---------------------------------------------------------------
+
+
+def test_camp_draws_bars_and_points() -> None:
+    from taleweaver_client.term.frame import CHOSEN
+
+    with term() as (io, _, _, _):
+        lines = text(CampScreen(io, THEME, CAMP)).rstrip("\n").split("\n")
+    assert lines[0].startswith("╭─ CAMP") and lines[0].endswith("Day 3, 18:00 · Wendt ─╮")
+    mira = next(line for line in lines if "Mira" in line)
+    assert mira.startswith(f"│ {CHOSEN} Mira") and "♥ ▰" in mira and "◆ ▰" in mira
+    assert all(len(line) <= 80 for line in lines)
+
+
+def test_loot_draws_a_victory_box() -> None:
+    with term() as (io, _, _, _):
+        lines = text(LootScreen(io, THEME, LOOT)).rstrip("\n").split("\n")
+    assert lines[0].startswith("╭─ VICTORY") and lines[-2].startswith("╰")

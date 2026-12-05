@@ -9,55 +9,63 @@ from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from rich.text import Text
 from taleweaver_protocol import LevelRow, LevelUpIntent, LevelUpView
 
+from ..frame import CHOSEN, Block, Row, bar, fit, keys, ratio
 from ..io import TermIO
 from ..theme import Theme
-from .base import InlineScreen, windowed
+from .base import InlineScreen
+from .card import ARROW
 
 LEAVE_FIRST = "Leave without saving? Esc again to leave."
 NO_POINTS = "No points left for that."
 Section = Literal["attributes", "skills", "abilities"]
 SECTIONS: tuple[Section, ...] = ("attributes", "skills", "abilities")
-TITLES = {"attributes": "Attributes", "skills": "Skills", "abilities": "Abilities"}
 Send = Callable[[LevelUpIntent], Awaitable[None]]
 
 
-def render_section(
-    title: str, rows: list[LevelRow], cursor: int, focused: bool, theme: Theme
-) -> list[Text]:
-    """The section's title, then one row each: name, value, what's staged, the note."""
-    out = [Text(title, style="bold")]
+def render_section(rows: list[LevelRow], cursor: int, focused: bool, theme: Theme) -> list[Text]:
+    """One row each: the chosen mark (when this section has focus), the name, the value
+    (abilities have none), what's staged in green, the note."""
     if not rows:
-        return [*out, Text("(nothing)", style=theme.style("dim"))]
+        return [Text("  (nothing)", style=theme.style("dim"))]
     width = max(len(r.name) for r in rows)
+    out = []
     for i, r in enumerate(rows):
-        shown_value = r.value or title != "Abilities"
-        row = Text(f"{r.name.ljust(width)}  {r.value:>2}" if shown_value else r.name.ljust(width))
+        here = i == cursor and focused
+        row = Text(CHOSEN + " " if here else "  ", style=theme.style("chosen"))
+        row.append(r.name.ljust(width), style=theme.style("heading") if here else "")
+        if r.value:
+            row.append(f"  {r.value:>2}", style=theme.style("heading"))
         if r.staged:
             row.append(f"  +{r.staged}", style=theme.style("good"))
         if r.note:
             row.append(f"  {r.note}", style=theme.style("dim"))
-        if i == cursor:
-            row.stylize("reverse" if focused else "bold")
         out.append(row)
     return out
 
 
 def render_points(view: LevelUpView, theme: Theme) -> list[Text]:
-    name = dict(view.members).get(view.member, view.member)
-    out = [
-        Text(f"{name} · Level {view.level} · XP {view.xp}", style="bold"),
-        Text(
-            f"Points left: {view.attribute_points} attribute · {view.skill_points} skill"
-            f" · {view.ability_picks} ability"
-        ),
-    ]
-    out += [
-        Text(f"  {label}  {value}", style=theme.style("change")) for label, value in view.preview
-    ]
-    if view.problem:
-        out.append(Text(view.problem, style=theme.style("error")))
-    elif view.done:
-        out.append(Text(view.done, style=theme.style("good")))
+    """The XP bar, the points left (each kind its colour) and what the plan changes."""
+    xp = Text("XP ", style=theme.style("dim"))
+    pair = ratio(view.xp)
+    if pair:
+        xp.append_text(bar(*pair, 24, theme.style("status_effect"), theme.style("rule"))).append(
+            " "
+        )
+    xp.append(view.xp, style=theme.style("status_effect"))
+    points = Text("Points left  ", style=theme.style("dim"))
+    for count, what, style in (
+        (view.attribute_points, "attribute", "frame_attrs"),
+        (view.skill_points, "skill", "frame_skills"),
+        (view.ability_picks, "ability", "frame_level"),
+    ):
+        points.append(f"● {count} {what}   ", style=theme.style(style))
+    out = [xp, points]
+    for label, value in view.preview:
+        before, arrow, after = value.partition(ARROW)
+        row = Text(f"  {label}  ", style=theme.style("dim")).append(before)
+        out.append(
+            row.append(arrow, style=theme.style("rule")).append(after, style=theme.style("change"))
+        )
     return out
 
 
@@ -90,32 +98,46 @@ class LevelUpScreen(InlineScreen):
         return bool(self.view.raises or self.view.ranks or self.view.learn)
 
     def title(self) -> str:
-        return "Level up"
+        return "LEVEL UP"
 
-    def hint(self) -> str:
-        return "↑↓ choose · Tab section · + add · - remove · s save · [ ] member · Esc cancel"
+    def hint(self) -> Text:
+        pairs = [("↑↓", "choose"), ("⇥", "section"), ("+ -", "plan"), ("s", "save")]
+        return keys([*pairs, ("[ ]", "member"), ("Esc", "cancel")], self._theme)
+
+    def _section(self, section: Section, name: str, style: str) -> Block:
+        lines = render_section(
+            self._rows(section), self.cursor[section], self.section == section, self._theme
+        )
+        cursor = self.cursor[section] if self._rows(section) else None
+        return Block(
+            name,
+            self.style(style),
+            lines,
+            cursor=cursor,
+            minimum=2 if section == self.section else 1,
+        )
+
+    def _header(self, title: Text, lines: list[Text]) -> Block:
+        return Block(title, self.style("frame_level"), lines, minimum=len(lines))  # all of it
 
     def body(self, room: int, columns: int) -> list[Text]:
-        points = render_points(self.view, self._theme)
-        left = max(0, room - len(points))
-        others = [s for s in SECTIONS if s != self.section]
-        # the open section gets what's left after the other two's titles and current rows
-        out: list[Text] = []
-        for section in SECTIONS:
-            rows = render_section(
-                TITLES[section],
-                self._rows(section),
-                self.cursor[section],
-                self.section == section,
-                self._theme,
-            )
-            title, lines = rows[0], rows[1:]
-            if section == self.section:
-                height = max(1, left - 1 - 2 * len(others))  # after its own title
-                out += [title, *windowed(lines, self.cursor[section], height)]
-            else:
-                out += [title, *windowed(lines, self.cursor[section], 1)]
-        return [*points, *out]
+        view = self.view
+        name = dict(view.members).get(view.member, view.member)
+        title = Text("LEVEL UP  ", style=self.style("frame_level"))
+        title.append(f"{name} · Level {view.level}", style=self.style("heading"))
+        rows: list[Row] = [
+            self._header(title, render_points(view, self._theme)),
+            (
+                self._section("attributes", "ATTRIBUTES", "frame_attrs"),
+                self._section("skills", "SKILLS", "frame_skills"),
+            ),
+            self._section("abilities", "ABILITIES", "frame_level"),
+        ]
+        if view.problem:
+            rows.append(Text(view.problem, style=self.style("error")))
+        elif view.done:
+            rows.append(Text(view.done, style=self.style("good")))
+        return fit(rows, room, columns, self._theme)
 
     def _send_plan(
         self,

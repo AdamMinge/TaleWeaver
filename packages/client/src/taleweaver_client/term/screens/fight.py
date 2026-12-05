@@ -95,7 +95,6 @@ def _lines(text: Text) -> list[Text]:
 
 class FightScreen(InlineScreen):
     kind: ClassVar[str] = "fight"
-    framed: ClassVar[bool] = True
 
     def __init__(self, io: TermIO, theme: Theme, view: FightView, pick: Pick) -> None:
         super().__init__(io, theme)
