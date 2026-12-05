@@ -430,3 +430,13 @@ def test_a_lead_gets_a_line_when_found_and_when_followed() -> None:
         2,
     )
     assert [line.text for line in followed.lines] == ["Lead followed: The ferryman's rumour"]
+
+
+def test_every_op_has_a_resolver() -> None:
+    import typing
+
+    from taleweaver_server.application.brain.resolve import registered
+    from taleweaver_server.domain.plan import Operation
+
+    ops = set(typing.get_args(typing.get_args(Operation)[0]))
+    assert ops and ops <= registered()
