@@ -22,7 +22,9 @@ SECTIONS: tuple[Section, ...] = ("attributes", "skills", "abilities")
 Send = Callable[[LevelUpIntent], Awaitable[None]]
 
 
-def render_section(rows: list[LevelRow], cursor: int, focused: bool, theme: Theme) -> list[Text]:
+def render_section(
+    rows: list[LevelRow], cursor: int, focused: bool, theme: Theme, *, numbered: bool = True
+) -> list[Text]:
     """One row each: the chosen mark (when this section has focus), the name, the value
     (abilities have none), what's staged in green, the note."""
     if not rows:
@@ -33,7 +35,7 @@ def render_section(rows: list[LevelRow], cursor: int, focused: bool, theme: Them
         here = i == cursor and focused
         row = Text(CHOSEN + " " if here else "  ", style=theme.style("chosen"))
         row.append(r.name.ljust(width), style=theme.style("heading") if here else "")
-        if r.value:
+        if numbered:  # attributes and skills, untrained ones at 0; abilities have no value
             row.append(f"  {r.value:>2}", style=theme.style("heading"))
         if r.staged:
             row.append(f"  +{r.staged}", style=theme.style("good"))
@@ -106,7 +108,11 @@ class LevelUpScreen(InlineScreen):
 
     def _section(self, section: Section, name: str, style: str) -> Block:
         lines = render_section(
-            self._rows(section), self.cursor[section], self.section == section, self._theme
+            self._rows(section),
+            self.cursor[section],
+            self.section == section,
+            self._theme,
+            numbered=section != "abilities",
         )
         cursor = self.cursor[section] if self._rows(section) else None
         return Block(

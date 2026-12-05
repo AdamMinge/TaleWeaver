@@ -176,3 +176,14 @@ def test_levelup_goes_compact_when_short() -> None:
     joined = "\n".join(lines)
     assert "━ LEVEL UP" in joined and "╭" not in joined and len(lines) <= 11
     assert f"{CHOSEN} Might" in joined
+
+
+def test_untrained_skills_show_their_zero() -> None:
+    rows = [lrow("melee", "Melee", 2), lrow("archery", "Archery", 0, staged=1)]
+    text = plain(render_section(rows, 1, True, THEME))
+    assert text[0].startswith("  Melee") and text[0].rstrip().endswith("2")
+    assert " 0  +1" in text[1]
+    abilities = plain(
+        render_section([lrow("cleave", "Cleave", 0, note="2 MP")], 0, True, THEME, numbered=False)
+    )
+    assert " 0" not in abilities[0]

@@ -170,12 +170,19 @@ def fit(rows: Sequence[Row], room: int, width: int, theme: Theme) -> list[Text]:
     for framed in (True, False):
         shown = [s for item in items if isinstance(item, list) for s in item]
         for s in shown:
-            s.keep_optional, s.rows = True, s.available()
+            s.keep_optional = True  # first: available() reads it
+            s.rows = s.available()
         while _height(items, framed) > room and _shrink(shown):
             pass
-        if _height(items, framed) <= room or not framed:
-            return _draw(items, framed, width)[:room]
-    return []  # unreachable: the compact pass always returns
+        if _height(items, framed) <= room:
+            return _draw(items, framed, width)
+    # Even compact at the minimums is too tall (a tiny terminal): blocks without a cursor
+    # give up rows next, and what still doesn't fit goes from the top, so the cursor's list
+    # and the lines under it (a notice, a basket) stay.
+    while _height(items, False) > room and _squeeze(shown):
+        pass
+    drawn = _draw(items, False, width)
+    return drawn[-room:] if room > 0 else []
 
 
 def _height(items: Sequence[Text | list[_Shown]], framed: bool) -> int:
@@ -193,10 +200,20 @@ def _shrink(shown: list[_Shown]) -> bool:
             return True
     for s in shown:
         if s.keep_optional and s.block.optional:
-            s.keep_optional, s.rows = False, min(s.rows, s.available())
+            s.keep_optional = False  # first: available() reads it
+            s.rows = min(s.rows, s.available())
             return True
     for s in sorted(shown, key=lambda s: s.block.rank):
         if s.rows > s.block.minimum:
+            s.rows -= 1
+            return True
+    return False
+
+
+def _squeeze(shown: list[_Shown]) -> bool:
+    """Below the minimums: a row from a block with no cursor (the lowest rank first)."""
+    for s in sorted(shown, key=lambda s: s.block.rank):
+        if s.block.cursor is None and s.rows > 0:
             s.rows -= 1
             return True
     return False

@@ -184,3 +184,11 @@ async def test_a_tab_the_player_asks_for_prints_and_is_kept(tmp_path: Path) -> N
     await until(lambda: "row 1" in t.story())
     assert "stats" in t.prompt.panel.panels
     await t.leave()
+
+
+def test_without_colour_the_current_tab_is_bracketed() -> None:
+    panel = TabPanel()
+    panel.open = True
+    panel.keep(stats())
+    drawn = text_of(panel.fragments(24, 80, THEME))  # THEME has colours off
+    assert "[Stats]" in drawn and "[Skills]" not in drawn

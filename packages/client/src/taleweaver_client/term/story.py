@@ -4,8 +4,9 @@ GM's suggestions and command replies as small cards."""
 import re
 import zlib
 from collections.abc import Callable, Sequence
+from io import StringIO
 
-from rich.console import Group, RenderableType
+from rich.console import Console, Group, RenderableType
 from rich.text import Text
 from taleweaver_protocol import Panel, StoryBlock
 
@@ -92,28 +93,35 @@ def styled_value(value: str, theme: Theme, currency: str = "") -> Text:
     return text
 
 
-def panel_lines(panel: Panel, theme: Theme, currency: str = "") -> list[Text]:
+def panel_lines(
+    panel: Panel, theme: Theme, currency: str = "", wrap: int | None = None
+) -> list[Text]:
     """Headings bold in the card colour; `label  value` rows, labels dim and padded to the
-    widest, values coloured by what they are."""
+    widest, values coloured by what they are. With `wrap`, long values wrap to that width
+    under their own column (a note or a codex entry is read in full)."""
     width = max((len(label) for label, value in panel.rows if value), default=0)
+    heading = f"bold {theme.style('frame_panel')}".strip() if theme.color else ""
+    console = Console(file=StringIO(), width=max(wrap or 0, 10))
     lines = []
     for label, value in panel.rows:
         if not value:
-            lines.append(
-                Text(
-                    label, style=f"bold {theme.style('frame_panel')}".strip() if theme.color else ""
-                )
-            )
-        else:
-            row = Text(f"{label.ljust(width)}  ", style=theme.style("dim"))
-            lines.append(row.append_text(styled_value(value, theme, currency)))
+            lines.append(Text(label, style=heading))
+            continue
+        text = styled_value(value, theme, currency)
+        room = max(10, (wrap or 0) - width - 2)
+        parts = list(text.wrap(console, room)) if wrap is not None else [text]
+        for i, part in enumerate(parts):
+            lead = label.ljust(width) if i == 0 else " " * width
+            lines.append(Text(f"{lead}  ", style=theme.style("dim")).append_text(part))
     return lines
 
 
 def card(panel: Panel, theme: Theme, width: int, currency: str = "") -> RenderableType:
-    """A command's reply: a box titled with the panel's title, around its rows."""
-    lines = panel_lines(panel, theme, currency)
-    return Group(*box(panel.title, lines, max(20, width - 1), theme.style("frame_panel")))
+    """A command's reply: a box titled with the panel's title, around its rows (long
+    values wrap inside it)."""
+    outer = max(20, width - 1)
+    lines = panel_lines(panel, theme, currency, wrap=outer - 4)
+    return Group(*box(panel.title, lines, outer, theme.style("frame_panel")))
 
 
 class StoryPrinter:

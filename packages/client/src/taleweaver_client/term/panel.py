@@ -73,8 +73,10 @@ class TabPanel:
         """The tab bar, then the tab's rows: `height` lines in all (default: `height(rows)`)."""
         bar = Text()
         for tab in TABS:
-            style = theme.style("chosen") if tab == self.tab else theme.style("dim")
-            bar.append(f" {LABELS[tab]} ", style=style)
+            here = tab == self.tab
+            style = theme.style("chosen") if here else theme.style("dim")
+            label = f"[{LABELS[tab]}]" if here and not theme.color else f" {LABELS[tab]} "
+            bar.append(label, style=style)  # without colour, brackets mark the open tab
         if self.member:
             bar.append(f"  {self.member}", style=theme.style("gold"))
         panel = self.panels.get(self.tab)

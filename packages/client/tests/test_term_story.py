@@ -139,3 +139,12 @@ def test_cards_are_framed_with_coloured_values() -> None:
     assert THEME.style("mp") in style_of(mira, "MP 5/11")
     purse = next(line for line in lines if "Purse" in line.plain)
     assert THEME.style("gold") in style_of(purse, "50 gold")
+
+
+def test_long_card_values_wrap_inside_the_box() -> None:
+    long = "The ferryman says the wagons went north before the flood, " * 4
+    panel = Panel(panel="notes", title="Notes", rows=[("1", long.strip())])
+    lines = [line.plain for line in card(panel, THEME, 60).renderables]  # type: ignore[attr-defined]
+    assert all(len(line) <= 60 for line in lines) and len(lines) > 4
+    inside = " ".join(line.strip("│ ").strip() for line in lines[1:-1])
+    assert " ".join(long.split()) in " ".join(inside.split()).replace("1  ", "", 1)

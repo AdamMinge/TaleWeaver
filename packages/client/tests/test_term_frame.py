@@ -170,3 +170,32 @@ def test_free_lines_pass_through_and_are_cut_to_width() -> None:
 
     drawn = plain(fit([Text("x" * 100), block("A", 1)], 10, 40, THEME))
     assert drawn[0] == "x" * 40 and drawn[1].startswith("╭─ A")
+
+
+# --- review fixes ----------------------------------------------------------------------------
+
+
+def test_compact_after_framed_keeps_every_member() -> None:
+    from taleweaver_client.term.frame import Block, fit
+
+    party = Block(
+        "PARTY",
+        "green",
+        [Text(t) for t in ("Hero0", "mp0", "Hero1", "mp1", "Hero2", "mp2", "Hero3", "mp3")],
+        optional=frozenset({1, 3, 5, 7}),
+        minimum=4,
+    )
+    moves = block("MOVES", 6, minimum=6, cursor=0)  # framed needs 17 rows at least
+    drawn = plain(fit([block("HEAD", 1, minimum=1), party, moves], 14, 80, THEME))
+    assert drawn[0].startswith("━ HEAD")  # compact
+    assert all(f"Hero{i}" in "\n".join(drawn) for i in range(4))  # and nobody hidden
+    assert not any(line.strip() == "" for line in drawn)  # no blank rows
+
+
+def test_when_nothing_fits_the_cursor_and_free_lines_stay() -> None:
+    from taleweaver_client.term.frame import Block, fit
+
+    big = Block("SIDES", "red", [Text(f"side {i}") for i in range(10)], minimum=10)
+    moves = Block("MOVES", "gold", [Text(f"move {i}") for i in range(6)], cursor=5, minimum=3)
+    drawn = plain(fit([big, moves, Text("Saved.")], 8, 80, THEME))
+    assert len(drawn) <= 8 and "move 5" in "\n".join(drawn) and drawn[-1] == "Saved."
