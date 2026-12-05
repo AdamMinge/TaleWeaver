@@ -33,7 +33,7 @@ from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 from taleweaver_server.domain.world import EntityKind
 
 from .command_base import CommandContext, CommandError, echo, member
-from .games import GameWorld, closed_reason, world_in
+from .games import GameWorld, closed_reason, locked_world, world_in
 from .gear import hp_mp
 from .views import story_block
 
@@ -212,19 +212,18 @@ class LevelUpService:
 
     async def act(self, game_id: UUID, owner_id: UUID, intent: LevelUpIntent) -> LevelUpStep:
         staged = Staged.of(intent.raises, intent.ranks, intent.learn)
-        async with self._uow_factory() as uow:
-            await uow.lock_game(game_id)
-            world = await world_in(uow, game_id, owner_id)
-            if reason := closed_reason(world):
-                raise LevelUpError(reason)
+        async with locked_world(self._uow_factory, game_id, owner_id, LevelUpError) as (
+            uow,
+            world,
+        ):
             sheet = _member(world, intent.member)
             if intent.action == "look":
                 view = levelup_view(world, sheet.id, staged)
                 return LevelUpStep(ScreenState(screen="levelup", view=view), [])
             blocks = await _save(uow, world, sheet, staged, self._clock)
-            world = await world_in(uow, game_id, owner_id)
+            after = await world_in(uow, game_id, owner_id)
             await uow.commit()
-        view = levelup_view(world, sheet.id, NOTHING_STAGED, done=blocks[0].text)
+        view = levelup_view(after, sheet.id, NOTHING_STAGED, done=blocks[0].text)
         return LevelUpStep(ScreenState(screen="levelup", view=view), blocks)
 
 

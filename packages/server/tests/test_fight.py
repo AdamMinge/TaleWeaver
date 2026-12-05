@@ -735,3 +735,15 @@ async def test_choices_carry_their_action_and_target() -> None:
         "Cleave",
         "all foes",
     )
+
+
+async def test_rated_fills_the_rating_the_same_for_one_seed() -> None:
+    from taleweaver_server.application.fight import rated
+
+    a = await arena()
+    fight = await a.begin(("wolf", "", False))
+    async with memory_uow_factory(a.store)() as uow:
+        registry = await uow.content.registry(a.game_id)
+    bare = fight.model_copy(update={"rating": ""})
+    first, again = rated(bare, registry, 7), rated(bare, registry, 7)
+    assert first.rating and first.rating == again.rating

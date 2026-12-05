@@ -25,7 +25,6 @@ from taleweaver_engine.dice import Dice
 from taleweaver_engine.economy.haggle import Attitude
 from taleweaver_engine.economy.prices import price_of
 from taleweaver_engine.economy.rewards import coin_amount, reward_item, xp_amount
-from taleweaver_engine.encounter import rate
 from taleweaver_engine.progression import add_xp
 from taleweaver_engine.stats import Attribute
 from taleweaver_protocol import Tone
@@ -59,14 +58,12 @@ from taleweaver_server.domain.plan import (
 )
 from taleweaver_server.domain.world import ENTITY_ID, Entity, EntityKind, EntityStatus
 
-from ..fight import setup_fight
+from ..fight import RATING_SEEDS, fight_rating, setup_fight
 from .state import TurnState
 
 MAX_PARTY = 4
 MAX_FOES = 6
 MAX_WARES = 12
-RATING_RUNS = 40
-RATING_SEEDS = 1_000_000
 MAX_COUNT = 20
 MAX_PASS_HOURS = 72
 MAX_REST_HOURS = 24
@@ -558,10 +555,7 @@ def _start_combat(op: StartCombat, state: TurnState) -> Applied:
         started_turn=state.number,
         rating="",
     )
-    seed = state.dice.d(RATING_SEEDS, "fight_rating")
-    rating = rate(
-        fight.party, fight.foes, state.registry, fight.inventory, seed=seed, runs=RATING_RUNS
-    )
+    rating = fight_rating(fight, state.registry, state.dice.d(RATING_SEEDS, "fight_rating"))
     state.fight = fight.model_copy(update={"rating": str(rating)})
     foes = ", ".join(sheet.name for sheet in fight.foes)
     return Applied(

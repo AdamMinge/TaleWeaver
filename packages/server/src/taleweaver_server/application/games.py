@@ -1,6 +1,7 @@
 """Creating a game (a frozen copy of its pack, a hero, gear and a purse) and loading it."""
 
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -210,3 +211,17 @@ class LoadGameWorld:
                 inventory=await uow.inventory.counts(game_id),
                 entities=tuple(await uow.entities.list(game_id)),
             )
+
+
+@asynccontextmanager
+async def locked_world(
+    uow_factory: UnitOfWorkFactory, game_id: UUID, owner_id: UUID, error: type[DomainError]
+) -> AsyncIterator[tuple[UnitOfWork, GameWorld]]:
+    """The screen services' first step: the game locked and loaded for its owner, refused
+    with `error` while it can't be changed (it ended, or a fight is on). The caller commits."""
+    async with uow_factory() as uow:
+        await uow.lock_game(game_id)
+        world = await world_in(uow, game_id, owner_id)
+        if reason := closed_reason(world):
+            raise error(reason)
+        yield uow, world

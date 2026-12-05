@@ -30,7 +30,7 @@ class Action(WireModel):
 
 
 class Command(WireModel):
-    """A slash command the server answers with data (/party, /inv, ...)."""
+    """A slash command the server answers with data (/party, /inventory, ...)."""
 
     type: Literal["command"] = "command"
     name: str

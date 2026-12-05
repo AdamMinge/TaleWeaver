@@ -6,7 +6,6 @@ from uuid import UUID
 from taleweaver_engine.character import CharacterSheet, from_archetype, sheet_stats
 from taleweaver_engine.content import Archetype, Creature, Item
 from taleweaver_engine.dice import Dice
-from taleweaver_engine.encounter import rate
 from taleweaver_engine.registry import Registry
 
 from taleweaver_server.domain.errors import DomainError, NotFoundError
@@ -22,13 +21,11 @@ from taleweaver_server.domain.sandbox import FightOpens, Member, Scenario
 from taleweaver_server.domain.world import Entity, EntityKind
 
 from .admin import audit, require_admin
-from .fight import FightService, setup_fight
+from .fight import RATING_SEEDS, FightService, rated, setup_fight
 from .games import NewGame, create_game_in
 
 PLACE_ID = "proving-ground"
 PLACE_NAME = "The Proving Ground"
-RATING_RUNS = 40  # as a real fight's (brain/resolve.py)
-RATING_SEEDS = 1_000_000
 
 
 class ListScenarios:
@@ -97,11 +94,7 @@ class StartScenario:
             started_turn=state.turn,
             rating="",
         )
-        seed = Dice.restore(state.dice).d(RATING_SEEDS, "fight_rating")
-        rating = rate(
-            fight.party, fight.foes, registry, fight.inventory, seed=seed, runs=RATING_RUNS
-        )
-        fight = fight.model_copy(update={"rating": str(rating)})
+        fight = rated(fight, registry, Dice.restore(state.dice).d(RATING_SEEDS, "fight_rating"))
         # No tactician here: a test game never has a game master (bosses use the policy).
         await FightService(self._uow_factory, self._clock).start(uow, game_id, fight)
 

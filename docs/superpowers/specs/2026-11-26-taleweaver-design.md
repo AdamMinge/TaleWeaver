@@ -376,7 +376,7 @@ reference for each behaviour.
   - a comparison card against what someone wears
   - one haggle per merchant per day
   - one payment for the whole basket
-- **Gear (`/gear [who]`, `/inv`):**
+- **Gear (`/gear [who]`, `/inventory`):**
   - slots beside the party bag
   - wear, drink or take off
   - switch member

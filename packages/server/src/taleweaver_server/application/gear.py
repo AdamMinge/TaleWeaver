@@ -28,7 +28,7 @@ from taleweaver_server.domain.models import NewBlock, StoredBlock
 from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 
 from .command_base import CommandContext, CommandError, member
-from .games import GameWorld, closed_reason, world_in
+from .games import GameWorld, closed_reason, locked_world, world_in
 from .views import item_rows
 
 ONLY_IN_A_FIGHT = "only in a fight"
@@ -130,11 +130,7 @@ class GearService:
         self._clock = clock
 
     async def act(self, game_id: UUID, owner_id: UUID, intent: GearIntent) -> GearStep:
-        async with self._uow_factory() as uow:
-            await uow.lock_game(game_id)
-            world = await world_in(uow, game_id, owner_id)
-            if reason := closed_reason(world):
-                raise GearError(reason)
+        async with locked_world(self._uow_factory, game_id, owner_id, GearError) as (uow, world):
             sheet = _member(world, intent.member)
             if intent.action == "look":
                 return GearStep(ScreenState(screen="gear", view=gear_view(world, sheet.id)), [])
@@ -145,9 +141,9 @@ class GearService:
             blocks = await uow.story.append(
                 game_id, world.state.turn, [NewBlock(kind="change", text=line)], self._clock()
             )
-            world = await world_in(uow, game_id, owner_id)
+            after = await world_in(uow, game_id, owner_id)
             await uow.commit()
-        view = gear_view(world, sheet.id, done=line)
+        view = gear_view(after, sheet.id, done=line)
         return GearStep(ScreenState(screen="gear", view=view), blocks)
 
     @staticmethod

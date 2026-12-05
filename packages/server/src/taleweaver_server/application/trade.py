@@ -24,7 +24,7 @@ from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 
 from .brain.resolve import TONE_BY_OUTCOME
 from .command_base import CommandContext, echo
-from .games import GameWorld, closed_reason, world_in
+from .games import GameWorld, closed_reason, locked_world
 from .views import item_rows
 
 NO_MERCHANT = "No merchant here."
@@ -286,23 +286,20 @@ class TradeService:
         self._clock = clock
 
     async def act(self, game_id: UUID, owner_id: UUID, intent: ShopIntent) -> TradeStep:
-        async with self._uow_factory() as uow:
-            await uow.lock_game(game_id)
-            world = await world_in(uow, game_id, owner_id)
-            _check_open(world)
+        async with locked_world(self._uow_factory, game_id, owner_id, TradeError) as (uow, world):
             merchant = _merchant(world, intent.merchant)
             if intent.action == "look":
                 view = shop_view(world, merchant, Basket(intent.buys, intent.sells, intent.member))
                 return TradeStep(ScreenState(screen="shop", view=view), [])
             if intent.action == "haggle":
-                world, blocks, done = await self._haggle(uow, world, merchant)
+                after, blocks, done = await self._haggle(uow, world, merchant)
                 buys, sells = intent.buys, intent.sells
             else:
-                world, blocks, done = await self._pay(uow, world, merchant, intent)
+                after, blocks, done = await self._pay(uow, world, merchant, intent)
                 buys, sells = {}, {}
             await uow.commit()
-        merchant = _merchant(world, intent.merchant)
-        view = shop_view(world, merchant, Basket(buys, sells, intent.member), done=done)
+        merchant = _merchant(after, intent.merchant)
+        view = shop_view(after, merchant, Basket(buys, sells, intent.member), done=done)
         return TradeStep(ScreenState(screen="shop", view=view), blocks)
 
     async def _haggle(

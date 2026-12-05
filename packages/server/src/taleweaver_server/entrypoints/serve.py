@@ -1,6 +1,7 @@
 """`taleweaver-server`: load settings, migrate the database, then serve the API."""
 
 import asyncio
+import logging
 import sys
 from typing import Any
 
@@ -17,10 +18,15 @@ from .api.app import create_app
 from .bootstrap import choose_default_pack, install_builtin_packs, utc_now
 from .wiring import build_embedder, build_llm, build_services
 
+log = logging.getLogger(__name__)
+
 EXIT_BAD_SETTINGS = 2
 
 
 def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
     try:
         settings = load_settings()
     except SettingsError as e:
@@ -59,12 +65,12 @@ async def _startup(settings: Settings) -> None:
         uow_factory = sql_uow_factory(engine)
         for result in await install_builtin_packs(uow_factory, utc_now):
             v, status = result.version, "new" if result.created else "unchanged"
-            print(f"pack {v.pack_id}: revision {v.revision} ({status})")
+            log.info("pack %s: revision %s (%s)", v.pack_id, v.revision, status)
         await choose_default_pack(uow_factory, utc_now)  # once: an admin's choice stands
         if settings.admin_password is not None:
             created = await BootstrapAdmin(uow_factory, Argon2Hasher(), utc_now).execute(
                 settings.admin_username, settings.admin_password.get_secret_value()
             )
-            print(f"admin {settings.admin_username}: {'created' if created else 'exists'}")
+            log.info("admin %s: %s", settings.admin_username, "created" if created else "exists")
     finally:
         await engine.dispose()

@@ -29,6 +29,7 @@ from taleweaver_engine.combat import (
 )
 from taleweaver_engine.content import Creature, Item
 from taleweaver_engine.dice import Dice
+from taleweaver_engine.encounter import Rating, rate
 from taleweaver_engine.progression import add_xp
 from taleweaver_engine.registry import Registry
 from taleweaver_protocol import (
@@ -189,6 +190,19 @@ def setup_fight(  # noqa: PLR0913 - a fight's whole setup
         rating=rating,
         started_turn=started_turn,
     )
+
+
+RATING_RUNS = 40  # simulated fights behind a rating
+RATING_SEEDS = 1_000_000  # the rating's seed is drawn from 1..this
+
+
+def fight_rating(fight: PendingFight, registry: Registry, seed: int) -> Rating:
+    """How dangerous the fight looks: the same simulation for the GM's fights and test mode's."""
+    return rate(fight.party, fight.foes, registry, fight.inventory, seed=seed, runs=RATING_RUNS)
+
+
+def rated(fight: PendingFight, registry: Registry, seed: int) -> PendingFight:
+    return fight.model_copy(update={"rating": str(fight_rating(fight, registry, seed))})
 
 
 def pending_of(stored: Mapping[str, Any] | None) -> PendingFight | None:

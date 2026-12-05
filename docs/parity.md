@@ -45,7 +45,7 @@ When you change a feature, update its row.
 | One haggle per merchant per day | `packages/server/tests/test_trade.py::test_haggle_once_a_day_moves_prices_and_saves_the_dice` `packages/engine/tests/test_haggle.py::test_haggle_uses_best_talker_and_attitude_dc` |
 | One payment for the whole basket | `packages/server/tests/test_trade.py::test_pay_sells_first_then_buys_all_or_nothing` `packages/client/tests/test_term_shop.py::test_haggle_pay_and_member_keys` |
 
-## Gear (`/gear [who]`, `/inv`)
+## Gear (`/gear [who]`, `/inventory`)
 
 | Feature | Tests |
 |---|---|
