@@ -200,3 +200,11 @@ def test_a_short_terminal_goes_compact_and_keeps_the_cursor() -> None:
     joined = "\n".join(lines)
     assert "━ SHOP" in joined and "╭" not in joined
     assert f"{CHOSEN} Ware 20" in joined and len(lines) <= 11
+
+
+def test_a_long_bag_does_not_starve_the_card_and_the_hint_fits() -> None:
+    bag = [ware(f"b{i}", f"Thing {i}", i, 1) for i in range(15)]
+    lines = shop_lines(a_view(bag=bag), 24)
+    joined = "\n".join(lines)
+    assert "Price" in joined and "Attack" in joined  # the card's rows, not just its name
+    assert lines[-1].endswith("Esc leave")

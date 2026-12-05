@@ -140,7 +140,7 @@ class GearScreen(InlineScreen):
         if line is not None:
             heading = "IF TAKEN OFF" if self.column == "worn" else "IF WORN"
             card = render_card(line, self.column, self._theme)
-            rows.append(Block(heading, self.style("frame_card"), card, minimum=1, rank=-1))
+            rows.append(Block(heading, self.style("frame_card"), card, minimum=1))
         if view.done:
             rows.append(Text(view.done, style=self.style("good")))
         return fit(rows, room, columns, self._theme)

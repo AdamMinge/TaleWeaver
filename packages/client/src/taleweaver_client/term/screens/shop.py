@@ -136,7 +136,7 @@ class ShopScreen(InlineScreen):
         return "SHOP"
 
     def hint(self) -> Text:
-        moves = [("↑↓", "choose"), ("←→", "side"), ("⏎", "add"), ("-", "remove")]
+        moves = [("↑↓", "choose"), ("←→", "side"), ("⏎", "add"), ("-", "drop")]
         return keys(
             [*moves, ("h", "haggle"), ("m", "compare"), ("p", "pay"), ("Esc", "leave")], self._theme
         )
@@ -176,7 +176,7 @@ class ShopScreen(InlineScreen):
         ]
         if 0 <= i < len(lines):
             card = render_card(lines[i], view, self._theme)
-            out.append(Block(f"FOR {member}", self.style("frame_card"), card, minimum=1, rank=-1))
+            out.append(Block(f"FOR {member}", self.style("frame_card"), card, minimum=1))
         out += render_basket(view, self._theme)
         return fit(out, room, columns, self._theme)
 

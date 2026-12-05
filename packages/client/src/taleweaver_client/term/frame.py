@@ -203,10 +203,13 @@ def _shrink(shown: list[_Shown]) -> bool:
             s.keep_optional = False  # first: available() reads it
             s.rows = min(s.rows, s.available())
             return True
-    for s in sorted(shown, key=lambda s: s.block.rank):
-        if s.rows > s.block.minimum:
-            s.rows -= 1
-            return True
+    # Then the list showing the most rows gives one up (a long list shrinks before a short
+    # one, and the taller side of a pair before the side that doesn't set its height).
+    open_ = [s for s in shown if s.rows > s.block.minimum]
+    if open_:
+        tallest = max(open_, key=lambda s: (s.rows, -s.block.rank))
+        tallest.rows -= 1
+        return True
     return False
 
 
@@ -230,20 +233,23 @@ def _draw(items: Sequence[Text | list[_Shown]], framed: bool, width: int) -> lis
             out += _block(item[0], width, framed)
         else:
             left_width = (width - 2) // 2
-            left = _block(item[0], left_width, framed)
-            right = _block(item[1], width - 2 - left_width, framed)
+            height = max(s.rows for s in item)  # both boxes end on the same line
+            left = _block(item[0], left_width, framed, height)
+            right = _block(item[1], width - 2 - left_width, framed, height)
             out += side_by_side(left, right, left_width)
     return out
 
 
-def _block(shown: _Shown, width: int, framed: bool) -> list[Text]:
+def _block(shown: _Shown, width: int, framed: bool, height: int | None = None) -> list[Text]:
     b, lines = shown.block, shown.lines()
+    if framed and height is not None and not b.bare:
+        lines = lines + [Text("")] * (height - len(lines))  # a pair's shorter box, padded
     if b.bare:
         return [_cut(line, width) for line in lines]
     if framed:
         drawn = box(b.title, lines, width, b.style, right=b.right)
-        height = 2 + shown.rows
-        return drawn + [Text(" " * width)] * (height - len(drawn))
+        rows = 2 + (shown.rows if height is None else max(height, shown.rows))
+        return drawn + [Text(" " * width)] * (rows - len(drawn))
     return [compact(b.title, b.style, width, right=b.right), *(_cut(line, width) for line in lines)]
 
 

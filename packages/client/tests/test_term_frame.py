@@ -199,3 +199,27 @@ def test_when_nothing_fits_the_cursor_and_free_lines_stay() -> None:
     moves = Block("MOVES", "gold", [Text(f"move {i}") for i in range(6)], cursor=5, minimum=3)
     drawn = plain(fit([big, moves, Text("Saved.")], 8, 80, THEME))
     assert len(drawn) <= 8 and "move 5" in "\n".join(drawn) and drawn[-1] == "Saved."
+
+
+# --- paired boxes stay coherent --------------------------------------------------------------
+
+
+def test_a_pair_shrinks_its_taller_side_and_both_boxes_end_together() -> None:
+    from taleweaver_client.term.frame import fit
+
+    pair = (block("ATTRS", 5, minimum=2), block("SKILLS", 20, minimum=1))
+    drawn = plain(fit([pair], 12, 80, THEME))
+    joined = "\n".join(drawn)
+    assert all(f"attrs {i}" in joined for i in range(5))  # the short side keeps every row
+    assert "skills 9" in joined and "skills 10" not in joined  # the long one fits the rest
+    assert len(drawn) == 12 and drawn[-1].count("╰") == 2  # both boxes end on one line
+
+
+def test_the_longest_list_gives_up_rows_first() -> None:
+    from taleweaver_client.term.frame import fit
+
+    bag = block("BAG", 15, minimum=3, cursor=0)
+    card = block("CARD", 3, minimum=1)
+    drawn = plain(fit([bag, card], 12, 80, THEME))
+    assert sum("card" in d for d in drawn) == 3  # the card is read whole
+    assert len(drawn) == 12

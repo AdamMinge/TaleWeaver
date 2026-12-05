@@ -187,3 +187,13 @@ def test_untrained_skills_show_their_zero() -> None:
         render_section([lrow("cleave", "Cleave", 0, note="2 MP")], 0, True, THEME, numbered=False)
     )
     assert " 0" not in abilities[0]
+
+
+def test_every_attribute_stays_beside_a_long_skill_list() -> None:
+    attrs = [lrow(a.lower(), a, 3) for a in ("Might", "Agility", "Wits", "Spirit", "Presence")]
+    skills = [lrow(f"s{i}", f"Skill {i}", 1) for i in range(20)]
+    lines = level_lines(a_view(attributes=attrs, skills=skills), 24)
+    joined = "\n".join(lines)
+    assert all(a in joined for a in ("Might", "Agility", "Wits", "Spirit", "Presence"))
+    bottoms = [line for line in lines if line.startswith("╰") and line.count("╰") == 2]
+    assert bottoms  # the two boxes end on the same line
