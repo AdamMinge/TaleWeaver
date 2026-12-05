@@ -166,6 +166,11 @@ class FightChoice(WireModel):
     label: str  # "Attack Wolf A", "Fireball → all foes", "Defend", "Flee"
     group: Literal["actions", "abilities", "items"] = "actions"
     detail: str = ""  # "4 MP · cooldown 2 · Strikes every foe", "2 left"
+    # Since 1.10: choices of one action share `action`, so a client can ask the action first
+    # and the target second; "" from older servers (each choice is then its own action).
+    action: str = ""  # "attack", "ability:fireball", "item:potion", "defend", "flee"
+    action_label: str = ""  # "Attack", "Fireball", "Use Potion"
+    target: str = ""  # "Wolf A", "all foes", "Mira"; "" when there's none or it's random
 
 
 class FightView(WireModel):

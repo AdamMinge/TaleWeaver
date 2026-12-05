@@ -380,4 +380,15 @@ def test_sandbox_models_round_trip() -> None:
     old = game.model_dump(mode="json")
     old.pop("sandbox")
     assert GameSummary.model_validate(old).sandbox is False  # a 1.8 server's summary
-    assert PROTOCOL_VERSION == "1.9"
+    assert PROTOCOL_VERSION == "1.10"
+
+
+def test_fight_choice_action_fields_default_empty() -> None:
+    from taleweaver_protocol import FightChoice
+
+    old = FightChoice(index=0, label="Attack Wolf A")
+    assert (old.action, old.action_label, old.target) == ("", "", "")
+    new = FightChoice(
+        index=1, label="Attack Wolf B", action="attack", action_label="Attack", target="Wolf B"
+    )
+    assert FightChoice.model_validate_json(new.model_dump_json()) == new

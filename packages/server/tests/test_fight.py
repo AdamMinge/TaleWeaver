@@ -22,11 +22,11 @@ from taleweaver_server.application.fight import (
     FightStep,
     Move,
     PendingFight,
-    fight_view,
     rebuild,
     settle,
     setup_fight,
 )
+from taleweaver_server.application.fight_view import fight_view
 from taleweaver_server.application.games import CreateGame, NewGame
 from taleweaver_server.application.metering import CheckSpend
 from taleweaver_server.application.packs import PublishPackVersion
@@ -709,3 +709,29 @@ async def test_plain_aftermath_records_a_fight_turn() -> None:
     async with memory_uow_factory(a.store)() as uow:
         turn = await uow.turns.last(a.game_id)
     assert turn is not None and turn.kind == "fight" and turn.narration.startswith("Victory.")
+
+
+async def test_choices_carry_their_action_and_target() -> None:
+    a = await arena()
+    async with memory_uow_factory(a.store)() as uow:  # Mira learns an all-foes ability
+        hero = await uow.party.hero(a.game_id)
+        await uow.party.save(a.game_id, hero.model_copy(update={"abilities": ("cleave",)}))
+        await uow.commit()
+    await a.begin(("wolf", "", False), ("wolf", "", False))
+    screen = await a.service.view(a.game_id, a.owner_id)
+    assert screen is not None
+    choices = screen.view.choices
+    attacks = [c for c in choices if c.action == "attack"]
+    assert [(c.action_label, c.target) for c in attacks] == [
+        ("Attack", "Wolf A"),
+        ("Attack", "Wolf B"),
+    ]
+    by_label = {c.label: c for c in choices}
+    assert (by_label["Defend"].action, by_label["Defend"].target) == ("defend", "")
+    assert (by_label["Flee"].action, by_label["Flee"].target) == ("flee", "")
+    cleave = next(c for c in choices if c.label.startswith("Cleave"))
+    assert (cleave.action, cleave.action_label, cleave.target) == (
+        "ability:cleave",
+        "Cleave",
+        "all foes",
+    )

@@ -19,7 +19,8 @@ from taleweaver_server.domain.models import Game, NewBlock, StoredBlock
 from taleweaver_server.domain.plan import TurnRecord, _Strict
 from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 
-from ..fight import FightEnd, StorySink, Tactician, action_label
+from ..fight import FightEnd, StorySink, Tactician
+from ..fight_view import action_label
 from ..games import owned_game
 from ..metering import SpendLimitError
 from ..views import story_block
