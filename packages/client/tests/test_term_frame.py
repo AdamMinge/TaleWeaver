@@ -1,5 +1,7 @@
 """The framing kit: boxes, compact headers, bars and key hints, all one cell per glyph."""
 
+from typing import Any
+
 from prompt_toolkit.utils import get_cwidth
 from rich.text import Text
 from taleweaver_client.term.frame import GLYPHS, bar, box, compact, keys, ratio, side_by_side
@@ -100,3 +102,71 @@ def test_no_color_has_no_styles_but_keeps_glyphs() -> None:
     drawn = box("PARTY", [bar(3, 4, 4, plain_theme.style("hp_ok"), "")], 12, "")
     assert drawn[0].plain.startswith("╭─ PARTY") and "▰▰▰▱" in drawn[1].plain
     assert all(not span.style for line in drawn for span in line.spans)
+
+
+# --- fitting a screen's blocks into its rows -------------------------------------------------
+
+
+def block(title: str, n: int, **kw: Any) -> Any:
+    from taleweaver_client.term.frame import Block
+
+    return Block(title, "green", [Text(f"{title.lower()} {i}") for i in range(n)], **kw)  # type: ignore[arg-type]
+
+
+def test_fit_frames_when_there_is_room() -> None:
+    from taleweaver_client.term.frame import fit
+
+    drawn = plain(fit([block("A", 4), block("B", 4), block("C", 4)], 20, 80, THEME))
+    assert len(drawn) == 18 and drawn[0].startswith("╭─ A") and drawn[-1].startswith("╰")
+    assert all(len(line) <= 80 for line in drawn)
+
+
+def test_fit_goes_compact_when_short() -> None:
+    from taleweaver_client.term.frame import fit
+
+    full = dict(minimum=4)  # lists that may not shrink: framed needs 18 rows
+    drawn = plain(
+        fit([block("A", 4, **full), block("B", 4, **full), block("C", 4, **full)], 15, 80, THEME)
+    )
+    assert len(drawn) == 15 and drawn[0].startswith("━ A") and not any("╭" in d for d in drawn)
+
+
+def test_fit_shrinks_the_log_first_then_optional_lines_then_lists() -> None:
+    from taleweaver_client.term.frame import fit
+
+    log = block("LOG", 5, rank=-1)
+    party = block("PARTY", 4, optional=frozenset({1, 3}))
+    moves = block("MOVES", 4, minimum=3)
+    drawn = plain(fit([log, party, moves], 15, 80, THEME))  # framed: 6 rows of borders
+    assert drawn.count("│ log 4" + " " * 72 + "│") == 1  # the log kept its newest line only
+    assert sum("party" in d for d in drawn) == 4  # members kept both lines
+    assert len(drawn) == 15
+    tighter = plain(fit([log, party, moves], 13, 80, THEME))
+    assert sum("party" in d for d in tighter) == 2  # second lines dropped next
+    assert next(d for d in tighter if "moves" in d).startswith("│ moves 0")
+
+
+def test_fit_keeps_the_cursor_in_view() -> None:
+    from taleweaver_client.term.frame import fit
+
+    drawn = plain(fit([block("BAG", 10, cursor=8, minimum=3)], 5, 80, THEME))
+    assert len(drawn) == 5 and any("bag 8" in d for d in drawn)
+
+
+def test_pairs_sit_side_by_side_and_stack_below_the_wide_threshold() -> None:
+    from taleweaver_client.term.frame import fit
+
+    pair = (block("WARES", 2), block("BAG", 2))
+    wide = plain(fit([pair], 20, 80, THEME))
+    assert len(wide) == 4 and "╭─ WARES" in wide[0] and "╭─ BAG" in wide[0]
+    assert all(len(line) <= 80 for line in wide)
+    narrow = plain(fit([pair], 20, 60, THEME))
+    assert len(narrow) == 8 and narrow[4].startswith("╭─ BAG")
+    assert all(len(line) <= 60 for line in narrow)
+
+
+def test_free_lines_pass_through_and_are_cut_to_width() -> None:
+    from taleweaver_client.term.frame import fit
+
+    drawn = plain(fit([Text("x" * 100), block("A", 1)], 10, 40, THEME))
+    assert drawn[0] == "x" * 40 and drawn[1].startswith("╭─ A")

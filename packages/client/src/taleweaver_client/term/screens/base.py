@@ -24,11 +24,13 @@ WIDE = 76  # from this width a screen puts its panels side by side
 
 class InlineScreen(ABC):
     kind: ClassVar[str] = ""
+    framed: ClassVar[bool] = False  # draws its own header box; else the old title rule
 
     def __init__(self, io: TermIO, theme: Theme) -> None:
         self._io, self._theme = io, theme
         self.waiting = False
         self.notice = ""
+        self.notice_style = "error"  # "good" for a done line
         self._app: Application[Any] | None = None
         self._closed = False
         self._result: Any = None
@@ -40,7 +42,7 @@ class InlineScreen(ABC):
     def title(self) -> str: ...
 
     @abstractmethod
-    def hint(self) -> str: ...
+    def hint(self) -> Text | str: ...
 
     @abstractmethod
     def body(self, room: int, columns: int) -> list[Text]:
@@ -57,7 +59,12 @@ class InlineScreen(ABC):
         self.invalidate()
 
     def show_error(self, text: str) -> None:
-        self.waiting, self.notice = False, text
+        self.waiting, self.notice, self.notice_style = False, text, "error"
+        self.invalidate()
+
+    def show_done(self, text: str) -> None:
+        """A green line above the hints: the last thing that worked."""
+        self.waiting, self.notice, self.notice_style = False, text, "good"
         self.invalidate()
 
     def set_waiting(self, text: str) -> None:
@@ -85,12 +92,15 @@ class InlineScreen(ABC):
         return line
 
     def render(self, rows: int, columns: int) -> StyleAndTextTuples:
-        fixed = 2 + (1 if self.notice else 0)  # the rule and the hint, and the notice
+        fixed = (0 if self.framed else 1) + 1 + (1 if self.notice else 0)  # rule, hint, notice
         room = max(0, rows - 1 - fixed)  # one row stays for the status line
-        lines = [self.rule(columns), *self.body(room, columns)[:room]]
+        lines = [] if self.framed else [self.rule(columns)]  # a framed screen's box is its title
+        lines += self.body(room, columns)[:room]
         if self.notice:
-            lines.append(Text(self.notice, style=self.style("warning")))
-        lines.append(Text(self.hint(), style=self.style("dim")))
+            style = self.notice_style if self.notice_style != "error" or not self.waiting else "dim"
+            lines.append(Text(self.notice, style=self.style(style)))
+        hint = self.hint()
+        lines.append(hint if isinstance(hint, Text) else Text(hint, style=self.style("dim")))
         if self.status_line is not None:
             lines.append(self.status_line())
         out: StyleAndTextTuples = []

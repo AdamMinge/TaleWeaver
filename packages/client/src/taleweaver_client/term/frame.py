@@ -5,11 +5,13 @@ terminal; with colours off the boxes and glyphs stay, only the styles go."""
 
 import re
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Final
 
 from rich.text import Text
 
 from .theme import Theme
+from .widgets import window
 
 CHOSEN: Final = chr(0x276F)  # a heavy right-pointing angle (built: ruff flags the glyph)
 GLYPHS: Final = CHOSEN + "▶★✝♥◆●✓◇❝✚⏎⇥▰▱"
@@ -98,3 +100,131 @@ def keys(pairs: Sequence[tuple[str, str]], theme: Theme) -> Text:
         line.append(key, style=theme.style("key"))
         line.append(f" {what}", style=theme.style("dim"))
     return line
+
+
+# --- fitting a screen's blocks into its rows -------------------------------------------------
+
+WIDE: Final = 76  # from this width a pair of blocks sits side by side
+
+
+@dataclass(frozen=True)
+class Block:
+    """A section of a screen: a box when framed, a `━ TITLE` header when compact."""
+
+    title: Text | str
+    style: str
+    lines: Sequence[Text]
+    right: Text | None = None
+    cursor: int | None = None  # a line to keep in view when the block is windowed
+    minimum: int = 1  # lines it may shrink to
+    optional: frozenset[int] = frozenset()  # lines given up before any list shrinks
+    rank: int = 0  # lower ranks give up rows first (a fight's log: -1)
+
+
+Row = Block | tuple[Block, Block] | Text
+
+
+@dataclass
+class _Shown:
+    """How much of a block is drawn: optional lines kept or dropped, and how many rows."""
+
+    block: Block
+    keep_optional: bool = True
+    rows: int = 0
+
+    def lines(self) -> list[Text]:
+        kept = [
+            (i, line)
+            for i, line in enumerate(self.block.lines)
+            if self.keep_optional or i not in self.block.optional
+        ]
+        at = next((n for n, (i, _) in enumerate(kept) if i == self.block.cursor), None)
+        if self.block.rank < 0 and at is None:
+            at = len(kept) - 1  # a log keeps its newest lines
+        span = window(len(kept), at or 0, max(self.rows, 0)) if kept else range(0)
+        return [kept[n][1] for n in span]
+
+    def available(self) -> int:
+        return sum(
+            1
+            for i in range(len(self.block.lines))
+            if self.keep_optional or i not in self.block.optional
+        )
+
+
+def fit(rows: Sequence[Row], room: int, width: int, theme: Theme) -> list[Text]:
+    """The screen's rows: framed if every block fits at its minimum, else compact; rows are
+    given up by the log first (rank < 0), then optional lines, then lists (lowest rank
+    first), and the result never exceeds `room` rows or `width` cells."""
+    items: list[Text | list[_Shown]] = []
+    for row in rows:
+        if isinstance(row, Text):
+            items.append(row)
+        elif isinstance(row, Block):
+            items.append([_Shown(row)])
+        elif width >= WIDE:
+            items.append([_Shown(row[0]), _Shown(row[1])])
+        else:
+            items += [[_Shown(row[0])], [_Shown(row[1])]]
+    for framed in (True, False):
+        shown = [s for item in items if isinstance(item, list) for s in item]
+        for s in shown:
+            s.keep_optional, s.rows = True, s.available()
+        while _height(items, framed) > room and _shrink(shown):
+            pass
+        if _height(items, framed) <= room or not framed:
+            return _draw(items, framed, width)[:room]
+    return []  # unreachable: the compact pass always returns
+
+
+def _height(items: Sequence[Text | list[_Shown]], framed: bool) -> int:
+    border = 2 if framed else 1
+    return sum(1 if isinstance(i, Text) else border + max(s.rows for s in i) for i in items)
+
+
+def _shrink(shown: list[_Shown]) -> bool:
+    """Give up one row, in the design's order; False when nothing can shrink further."""
+    for s in sorted((s for s in shown if s.block.rank < 0), key=lambda s: s.block.rank):
+        if s.rows > s.block.minimum:
+            s.rows -= 1
+            return True
+    for s in shown:
+        if s.keep_optional and s.block.optional:
+            s.keep_optional, s.rows = False, min(s.rows, s.available())
+            return True
+    for s in sorted(shown, key=lambda s: s.block.rank):
+        if s.rows > s.block.minimum:
+            s.rows -= 1
+            return True
+    return False
+
+
+def _draw(items: Sequence[Text | list[_Shown]], framed: bool, width: int) -> list[Text]:
+    out: list[Text] = []
+    for item in items:
+        if isinstance(item, Text):
+            line = item.copy()
+            line.truncate(width)
+            out.append(line)
+        elif len(item) == 1:
+            out += _block(item[0], width, framed)
+        else:
+            left_width = (width - 2) // 2
+            left = _block(item[0], left_width, framed)
+            right = _block(item[1], width - 2 - left_width, framed)
+            out += side_by_side(left, right, left_width)
+    return out
+
+
+def _block(shown: _Shown, width: int, framed: bool) -> list[Text]:
+    b, lines = shown.block, shown.lines()
+    if framed:
+        drawn = box(b.title, lines, width, b.style, right=b.right)
+        height = 2 + shown.rows
+        return drawn + [Text(" " * width)] * (height - len(drawn))
+    out = [compact(b.title, b.style, width, right=b.right)]
+    for line in lines:
+        cut = line.copy()
+        cut.truncate(width)
+        out.append(cut)
+    return out

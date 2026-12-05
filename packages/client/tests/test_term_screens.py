@@ -1,6 +1,7 @@
 """The inline screens' frame, and the camp and loot screens."""
 
 import asyncio
+from typing import Any
 
 from taleweaver_client.term.screens.camp import CampScreen
 from taleweaver_client.term.screens.loot import LootScreen
@@ -122,3 +123,44 @@ def test_the_status_line_is_drawn_last() -> None:
         shown = text(camp, rows=12)
     lines = shown.rstrip("\n").split("\n")
     assert lines[-1] == "Mira L2 · HP 30/44" and len(lines) <= 12
+
+
+def test_screens_have_no_title_rule_and_bold_keys() -> None:
+    from prompt_toolkit.key_binding import KeyBindings
+    from rich.text import Text
+    from taleweaver_client.term.frame import keys
+    from taleweaver_client.term.screens.base import InlineScreen
+
+    class Plain(InlineScreen):
+        kind = "plain"
+        framed = True
+
+        def title(self) -> str:
+            return "Plain"
+
+        def hint(self) -> Text:
+            return keys([("Esc", "close")], self._theme)
+
+        def body(self, room: int, columns: int) -> list[Text]:
+            return [Text("body")]
+
+        def bind(self, kb: KeyBindings) -> None:
+            pass
+
+    colored = Theme(DARK)
+    with term() as (io, _, _, _):
+        screen = Plain(io, colored)
+        drawn = screen.render(24, 80)
+        screen.show_error("That didn't work.")
+        failed = screen.render(24, 80)
+        screen.show_done("Saved.")
+        done = screen.render(24, 80)
+    text = "".join(part for _, part, *_ in drawn)
+    assert text.startswith("body") and "── Plain" not in text
+
+    def styled(pieces: Any, mark: str) -> str:  # the characters drawn with this style
+        return "".join(part for style, part, *_ in pieces if mark in style)
+
+    assert styled(drawn, "bold") == "Esc"
+    assert styled(failed, DARK.red) == "That didn't work."
+    assert styled(done, DARK.green) == "Saved."
