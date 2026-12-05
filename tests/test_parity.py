@@ -16,9 +16,10 @@ def rows(text: str) -> list[tuple[str, list[tuple[str, str]]]]:
     split into exactly two cells (a stray "|" in the feature, say) fails loudly."""
     found = []
     for number, line in enumerate(text.splitlines(), start=1):
-        if not line.startswith("|"):
+        row = line.strip()  # an indented row is still a row
+        if not row.startswith("|"):
             continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        cells = [c.strip() for c in row.strip("|").split("|")]
         if len(cells) != 2:
             assert not REF.search(line), f"line {number}: a row needs exactly two cells"
             continue
@@ -69,3 +70,9 @@ def test_the_parity_parser_refuses_a_broken_row(tmp_path: Path) -> None:
     with pytest.raises(AssertionError, match="line 3"):
         rows("| Feature | Tests |\n|---|---|\n| A | thing | `x/test_x.py::test_real` |\n")
     assert defines(source, "test_real") and not defines(source, "test_commented")
+
+
+def test_the_parity_parser_reads_indented_rows() -> None:
+    assert rows("  | A thing | `x/test_x.py::test_real` |\n") == [
+        ("A thing", [("x/test_x.py", "test_real")])
+    ]

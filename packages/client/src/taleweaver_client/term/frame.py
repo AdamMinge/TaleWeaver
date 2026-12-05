@@ -35,7 +35,14 @@ def box(
     head.append_text(_text(title, _title_style(style)))
     tail = Text("─╮", style=style)
     if right is not None:
-        tail = Text(" ", style=style).append_text(right.copy()).append(" ─╮", style=style)
+        room = max(0, width - head.cell_len - 6)  # the right text gives way first
+        shown = right.copy()
+        shown.truncate(room)
+        tail = (
+            Text(" ", style=style).append_text(shown).append(" ─╮", style=style)
+            if shown.plain
+            else tail
+        )
     fill = max(1, width - head.cell_len - 1 - tail.cell_len)
     head.append(" " + "─" * fill, style=style)
     head.append_text(tail)

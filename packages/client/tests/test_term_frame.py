@@ -223,3 +223,10 @@ def test_the_longest_list_gives_up_rows_first() -> None:
     drawn = plain(fit([bag, card], 12, 80, THEME))
     assert sum("card" in d for d in drawn) == 3  # the card is read whole
     assert len(drawn) == 12
+
+
+def test_a_narrow_box_keeps_its_corner() -> None:
+    drawn = plain(
+        box("CAMP", [Text("x")], 30, "", right=Text("Day 3, 19:00 · The Whispering Woods"))
+    )
+    assert drawn[0].endswith("╮") and len(drawn[0]) == 30 and drawn[0].startswith("╭─ CAMP")

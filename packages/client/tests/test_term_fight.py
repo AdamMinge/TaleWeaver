@@ -497,3 +497,20 @@ def test_a_digit_while_waiting_moves_nothing() -> None:
         handler = next(b.handler for b in kb.bindings if b.keys == ("2",))
         handler(None)
         assert screen.cursor == 0 and screen.aiming is None
+
+
+def test_double_width_names_keep_bars_aligned() -> None:
+    view = a_view(
+        combatants=[
+            fighter("hero", "Mira"),
+            fighter("x", "龍龍龍龍龍龍龍龍", "enemy"),
+            fighter("y", "Imp", "enemy"),
+        ]
+    )
+    lines, _ = render_side(view, "enemy", THEME)
+    hearts = {
+        line.cell_len - len(line.plain[line.plain.index("♥") :])
+        for line in lines
+        if "♥" in line.plain
+    }
+    assert len(hearts) == 1  # the HP bars start in one column

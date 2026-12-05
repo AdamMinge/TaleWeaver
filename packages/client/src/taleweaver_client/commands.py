@@ -13,7 +13,7 @@ class LocalCommand:
 
 
 _COMMANDS = (
-    LocalCommand("quit", "/quit", "back to your games"),
+    LocalCommand("quit", "/quit", "back to your games"),  # test mode: "back to the scenarios"
     LocalCommand("clear", "/clear", "clear the screen (the story itself is kept)"),
 )
 LOCAL_COMMANDS: Mapping[str, LocalCommand] = {c.name: c for c in _COMMANDS}
@@ -23,5 +23,9 @@ def local_command(name: str) -> LocalCommand | None:
     return LOCAL_COMMANDS.get(name.lower())
 
 
-def local_help() -> list[tuple[str, str]]:
-    return [(c.usage, c.help) for c in _COMMANDS]
+def local_help(test_mode: bool = False) -> list[tuple[str, str]]:
+    """The client's own commands; in test mode /quit goes back to the scenario list."""
+    rows = [(c.usage, c.help) for c in _COMMANDS]
+    if test_mode:
+        rows = [(u, "back to the scenarios" if u == "/quit" else h) for u, h in rows]
+    return rows

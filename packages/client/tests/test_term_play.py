@@ -765,3 +765,13 @@ async def test_a_test_game_says_test_in_the_status_line(tmp_path: Path) -> None:
     await until(lambda: t.prompt.status is not None)
     assert "TEST" in t.prompt.extra
     await t.leave()
+
+
+async def test_test_mode_says_back_to_the_scenarios(tmp_path: Path) -> None:
+    t = Table(tmp_path, [OpenRefusedError(reason_for(4004))])
+    t.game = t.game.model_copy(update={"sandbox": True})
+    t.start()
+    await until(lambda: "This game no longer exists." in t.story())
+    assert "Press Enter to return to the scenarios." in t.story()
+    assert ("/quit", "back to the scenarios") in t.prompt.local_rows()
+    await t.type("")

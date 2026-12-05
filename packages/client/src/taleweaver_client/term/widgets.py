@@ -189,110 +189,132 @@ LANGUAGE_NEEDED = "The language needs 2 to 30 characters."
 LANGUAGE_FULL = "The language is 30 characters at most."
 
 
-async def game_options(  # noqa: PLR0915 - one small handler per key
-    io: TermIO, defaults: GameOptionsInfo
-) -> GameOptionsInfo | None:
-    """The new game's options on one small form: ↑↓ row, ←→ or Space to change, typing for
-    the language; Enter accepts, Esc goes back (None)."""
-    state: dict[str, Any] = {
-        "row": 0,
-        "language": defaults.narration_language,
-        "suggestions": defaults.suggestions,
-        "rolls": defaults.rolls,
-        "permadeath": defaults.permadeath,
-        "notice": "",
-    }
+class OptionsForm:
+    """The new game's options: a row cursor, the values, and a notice that lasts until the
+    next key. The keys call its methods; `render` draws it."""
 
-    def value(row: str) -> str:
+    def __init__(self, defaults: GameOptionsInfo) -> None:
+        self.row = 0
+        self.language = defaults.narration_language
+        self.suggestions = defaults.suggestions
+        self.rolls: str = defaults.rolls
+        self.permadeath = defaults.permadeath
+        self.notice = ""
+
+    def _here(self) -> str:
+        return OPTION_ROWS[self.row]
+
+    def move(self, step: int) -> None:
+        self.notice = ""
+        self.row = min(max(self.row + step, 0), len(OPTION_ROWS) - 1)
+
+    def change(self, step: int, *, wrap: bool = False) -> None:
+        self.notice = ""
+        if self._here() == "Suggestions":
+            self.suggestions = not self.suggestions
+        elif self._here() == "Permadeath":
+            self.permadeath = not self.permadeath
+        elif self._here() == "Rolls":
+            here = ROLLS.index(self.rolls) + step  # ←→ stop at the ends; Space cycles
+            self.rolls = ROLLS[here % len(ROLLS) if wrap else min(max(here, 0), len(ROLLS) - 1)]
+
+    def backspace(self) -> None:
+        self.notice = ""
+        if self._here() == "Language":
+            self.language = self.language[:-1]
+
+    def type(self, text: str) -> None:
+        self.notice = ""
+        if self._here() != "Language":
+            if text == " ":
+                self.change(1, wrap=True)
+            return
+        if len(text) != 1 or not text.isprintable():
+            return
+        if len(self.language) >= LANGUAGE_RANGE[1]:
+            self.notice = LANGUAGE_FULL
+            return
+        self.language += text
+
+    def accept(self) -> GameOptionsInfo | None:
+        """The options, or None (with a notice) while the language doesn't fit."""
+        language = self.language.strip()
+        if not LANGUAGE_RANGE[0] <= len(language) <= LANGUAGE_RANGE[1]:
+            self.notice = LANGUAGE_NEEDED
+            return None
+        return GameOptionsInfo.model_validate(
+            {
+                "narration_language": language,
+                "suggestions": self.suggestions,
+                "rolls": self.rolls,
+                "permadeath": self.permadeath,
+            }
+        )
+
+    def _value(self, row: str) -> str:
         if row == "Language":
-            return str(state["language"]) + ("_" if OPTION_ROWS[state["row"]] == "Language" else "")
+            return self.language + ("_" if self._here() == "Language" else "")
         if row == "Suggestions":
-            return "on" if state["suggestions"] else "off"
+            return "on" if self.suggestions else "off"
         if row == "Rolls":
-            return str(state["rolls"])
-        return "on" if state["permadeath"] else "off"
+            return str(self.rolls)
+        return "on" if self.permadeath else "off"
 
-    def render() -> StyleAndTextTuples:
+    def render(self) -> StyleAndTextTuples:
         out: StyleAndTextTuples = [("bold", "Options\n")]
         for i, row in enumerate(OPTION_ROWS):
-            here = i == state["row"]
+            here = i == self.row
             out.append(("bold" if here else "", CURSOR if here else "  "))
-            out.append(("reverse" if here else "", f"{row:<12} {value(row)}"))
+            out.append(("reverse" if here else "", f"{row:<12} {self._value(row)}"))
             out.append(("", "\n"))
-        if state["notice"]:
-            out.append(("#e5c07b", state["notice"] + "\n"))
+        if self.notice:
+            out.append(("#e5c07b", self.notice + "\n"))
         out.append(
             ("#808080", "↑↓ option · ←→/Space change · type the language · Enter start · Esc back")
         )
         return out
 
-    def change(step: int, *, wrap: bool = False) -> None:
-        row = OPTION_ROWS[state["row"]]
-        if row == "Suggestions":
-            state["suggestions"] = not state["suggestions"]
-        elif row == "Permadeath":
-            state["permadeath"] = not state["permadeath"]
-        elif row == "Rolls":
-            here = ROLLS.index(state["rolls"]) + step  # ←→ stop at the ends; Space cycles
-            last = len(ROLLS) - 1
-            state["rolls"] = ROLLS[here % len(ROLLS) if wrap else min(max(here, 0), last)]
 
+async def game_options(io: TermIO, defaults: GameOptionsInfo) -> GameOptionsInfo | None:
+    """The new game's options on one small form: ↑↓ row, ←→ or Space to change, typing for
+    the language; Enter accepts, Esc goes back (None)."""
+    form = OptionsForm(defaults)
     kb = KeyBindings()
 
     @kb.add("up")
     def _up(event: KeyPressEvent) -> None:
-        state["row"] = max(0, state["row"] - 1)
+        form.move(-1)
 
     @kb.add("down")
     def _down(event: KeyPressEvent) -> None:
-        state["row"] = min(len(OPTION_ROWS) - 1, state["row"] + 1)
+        form.move(1)
 
     @kb.add("left")
     def _left(event: KeyPressEvent) -> None:
-        change(-1)
+        form.change(-1)
 
     @kb.add("right")
     def _right(event: KeyPressEvent) -> None:
-        change(1)
+        form.change(1)
 
     @kb.add("backspace")
     def _back(event: KeyPressEvent) -> None:
-        if OPTION_ROWS[state["row"]] == "Language":
-            state["language"] = state["language"][:-1]
+        form.backspace()
 
     @kb.add("<any>")
     def _type(event: KeyPressEvent) -> None:
-        text = event.data
-        if OPTION_ROWS[state["row"]] != "Language":
-            if text == " ":
-                change(1, wrap=True)
-            return
-        if len(text) != 1 or not text.isprintable():
-            return
-        if len(state["language"]) >= LANGUAGE_RANGE[1]:
-            state["notice"] = LANGUAGE_FULL
-            return
-        state["language"] += text
+        form.type(event.data)
 
     @kb.add("enter")
     def _accept(event: KeyPressEvent) -> None:
-        language = state["language"].strip()
-        if not LANGUAGE_RANGE[0] <= len(language) <= LANGUAGE_RANGE[1]:
-            state["notice"] = LANGUAGE_NEEDED
-            return
-        event.app.exit(
-            result=GameOptionsInfo(
-                narration_language=language,
-                suggestions=state["suggestions"],
-                rolls=state["rolls"],
-                permadeath=state["permadeath"],
-            )
-        )
+        chosen = form.accept()
+        if chosen is not None:
+            event.app.exit(result=chosen)
 
     @kb.add("escape")
     @kb.add("c-c")
     def _escape(event: KeyPressEvent) -> None:
         event.app.exit(result=None)
 
-    result: GameOptionsInfo | None = await _app(io, render, kb).run_async()
+    result: GameOptionsInfo | None = await _app(io, form.render, kb).run_async()
     return result

@@ -62,7 +62,9 @@ def render_side(view: FightView, side: str, theme: Theme) -> tuple[list[Text], f
             continue
         mark = "▶ " if side == "party" and c.name == view.actor else "★ " if c.boss else "  "
         line = Text(mark, style=theme.style("chosen"))
-        line.append(c.name.ljust(NAME)[:NAME] + " ", style=theme.style("heading"))
+        name = Text(c.name, style=theme.style("heading"))
+        name.truncate(NAME, pad=True)  # by cells: wide names keep the bars in one column
+        line.append_text(name).append(" ")
         hp = theme.hp_style(c.hp, c.max_hp)
         line.append("♥ ", style=hp).append_text(bar(c.hp, c.max_hp, BAR, hp, theme.style("rule")))
         line.append(f" {c.hp}/{c.max_hp}", style=hp)

@@ -7,11 +7,12 @@ from prompt_toolkit.key_binding import KeyBindings, KeyPressEvent
 from rich.text import Text
 from taleweaver_protocol import CampMember, CampView
 
-from ..frame import CHOSEN, Block, bar, fit, keys, ratio
+from ..frame import Block, bar, fit, keys, ratio
 from ..io import TermIO
 from ..theme import Theme
 from .base import InlineScreen
 
+NAME = 10  # a member's name column: longer names are cut so the bars fit
 Choice = tuple[str, str] | None  # ("gear" | "levelup", member id), ("rest", ""), or None
 
 
@@ -31,19 +32,22 @@ class CampScreen(InlineScreen):
         return keys([*pairs, ("Esc", "close")], self._theme)
 
     def _member(self, m: CampMember, here: bool, width: int) -> Text:
+        """The member's row (name, level, HP, MP and XP bars, points), fitting 80 columns
+        (names over NAME cells are cut); a fallen member lines up with the rest."""
         theme = self._theme
+        name = Text(m.name)
+        name.truncate(width, pad=True)
         if m.down:
-            row = Text("  ✝ ", style=theme.style("dim")).append(
-                m.name.ljust(width), style=theme.style("dim")
-            )
+            row = Text("✝ ", style=theme.style("dim")).append_text(name)
+            row.stylize(theme.style("dim"))
             return row.append(f"  L{m.level}  down", style=theme.style("dim"))
-        row = Text(CHOSEN + " " if here else "  ", style=theme.style("chosen"))
-        row.append(m.name.ljust(width), style=theme.style("heading")).append(
-            f"  L{m.level}  ", style=theme.style("dim")
-        )
+        row = self.mark(here)
+        name.stylize(theme.style("heading"))
+        row.append_text(name).append(f"  L{m.level}  ", style=theme.style("dim"))
         for glyph, value, width_of, style in (
-            ("♥", m.hp, 10, None),
-            ("◆", m.mp, 5, theme.style("mp")),
+            ("♥", m.hp, 6, None),
+            ("◆", m.mp, 3, theme.style("mp")),
+            ("XP", m.xp, 4, theme.style("status_effect")),
         ):
             pair = ratio(value)
             shade = style if style is not None else (theme.hp_style(*pair) if pair else "")
@@ -51,14 +55,13 @@ class CampScreen(InlineScreen):
             if pair and pair[1] > 0:
                 row.append_text(bar(*pair, width_of, shade, theme.style("rule")))
             row.append(f" {value}  ", style=shade)
-        row.append(f"XP {m.xp}", style=theme.style("status_effect"))
         if m.points:
-            row.append(f"  ● {m.points} points", style=theme.style("gold"))
+            row.append(f"● {m.points} points", style=theme.style("gold"))
         return row
 
     def body(self, room: int, columns: int) -> list[Text]:
         members = self.view.members
-        width = max((len(m.name) for m in members), default=0)
+        width = min(max((len(m.name) for m in members), default=0), NAME)
         lines = [self._member(m, i == self.cursor, width) for i, m in enumerate(members)]
         if self.view.usable:
             lines.append(Text(f"Usable: {', '.join(self.view.usable)}", style=self.style("dim")))

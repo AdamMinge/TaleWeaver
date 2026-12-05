@@ -125,3 +125,21 @@ async def test_space_cycles_the_rolls_and_a_full_language_says_so() -> None:
         chosen = await asking
     assert chosen is not None and chosen.narration_language == "x" * 30
     assert full in drawn.getvalue()
+
+
+def test_option_notices_clear_on_the_next_key() -> None:
+    from taleweaver_client.term.widgets import LANGUAGE_FULL, OptionsForm
+    from taleweaver_protocol import GameOptionsInfo
+
+    form = OptionsForm(GameOptionsInfo())
+    for _ in range(7):
+        form.backspace()
+    for _ in range(31):
+        form.type("x")
+    assert form.notice == LANGUAGE_FULL and form.language == "x" * 30
+    form.backspace()  # the next key: the notice goes
+    assert form.notice == ""
+    form.language = "x"
+    assert form.accept() is None and form.notice  # too short: says so
+    form.move(1)
+    assert form.notice == ""

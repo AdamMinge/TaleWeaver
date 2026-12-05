@@ -62,6 +62,7 @@ TEST_MARK = "TEST"
 WAIT = "Wait for the game master to finish."
 NOT_CONNECTED = "Not connected — one moment."
 PRESS_ENTER = "Press Enter to return to your games."
+PRESS_ENTER_TEST = "Press Enter to return to the scenarios."
 INVALID_INPUT = "That's too long or not valid."
 REST = "We make camp and rest."  # the GM judges whether it's safe
 FIGHT_OVER = "The fight is over."
@@ -71,6 +72,8 @@ PARTY = "party"
 
 
 class Prompt(Protocol):
+    test_mode: bool
+
     panel: TabPanel
     on_fetch: Callable[[str, str], None] | None
 
@@ -149,6 +152,7 @@ class PlaySession:
         self._game = game
         self._first_command = first_command
         self._prompt = self._prompt_factory(self._io, self._theme)
+        self._prompt.test_mode = game.sandbox  # its own help rows say where /quit goes
         self._screens = self._screen_factory(self._io, self._theme)
         self._waiting_screens: deque[Screen] = deque()
         self._current: Screen | None = None
@@ -268,7 +272,7 @@ class PlaySession:
             self._services.store.forget_token()
         self._turn_over()
         self._line(reason.message, "hp_bad")
-        self._line(PRESS_ENTER, "dim")
+        self._line(PRESS_ENTER_TEST if self._game.sandbox else PRESS_ENTER, "dim")
         self._set_status(self._status, reason.message)
 
     async def _send(self, message: Action | Command) -> bool:
@@ -372,7 +376,8 @@ class PlaySession:
             self._quiet.discard(panel.panel)
             return
         if panel.panel == HELP:  # the server's commands, then the client's own
-            panel = panel.model_copy(update={"rows": [*panel.rows, *local_help()]})
+            rows = local_help(test_mode=self._game.sandbox)
+            panel = panel.model_copy(update={"rows": [*panel.rows, *rows]})
         currency = self._status.currency if self._status else ""
         self._say(card(panel, self._theme, self._io.out.width(), currency))
 

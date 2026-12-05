@@ -136,6 +136,7 @@ class _Session(PromptSession[str]):
 class PlayPrompt:
     def __init__(self, io: TermIO, theme: Theme) -> None:
         self._io, self._theme = io, theme
+        self.test_mode = False  # a test game: /quit goes back to the scenarios
         self._status: StatusLine | None = None
         self._extra = ""
         self._pending: str | None = None
@@ -286,8 +287,11 @@ class PlayPrompt:
     def _rows(self) -> list[tuple[str, str]]:
         if self._catalog is not None:
             server = [(self._usage(e), e.help) for e in self._catalog.commands]
-            return [*server, *local_help()]
-        return [*self._server_rows, *local_help()]
+            return [*server, *self.local_rows()]
+        return [*self._server_rows, *self.local_rows()]
+
+    def local_rows(self) -> list[tuple[str, str]]:
+        return local_help(test_mode=self.test_mode)
 
     @staticmethod
     def _usage(entry: CatalogEntry) -> str:

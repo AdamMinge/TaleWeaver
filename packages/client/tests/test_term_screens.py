@@ -57,7 +57,7 @@ def test_camp_rows() -> None:
         shown = text(CampScreen(io, THEME, CAMP))
     assert "CAMP" in shown and "Day 3, 18:00 · Wendt" in shown
     assert "Mira" in shown and "L2" in shown and "30/44" in shown and "5/11" in shown
-    assert "XP 40/100" in shown and "● 2 points" in shown
+    assert "XP ▰" in shown and "40/100" in shown and "● 2 points" in shown
     assert "✝ Odo" in shown and "down" in shown and f"Usable: Potion {X}2" in shown
     assert "g gear" in shown and "r rest" in shown
 
@@ -259,3 +259,33 @@ def test_columns_keep_the_cursor_on_the_same_item() -> None:
     assert cols.focus == "right" and cols.current() == "x"
     cols.move(1)
     assert cols.current() == "x"  # wraps within one item
+
+
+def test_camp_fits_long_names_and_draws_an_xp_bar() -> None:
+    long = CampView(
+        members=[
+            CampMember(
+                id="a",
+                name="Bertholdt von Ostermark-Ulm",
+                level=3,
+                hp="30/44",
+                mp="5/11",
+                xp="140/300",
+                points=3,
+                down=False,
+            ),
+            CampMember(
+                id="b", name="Hal", level=1, hp="0/20", mp="0/0", xp="5/100", points=0, down=True
+            ),
+        ],
+        when="Day 3, 18:00",
+        place="Wendt",
+        usable=[],
+    )
+    with term() as (io, _, _, _):
+        lines = text(CampScreen(io, THEME, long)).rstrip("\n").split("\n")
+    first = next(line for line in lines if "Bertholdt" in line)
+    assert "● 3 points" in first and all(len(line) <= 80 for line in lines)
+    assert first.count("▰") + first.count("▱") == 13  # HP, MP and XP bars
+    down = next(line for line in lines if "Hal" in line)
+    assert down.index("Hal") == first.index("Bertholdt")  # the fallen line up with the rest

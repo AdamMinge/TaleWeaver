@@ -86,6 +86,7 @@ class FakePrompt:
         import asyncio
 
         self.lines: asyncio.Queue[str | None] = asyncio.Queue()
+        self.test_mode = False
         self.status: Any = None
         self.extra = ""
         self.pending: str | None = None
@@ -102,6 +103,11 @@ class FakePrompt:
 
     async def ask(self) -> str | None:
         return await self.lines.get()
+
+    def local_rows(self) -> list[tuple[str, str]]:
+        from taleweaver_client.commands import local_help
+
+        return local_help(test_mode=self.test_mode)
 
     def interrupt(self) -> None:
         from taleweaver_client.term.prompt import INTERRUPTED
