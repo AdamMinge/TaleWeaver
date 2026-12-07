@@ -22,6 +22,7 @@ from .repositories import (
     SqlNotes,
     SqlPacks,
     SqlParty,
+    SqlPictures,
     SqlSettings,
     SqlStory,
     SqlTokens,
@@ -54,6 +55,7 @@ class SqlUnitOfWork:
         self.turns = SqlTurns(self._conn)
         self.memory = SqlMemory(self._conn)
         self.jobs = SqlJobs(self._conn)
+        self.pictures = SqlPictures(self._conn)
         self.notes = SqlNotes(self._conn)
         self.audit = SqlAudit(self._conn)
         self.browse = SqlBrowse(self._conn)

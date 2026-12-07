@@ -154,3 +154,4 @@ class Job(_Model):
     last_error: str | None
     created_at: datetime
     updated_at: datetime
+    priority: int = 0  # lower runs first: a batch waits behind everything else

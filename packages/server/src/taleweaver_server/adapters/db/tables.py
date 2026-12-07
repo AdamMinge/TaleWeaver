@@ -12,6 +12,7 @@ from sqlalchemy import (
     Identity,
     Index,
     Integer,
+    LargeBinary,
     MetaData,
     Numeric,
     PrimaryKeyConstraint,
@@ -310,6 +311,7 @@ jobs = Table(
     Column("last_error", Text, nullable=True),
     Column("created_at", TIMESTAMP, nullable=False),
     Column("updated_at", TIMESTAMP, nullable=False),
+    Column("priority", Integer, nullable=False, server_default=text("0")),
     CheckConstraint("status in ('queued', 'running', 'done', 'failed')", name="ck_jobs_status"),
 )
 Index("ix_jobs_due", jobs.c.status, jobs.c.run_after)
@@ -354,3 +356,30 @@ server_settings = Table(
     Column("updated_at", DateTime(timezone=True), nullable=False),
     Column("updated_by", UUID(as_uuid=True), ForeignKey("users.id"), nullable=True),
 )
+
+# Generated art, keyed by what it shows. Pack pictures are shared by the pack's games; a
+# game's own go with it.
+pictures = Table(
+    "pictures",
+    metadata,
+    Column("key", Text, primary_key=True),
+    Column("pack_id", Text, nullable=True),
+    Column(
+        "game_id", UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), nullable=True
+    ),
+    Column("kind", Text, nullable=False),
+    Column("subject_id", Text, nullable=False),
+    Column("prompt", Text, nullable=False),
+    Column("negative", Text, nullable=False),
+    Column("style_hash", Text, nullable=False),
+    Column("seed", BigInteger, nullable=False),
+    Column("remakes", Integer, nullable=False),
+    Column("checkpoint", Text, nullable=False),
+    Column("width", Integer, nullable=False),
+    Column("height", Integer, nullable=False),
+    Column("data", LargeBinary, nullable=False),
+    Column("created_at", TIMESTAMP, nullable=False),
+    CheckConstraint("(pack_id IS NULL) <> (game_id IS NULL)", name="ck_pictures_one_owner"),
+)
+Index("ix_pictures_pack", pictures.c.pack_id, pictures.c.kind)
+Index("ix_pictures_game", pictures.c.game_id)

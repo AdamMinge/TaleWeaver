@@ -99,3 +99,9 @@ class Picture(_Model):
 
 
 PictureData = tuple[Picture, bytes]
+
+
+def check_one_owner(picture: Picture) -> None:
+    """A picture belongs to a pack or to a game, never both or neither."""
+    if (picture.pack_id is None) == (picture.game_id is None):
+        raise ValueError("a picture needs exactly one owner: a pack or a game")

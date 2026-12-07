@@ -6,6 +6,7 @@ from .admin import SqlAudit, SqlBrowse, SqlSettings
 from .games import SqlContent, SqlGames, SqlInventory, SqlParty, options_json
 from .memory import SqlJobs, SqlMemory
 from .packs import SqlPacks
+from .pictures import SqlPictures
 from .story import SqlEntities, SqlNotes, SqlStory, SqlTurns
 from .usage import SqlUsage
 
@@ -22,6 +23,7 @@ __all__ = [
     "SqlNotes",
     "SqlPacks",
     "SqlParty",
+    "SqlPictures",
     "SqlSettings",
     "SqlStory",
     "SqlTokens",

@@ -41,6 +41,7 @@ from taleweaver_server.domain.models import (
     UsageRecord,
     User,
 )
+from taleweaver_server.domain.pictures import Picture, PictureData, PictureKind, check_one_owner
 from taleweaver_server.domain.plan import TurnRecord
 from taleweaver_server.domain.ports import UnitOfWorkFactory
 from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
@@ -68,6 +69,7 @@ class MemoryData:
     notes: dict[UUID, dict[int, Note]] = field(default_factory=dict)
     audit: dict[UUID, AuditEntry] = field(default_factory=dict)
     settings: dict[str, Any] = field(default_factory=dict)
+    pictures: dict[str, PictureData] = field(default_factory=dict)
     # Single-field user updates, applied at commit onto the newest row (like SQL's UPDATE).
     user_patches: list[tuple[UUID, dict[str, Any]]] = field(default_factory=list)
 
@@ -94,6 +96,7 @@ class MemoryData:
             notes={k: dict(v) for k, v in self.notes.items()},
             audit=dict(self.audit),
             settings=dict(self.settings),
+            pictures=dict(self.pictures),
             user_patches=list(self.user_patches),
         )
 
@@ -110,6 +113,7 @@ FLAT = (
     "jobs",
     "audit",
     "settings",
+    "pictures",
 )
 NESTED = ("content", "party", "inventory", "story", "entities", "turns", "facts", "docs", "notes")
 
@@ -308,6 +312,8 @@ class MemoryGames:
             d.embeddings.pop(doc.id, None)
         for job_id in [j.id for j in d.jobs.values() if j.game_id == id]:
             d.jobs.pop(job_id)
+        for key in [k for k, (p, _) in d.pictures.items() if p.game_id == id]:
+            d.pictures.pop(key)
         for key, record in list(d.usage.items()):
             if record.game_id == id:
                 d.usage[key] = record.model_copy(update={"game_id": None})
@@ -756,6 +762,35 @@ class MemoryJobs:
         self._set(id, status="failed", last_error=error[:200], updated_at=now)
 
 
+class MemoryPictures:
+    def __init__(self, d: MemoryData) -> None:
+        self.d = d
+
+    async def get(self, key: str) -> PictureData | None:
+        return self.d.pictures.get(key)
+
+    async def info(self, key: str) -> Picture | None:
+        found = self.d.pictures.get(key)
+        return found[0] if found else None
+
+    async def put(self, picture: Picture, data: bytes) -> None:
+        check_one_owner(picture)
+        self.d.pictures[picture.key] = (picture, data)
+
+    async def for_pack(self, pack_id: str, kind: PictureKind | None) -> list[Picture]:
+        found = [
+            p
+            for p, _ in self.d.pictures.values()
+            if p.pack_id == pack_id and (kind is None or p.kind == kind)
+        ]
+        return sorted(found, key=lambda p: p.key)
+
+    async def for_game(self, game_id: UUID) -> list[Picture]:
+        return sorted(
+            (p for p, _ in self.d.pictures.values() if p.game_id == game_id), key=lambda p: p.key
+        )
+
+
 class MemoryNotes:
     def __init__(self, d: MemoryData) -> None:
         self.d = d
@@ -913,6 +948,7 @@ class InMemoryUnitOfWork:
         self.turns = MemoryTurns(self._data)
         self.memory = MemoryMemory(self._data)
         self.jobs = MemoryJobs(self._data)
+        self.pictures = MemoryPictures(self._data)
         self.notes = MemoryNotes(self._data)
         self.audit = MemoryAudit(self._data)
         self.browse = MemoryBrowse(self._data)

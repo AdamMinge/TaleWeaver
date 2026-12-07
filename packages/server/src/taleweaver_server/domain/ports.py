@@ -30,6 +30,7 @@ from .models import (
     UsageRecord,
     User,
 )
+from .pictures import Picture, PictureData, PictureKind
 from .plan import TurnRecord
 from .sandbox import Scenario
 from .world import Entity, EntityKind, EntityStatus
@@ -309,6 +310,25 @@ class JobRepository(Protocol):
     async def counts(self, now: datetime) -> JobCounts: ...
 
 
+class PictureRepository(Protocol):
+    async def get(self, key: str) -> PictureData | None: ...
+    async def info(self, key: str) -> Picture | None:
+        """The record without its bytes."""
+        ...
+
+    async def put(self, picture: Picture, data: bytes) -> None:
+        """Store or replace; ValueError unless exactly one of pack_id and game_id is set."""
+        ...
+
+    async def for_pack(self, pack_id: str, kind: PictureKind | None) -> list[Picture]:
+        """By key."""
+        ...
+
+    async def for_game(self, game_id: UUID) -> list[Picture]:
+        """By key."""
+        ...
+
+
 class BrowseRepository(Protocol):
     async def rows(
         self, table: BrowseTable, game_id: UUID | None, limit: int, offset: int
@@ -370,6 +390,8 @@ class UnitOfWork(Protocol):
     def memory(self) -> MemoryRepository: ...
     @property
     def jobs(self) -> JobRepository: ...
+    @property
+    def pictures(self) -> PictureRepository: ...
     @property
     def notes(self) -> NoteRepository: ...
     @property

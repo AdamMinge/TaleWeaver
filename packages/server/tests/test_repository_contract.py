@@ -19,6 +19,7 @@ from taleweaver_server.domain.models import (
     RollFrequency,
     UserRole,
 )
+from taleweaver_server.domain.pictures import Picture
 from taleweaver_server.domain.ports import UnitOfWorkFactory
 
 
@@ -1352,3 +1353,77 @@ async def test_set_options_round_trips(uow_factory: UnitOfWorkFactory) -> None:
         loaded = await uow.games.get(g.id)
     assert loaded is not None and loaded.options == options
     assert loaded.model_copy(update={"options": g.options}) == g  # nothing else changed
+
+
+def _picture(key: str, **update: object) -> Picture:
+    from taleweaver_server.domain.pictures import PictureKey
+
+    k = PictureKey.parse(key)
+    base = Picture(
+        key=key,
+        pack_id=k.pack_id,
+        game_id=k.game_id,
+        kind=k.kind,
+        subject_id=k.subject,
+        prompt="a halberd, grim oil",
+        negative="text",
+        style_hash="0123456789abcdef",
+        seed=7,
+        remakes=0,
+        checkpoint="sdxl",
+        width=1024,
+        height=1024,
+        created_at=at(0),
+    )
+    return base.model_copy(update=update)
+
+
+async def test_picture_round_trip_and_replace(uow_factory: UnitOfWorkFactory) -> None:
+    p = _picture("pack/moor/item/halberd")
+    async with uow_factory() as uow:
+        assert await uow.pictures.get(p.key) is None
+        await uow.pictures.put(p, b"one")
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.pictures.get(p.key) == (p, b"one")
+        assert await uow.pictures.info(p.key) == p
+        newer = p.model_copy(update={"remakes": 1, "seed": 8})
+        await uow.pictures.put(newer, b"two")
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.pictures.get(p.key) == (newer, b"two")
+
+
+async def test_pictures_listed_by_pack_and_kind(uow_factory: UnitOfWorkFactory) -> None:
+    async with uow_factory() as uow:
+        for key in ("pack/moor/item/b", "pack/moor/item/a", "pack/moor/creature/wolf"):
+            await uow.pictures.put(_picture(key), b"x")
+        await uow.pictures.put(_picture("pack/fen/item/a"), b"x")
+        await uow.commit()
+    async with uow_factory() as uow:
+        items = await uow.pictures.for_pack("moor", "item")
+        assert [p.key for p in items] == ["pack/moor/item/a", "pack/moor/item/b"]
+        assert len(await uow.pictures.for_pack("moor", None)) == 3
+
+
+async def test_game_pictures_go_with_the_game(uow_factory: UnitOfWorkFactory) -> None:
+    _, g = await setup_game(uow_factory)
+    mine = _picture(f"game/{g.id}/entity/old-mill")
+    async with uow_factory() as uow:
+        await uow.pictures.put(mine, b"mill")
+        await uow.pictures.put(_picture("pack/moor/item/a"), b"x")
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.pictures.for_game(g.id) == [mine]
+        await uow.games.delete(g.id)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.pictures.get(mine.key) is None
+        assert await uow.pictures.info("pack/moor/item/a") is not None
+
+
+async def test_picture_needs_exactly_one_owner(uow_factory: UnitOfWorkFactory) -> None:
+    both = _picture("pack/moor/item/a", game_id=uuid4())
+    async with uow_factory() as uow:
+        with pytest.raises(ValueError, match="one owner"):
+            await uow.pictures.put(both, b"x")
