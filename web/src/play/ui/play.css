@@ -1,0 +1,670 @@
+/* --- the play page: status on top, the story in the middle, the journal at the side --- */
+
+.play {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.play-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  min-height: 0;
+}
+
+.play-story {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* --- status bar -------------------------------------------------------------------- */
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--edge);
+  background: linear-gradient(var(--bg-deep), rgba(13, 11, 8, 0.6));
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.status-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.status-mark {
+  color: var(--accent);
+}
+
+.status-game {
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 28ch;
+}
+
+.badge {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  padding: 1px 6px;
+  border: 1px solid var(--bad);
+  color: var(--bad);
+}
+
+.status-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+.status-name {
+  font-weight: 700;
+  color: var(--ink-strong);
+  margin-right: -8px;
+}
+
+.status-meter {
+  display: inline-grid;
+  grid-template-columns: auto 90px auto;
+  align-items: center;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-key {
+  color: var(--hp);
+}
+
+.status-key.mp {
+  color: var(--mp);
+}
+
+.status-coins {
+  color: var(--accent);
+}
+
+.status-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.status-state {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.status-state.thinking {
+  color: var(--accent);
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.status-panel-toggle {
+  display: none;
+}
+
+/* --- the story --------------------------------------------------------------------- */
+
+.feed {
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  scrollbar-color: var(--edge-strong) transparent;
+}
+
+.feed-page {
+  max-width: calc(var(--story-measure) + 48px);
+  margin: 0 auto;
+  padding: 34px 24px 26px;
+}
+
+.feed-earlier {
+  display: block;
+  margin: 0 auto 18px;
+}
+
+.st {
+  margin: 0 0 14px;
+}
+
+.st p {
+  margin: 0 0 0.8em;
+}
+
+.st p:last-child {
+  margin-bottom: 0;
+}
+
+.st-narration,
+.st-dialogue blockquote,
+.st-system {
+  font-family: var(--serif);
+  font-size: var(--story-size);
+  line-height: 1.62;
+  color: var(--ink);
+  hyphens: auto;
+}
+
+.st-narration {
+  color: var(--ink-strong);
+}
+
+.st-mark {
+  display: inline-block;
+  width: 1.5em;
+  flex: none;
+}
+
+.st-player,
+.st-roll,
+.st-change {
+  display: flex;
+  font-size: 14px;
+}
+
+.st-player {
+  color: var(--muted);
+  margin-top: 22px;
+}
+
+.st-player .st-mark {
+  color: var(--accent);
+}
+
+.st-pending {
+  opacity: 0.75;
+}
+
+.st-roll {
+  color: var(--ink);
+  padding: 5px 10px 5px 8px;
+  border-left: 2px solid var(--edge-strong);
+  background: linear-gradient(90deg, rgba(209, 162, 74, 0.06), transparent 60%);
+}
+
+.st-roll.tone-good {
+  border-left-color: var(--good);
+}
+
+.st-roll.tone-good .st-mark {
+  color: var(--good);
+}
+
+.st-roll.tone-mixed {
+  border-left-color: var(--mixed);
+}
+
+.st-roll.tone-mixed .st-mark {
+  color: var(--mixed);
+}
+
+.st-roll.tone-bad {
+  border-left-color: var(--bad);
+}
+
+.st-roll.tone-bad .st-mark {
+  color: var(--bad);
+}
+
+.st-change {
+  color: var(--good);
+}
+
+.st-change.loss {
+  color: var(--bad);
+  padding-left: 1.5em;
+}
+
+.st-dialogue {
+  margin: 0 0 16px;
+  padding-left: 16px;
+  border-left: 2px solid var(--accent);
+}
+
+.st-dialogue blockquote {
+  margin: 0;
+  font-style: italic;
+}
+
+.st-speaker {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+
+.st-system {
+  color: var(--muted);
+  font-style: italic;
+  font-size: 17px;
+}
+
+.st-previously {
+  padding: 12px 16px;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--accent);
+  animation: blink 1.05s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.feed-thinking {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  color: var(--accent);
+  margin: 18px 0;
+}
+
+.feed-thinking span {
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+.feed-thinking span:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.feed-thinking span:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+.turn-rule {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 30px 0 18px;
+  color: var(--faint);
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.turn-rule::before,
+.turn-rule::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--edge);
+}
+
+.feed-item:first-child .turn-rule {
+  margin-top: 0;
+}
+
+.feed-line {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+.line-notice {
+  color: var(--accent);
+}
+
+.line-error {
+  color: var(--bad);
+}
+
+.line-warning {
+  color: var(--mixed);
+  font-style: italic;
+}
+
+.line-good {
+  color: var(--good);
+}
+
+.line-dim {
+  color: var(--muted);
+}
+
+.card {
+  margin: 8px 0 18px;
+  padding: 12px 16px 14px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-top: 2px solid var(--accent);
+  font-size: 13px;
+}
+
+.card-title {
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+/* --- suggestions and the input ------------------------------------------------- */
+
+.play-bottom {
+  max-width: calc(var(--story-measure) + 48px);
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 24px 18px;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--serif);
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: 5px 12px 5px 6px;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color var(--fade) var(--ease),
+    color var(--fade) var(--ease);
+}
+
+.suggestion kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.suggestion:hover {
+  border-color: var(--accent);
+  color: var(--ink-strong);
+}
+
+.command {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  background: var(--bg-deep);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.25);
+}
+
+.command:focus-within {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 3px var(--accent-soft),
+    0 -12px 30px rgba(0, 0, 0, 0.25);
+}
+
+.command-mark {
+  color: var(--accent);
+  font-weight: 700;
+  padding-bottom: 7px;
+}
+
+.command-input {
+  font: inherit;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--ink-strong);
+  background: transparent;
+  border: 0;
+  outline: none;
+  resize: none;
+  padding: 4px 0;
+  min-height: 34px;
+}
+
+.command-input::placeholder {
+  color: var(--faint);
+  font-style: italic;
+}
+
+.command-send {
+  padding: 7px 16px;
+}
+
+.complete {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--panel-2);
+  border: 1px solid var(--edge-strong);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.complete li {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.complete li:hover,
+.complete li.chosen {
+  background: var(--accent-soft);
+}
+
+.complete-label {
+  color: var(--accent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.complete-note {
+  color: var(--muted);
+}
+
+.ended {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--bad);
+  background: rgba(192, 88, 74, 0.08);
+}
+
+.ended p {
+  margin: 0;
+}
+
+/* --- the journal (side panel) ------------------------------------------------------- */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--edge);
+  background: linear-gradient(90deg, rgba(13, 11, 8, 0.5), rgba(27, 24, 18, 0.55));
+  font-size: 13px;
+}
+
+.side-close {
+  display: none;
+}
+
+.side-party {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.members {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.member {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.member.down {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+}
+
+.member-text {
+  display: grid;
+  gap: 4px;
+}
+
+.member-line {
+  display: flex;
+  justify-content: space-between;
+}
+
+.member-name {
+  color: var(--ink-strong);
+  font-weight: 700;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 10px 12px 0;
+  border-bottom: 1px solid var(--edge);
+}
+
+.tab {
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  padding: 6px 7px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab.chosen {
+  color: var(--accent);
+  border-color: var(--edge);
+  background: var(--bg);
+  margin-bottom: -1px;
+}
+
+.tab-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 18px 20px;
+}
+
+.tab-title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--ink-strong);
+  margin-bottom: 10px;
+}
+
+.side-hint {
+  padding: 16px 18px;
+}
+
+.whose {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.whose .select {
+  padding: 5px 8px;
+}
+
+/* --- narrow windows: the journal becomes a drawer ---------------------------------- */
+
+@media (max-width: 1000px) {
+  .play-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .status-panel-toggle {
+    display: inline-block;
+  }
+
+  .side {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(380px, 92vw);
+    background: var(--bg);
+    box-shadow: -20px 0 50px rgba(0, 0, 0, 0.55);
+    transform: translateX(105%);
+    transition: transform var(--fade) var(--ease);
+  }
+
+  .side.open {
+    transform: none;
+  }
+
+  .side-close {
+    display: block;
+    align-self: flex-end;
+    margin: 8px 10px 0;
+  }
+
+  .status-meter {
+    grid-template-columns: auto 60px auto;
+  }
+}

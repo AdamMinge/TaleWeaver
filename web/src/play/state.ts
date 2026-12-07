@@ -81,6 +81,7 @@ export interface PlayState {
   catalog: CommandCatalog | null;
   commands: [string, string][]; // the server's /help rows
   members: string[];
+  party: Panel | null;
   tab: Tab | null;
   tabMember: string; // "": the hero
   tabs: Partial<Record<string, Panel>>;
@@ -114,6 +115,7 @@ export function initialState(): PlayState {
     catalog: null,
     commands: [],
     members: [],
+    party: null,
     tab: null,
     tabMember: "",
     tabs: {},
@@ -276,7 +278,7 @@ function showError(s: PlayState, message: string): PlayState {
 function showPanel(s: PlayState, panel: Panel): PlayState {
   let next = s;
   if (panel.panel === HELP) next = { ...next, commands: panel.rows };
-  if (panel.panel === PARTY) next = { ...next, members: memberNames(panel) };
+  if (panel.panel === PARTY) next = { ...next, members: memberNames(panel), party: panel };
   if ((TABS as readonly string[]).includes(panel.panel)) next = { ...next, tabs: { ...next.tabs, [panel.panel]: panel } };
   if (next.quiet.includes(panel.panel)) {
     return { ...next, quiet: next.quiet.filter((q) => q !== panel.panel) };
