@@ -45,3 +45,18 @@ def test_the_web_client_builds() -> None:
     r = npm("build")
     assert r.returncode == 0, r.stdout[-4000:] + r.stderr[-2000:]
     assert (WEB / "dist" / "index.html").is_file()
+
+
+@pytest.mark.slow
+def test_the_web_client_journeys_pass_in_a_browser() -> None:
+    """Playwright against tests/web_e2e_server.py: needs the build and Playwright's Chromium
+    (`npx playwright install chromium` in web/)."""
+    built = npm("build")
+    assert built.returncode == 0, built.stdout[-4000:] + built.stderr[-2000:]
+    r = npm("e2e")
+    out = r.stdout[-6000:] + r.stderr[-2000:]
+    if "Executable doesn't exist" in out:
+        pytest.fail(
+            "Playwright's Chromium is missing: run `npx playwright install chromium` in web/"
+        )
+    assert r.returncode == 0, out
