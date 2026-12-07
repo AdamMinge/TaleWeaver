@@ -63,7 +63,7 @@ from taleweaver_server.application.games import (
     OwnedGame,
 )
 from taleweaver_server.application.gear import GearService
-from taleweaver_server.application.jobs import Handler, RunNextJob
+from taleweaver_server.application.jobs import Handler, Pause, RunNextJob
 from taleweaver_server.application.levelup import LevelUpService
 from taleweaver_server.application.metering import PRICES, CheckSpend, CostReport, MeteredLLM
 from taleweaver_server.application.pack_admin import (
@@ -75,6 +75,8 @@ from taleweaver_server.application.pack_admin import (
     SetDefaultPack,
     UploadPack,
 )
+from taleweaver_server.application.pictures.making import MakePicture
+from taleweaver_server.application.pictures.subjects import PictureSubjects
 from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.application.sandbox import ListScenarios, StartScenario
 from taleweaver_server.application.settings import Defaults, LiveSettings
@@ -92,6 +94,7 @@ from taleweaver_server.domain.memory import JobKind
 from taleweaver_server.domain.ports import (
     Clock,
     Embedder,
+    ImageGenerator,
     PasswordHasher,
     ScenarioSource,
     SeedSource,
@@ -106,6 +109,15 @@ log = logging.getLogger(__name__)
 
 def random_seed() -> int:
     return secrets.randbits(SEED_BITS)
+
+
+@dataclass(frozen=True)
+class PictureServices:
+    """Everything about pictures. `generator` is None when pictures are off."""
+
+    generator: ImageGenerator | None
+    subjects: PictureSubjects
+    pause: Pause
 
 
 @dataclass(frozen=True)
@@ -167,6 +179,7 @@ class Services:
     embedder: Embedder | None  # None: memory search is full-text only
     show_recap: ShowRecap
     clock: Clock
+    pictures: PictureServices
 
 
 DEFAULT_MODELS: dict[str, tuple[str, str]] = {  # (main, cheap) per provider
@@ -252,6 +265,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     llm: LLMClient | None = None,
     embedder: Embedder | None = None,
     scenarios: ScenarioSource | None = None,
+    images: ImageGenerator | None = None,
 ) -> Services:
     scenarios = scenarios or FileScenarios(SCENARIOS_DIR)  # test mode's, shipped with us
     codec = TokenCodec(settings.token_secret.get_secret_value().encode())
@@ -331,6 +345,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         embedder=embedder,
         show_recap=ShowRecap(uow_factory, clock),
         clock=clock,
+        pictures=PictureServices(generator=images, subjects=PictureSubjects(), pause=Pause()),
     )
 
 
@@ -348,4 +363,10 @@ def build_worker(
         handlers["memory_pass"] = keeper.handle
         recap = PrepareRecap(uow_factory, access, clock)
         handlers["recap"] = recap.handle
-    return RunNextJob(uow_factory, handlers, services.clock, kinds=kinds)
+    pictures = services.pictures
+    if pictures.generator is not None:
+        maker = MakePicture(
+            uow_factory, pictures.generator, pictures.subjects, clock, pictures.pause
+        )
+        handlers["picture"] = maker.handle
+    return RunNextJob(uow_factory, handlers, clock, kinds=kinds, pause=pictures.pause)

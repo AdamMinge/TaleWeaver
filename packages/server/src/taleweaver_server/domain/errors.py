@@ -22,3 +22,11 @@ class ForbiddenError(DomainError):
 
 class TooManyAttemptsError(DomainError):
     """Too many failed tries; wait and try again."""
+
+
+class ImagesUnavailableError(Exception):
+    """The image generator can't be reached (it's off, asleep or unreachable): try later."""
+
+
+class ImageFailedError(Exception):
+    """The image generator answered, but with an error or nothing in time."""

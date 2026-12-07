@@ -101,12 +101,21 @@ async def test_a_runner_limited_to_kinds_leaves_the_others() -> None:
 async def test_a_paused_runner_claims_nothing_until_the_pause_ends() -> None:
     store, clock = MemoryStore(), FakeClock()
     await queued(store)
-    pause = Pause()
+    pause = Pause(kinds=frozenset({"embed"}))
     run = RunNextJob(memory_uow_factory(store), {"embed": _ok}, clock, pause=pause)
     pause.until = clock() + timedelta(minutes=10)
     assert await run.execute() is False
     clock.advance(minutes=10)
     assert await run.execute() is True
+
+
+async def test_a_pause_on_pictures_leaves_other_kinds_running() -> None:
+    store, clock = MemoryStore(), FakeClock()
+    await queued(store, "recap")
+    pause = Pause(until=clock() + timedelta(minutes=10))  # pictures, by default
+    run = RunNextJob(memory_uow_factory(store), {"recap": _ok}, clock, pause=pause)
+    assert await run.execute() is True
+    assert (await only_job(store)).status == "done"
 
 
 async def _ok(job: Job) -> None:

@@ -39,15 +39,21 @@ async def published_chain(uow: UnitOfWork, extends: Iterable[str]) -> dict[str, 
     return found
 
 
+async def latest_chain(uow: UnitOfWork, pack_id: str) -> dict[str, PackVersion]:
+    """The pack's latest published version with its ancestors' (the pack last). Raises
+    NotFoundError for an unpublished pack."""
+    top = await uow.packs.latest_published(pack_id)
+    if top is None:
+        raise NotFoundError("pack", pack_id)
+    return {**await published_chain(uow, parse_manifest(top.files.manifest).extends), pack_id: top}
+
+
 async def resolve_latest(
     uow: UnitOfWork, pack_id: str, *, validate: bool
 ) -> tuple[dict[str, PackVersion], ResolvedPack]:
     """The pack's latest published version with its ancestors', merged (PackError if they
     no longer fit together). Raises NotFoundError for an unpublished pack."""
-    top = await uow.packs.latest_published(pack_id)
-    if top is None:
-        raise NotFoundError("pack", pack_id)
-    chain = {**await published_chain(uow, parse_manifest(top.files.manifest).extends), pack_id: top}
+    chain = await latest_chain(uow, pack_id)
     resolved = load_pack(
         pack_id, {i: v.files.to_pack_files() for i, v in chain.items()}, validate=validate
     )

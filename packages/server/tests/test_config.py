@@ -86,3 +86,17 @@ def test_uvicorn_trusts_forwarding_headers_only_from_the_configured_proxies() ->
     )
     options = uvicorn_options(behind)
     assert options["forwarded_allow_ips"] == "*" and options["proxy_headers"] is True
+
+
+@pytest.mark.parametrize("url", ["comfyui:8188", "ftp://box/", "javascript:alert(1)"])
+def test_images_url_must_be_http(url: str) -> None:
+    with pytest.raises(SettingsError, match="images_url") as e:
+        load_settings(**BASE, token_secret="change-me", images_url=url)
+    assert url not in str(e.value)
+
+
+def test_images_are_off_by_default_and_take_an_http_address() -> None:
+    off = load_settings(**BASE, token_secret="change-me")
+    assert off.images_url == "" and off.images_checkpoint == "sd_xl_base_1.0.safetensors"
+    on = load_settings(**BASE, token_secret="change-me", images_url="http://comfyui:8188")
+    assert on.images_url == "http://comfyui:8188"

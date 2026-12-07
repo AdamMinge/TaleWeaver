@@ -49,7 +49,7 @@ ComfyUI.
   - If ComfyUI can't be reached: `Postpone` 10 minutes, and the picture worker stops
     claiming for 10 minutes.
 - Adapter timeouts: none while our prompt waits in ComfyUI's queue. About 180 s once it is
-  running; past that, cancel it and raise `ImageFailed`.
+  running; past that, cancel it and raise `ImageFailedError`.
 - Protocol 1.11: new wire fields default to `""` or `False`.
 - Always finish with the full `uv run pytest -q`. Commit messages end with
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
@@ -268,8 +268,8 @@ would touch 31 files with no change in behaviour. New picture services go into o
 ### Task 6: Making a picture (port, job, settings)
 
 **Files:**
-- `domain/ports.py`: the `ImageGenerator` protocol, plus `ImagesUnavailable` and
-  `ImageFailed` in `domain/errors.py`
+- `domain/ports.py`: the `ImageGenerator` protocol, plus `ImagesUnavailableError` and
+  `ImageFailedError` in `domain/errors.py`
 - Create `application/pictures/making.py`
 - Modify `config.py`
 - Modify `entrypoints/wiring.py` (`build_images(settings) -> ImageGenerator | None`, the
@@ -302,7 +302,7 @@ would touch 31 files with no change in behaviour. New picture services go into o
     - **Steps:** resolves the subject, builds the request, calls the generator, and puts
       the picture.
     - **If the subject is gone:** finishes quietly, storing nothing.
-    - **If `ImagesUnavailable`:** raises `Postpone(now + 10 min)`.
+    - **If `ImagesUnavailableError`:** raises `Postpone(now + 10 min)`.
   - `queue_picture(uow, key: PictureKey, *, priority: int = 0, remake: bool = False,
     game_hint: UUID | None = None, now) -> None`:
     - **Payload:** `remakes` = the stored picture's remakes + 1 when `remake`, else 0.
@@ -354,9 +354,9 @@ would touch 31 files with no change in behaviour. New picture services go into o
   3. When history shows outputs, GET `/view?filename&subfolder&type` → PNG → Pillow → WebP
      q85.
   4. On timeout, POST `/queue` `{"delete":[id]}` and POST `/interrupt`, then raise
-     `ImageFailed`.
-  5. A connect error, read error or 502/503/504 raises `ImagesUnavailable`. Any other
-     error status, or `node_errors`, raises `ImageFailed`.
+     `ImageFailedError`.
+  5. A connect error, read error or 502/503/504 raises `ImagesUnavailableError`. Any other
+     error status, or `node_errors`, raises `ImageFailedError`.
 - `ping()` GETs `/system_stats` with a 3 s timeout.
 
 - [ ] **Step 1: write the failing tests.**

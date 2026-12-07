@@ -83,3 +83,27 @@ def test_build_llm_openai_with_and_without_a_key(caplog: pytest.LogCaptureFixtur
         missing = build_llm(load_settings(**BASE, llm_provider="openai", openai_api_key=""))
     assert missing is None
     assert "TALEWEAVER_OPENAI_API_KEY" in caplog.text and "test-key-not-real" not in caplog.text
+
+
+@pytest.mark.parametrize("with_generator", [True, False])
+async def test_the_worker_makes_pictures_only_with_a_generator(with_generator: bool) -> None:
+    from fakes import FakeImageGenerator, MemoryStore
+    from picture_helpers import picture_world
+    from taleweaver_server.application.pictures.making import queue_picture
+    from taleweaver_server.domain.pictures import PictureKey
+    from taleweaver_server.entrypoints.wiring import build_worker
+
+    store = MemoryStore()
+    factory = memory_uow_factory(store)
+    settings = load_settings(
+        database_url="postgresql+asyncpg://u:p@h/db", token_secret="dev", llm_provider="none"
+    )
+    images = FakeImageGenerator() if with_generator else None
+    services = build_services(settings, factory, PlainHasher(), images=images)
+    await picture_world(factory)
+    key = PictureKey.of("pack", "base", "creature", "wolf")
+    async with factory() as uow:
+        await queue_picture(uow, key, now=services.clock())
+        await uow.commit()
+    await build_worker(services, factory, {"picture"}).execute()
+    assert (key.text in store.data.pictures) is with_generator

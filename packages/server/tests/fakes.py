@@ -41,7 +41,13 @@ from taleweaver_server.domain.models import (
     UsageRecord,
     User,
 )
-from taleweaver_server.domain.pictures import Picture, PictureData, PictureKind, check_one_owner
+from taleweaver_server.domain.pictures import (
+    Picture,
+    PictureData,
+    PictureKind,
+    PictureRequest,
+    check_one_owner,
+)
 from taleweaver_server.domain.plan import TurnRecord
 from taleweaver_server.domain.ports import UnitOfWorkFactory
 from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
@@ -54,6 +60,7 @@ class MemoryData:
     games: dict[UUID, Game] = field(default_factory=dict)
     states: dict[UUID, GameState] = field(default_factory=dict)
     content: dict[UUID, dict[tuple[str, str], ContentEntry]] = field(default_factory=dict)
+    generated: dict[UUID, dict[tuple[str, str], bool]] = field(default_factory=dict)
     party: dict[UUID, dict[str, tuple[int, bool, CharacterSheet]]] = field(default_factory=dict)
     inventory: dict[UUID, dict[str, int]] = field(default_factory=dict)
     tokens: dict[UUID, AuthToken] = field(default_factory=dict)
@@ -81,6 +88,7 @@ class MemoryData:
             games=dict(self.games),
             states=dict(self.states),
             content={k: dict(v) for k, v in self.content.items()},
+            generated={k: dict(v) for k, v in self.generated.items()},
             party={k: dict(v) for k, v in self.party.items()},
             inventory={k: dict(v) for k, v in self.inventory.items()},
             tokens=dict(self.tokens),
@@ -115,7 +123,18 @@ FLAT = (
     "settings",
     "pictures",
 )
-NESTED = ("content", "party", "inventory", "story", "entities", "turns", "facts", "docs", "notes")
+NESTED = (
+    "content",
+    "generated",
+    "party",
+    "inventory",
+    "story",
+    "entities",
+    "turns",
+    "facts",
+    "docs",
+    "notes",
+)
 
 
 def merge(store: MemoryData, base: MemoryData, work: MemoryData) -> None:
@@ -299,6 +318,7 @@ class MemoryGames:
         d.states.pop(id, None)
         for nested in (
             d.content,
+            d.generated,
             d.party,
             d.inventory,
             d.story,
@@ -340,6 +360,13 @@ class MemoryContent:
 
     async def add_generated(self, game_id: UUID, entry: ContentEntry) -> None:
         self.d.content.setdefault(game_id, {})[(entry.kind, entry.id)] = entry
+        self.d.generated.setdefault(game_id, {})[(entry.kind, entry.id)] = True
+
+    async def entry(self, game_id: UUID, kind: str, id: str) -> tuple[ContentEntry, bool] | None:
+        found = self.d.content.get(game_id, {}).get((kind, id))
+        if found is None:
+            return None
+        return found, self.d.generated.get(game_id, {}).get((kind, id), False)
 
     async def registry(self, game_id: UUID) -> Registry:
         registry = Registry()
@@ -1071,3 +1098,38 @@ class FakeEmbedder:
 
     async def warm(self) -> None:
         return None
+
+
+class FakeImageGenerator:
+    """Pictures without a GPU: the bytes name the request, so tests can tell them apart.
+    Set `fail` to an exception to make every call raise it."""
+
+    checkpoint = "fake-xl"
+
+    def __init__(self) -> None:
+        self.made: list[tuple[PictureRequest, bytes]] = []
+        self.fail: Exception | None = None
+        self.up = True
+
+    async def generate(self, request: PictureRequest) -> bytes:
+        if self.fail is not None:
+            raise self.fail
+        data = tiny_webp(f"{request.prompt}|{request.seed}")
+        self.made.append((request, data))
+        return data
+
+    async def ping(self) -> bool:
+        return self.up
+
+
+def tiny_webp(seed: str) -> bytes:
+    """A real 8x8 WebP whose colour comes from `seed` (browsers can draw it)."""
+    import hashlib
+    import io
+
+    from PIL import Image
+
+    r, g, b = hashlib.sha256(seed.encode()).digest()[:3]
+    out = io.BytesIO()
+    Image.new("RGB", (8, 8), (r, g, b)).save(out, "WEBP", quality=85)
+    return out.getvalue()

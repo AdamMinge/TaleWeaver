@@ -1488,7 +1488,7 @@ async def test_failed_lists_given_up_jobs_by_key_prefix(uow_factory: UnitOfWorkF
         for _ in range(3):
             job = await uow.jobs.claim(at(1), at(-60))
             assert job is not None
-            await uow.jobs.give_up(job.id, "ImageFailed", at(1))
+            await uow.jobs.give_up(job.id, "ImageFailedError", at(1))
         await uow.commit()
     async with uow_factory() as uow:  # moor/a is asked for again and made
         await uow.jobs.enqueue("picture", None, "pack/moor/item/a", {}, at(2))

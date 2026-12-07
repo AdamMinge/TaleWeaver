@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     # proxy. "*" only where nothing but the proxy can reach the server (the prod Compose).
     forwarded_allow_ips: str = "127.0.0.1"
     port: int = 8000
+    # Pictures: a ComfyUI address ("": pictures off), a token for a proxy in front of it,
+    # and the model to draw with (a file in ComfyUI's models/checkpoints).
+    images_url: str = ""
+    images_token: SecretStr | None = None
+    images_checkpoint: str = "sd_xl_base_1.0.safetensors"
 
 
 def _placeholder(value: str, known: frozenset[str]) -> bool:
@@ -66,6 +71,12 @@ def check_production(settings: Settings) -> None:
             f"admin_password must be set for prod: at least {MIN_PROD_ADMIN_PASSWORD_LENGTH} "
             "characters, not a placeholder"
         )
+
+
+def check_images(settings: Settings) -> None:
+    url = settings.images_url
+    if url and not url.lower().startswith(("http://", "https://")):
+        raise SettingsError("images_url must be an http:// or https:// address (or empty)")
 
 
 def check_models(settings: Settings) -> None:
@@ -104,4 +115,5 @@ def load_settings(**overrides: Any) -> Settings:
         check_models(settings)
     if settings.environment == "prod":
         check_production(settings)
+    check_images(settings)
     return settings

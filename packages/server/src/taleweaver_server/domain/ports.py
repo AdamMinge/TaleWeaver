@@ -30,7 +30,7 @@ from .models import (
     UsageRecord,
     User,
 )
-from .pictures import Picture, PictureData, PictureKind
+from .pictures import Picture, PictureData, PictureKind, PictureRequest
 from .plan import TurnRecord
 from .sandbox import Scenario
 from .world import Entity, EntityKind, EntityStatus
@@ -121,6 +121,9 @@ class ContentRepository(Protocol):
     async def add_snapshot(self, game_id: UUID, entries: Iterable[ContentEntry]) -> None: ...
     async def add_generated(self, game_id: UUID, entry: ContentEntry) -> None: ...
     async def registry(self, game_id: UUID) -> Registry: ...
+    async def entry(self, game_id: UUID, kind: str, id: str) -> tuple[ContentEntry, bool] | None:
+        """One entry of the game's content, and whether the GM made it (not the pack)."""
+        ...
 
 
 class PartyRepository(Protocol):
@@ -321,6 +324,21 @@ class JobRepository(Protocol):
 
     async def give_up(self, id: UUID, error: str, now: datetime) -> None: ...
     async def counts(self, now: datetime) -> JobCounts: ...
+
+
+class ImageGenerator(Protocol):
+    """Makes pictures (WebP bytes). Raises ImagesUnavailableError when it can't be reached and
+    ImageFailedError when it answers with an error or doesn't finish in time."""
+
+    @property
+    def checkpoint(self) -> str:
+        """The model it draws with, kept on each picture."""
+        ...
+
+    async def generate(self, request: PictureRequest) -> bytes: ...
+    async def ping(self) -> bool:
+        """Reachable right now? Never raises."""
+        ...
 
 
 class PictureRepository(Protocol):

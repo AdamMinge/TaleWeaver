@@ -221,6 +221,15 @@ class SqlContent:
             )
         )
 
+    async def entry(self, game_id: UUID, kind: str, id: str) -> tuple[ContentEntry, bool] | None:
+        query = select(game_content.c.data, game_content.c.generated).where(
+            game_content.c.game_id == game_id,
+            game_content.c.kind == kind,
+            game_content.c.entry_id == id,
+        )
+        row = (await self.conn.execute(query)).first()
+        return (parse_entry(row.data), row.generated) if row else None
+
     async def registry(self, game_id: UUID) -> Registry:
         query = (
             select(game_content.c.data)

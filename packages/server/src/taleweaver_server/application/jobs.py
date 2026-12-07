@@ -9,6 +9,7 @@ import logging
 from collections.abc import Awaitable, Callable, Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import get_args
 
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.memory import Job, JobKind
@@ -33,10 +34,14 @@ class Postpone(Exception):  # noqa: N818 - a signal, not an error
 
 @dataclass
 class Pause:
-    """Shared by a runner and its handlers: while `until` is ahead, claim nothing (the
-    service the jobs need is down, so trying each queued job would only waste time)."""
+    """Shared by a runner and its handlers: while `until` is ahead, claim none of `kinds`
+    (the service those jobs need is down, so trying each one would only waste time)."""
 
     until: datetime | None = None
+    kinds: frozenset[JobKind] = frozenset({"picture"})
+
+    def holds(self, now: datetime) -> bool:
+        return self.until is not None and now < self.until
 
 
 def _error_text(error: Exception) -> str:
@@ -62,10 +67,13 @@ class RunNextJob:
         """Run one due job (only of `kinds`, if given); False when there was nothing to do
         or the runner is paused."""
         now = self._clock()
-        if self._pause.until is not None and now < self._pause.until:
-            return False
+        kinds = self._kinds
+        if self._pause.holds(now):
+            kinds = set(kinds if kinds is not None else get_args(JobKind)) - self._pause.kinds
+            if not kinds:
+                return False
         async with self._uow_factory() as uow:
-            job = await uow.jobs.claim(now, now - timedelta(minutes=STALE_MINUTES), self._kinds)
+            job = await uow.jobs.claim(now, now - timedelta(minutes=STALE_MINUTES), kinds)
             await uow.commit()
         if job is None:
             return False
