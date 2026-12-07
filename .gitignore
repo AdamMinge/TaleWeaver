@@ -10,3 +10,6 @@ dist/
 
 # database dumps made by deploy/backup.sh: never committed
 backups/
+
+# brainstorm mockups and plan workspaces
+.superpowers/

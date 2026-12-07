@@ -44,7 +44,7 @@ from taleweaver_server.domain.llm import LLMError, LLMUnavailableError
 from taleweaver_server.domain.models import User
 from taleweaver_server.entrypoints.wiring import Services
 
-from .deps import BEARER
+from .deps import ws_token
 from .sessions import PlaySessions, SessionSink
 
 HELLO_TIMEOUT_SECONDS = 10
@@ -100,11 +100,8 @@ async def _authorize(
 ) -> tuple[User, GameWorld, str] | None:
     """The caller, their game and their token, or None after refusing (bad token: 4003;
     not theirs: 4004)."""
-    header = ws.headers.get("authorization", "")
-    token = header[len(BEARER) :].strip()
     try:
-        if not header.lower().startswith(BEARER):
-            raise UnauthorizedError("not logged in")
+        token = ws_token(ws)
         user = await services.authenticate.execute(token)
     except UnauthorizedError as e:
         await _refuse(ws, CLOSE_UNAUTHORIZED, "unauthorized", str(e))
