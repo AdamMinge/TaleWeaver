@@ -24,7 +24,10 @@ RULES: dict[str, list[str]] = {
     "fastapi": ["taleweaver_server.entrypoints"],
     "uvicorn": ["taleweaver_server.entrypoints"],
     "yaml": ["taleweaver_engine.packs", "taleweaver_server.adapters.sandbox"],
-    "httpx": [],  # the browser is the client: nothing here calls the API over HTTP
+    # The browser is the client: nothing here calls the API over HTTP. The one HTTP client is
+    # the image adapter's, talking to ComfyUI.
+    "httpx": ["taleweaver_server.adapters.images"],
+    "PIL": ["taleweaver_server.adapters.images"],  # ComfyUI's PNG to WebP
     "httpx2": ["taleweaver_server.adapters.llm.anthropic"],  # the SDK's transport errors
     "pgvector": ["taleweaver_server.adapters.db"],
     "fastembed": ["taleweaver_server.adapters.embeddings.fastembed"],

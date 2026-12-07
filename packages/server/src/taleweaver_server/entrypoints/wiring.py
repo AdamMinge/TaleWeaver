@@ -9,6 +9,7 @@ import anthropic
 import openai
 
 from taleweaver_server.adapters.embeddings.fastembed import FastEmbedder
+from taleweaver_server.adapters.images.comfyui import ComfyUI
 from taleweaver_server.adapters.llm.anthropic import AnthropicLLM
 from taleweaver_server.adapters.llm.openai import OpenAILLM
 from taleweaver_server.adapters.llm.replay import ReplayLLM
@@ -238,6 +239,14 @@ def build_embedder(settings: Settings) -> Embedder | None:
     if settings.embedder == "none":
         return None
     return FastEmbedder(cache_dir=settings.embed_cache_dir or None)
+
+
+def build_images(settings: Settings) -> ImageGenerator | None:
+    """The configured image generator; None when pictures are off (no images_url)."""
+    if not settings.images_url:
+        return None
+    token = settings.images_token.get_secret_value() if settings.images_token else None
+    return ComfyUI(settings.images_url, token, settings.images_checkpoint)
 
 
 def model_access(

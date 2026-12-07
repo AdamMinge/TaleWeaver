@@ -107,3 +107,17 @@ async def test_the_worker_makes_pictures_only_with_a_generator(with_generator: b
         await uow.commit()
     await build_worker(services, factory, {"picture"}).execute()
     assert (key.text in store.data.pictures) is with_generator
+
+
+def test_build_images_is_off_without_a_url_and_comfyui_with_one() -> None:
+    from taleweaver_server.adapters.images.comfyui import ComfyUI
+    from taleweaver_server.entrypoints.wiring import build_images
+
+    base = {"database_url": "postgresql+asyncpg://u:p@h/db", "token_secret": "dev"}
+    assert build_images(load_settings(**base)) is None
+    on = build_images(
+        load_settings(
+            **base, images_url="http://comfyui:8188", images_checkpoint="juggernaut.safetensors"
+        )
+    )
+    assert isinstance(on, ComfyUI) and on.checkpoint == "juggernaut.safetensors"

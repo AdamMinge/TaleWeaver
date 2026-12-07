@@ -18,7 +18,7 @@ from taleweaver_server.config import Settings, SettingsError, load_settings
 from taleweaver_server.domain.memory import JobKind
 
 from .tasks import stop
-from .wiring import build_embedder, build_llm, build_services, build_worker
+from .wiring import build_embedder, build_images, build_llm, build_services, build_worker
 
 POLL_SECONDS = 2.0
 EXIT_BAD_SETTINGS = 2
@@ -70,6 +70,7 @@ async def _serve(settings: Settings, kinds: set[JobKind] | None) -> None:
         Argon2Hasher(),
         llm=build_llm(settings),
         embedder=build_embedder(settings),
+        images=build_images(settings),
     )
     stopping = asyncio.Event()
     loop = asyncio.get_running_loop()

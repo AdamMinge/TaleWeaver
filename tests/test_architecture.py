@@ -26,13 +26,16 @@ def test_confinement_catches_a_planted_import(tmp_path: Path) -> None:
 
 
 def test_nothing_in_the_packages_talks_to_the_api_like_a_client(tmp_path: Path) -> None:
-    """The browser is the client: no package may open the API over HTTP or a socket."""
+    """The browser is the client: no package may open the API over HTTP or a socket. The
+    only HTTP client is the image adapter's (it talks to ComfyUI)."""
     pkg = tmp_path / "taleweaver_server" / "adapters"
-    pkg.mkdir(parents=True)
+    (pkg / "images").mkdir(parents=True)
     (pkg / "bad.py").write_text("import httpx\nfrom websockets.asyncio.client import connect\n")
-    found = violations([tmp_path], RULES)
+    (pkg / "images" / "comfyui.py").write_text("import httpx\n")
+    found = sorted(violations([tmp_path], RULES))
     assert len(found) == 2, found
-    assert all("allowed only in no module" in v for v in found)
+    assert "allowed only in taleweaver_server.adapters.images" in found[0]
+    assert "allowed only in no module" in found[1]
 
 
 def test_confinement_allows_the_owner(tmp_path: Path) -> None:

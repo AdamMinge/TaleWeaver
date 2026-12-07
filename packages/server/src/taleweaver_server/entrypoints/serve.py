@@ -16,7 +16,7 @@ from taleweaver_server.config import Settings, SettingsError, load_settings
 
 from .api.app import create_app
 from .bootstrap import choose_default_pack, install_builtin_packs, utc_now
-from .wiring import build_embedder, build_llm, build_services
+from .wiring import build_embedder, build_images, build_llm, build_services
 
 log = logging.getLogger(__name__)
 
@@ -41,6 +41,7 @@ def main() -> None:
         Argon2Hasher(),
         llm=build_llm(settings),
         embedder=build_embedder(settings),
+        images=build_images(settings),
     )
     app = create_app(settings, engine, services)
     uvicorn.run(app, **uvicorn_options(settings))
