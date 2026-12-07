@@ -1,0 +1,490 @@
+/* --- shared by the mechanic screens ------------------------------------------------- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.chip {
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid var(--edge-strong);
+  color: var(--ink);
+  background: var(--bg-deep);
+}
+
+.chip-known {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.screen-line {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-style: italic;
+  color: var(--ink);
+}
+
+.screen-error {
+  margin: 0;
+  color: var(--bad);
+}
+
+.member-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.member-picker .btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.screen-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(260px, 0.9fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .screen-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(58, 51, 38, 0.55);
+  cursor: pointer;
+}
+
+.list-row:hover,
+.list-row.chosen {
+  background: var(--accent-soft);
+}
+
+.list-row.chosen {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.list-row.muted-row {
+  color: var(--muted);
+}
+
+.list-name {
+  color: var(--ink-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.list-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stepper .btn {
+  padding: 1px 7px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.stepper-count {
+  min-width: 1.6em;
+  text-align: center;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.detail h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 21px;
+  color: var(--ink-strong);
+  margin-bottom: 8px;
+}
+
+.detail .label {
+  margin: 12px 0 4px;
+}
+
+.compare dd {
+  color: var(--accent);
+}
+
+/* --- fight --------------------------------------------------------------------------- */
+
+.fight-sheet {
+  width: min(1180px, 100%);
+}
+
+.fight-rating {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.turn-order {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  font-size: 12px;
+}
+
+.turn-order li {
+  padding: 2px 8px;
+  border: 1px solid var(--edge);
+  color: var(--good);
+}
+
+.turn-order li.foe {
+  color: var(--bad);
+}
+
+.turn-order li.now {
+  border-color: var(--accent);
+  color: var(--bg-deep);
+  background: var(--accent);
+  font-weight: 700;
+}
+
+.turn-order li + li::before {
+  content: "";
+}
+
+.fight-taunt {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-style: italic;
+  color: var(--bad);
+  border-left: 2px solid var(--bad);
+  background: rgba(192, 88, 74, 0.07);
+}
+
+.fight-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.fight-versus {
+  align-self: center;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 22px;
+  color: var(--faint);
+}
+
+.fighters {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.fighter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  transition:
+    border-color var(--fade) var(--ease),
+    transform var(--fade) var(--ease),
+    opacity var(--fade) var(--ease);
+}
+
+.fighter.actor {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft), 0 0 22px rgba(209, 162, 74, 0.12);
+}
+
+.fighter.boss {
+  border-color: rgba(192, 88, 74, 0.6);
+}
+
+.fighter.down {
+  opacity: 0.4;
+  filter: grayscale(0.8);
+}
+
+.fighter.targetable {
+  cursor: crosshair;
+  border-style: dashed;
+  border-color: var(--accent);
+  animation: beckon 1.6s ease-in-out infinite;
+}
+
+.fighter.targetable:hover {
+  transform: translateY(-1px);
+  background: var(--accent-soft);
+}
+
+@keyframes beckon {
+  50% {
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+}
+
+.fighter-text {
+  display: grid;
+  gap: 4px;
+}
+
+.fighter-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fighter-name {
+  color: var(--ink-strong);
+  font-weight: 700;
+}
+
+.fighter-turn {
+  color: var(--accent);
+}
+
+.fighter-boss {
+  color: var(--bad);
+}
+
+.fighter-hp {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.fight-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 16px;
+}
+
+@media (max-width: 900px) {
+  .fight-sides,
+  .fight-lower {
+    grid-template-columns: 1fr;
+  }
+
+  .fight-versus {
+    display: none;
+  }
+}
+
+.move-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--edge);
+  margin-bottom: 8px;
+}
+
+.move-tabs .tab:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.fight-actor {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  min-height: 1em;
+}
+
+.fight-aim {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 20px;
+  color: var(--accent);
+}
+
+.moves {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.move {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink-strong);
+  background: var(--bg-deep);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition:
+    border-color var(--fade) var(--ease),
+    background var(--fade) var(--ease);
+}
+
+.move:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.move:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
+.move .bar {
+  min-width: 80px;
+}
+
+.move-detail {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.move-more {
+  color: var(--accent);
+  font-weight: 700;
+  justify-self: end;
+  grid-column: 4;
+}
+
+.fight-wait {
+  margin: 0;
+  animation: breathe 1.2s ease-in-out infinite;
+}
+
+.fight-log ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.fight-log li:last-child {
+  color: var(--ink);
+}
+
+.fight-outcome {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.fight-outcome p {
+  margin: 0;
+}
+
+.fight-outcome-title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.outcome-victory .fight-outcome-title {
+  color: var(--accent);
+}
+
+.outcome-defeat .fight-outcome-title {
+  color: var(--bad);
+}
+
+.outcome-fled .fight-outcome-title,
+.outcome-ended .fight-outcome-title {
+  color: var(--muted);
+}
+
+/* --- loot ------------------------------------------------------------------------------ */
+
+.loot-note {
+  margin: 0 0 12px;
+  font-size: 12px;
+}
+
+.loot {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.loot-line {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.loot-name {
+  font-family: var(--serif);
+  font-size: 19px;
+  color: var(--ink-strong);
+}
+
+.loot-count {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.loot-coins {
+  margin: 14px 0 0;
+  font-size: 18px;
+  color: var(--accent);
+  text-align: right;
+}

@@ -120,6 +120,7 @@ export function Sheet({
   footer,
   narrow = false,
   className = "",
+  onKey,
   children,
 }: {
   title: ReactNode;
@@ -128,6 +129,7 @@ export function Sheet({
   footer?: ReactNode;
   narrow?: boolean;
   className?: string;
+  onKey?: (event: React.KeyboardEvent) => void; // a screen's own keys; preventDefault() takes the key
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -142,6 +144,8 @@ export function Sheet({
     return () => before?.focus?.();
   }, []);
   const onKeyDown = (event: React.KeyboardEvent) => {
+    onKey?.(event);
+    if (event.defaultPrevented) return;
     if (event.key === "Escape" && closeRef.current) {
       event.stopPropagation();
       closeRef.current();

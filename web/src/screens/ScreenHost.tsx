@@ -2,6 +2,9 @@
 import type { ClientMessage, StatusLine } from "../protocol";
 import type { ConnState } from "../play/connection";
 import type { FormKind, Screen, ScreenKind } from "../play/state";
+import { Fight } from "./Fight";
+import { Loot } from "./Loot";
+import "./screens.css";
 
 export interface ScreenActions {
   send: (kind: FormKind | "fight", message: ClientMessage) => void;
@@ -10,11 +13,24 @@ export interface ScreenActions {
   rest: () => void;
 }
 
-export function ScreenHost(_: {
+export function ScreenHost({
+  screen,
+  connection,
+  actions,
+}: {
   screen: Screen | null;
   status: StatusLine | null;
   connection: ConnState;
   actions: ScreenActions;
 }) {
-  return null;
+  if (!screen) return null;
+  const reconnecting = connection.kind === "reconnecting";
+  switch (screen.kind) {
+    case "fight":
+      return <Fight screen={screen} actions={actions} reconnecting={reconnecting} />;
+    case "loot":
+      return <Loot view={screen.view} actions={actions} />;
+    default:
+      return null;
+  }
 }
