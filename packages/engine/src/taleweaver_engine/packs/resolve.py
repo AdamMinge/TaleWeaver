@@ -12,6 +12,7 @@ from ..economy.prices import DEFAULT_CURRENCY
 from ..economy.rewards import DEFAULT_REWARDS, RewardTables
 from ..registry import Registry
 from ..validation import registry_problems
+from .art import DEFAULT_ART, ArtStyle
 from .files import PackFiles
 from .parse import PackError, ParsedPack, parse_pack_partial
 
@@ -30,6 +31,7 @@ class ResolvedPack:
     setting: str = ""  # the chain's setting guides, parents first
     currency: str = DEFAULT_CURRENCY
     rewards: RewardTables = DEFAULT_REWARDS
+    art: ArtStyle = DEFAULT_ART
 
 
 def _chain(pack_id: str, available: Mapping[str, ParsedPack]) -> list[ParsedPack]:
@@ -85,6 +87,7 @@ def resolve_pack(
         (p.manifest.currency for p in reversed(chain) if p.manifest.currency), DEFAULT_CURRENCY
     )
     rewards = next((p.manifest.rewards for p in reversed(chain) if p.manifest.rewards), None)
+    art = next((p.manifest.art for p in reversed(chain) if p.manifest.art), DEFAULT_ART)
     return ResolvedPack(
         registry=registry,
         chain=[PackRef(p.manifest.id, p.manifest.version) for p in chain],
@@ -92,6 +95,7 @@ def resolve_pack(
         setting="\n\n".join(p.setting for p in chain if p.setting),
         currency=currency,
         rewards=rewards or DEFAULT_REWARDS,
+        art=art,
     )
 
 

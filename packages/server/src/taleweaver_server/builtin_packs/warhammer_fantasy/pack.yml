@@ -4,3 +4,12 @@ name: Warhammer Fantasy
 version: 1
 description: A broad Old World catalog of careers, monsters, magic and equipment.
 currency: gold crowns
+art:
+  style: >-
+    grim oil painting of the Old World, muted earth tones, heavy chiaroscuro, rough brushwork,
+    woodcut and engraving influence, weathered textures, sombre candlelit mood
+  avoid: >-
+    text, watermark, signature, frame, photograph, 3d render, anime, cartoon, modern objects,
+    nudity, bright saturated colours, blurry, deformed hands, extra limbs
+  framing:
+    item: "{subject}, alone, centered on worn dark parchment, museum still life lighting"

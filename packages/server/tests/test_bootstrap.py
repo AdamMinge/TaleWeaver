@@ -27,3 +27,14 @@ async def test_builtin_packs_round_trip_through_postgres(uow_factory: UnitOfWork
     files = stored.files.to_pack_files()
     resolved = load_pack("warhammer_fantasy", {"warhammer_fantasy": files}, validate=False)
     assert len(resolved.registry) == 1800
+
+
+@pytest.mark.parametrize("pack_id", ["warhammer_fantasy", "witcher"])
+def test_builtin_packs_have_art(pack_id: str) -> None:
+    from taleweaver_engine.packs import parse_manifest
+    from taleweaver_engine.packs.art import DEFAULT_FRAMING
+    from taleweaver_server.adapters.packs.files import BUILTIN_PACKS_DIR, read_pack_dir
+
+    art = parse_manifest(read_pack_dir(BUILTIN_PACKS_DIR / pack_id).manifest).art
+    assert art is not None and art.style and art.avoid
+    assert all("{subject}" in art.framing_for(kind) for kind in DEFAULT_FRAMING)

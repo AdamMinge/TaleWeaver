@@ -4,3 +4,12 @@ name: The Witcher
 version: 1
 description: Monsters, Signs, alchemy and professions from across the Continent.
 currency: crowns
+art:
+  style: >-
+    muted naturalistic painting, overcast Slavic landscape light, cold desaturated palette,
+    misty forests and mud, weathered leather and steel, realistic proportions, melancholic mood
+  avoid: >-
+    text, watermark, signature, frame, photograph, 3d render, anime, cartoon, modern objects,
+    nudity, bright saturated colours, blurry, deformed hands, extra limbs
+  framing:
+    item: "{subject}, alone, centered on rough grey linen, soft overcast light"

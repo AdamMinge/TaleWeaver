@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..economy.rewards import RewardTables
+from .art import ArtStyle
 
 
 class PackManifest(BaseModel):
@@ -21,3 +22,4 @@ class PackManifest(BaseModel):
     rewards: RewardTables | None = (
         None  # reward tiers; the last pack in a chain that sets them wins
     )
+    art: ArtStyle | None = None  # how its pictures look; the last pack in a chain that sets it wins
