@@ -24,8 +24,8 @@ if TYPE_CHECKING:
     from .metering import SpendReport
 
 
-def user_info(user: User) -> UserInfo:
-    return UserInfo(id=user.id, username=user.username, role=user.role.value)
+def user_info(user: User, *, pictures: bool = False) -> UserInfo:
+    return UserInfo(id=user.id, username=user.username, role=user.role.value, pictures=pictures)
 
 
 def game_summary(game: Game, hero: CharacterSheet) -> GameSummary:

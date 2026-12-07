@@ -38,7 +38,7 @@ def _set_session(request: Request, response: Response, token: str) -> None:
 @router.post("/auth/login")
 async def login(body: LoginRequest, services: ServicesDep) -> TokenResponse:
     user, token = await services.login.execute(body.username, body.password)
-    return TokenResponse(token=token, user=user_info(user))
+    return TokenResponse(token=token, user=user_info(user, pictures=services.pictures.on))
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -50,7 +50,7 @@ async def logout(services: ServicesDep, token: TokenDep) -> Response:
 @router.post("/auth/redeem-invite", status_code=status.HTTP_201_CREATED)
 async def redeem_invite(body: RedeemInviteRequest, services: ServicesDep) -> TokenResponse:
     user, token = await services.redeem_invite.execute(body.code, body.username, body.password)
-    return TokenResponse(token=token, user=user_info(user))
+    return TokenResponse(token=token, user=user_info(user, pictures=services.pictures.on))
 
 
 @router.post("/auth/session")
@@ -60,7 +60,7 @@ async def session_login(
     """Log in from a browser: the token goes into the session cookie, never the page."""
     user, token = await services.login.execute(body.username, body.password)
     _set_session(request, response, token)
-    return user_info(user)
+    return user_info(user, pictures=services.pictures.on)
 
 
 @router.post("/auth/session/redeem", status_code=status.HTTP_201_CREATED)
@@ -69,7 +69,7 @@ async def session_redeem(
 ) -> UserInfo:
     user, token = await services.redeem_invite.execute(body.code, body.username, body.password)
     _set_session(request, response, token)
-    return user_info(user)
+    return user_info(user, pictures=services.pictures.on)
 
 
 @router.delete("/auth/session", status_code=status.HTTP_204_NO_CONTENT)
@@ -84,8 +84,8 @@ async def session_logout(request: Request, services: ServicesDep) -> Response:
 
 
 @router.get("/me")
-async def me(user: UserDep) -> UserInfo:
-    return user_info(user)
+async def me(user: UserDep, services: ServicesDep) -> UserInfo:
+    return user_info(user, pictures=services.pictures.on)
 
 
 @router.post("/invites", status_code=status.HTTP_201_CREATED)

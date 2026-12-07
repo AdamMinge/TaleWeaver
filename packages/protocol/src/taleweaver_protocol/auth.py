@@ -31,6 +31,7 @@ class UserInfo(WireModel):
     id: UUID
     username: str
     role: Role
+    pictures: bool = False  # since 1.11: the server makes pictures (ask for them)
 
 
 class TokenResponse(WireModel):

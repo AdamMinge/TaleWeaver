@@ -77,6 +77,7 @@ from taleweaver_server.application.pack_admin import (
     UploadPack,
 )
 from taleweaver_server.application.pictures.making import MakePicture
+from taleweaver_server.application.pictures.showing import ShowPicture
 from taleweaver_server.application.pictures.subjects import PictureSubjects
 from taleweaver_server.application.play import PlayCommands
 from taleweaver_server.application.sandbox import ListScenarios, StartScenario
@@ -119,6 +120,11 @@ class PictureServices:
     generator: ImageGenerator | None
     subjects: PictureSubjects
     pause: Pause
+    show: ShowPicture
+
+    @property
+    def on(self) -> bool:
+        return self.generator is not None
 
 
 @dataclass(frozen=True)
@@ -264,6 +270,18 @@ def model_access(
     return ModelAccess(llm_for, check_spend, live)
 
 
+def picture_services(
+    uow_factory: UnitOfWorkFactory, clock: Clock, images: ImageGenerator | None
+) -> PictureServices:
+    subjects = PictureSubjects()
+    return PictureServices(
+        generator=images,
+        subjects=subjects,
+        pause=Pause(),
+        show=ShowPicture(uow_factory, subjects, clock, enabled=images is not None),
+    )
+
+
 def build_services(  # noqa: PLR0913 - the composition root takes the whole configuration
     settings: Settings,
     uow_factory: UnitOfWorkFactory,
@@ -354,7 +372,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         embedder=embedder,
         show_recap=ShowRecap(uow_factory, clock),
         clock=clock,
-        pictures=PictureServices(generator=images, subjects=PictureSubjects(), pause=Pause()),
+        pictures=picture_services(uow_factory, clock, images),
     )
 
 

@@ -37,6 +37,7 @@ export interface UserInfo {
   id: string;
   username: string;
   role: "player" | "admin";
+  pictures: boolean;
 }
 
 export interface ArchetypeInfo {

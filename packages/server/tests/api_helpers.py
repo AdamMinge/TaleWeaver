@@ -15,6 +15,7 @@ from taleweaver_server.application.packs import PublishPackVersion
 from taleweaver_server.config import load_settings
 from taleweaver_server.domain.llm import LLMClient
 from taleweaver_server.domain.models import User, UserRole
+from taleweaver_server.domain.ports import ImageGenerator
 from taleweaver_server.entrypoints.api.app import create_app
 from taleweaver_server.entrypoints.wiring import Services, build_services
 
@@ -43,7 +44,11 @@ class MemoryApp:
 
 
 def memory_app(
-    *, llm: LLMClient | None = None, scenarios: Any = None, **settings: Any
+    *,
+    llm: LLMClient | None = None,
+    scenarios: Any = None,
+    images: ImageGenerator | None = None,
+    **settings: Any,
 ) -> MemoryApp:
     store, clock = MemoryStore(), FakeClock()
     config = load_settings(
@@ -57,6 +62,7 @@ def memory_app(
         seed_source=lambda: 7,
         llm=llm,
         scenarios=scenarios,
+        images=images,
     )
     return MemoryApp(
         create_app(config, create_db_engine(UNREACHABLE_DB), services), services, store, clock

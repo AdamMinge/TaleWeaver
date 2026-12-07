@@ -18,7 +18,7 @@ from ..admin import routes as admin_routes
 from ..admin.session import COOKIE, LOGIN, PATH, BadCsrfError, NotAdminError, NotSignedInError
 from ..tasks import stop
 from ..web import mount_web
-from . import auth, catalog, games, health, play, sandbox
+from . import auth, catalog, games, health, pictures, play, sandbox
 from .errors import install_error_handlers
 from .limits import BodyLimit
 from .sessions import PlaySessions
@@ -47,7 +47,7 @@ def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> F
     app.state.services = services
     app.state.sessions = PlaySessions()
     app.state.play_commands = services.play_commands
-    for module in (health, auth, catalog, games, play, sandbox):
+    for module in (health, auth, catalog, games, pictures, play, sandbox):
         app.include_router(module.router, prefix=API_PREFIX)
     install_error_handlers(app)
     _mount_admin(app)
