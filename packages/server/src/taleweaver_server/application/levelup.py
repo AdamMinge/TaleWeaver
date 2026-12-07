@@ -36,6 +36,7 @@ from taleweaver_server.domain.world import EntityKind
 from .command_base import CommandContext, CommandError, echo, member
 from .games import GameWorld, closed_reason, locked_world, world_in
 from .gear import hp_mp
+from .pictures.paths import game_picture
 from .views import story_block
 
 NOTHING = "Nothing to save."
@@ -245,6 +246,7 @@ def camp_view(world: GameWorld) -> CampView:
                 xp=f"{sheet.xp}/{xp_to_next(sheet.level)}",
                 points=spendable(sheet, world.registry),
                 down=sheet.hp == 0,
+                picture=game_picture(world.game.id, "member", sheet.id),
             )
         )
     clock = world.state.clock

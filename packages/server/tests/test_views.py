@@ -1,22 +1,5 @@
-from brain_builders import turn_state
-from taleweaver_server.application.games import GameWorld
+from brain_builders import world_of
 from taleweaver_server.application.views import status_line
-
-
-def world_of(secret_place: bool = False) -> GameWorld:
-    s = turn_state()
-    entities = tuple(
-        e.model_copy(update={"secret": True}) if e.id == "wendt" and secret_place else e
-        for e in s.entities.values()
-    )
-    return GameWorld(
-        game=s.game,
-        state=s.state,
-        registry=s.registry,
-        party=tuple(s.party.values()),
-        inventory=s.inventory,
-        entities=entities,
-    )
 
 
 def test_status_line_from_the_world() -> None:

@@ -41,6 +41,7 @@ class GameSummary(WireModel):
     last_played_at: datetime
     status: Literal["active", "ended", "archived"]
     sandbox: bool = False  # a test-mode game (1.9); older servers never send it
+    hero_picture: str = ""  # since 1.11: a path under the API root ("": none)
 
 
 class ScenarioInfo(WireModel):

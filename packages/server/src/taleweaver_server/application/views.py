@@ -19,6 +19,8 @@ from taleweaver_protocol import GameSummary, Panel, StatusLine, StoryBlock, User
 
 from taleweaver_server.domain.models import Game, StoredBlock, User
 
+from .pictures.paths import game_picture
+
 if TYPE_CHECKING:
     from .games import GameWorld
     from .metering import SpendReport
@@ -38,6 +40,7 @@ def game_summary(game: Game, hero: CharacterSheet) -> GameSummary:
         last_played_at=game.last_played_at,
         status=game.status.value,
         sandbox=bool(game.options.sandbox),
+        hero_picture=game_picture(game.id, "member", hero.id),
     )
 
 
@@ -170,6 +173,12 @@ def status_line(world: "GameWorld") -> StatusLine:
         day=world.state.clock.day,
         hour=world.state.clock.hour,
         place=here.name if here is not None and not here.secret else "",
+        hero_picture=game_picture(world.game.id, "member", hero.id),
+        place_picture=(
+            game_picture(world.game.id, "entity", here.id)
+            if here is not None and not here.secret
+            else ""
+        ),
     )
 
 

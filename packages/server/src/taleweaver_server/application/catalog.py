@@ -6,6 +6,7 @@ from taleweaver_protocol import ArchetypeInfo, PackInfo
 from taleweaver_server.domain.ports import UnitOfWorkFactory
 
 from .packs import resolve_latest
+from .pictures.paths import pack_picture
 from .settings import default_pack_of
 
 
@@ -44,6 +45,7 @@ class ListArchetypes:
                 attributes=a.attributes.model_dump(),
                 skills=dict(a.skills),
                 abilities=list(a.abilities),
+                picture=pack_picture(pack_id, "archetype", a.id),
             )
             for a in resolved.registry.all_of(Archetype)
         ]

@@ -29,6 +29,7 @@ from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 
 from .command_base import CommandContext, CommandError, member
 from .games import GameWorld, closed_reason, locked_world, world_in
+from .pictures.paths import game_picture
 from .views import item_rows
 
 ONLY_IN_A_FIGHT = "only in a fight"
@@ -75,6 +76,7 @@ def gear_view(world: GameWorld, member_id: str, *, done: str = "") -> GearView:
                 name=item.name if item else (item_id or NO_ATTACK),
                 about=item_rows(item, registry) if item else [],
                 compare=_rows(preview_unequip(sheet, slot, registry)) if item_id else [],
+                picture=game_picture(world.game.id, "item", item_id) if item_id else "",
             )
         )
     bag = []
@@ -96,6 +98,7 @@ def gear_view(world: GameWorld, member_id: str, *, done: str = "") -> GearView:
                 note=note,
                 about=item_rows(item, registry),
                 compare=compare,
+                picture=game_picture(world.game.id, "item", item_id),
             )
         )
     hp, mp = hp_mp(sheet, world)

@@ -126,6 +126,7 @@ class Panel(WireModel):
     panel: str
     title: str
     rows: list[tuple[str, str]]
+    picture: str = ""  # since 1.11: its picture, a path under the API root ("": none)
 
 
 class StatusLine(WireModel):
@@ -143,6 +144,8 @@ class StatusLine(WireModel):
     day: int
     hour: int
     place: str  # "" when unknown or secret
+    hero_picture: str = ""  # since 1.11: pictures, paths under the API root ("": none)
+    place_picture: str = ""
 
 
 class FightCombatant(WireModel):
@@ -159,6 +162,7 @@ class FightCombatant(WireModel):
     known: list[str] = Field(
         default_factory=list
     )  # weaknesses and resistances learned so far: "weak: Fire"
+    picture: str = ""  # since 1.11: its picture, a path under the API root ("": none)
 
 
 class FightChoice(WireModel):
@@ -196,6 +200,7 @@ class LootItem(WireModel):
     name: str
     count: int
     rows: list[tuple[str, str]]  # what it does: ("Slot", "consumable"), ("Use", "heal 10")
+    picture: str = ""  # since 1.11: its picture, a path under the API root ("": none)
 
 
 class LootView(WireModel):
@@ -225,6 +230,7 @@ class ShopLine(WireModel):
     note: str = ""  # "sold out", "won't buy", or why the chosen member can't wear it
     about: list[tuple[str, str]]  # what it is: ("Slot", "main hand"), ("Price", "12")
     compare: list[tuple[str, str]] = Field(default_factory=list)  # ("Attack", "4 -> 6")
+    picture: str = ""  # since 1.11: its picture, a path under the API root ("": none)
 
 
 class ShopView(WireModel):
@@ -256,6 +262,7 @@ class WornLine(WireModel):
     name: str
     about: list[tuple[str, str]]
     compare: list[tuple[str, str]]  # what taking it off changes
+    picture: str = ""  # since 1.11: its picture, a path under the API root ("": none)
 
 
 class GearLine(WireModel):
@@ -266,6 +273,7 @@ class GearLine(WireModel):
     note: str  # why it can't be worn or used now, or ""
     about: list[tuple[str, str]]
     compare: list[tuple[str, str]]  # what wearing it changes
+    picture: str = ""  # since 1.11: its picture, a path under the API root ("": none)
 
 
 class GearView(WireModel):
@@ -322,6 +330,7 @@ class CampMember(WireModel):
     xp: str
     points: int  # to spend
     down: bool
+    picture: str = ""  # since 1.11: its picture, a path under the API root ("": none)
 
 
 class CampView(WireModel):

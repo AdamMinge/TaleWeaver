@@ -1,6 +1,7 @@
 """Fights: stored as moves, replayed, viewed, played and settled."""
 
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from builders import FakeClock, user
@@ -453,7 +454,7 @@ async def test_stacks_known_weaknesses_and_the_log_cap() -> None:
     engine.state.known_affinities.add(("wolf", "fire"))
     for n in range(40):
         engine.state.emit("note", f"line {n}")
-    view = fight_view(engine, actor, fight.model_copy(update={"seen": 0}))
+    view = fight_view(engine, actor, fight.model_copy(update={"seen": 0}), uuid4())
     by_id = {c.id: c for c in view.combatants}
     assert by_id["hero"].statuses == ["Guard \u00d72"]
     assert by_id["wolf#1"].known == ["weak: Fire"] and by_id["hero"].known == []

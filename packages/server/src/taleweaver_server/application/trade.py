@@ -26,6 +26,7 @@ from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 from .brain.resolve import TONE_BY_OUTCOME
 from .command_base import CommandContext, echo
 from .games import GameWorld, closed_reason, locked_world
+from .pictures.paths import game_picture
 from .views import item_rows
 
 NO_MERCHANT = "No merchant here."
@@ -166,6 +167,7 @@ def _price(world: GameWorld, merchant: Entity, basket: Basket, done: str) -> _Pr
                 note=note,
                 about=item_rows(item, world.registry),
                 compare=compare,
+                picture=game_picture(world.game.id, "item", item_id),
             )
         )
         if n:
@@ -188,6 +190,7 @@ def _price(world: GameWorld, merchant: Entity, basket: Basket, done: str) -> _Pr
                 note=note,
                 about=item_rows(item, world.registry),
                 compare=compare,
+                picture=game_picture(world.game.id, "item", item_id),
             )
         )
         if n:

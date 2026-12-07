@@ -4,6 +4,7 @@ engine and the stored fight, and changes nothing."""
 
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from taleweaver_engine.combat import (
     AbilityAction,
@@ -18,6 +19,8 @@ from taleweaver_engine.combat import (
 from taleweaver_engine.combat.combatant import ActiveStatus
 from taleweaver_engine.content import Ability, Affinity, Item, Source
 from taleweaver_protocol import FightChoice, FightCombatant, FightView, ScreenState
+
+from .pictures.paths import combatant_picture
 
 if TYPE_CHECKING:
     from .fight import PendingFight
@@ -149,7 +152,9 @@ def _status(s: ActiveStatus) -> str:
     return f"{s.status.name} \u00d7{s.stacks}" if s.stacks > 1 else s.status.name
 
 
-def _combatant(engine: CombatEngine, c: Combatant, bosses: frozenset[str]) -> FightCombatant:
+def _combatant(
+    engine: CombatEngine, c: Combatant, bosses: frozenset[str], game_id: UUID
+) -> FightCombatant:
     stats = c.stats()
     return FightCombatant(
         id=c.id,
@@ -163,17 +168,20 @@ def _combatant(engine: CombatEngine, c: Combatant, bosses: frozenset[str]) -> Fi
         boss=c.id in bosses,
         statuses=[_status(s) for s in c.statuses],
         known=_known(engine, c),
+        picture=combatant_picture(game_id, c.sheet, c.side),
     )
 
 
-def fight_view(engine: CombatEngine, actor: Combatant | None, fight: "PendingFight") -> FightView:
+def fight_view(
+    engine: CombatEngine, actor: Combatant | None, fight: "PendingFight", game_id: UUID
+) -> FightView:
     playing = actor is not None and actor.side == "party" and not engine.is_over
     legal = engine.legal_actions(actor) if playing and actor is not None else []
     order = engine.preview(PREVIEW)
     taunts = [e.text for e in engine.state.log if e.kind == "say"]
     return FightView(
         actor=actor.name if playing and actor is not None else "",
-        combatants=[_combatant(engine, c, fight.bosses) for c in engine.state.combatants],
+        combatants=[_combatant(engine, c, fight.bosses, game_id) for c in engine.state.combatants],
         next_up=[engine.state.by_id(i).name for i in order],
         choices=[_choice(engine, actor, i, a) for i, a in enumerate(legal) if actor is not None],
         log=[e.text for e in engine.state.log[fight.seen :]][-LOG_LINES:],
@@ -185,5 +193,7 @@ def fight_view(engine: CombatEngine, actor: Combatant | None, fight: "PendingFig
     )
 
 
-def screen(engine: CombatEngine, actor: Combatant | None, fight: "PendingFight") -> ScreenState:
-    return ScreenState(screen="fight", view=fight_view(engine, actor, fight))
+def screen(
+    engine: CombatEngine, actor: Combatant | None, fight: "PendingFight", game_id: UUID
+) -> ScreenState:
+    return ScreenState(screen="fight", view=fight_view(engine, actor, fight, game_id))

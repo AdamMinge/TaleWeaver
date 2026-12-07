@@ -18,3 +18,4 @@ class ArchetypeInfo(WireModel):
     attributes: dict[str, int]
     skills: dict[str, int]
     abilities: list[str]
+    picture: str = ""  # since 1.11: its picture, a path under the API root ("": none)

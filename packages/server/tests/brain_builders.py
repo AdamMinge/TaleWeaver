@@ -12,6 +12,7 @@ from taleweaver_engine.economy.haggle import Attitude
 from taleweaver_engine.packs import load_pack
 from taleweaver_engine.registry import Registry
 from taleweaver_server.application.brain.state import TurnState
+from taleweaver_server.application.games import GameWorld
 from taleweaver_server.domain.plan import TurnPlan
 from taleweaver_server.domain.world import Entity, EntityKind
 
@@ -103,3 +104,19 @@ def foe(creature: str, name: str = "", boss: bool = False) -> dict[str, Any]:
 
 def start_combat(*foes: dict[str, Any], can_flee: bool = True) -> dict[str, Any]:
     return {"op": "start_combat", "foes": list(foes), "can_flee": can_flee, "reason": "ambush"}
+
+
+def world_of(secret_place: bool = False) -> GameWorld:
+    s = turn_state()
+    entities = tuple(
+        e.model_copy(update={"secret": True}) if e.id == "wendt" and secret_place else e
+        for e in s.entities.values()
+    )
+    return GameWorld(
+        game=s.game,
+        state=s.state,
+        registry=s.registry,
+        party=tuple(s.party.values()),
+        inventory=s.inventory,
+        entities=entities,
+    )

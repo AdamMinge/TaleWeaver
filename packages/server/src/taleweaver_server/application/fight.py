@@ -46,6 +46,7 @@ from taleweaver_server.domain.world import EntityStatus
 
 from .fight_view import screen
 from .games import owned_game
+from .pictures.paths import game_picture
 from .views import item_rows
 
 log = logging.getLogger(__name__)
@@ -301,7 +302,7 @@ class FightStep:
     loot: ScreenState | None = None  # after a win with something to show
 
 
-def fight_loot(end: FightEnd, registry: Registry, currency: str) -> LootView | None:
+def fight_loot(end: FightEnd, registry: Registry, currency: str, game_id: UUID) -> LootView | None:
     """What a won fight dropped, for the loot screen; None when there's nothing to show."""
     if end.outcome != "victory" or not (end.loot or end.coins):
         return None
@@ -309,7 +310,8 @@ def fight_loot(end: FightEnd, registry: Registry, currency: str) -> LootView | N
     for item_id, count in Counter(end.loot).items():  # in the order they dropped
         item = registry.find(Item, item_id)
         name, rows = (item.name, item_rows(item, registry)) if item else (item_id, [])
-        items.append(LootItem(name=name, count=count, rows=rows))
+        picture = game_picture(game_id, "item", item_id)
+        items.append(LootItem(name=name, count=count, rows=rows, picture=picture))
     return LootView(items=items, coins=end.coins, currency=currency)
 
 
@@ -410,7 +412,7 @@ class FightService:
                 )
                 broken = fight
             else:
-                return screen(engine, actor, fight)
+                return screen(engine, actor, fight, game_id)
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
             if pending_of((await uow.games.get_state(game_id)).pending_fight) == broken:
@@ -484,11 +486,11 @@ class FightService:
             moves.append(await self._enemy_move(engine, actor, fight, tactician))
             actor = engine.next_turn()
         fight = fight.model_copy(update={"moves": tuple(moves)})
-        view = screen(engine, actor, fight)
+        view = screen(engine, actor, fight, game_id)
         if engine.is_over:
             end = await _finish(uow, game_id, engine)
             registry = await uow.content.registry(game_id)
-            loot = fight_loot(end, registry, game.currency if game else "")
+            loot = fight_loot(end, registry, game.currency if game else "", game_id)
             shown = ScreenState(screen="loot", view=loot) if loot else None
             return FightStep(view, end, shown)
         state = await uow.games.get_state(game_id)

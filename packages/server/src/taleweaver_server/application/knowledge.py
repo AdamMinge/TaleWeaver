@@ -17,6 +17,8 @@ from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 from .brain.memory import names_a_secret
 from .command_base import CommandContext, CommandError, PanelCommand, echo, member
 from .games import GameWorld
+from .pictures.making import PICTURED
+from .pictures.paths import game_picture
 from .views import item_rows, sheet_panel
 
 log = logging.getLogger(__name__)
@@ -115,7 +117,10 @@ async def codex_entry(ctx: CommandContext, entity: Entity) -> Panel:
     async with ctx.uow_factory() as uow:
         facts = await uow.memory.facts(ctx.world.game.id, subjects={entity.id})
     rows += [("Known", f.text) for f in facts if not f.secret and not spoils(f.text, ctx.world)]
-    return Panel(panel="codex", title=entity.name, rows=rows)
+    picture = (
+        game_picture(ctx.world.game.id, "entity", entity.id) if entity.kind in PICTURED else ""
+    )
+    return Panel(panel="codex", title=entity.name, rows=rows, picture=picture)
 
 
 async def codex(ctx: CommandContext, args: Sequence[str]) -> Panel:
@@ -172,7 +177,12 @@ async def look(ctx: CommandContext, args: Sequence[str]) -> Panel:
     )
     if item is None:
         raise CommandError(f"You see no {echo(wanted)} here.")
-    return Panel(panel="look", title=item.name, rows=item_text(item, ctx.world))
+    return Panel(
+        panel="look",
+        title=item.name,
+        rows=item_text(item, ctx.world),
+        picture=game_picture(ctx.world.game.id, "item", item.id),
+    )
 
 
 async def _query_vector(ctx: CommandContext, text: str) -> list[float] | None:
