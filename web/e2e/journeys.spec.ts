@@ -104,6 +104,23 @@ test("the shop: a draught bought and paid for", async ({ page }) => {
   await shot(page, "21-shop-paid");
 });
 
+/** The first picture inside `scope` has loaded: drawn by the browser, not just asked for. */
+async function pictureShows(scope: ReturnType<Page["locator"]>): Promise<void> {
+  const img = scope.locator("[data-picture] img").first();
+  await expect(img).toBeVisible({ timeout: 20_000 }); // queued (202), made, asked again
+  await expect.poll(() => img.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+}
+
+test("pictures appear in the shop and the fight", async ({ page }) => {
+  await logIn(page);
+  await scenario(page, /Shop · haggle and pay/);
+  await pictureShows(page.getByRole("dialog", { name: "Shop" }).getByRole("region", { name: "Wares" }));
+  await shot(page, "22-shop-pictures");
+  await scenario(page, /Fight · two wolves/);
+  await pictureShows(page.getByRole("dialog", { name: "Fight" }).getByRole("region", { name: "Foes" }));
+  await shot(page, "23-fight-pictures");
+});
+
 test("gear: a mail shirt is worn", async ({ page }) => {
   await logIn(page);
   await scenario(page, /Gear · swap and compare/);

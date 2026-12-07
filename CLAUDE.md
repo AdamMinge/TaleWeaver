@@ -27,6 +27,7 @@ uv run pytest -q                              # the whole gate: tests, Postgres,
 uv run pytest -q -m "not docker and not slow" # quick loop: no containers, no mypy
 uv run ruff format && uv run ruff check --fix # tidy before committing
 docker compose -f deploy/compose.yml up -d --build   # dev stack: db + api + web on localhost:8000
+docker compose -f deploy/compose.yml --profile images up -d --build  # + ComfyUI and the picture worker (NVIDIA GPU)
 (cd web && npm ci && npx playwright install chromium)  # the web client's tools (Node 22)
 npm --prefix web run dev                             # live-reload web client on :5173, API proxied to :8000
 npm --prefix web test                                # web unit tests alone (vitest)
@@ -37,6 +38,10 @@ uv run python tools/gen_web_protocol.py              # regenerate web/src/protoc
   a cent: export the key in your own shell (never write it into a file the assistant reads)
   and run `TALEWEAVER_LIVE_ANTHROPIC=1 uv run pytest -m live`. The OpenAI one works the same
   way with `TALEWEAVER_OPENAI_API_KEY` and `TALEWEAVER_LIVE_OPENAI=1`.
+- Pictures come from ComfyUI (`TALEWEAVER_IMAGES_URL`; empty means off). Tests use a fake
+  generator. The opt-in live test needs a running ComfyUI and costs nothing:
+  `TALEWEAVER_LIVE_COMFYUI=1 TALEWEAVER_IMAGES_URL=http://localhost:8188 uv run pytest -m live`.
+  Workers can be split by job kind (`taleweaver-worker --kinds picture`).
 - `docker` tests start `pgvector/pgvector:pg17` through testcontainers, so Docker must be
   running.
 - Always finish with the full `uv run pytest -q`. Running only `packages/` skips the

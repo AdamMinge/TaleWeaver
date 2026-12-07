@@ -1,6 +1,8 @@
 # Production: Caddy (automatic HTTPS) in front of the api and worker; Postgres private.
 # From the repo root, with a filled-in .env (see docs/deploy.md):
 #   docker compose --env-file .env -f deploy/compose.prod.yml up -d --build
+# Pictures (ComfyUI runs on a GPU machine elsewhere, see "Pictures" in docs/deploy.md):
+#   docker compose --env-file .env -f deploy/compose.prod.yml --profile images up -d --build
 name: taleweaver-prod  # not the dev stack's name: the dev file can't take these over
 
 services:
@@ -55,7 +57,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/server.Dockerfile
-    command: ["taleweaver-worker"]
+    command: ["taleweaver-worker", "--kinds", "memory_pass,embed,recap"]
     restart: unless-stopped
     env_file: ../.env
     environment:
@@ -63,6 +65,20 @@ services:
       TALEWEAVER_EMBED_CACHE_DIR: /models
     volumes:
       - models:/models
+    depends_on:
+      db:
+        condition: service_healthy
+
+  picture-worker:  # pictures only, from TALEWEAVER_IMAGES_URL in .env (a Tailscale address)
+    profiles: [images]
+    build:
+      context: ..
+      dockerfile: deploy/server.Dockerfile
+    command: ["taleweaver-worker", "--kinds", "picture"]
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      TALEWEAVER_ENVIRONMENT: prod
     depends_on:
       db:
         condition: service_healthy

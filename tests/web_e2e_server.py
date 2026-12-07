@@ -1,5 +1,6 @@
 """A TaleWeaver server for the web client's browser journeys: in-memory storage, the
-built-in packs, a scripted (replayed) game master and one admin, serving web/dist.
+built-in packs, a scripted (replayed) game master, one admin, and pictures from a fake
+image generator (a picture worker runs beside the server), serving web/dist.
 
     uv run python tests/web_e2e_server.py --port 8765
 
@@ -16,15 +17,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "packages" / "server" / "tests")]
 
 import uvicorn  # noqa: E402
-from api_helpers import PASSWORD, memory_app  # noqa: E402
+from api_helpers import PASSWORD, MemoryApp, memory_app  # noqa: E402
 from brain_builders import WENDT, foe, plan, start_combat  # noqa: E402
-from fakes import memory_uow_factory  # noqa: E402
+from fakes import FakeImageGenerator, memory_uow_factory  # noqa: E402
 from taleweaver_server.adapters.llm.replay import ReplayLLM  # noqa: E402
 from taleweaver_server.domain.models import UserRole  # noqa: E402
 from taleweaver_server.entrypoints.bootstrap import (  # noqa: E402
     choose_default_pack,
     install_builtin_packs,
 )
+from taleweaver_server.entrypoints.wiring import build_worker  # noqa: E402
 
 ADMIN = "mira"  # password: api_helpers.PASSWORD ("correct horse")
 OPENING_TEXT = (
@@ -62,13 +64,30 @@ def replies() -> list[object]:
     ]
 
 
-async def build(web_dir: str) -> object:
-    m = memory_app(llm=ReplayLLM(replies()), web_dir=web_dir)
+async def build(web_dir: str) -> MemoryApp:
+    m = memory_app(llm=ReplayLLM(replies()), images=FakeImageGenerator(), web_dir=web_dir)
     factory = memory_uow_factory(m.store)
     await install_builtin_packs(factory, m.clock)
     await choose_default_pack(factory, m.clock)
     await m.add_user(ADMIN, role=UserRole.ADMIN)
-    return m.app
+    return m
+
+
+async def serve(m: MemoryApp, port: int) -> None:
+    """The server, and beside it a worker making the pictures players ask for."""
+    config = uvicorn.Config(m.app, host="127.0.0.1", port=port, log_level="warning")
+    worker = build_worker(m.services, memory_uow_factory(m.store), {"picture"})
+
+    async def make_pictures() -> None:
+        while True:
+            if not await worker.execute():
+                await asyncio.sleep(0.2)
+
+    pictures = asyncio.create_task(make_pictures())
+    try:
+        await uvicorn.Server(config).serve()
+    finally:
+        pictures.cancel()
 
 
 def main() -> None:
@@ -76,9 +95,12 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--web-dir", default=str(ROOT / "web" / "dist"))
     args = parser.parse_args()
-    app = asyncio.run(build(args.web_dir))
     print(f"e2e server for {ADMIN} / {PASSWORD} on http://127.0.0.1:{args.port}", flush=True)
-    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")  # type: ignore[arg-type]
+    asyncio.run(_main(args.web_dir, args.port))
+
+
+async def _main(web_dir: str, port: int) -> None:
+    await serve(await build(web_dir), port)
 
 
 if __name__ == "__main__":

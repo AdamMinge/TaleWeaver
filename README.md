@@ -29,6 +29,14 @@ continue a game. There is nothing to install.
 HTTPS). See [docs/deploy.md](docs/deploy.md) for setup, backups and the alternatives
 (Cloudflare Tunnel, Tailscale).
 
+## Pictures
+
+With an NVIDIA GPU, TaleWeaver draws its people, places, creatures and items with a local
+ComfyUI (SDXL), each pack in its own art style:
+`docker compose -f deploy/compose.yml --profile images up -d --build`, with
+`TALEWEAVER_IMAGES_URL=http://comfyui:8188` in `.env`. The GPU can also be on another
+machine, reached over Tailscale. See "Pictures" in [docs/deploy.md](docs/deploy.md).
+
 ## Tests
 
 ```bash

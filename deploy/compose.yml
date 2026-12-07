@@ -1,4 +1,6 @@
 # Dev stack. Run from the repo root: docker compose -f deploy/compose.yml up -d --build
+# Pictures too (an NVIDIA GPU, and TALEWEAVER_IMAGES_URL=http://comfyui:8188 in .env):
+#   docker compose -f deploy/compose.yml --profile images up -d --build
 name: taleweaver
 
 services:
@@ -35,7 +37,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/server.Dockerfile
-    command: ["taleweaver-worker"]
+    command: ["taleweaver-worker", "--kinds", "memory_pass,embed,recap"]
     restart: unless-stopped
     env_file: ../.env
     environment:
@@ -47,6 +49,40 @@ services:
       db:
         condition: service_healthy
 
+  picture-worker:  # pictures only: one can take minutes, so it never holds up the rest
+    profiles: [images]
+    build:
+      context: ..
+      dockerfile: deploy/server.Dockerfile
+    command: ["taleweaver-worker", "--kinds", "picture"]
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      TALEWEAVER_DATABASE_URL: postgresql+asyncpg://taleweaver:taleweaver@db:5432/taleweaver
+      TALEWEAVER_IMAGES_URL: http://comfyui:8188
+    depends_on:
+      db:
+        condition: service_healthy
+
+  comfyui:  # the image generator (SDXL), on this machine's NVIDIA GPU
+    profiles: [images]
+    build:
+      context: ..
+      dockerfile: deploy/comfyui.Dockerfile
+    restart: unless-stopped
+    volumes:
+      - comfy-models:/models  # SDXL base (~7 GB), downloaded on first start
+    ports:
+      - "127.0.0.1:8188:8188"  # ComfyUI's own page, for a look; no password: keep it local
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
 volumes:
   pgdata:
   models:
+  comfy-models:

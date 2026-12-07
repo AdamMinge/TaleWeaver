@@ -100,3 +100,45 @@ test("no path, no fetch", async () => {
   expect(fetchMock).not.toHaveBeenCalled();
   expect(screen.getByText("MV")).toBeInTheDocument();
 });
+
+test("at most four pictures are fetched at once", async () => {
+  const pending: ((r: Response) => void)[] = [];
+  fetchMock.mockImplementation(() => new Promise<Response>((resolve) => pending.push(resolve)));
+  on(
+    <>
+      {Array.from({ length: 10 }, (_, i) => (
+        <Picture key={i} src={`${PATH}${i}`} name="Mira Vale" />
+      ))}
+    </>,
+  );
+  await settle();
+  expect(fetchMock).toHaveBeenCalledTimes(4);
+  await act(async () => {
+    pending.shift()!(reply(404));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(fetchMock).toHaveBeenCalledTimes(5);
+});
+
+test("a thumbnail out of sight waits until it scrolls into view", async () => {
+  let seen: ((entries: { isIntersecting: boolean }[]) => void) | undefined;
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        seen = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  fetchMock.mockResolvedValue(reply(404));
+  on(<Picture src={PATH} name="Mira Vale" />);
+  await settle();
+  expect(fetchMock).not.toHaveBeenCalled();
+  await act(async () => {
+    seen!([{ isIntersecting: true }]);
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});

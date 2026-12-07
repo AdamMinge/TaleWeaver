@@ -10,7 +10,7 @@ INDEX = "<!doctype html><title>TaleWeaver</title><div id=root></div>"
 GAME = "7f3c2a1e-0000-4000-8000-000000000001"
 PAGES = ["/", "/login", "/new", "/test", f"/play/{GAME}"]
 CSP = (
-    "default-src 'self'; img-src 'self' data:; connect-src 'self'; style-src 'self'; "
+    "default-src 'self'; img-src 'self' data: blob:; connect-src 'self'; style-src 'self'; "
     "font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 )
 

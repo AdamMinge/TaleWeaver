@@ -16,8 +16,8 @@ from starlette.types import Scope
 WEB_PAGES = ("/", "/login", "/new", "/test")  # and /play/{game_id}
 WEB_FILES = ("favicon.svg",)  # served from the build's root
 WEB_HEADERS = {
-    "Content-Security-Policy": (
-        "default-src 'self'; img-src 'self' data:; connect-src 'self'; style-src 'self'; "
+    "Content-Security-Policy": (  # img-src blob: for pictures, fetched then shown as blobs
+        "default-src 'self'; img-src 'self' data: blob:; connect-src 'self'; style-src 'self'; "
         "font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     ),
     "X-Frame-Options": "DENY",

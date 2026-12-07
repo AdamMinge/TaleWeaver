@@ -87,6 +87,70 @@ replaces the database in one transaction (all or nothing), and starts them again
 the restore fails. On start the api brings the restored database's migrations up to date.
 Single games can also be exported from the admin panel (Games → Export JSON).
 
+## Pictures
+
+TaleWeaver can draw pictures of the hero and party, the people, places and factions the
+GM brings in, creatures, items and callings, each in its pack's art style. They come
+from [ComfyUI](https://github.com/Comfy-Org/ComfyUI) running SDXL on an NVIDIA GPU (8 GB
+is enough). Pictures are optional: without them the game shows monograms.
+
+Each picture is made once, the first time someone needs it, then kept: a sword looks the
+same in every shop and every game. Play never waits for one; the picture replaces the
+monogram when it's ready. An admin can also make all of a pack's pictures ahead of time
+(Packs → a pack → Pictures → "Make missing pictures") and remake any one of them.
+
+**On the machine that runs the game** (it has the GPU):
+
+1. Install the NVIDIA driver and the NVIDIA Container Toolkit, so Docker can use the GPU
+   (`docker run --rm --gpus all ubuntu nvidia-smi` prints the card).
+2. In `.env`: `TALEWEAVER_IMAGES_URL=http://comfyui:8188`.
+3. Start with the `images` profile:
+
+   ```bash
+   docker compose -f deploy/compose.yml --profile images up -d --build
+   ```
+
+   The profile adds `comfyui` (built from `deploy/comfyui.Dockerfile`; its first start
+   downloads SDXL base, about 7 GB, into the `comfy-models` volume) and
+   `picture-worker`, a worker that only makes pictures, so a slow picture never holds up
+   memory passes and recaps.
+
+**A hosted server, with the GPU elsewhere** (your own computer, say): run ComfyUI on the
+GPU machine, with the same image or a native install, and let the server reach it
+through [Tailscale](https://tailscale.com):
+
+1. On the GPU machine:
+
+   ```bash
+   docker build -f deploy/comfyui.Dockerfile -t taleweaver-comfyui .
+   docker run -d --gpus all --restart unless-stopped -p 8188:8188 \
+     -v comfy-models:/models --name comfyui taleweaver-comfyui
+   ```
+
+2. Join both machines to your tailnet. ComfyUI has no password, so don't expose port
+   8188 any other way. Use Tailscale's ACLs to allow only the server to reach it.
+3. In the server's `.env`: `TALEWEAVER_IMAGES_URL=http://<gpu-machine>:8188` (its
+   Tailscale name). If you put a proxy that checks a token in front of ComfyUI, set
+   `TALEWEAVER_IMAGES_TOKEN` too: it is sent as a Bearer header.
+4. Start the server with the profile:
+
+   ```bash
+   docker compose --env-file .env -f deploy/compose.prod.yml --profile images up -d --build
+   ```
+
+While the GPU machine is asleep or off, nothing breaks: pictures wait (the worker checks
+again every ten minutes) and the game shows monograms. The admin dashboard says whether
+the image service is reachable and how many pictures are queued.
+
+**Style.** Each pack's `pack.yml` has an `art` section: `style` (words added to every
+picture), `avoid` (the negative prompt) and an optional `framing` per kind, each with a
+`{subject}` placeholder, for example `item: "{subject} on a plain cloth"`. Publishing a
+pack with a new style leaves existing pictures alone. The admin's Pictures card counts
+them as "older style" and can remake them.
+
+**Another checkpoint.** Put any SDXL `.safetensors` file into the `comfy-models` volume's
+`checkpoints/` folder and name it in `TALEWEAVER_IMAGES_CHECKPOINT`.
+
 ## Other ways to reach it
 
 The Compose file is the same; only the front changes.

@@ -32,7 +32,7 @@ def prod() -> dict:  # type: ignore[type-arg]
 
 def test_only_caddy_publishes_ports() -> None:
     services = prod()["services"]
-    assert set(services) == {"caddy", "db", "api", "worker"}
+    assert set(services) == {"caddy", "db", "api", "worker", "picture-worker"}
     published = {name for name, s in services.items() if s.get("ports")}
     assert published == {"caddy"}
     assert {"80:80", "443:443"} <= set(services["caddy"]["ports"])
@@ -44,7 +44,7 @@ def test_prod_services_run_in_prod_and_restart() -> None:
         env = services[name]["environment"]
         assert env["TALEWEAVER_ENVIRONMENT"] == "prod", name
     assert services["api"]["environment"]["TALEWEAVER_FORWARDED_ALLOW_IPS"] == "*"
-    assert services["worker"]["command"] == ["taleweaver-worker"]
+    assert services["worker"]["command"] == OTHER_WORK
     for name, service in services.items():
         assert service["restart"] == "unless-stopped", name
 
@@ -145,3 +145,59 @@ def test_the_database_gets_only_its_own_settings_and_prod_has_its_own_name() -> 
     }
     dev = yaml.safe_load((DEPLOY / "compose.yml").read_text())
     assert compose["name"] != dev["name"]
+
+
+DEV = DEPLOY / "compose.yml"
+PICTURE_WORKER = ["taleweaver-worker", "--kinds", "picture"]
+OTHER_WORK = ["taleweaver-worker", "--kinds", "memory_pass,embed,recap"]
+
+
+def test_compose_has_comfyui_and_picture_worker_under_images_profile() -> None:
+    dev = yaml.safe_load(DEV.read_text())
+    services = dev["services"]
+    comfy = services["comfyui"]
+    assert comfy["profiles"] == ["images"]
+    assert comfy["build"]["dockerfile"] == "deploy/comfyui.Dockerfile"
+    (device,) = comfy["deploy"]["resources"]["reservations"]["devices"]
+    assert device["driver"] == "nvidia" and "gpu" in device["capabilities"]
+    assert "comfy-models:/models" in comfy["volumes"] and "comfy-models" in dev["volumes"]
+    assert comfy["ports"] == ["127.0.0.1:8188:8188"]
+    pictures = services["picture-worker"]
+    assert pictures["profiles"] == ["images"] and pictures["command"] == PICTURE_WORKER
+    assert pictures["environment"]["TALEWEAVER_IMAGES_URL"] == "http://comfyui:8188"
+    assert services["worker"]["command"] == OTHER_WORK
+    assert "profiles" not in services["api"] and "profiles" not in services["worker"]
+
+
+def test_prod_has_a_picture_worker_for_a_remote_comfyui() -> None:
+    services = prod()["services"]
+    pictures = services["picture-worker"]
+    assert pictures["profiles"] == ["images"] and pictures["command"] == PICTURE_WORKER
+    assert pictures["environment"]["TALEWEAVER_ENVIRONMENT"] == "prod"
+    assert services["worker"]["command"] == OTHER_WORK
+    assert "comfyui" not in services  # the GPU is elsewhere: reached through Tailscale
+
+
+def test_the_comfyui_image_downloads_its_model_and_listens() -> None:
+    docker = (DEPLOY / "comfyui.Dockerfile").read_text()
+    assert "FROM pytorch/pytorch:" in docker and "COMFYUI_VERSION=v" in docker
+    entry = (DEPLOY / "comfyui-start.sh").read_text()
+    assert entry.startswith("#!/usr/bin/env bash") and "set -euo pipefail" in entry
+    assert "sd_xl_base_1.0.safetensors" in entry and "/models/checkpoints" in entry
+    assert "--listen 0.0.0.0 --port 8188" in entry
+    assert (
+        subprocess.run(["bash", "-n", str(DEPLOY / "comfyui-start.sh")], check=False).returncode
+        == 0
+    )
+
+
+def test_env_example_lists_image_settings() -> None:
+    example = (ROOT / ".env.example").read_text()
+    for key in ("TALEWEAVER_IMAGES_URL", "TALEWEAVER_IMAGES_TOKEN", "TALEWEAVER_IMAGES_CHECKPOINT"):
+        assert re.search(rf"^#?\s*{key}=", example, re.M), key
+
+
+def test_deploy_notes_cover_pictures() -> None:
+    notes = (ROOT / "docs" / "deploy.md").read_text()
+    for topic in ("## Pictures", "--profile images", "comfyui.Dockerfile", "TALEWEAVER_IMAGES_URL"):
+        assert topic in notes, topic
