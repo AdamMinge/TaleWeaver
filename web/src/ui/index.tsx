@@ -28,6 +28,12 @@ export function Bar({
   );
 }
 
+/** "21/30" → [21, 30]; anything else → null. */
+export function fraction(text: string): [number, number] | null {
+  const found = /^\s*(-?\d+)\s*\/\s*(\d+)\s*$/.exec(text);
+  return found ? [Number(found[1]), Number(found[2])] : null;
+}
+
 /** "Mira of Talabheim" → "MT": a monogram where a portrait will one day go. */
 export function initials(name: string): string {
   const words = name.split(/\s+/).filter((w) => /^\p{L}/u.test(w));

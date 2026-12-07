@@ -2,6 +2,7 @@ import type {
   CampView,
   FightView,
   GearView,
+  LevelUpView,
   LootView,
   Panel,
   ScreenState,
@@ -96,6 +97,35 @@ export function gear(over: Partial<GearView> = {}): GearView {
     stats: [["Attack", "6"], ["Defense", "1"]],
     hp: "21/30",
     mp: "8/12",
+    done: "",
+    ...over,
+  };
+}
+
+export function levelup(over: Partial<LevelUpView> = {}): LevelUpView {
+  return {
+    kind: "levelup",
+    member: "mira",
+    members: [["mira", "Mira"], ["tomas", "Tomas"]],
+    level: 2,
+    xp: "40/100",
+    attribute_points: 2,
+    skill_points: 1,
+    ability_picks: 1,
+    attributes: [
+      { id: "strength", name: "Strength", value: 12, staged: 0, can_add: true, note: "" },
+      { id: "wits", name: "Wits", value: 9, staged: 0, can_add: true, note: "" },
+    ],
+    skills: [{ id: "lore", name: "Lore", value: 0, staged: 0, can_add: true, note: "" }],
+    abilities: [
+      { id: "fireball", name: "Fireball", value: 0, staged: 0, can_add: true, note: "" },
+      { id: "smite", name: "Smite", value: 0, staged: 0, can_add: false, note: "needs level 4" },
+    ],
+    raises: {},
+    ranks: {},
+    learn: [],
+    preview: [],
+    problem: "",
     done: "",
     ...over,
   };

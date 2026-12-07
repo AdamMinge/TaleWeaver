@@ -2,7 +2,10 @@
 import type { ClientMessage, StatusLine } from "../protocol";
 import type { ConnState } from "../play/connection";
 import type { FormKind, Screen, ScreenKind } from "../play/state";
+import { Camp } from "./Camp";
 import { Fight } from "./Fight";
+import { Gear } from "./Gear";
+import { LevelUp } from "./LevelUp";
 import { Loot } from "./Loot";
 import { Shop } from "./Shop";
 import "./screens.css";
@@ -33,7 +36,11 @@ export function ScreenHost({
       return <Loot view={screen.view} actions={actions} />;
     case "shop":
       return <Shop screen={screen} actions={actions} reconnecting={reconnecting} />;
-    default:
-      return null;
+    case "gear":
+      return <Gear screen={screen} actions={actions} reconnecting={reconnecting} />;
+    case "levelup":
+      return <LevelUp screen={screen} actions={actions} reconnecting={reconnecting} />;
+    case "camp":
+      return <Camp view={screen.view} actions={actions} />;
   }
 }

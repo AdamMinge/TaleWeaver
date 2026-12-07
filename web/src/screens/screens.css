@@ -517,14 +517,6 @@
   margin-bottom: 14px;
 }
 
-.shop-top .member-picker {
-  align-items: center;
-}
-
-.shop-top .member-picker .label {
-  margin-right: 4px;
-}
-
 .shop-purse {
   margin: 0 0 0 auto;
   display: flex;
@@ -568,12 +560,6 @@
   color: var(--faint);
 }
 
-.shop-side .list {
-  max-height: 46vh;
-  overflow-y: auto;
-  scrollbar-color: var(--edge-strong) transparent;
-}
-
 .shop-basket {
   display: grid;
   gap: 4px;
@@ -596,6 +582,273 @@
   color: var(--good);
 }
 
-.shop-keys {
+/* the key hints take the left of a screen's footer; its buttons sit together on the right */
+.sheet-foot > .keys {
   margin-right: auto;
+}
+
+.shop-side .list,
+.level-list {
+  max-height: 46vh;
+  overflow-y: auto;
+  scrollbar-color: var(--edge-strong) transparent;
+}
+
+/* --- gear and level-up --------------------------------------------------------------- */
+
+.form-sheet {
+  width: min(1180px, 100%);
+}
+
+.form-who {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink-strong);
+}
+
+.form-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 18px;
+  margin-bottom: 12px;
+}
+
+.member-picker {
+  align-items: center;
+}
+
+.member-picker .label {
+  margin-right: 4px;
+}
+
+.vitals {
+  display: flex;
+  gap: 18px;
+  margin-left: auto;
+}
+
+.vital,
+.camp-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vital .bar {
+  width: 110px;
+}
+
+.vital-value {
+  color: var(--ink-strong);
+}
+
+.stat-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--edge);
+  background: var(--bg-deep);
+  font-size: 13px;
+}
+
+.stat-line div {
+  display: flex;
+  gap: 6px;
+}
+
+.stat-line dt {
+  color: var(--muted);
+}
+
+.stat-line dd {
+  margin: 0;
+  color: var(--ink-strong);
+  font-weight: 700;
+}
+
+.action-wear {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.action-drink {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.form-said {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.form-said:empty {
+  display: none;
+}
+
+.form-said p {
+  margin: 0;
+}
+
+.form-done {
+  color: var(--good);
+}
+
+.points-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 14px;
+}
+
+.points {
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  font-weight: 700;
+}
+
+.points-attr {
+  color: var(--accent);
+}
+
+.points-skill {
+  color: var(--good);
+}
+
+.points-ability {
+  color: var(--mp, #6f8fb8);
+}
+
+.level-name {
+  display: grid;
+  min-width: 0;
+}
+
+.level-name .list-name {
+  font-family: var(--serif);
+  font-size: 18px;
+}
+
+.level-value {
+  min-width: 2ch;
+  text-align: right;
+  color: var(--ink-strong);
+  font-weight: 700;
+}
+
+.level-staged {
+  min-width: 3ch;
+  color: var(--good);
+  font-weight: 700;
+}
+
+.level-row {
+  cursor: default;
+}
+
+.level-preview {
+  max-width: 520px;
+}
+
+/* --- camp ------------------------------------------------------------------------------ */
+
+.camp-sheet {
+  width: min(860px, 100%);
+}
+
+.camp-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.camp-member {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: border-color var(--fade) var(--ease);
+}
+
+.camp-member.chosen {
+  border-color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.camp-member.down {
+  opacity: 0.55;
+}
+
+.camp-text {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.camp-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.camp-name {
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--ink-strong);
+}
+
+.camp-down {
+  color: var(--bad);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+.camp-meters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 12px;
+}
+
+.camp-meter .bar {
+  width: 80px;
+}
+
+.camp-actions {
+  display: grid;
+  gap: 6px;
+}
+
+.btn-glow {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.camp-usable {
+  margin: 14px 0 0;
+}
+
+@media (max-width: 640px) {
+  .camp-member {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .camp-actions {
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    justify-content: start;
+  }
 }

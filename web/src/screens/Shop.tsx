@@ -5,6 +5,7 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import type { ShopIntent, ShopLine, ShopView } from "../protocol";
 import type { Screen } from "../play/state";
 import { Rows, Sheet } from "../ui";
+import { MemberPicker, nextMember } from "./parts";
 import type { ScreenActions } from "./ScreenHost";
 
 export const LEAVE_FIRST = "Leave without paying? Esc again to leave.";
@@ -88,11 +89,9 @@ export function Shop({
     choose(side, line.item);
     intent("look", { [key]: basket });
   };
-  const nextMember = (by: 1 | -1) => {
-    const ids = view.members.map(([id]) => id);
-    if (ids.length < 2) return;
-    const at = ids.indexOf(view.member);
-    intent("look", { member: ids[(at + by + ids.length) % ids.length] });
+  const switchMember = (by: 1 | -1) => {
+    const other = nextMember(view.members, view.member, by);
+    if (other) intent("look", { member: other });
   };
   const leave = () => {
     if (full && !leaving) setLeaving(true);
@@ -122,7 +121,7 @@ export function Shop({
       if (key === "ArrowLeft" || key === "ArrowRight") return switchSide(), true;
       if (key === "h" && offerHaggle) return intent("haggle"), true;
       if (key === "p" && canPay) return intent("pay"), true;
-      if (key === "m") return nextMember(1), true;
+      if (key === "m") return switchMember(1), true;
       return false;
     })();
     if (handled) event.preventDefault();
@@ -142,7 +141,7 @@ export function Shop({
       }
       footer={
         <>
-          <div className="keys shop-keys">
+          <div className="keys">
             <span>
               <kbd>+</kbd>
               <kbd>−</kbd> basket
@@ -172,23 +171,13 @@ export function Shop({
       }
     >
       <div className="shop-top">
-        {view.members.length > 1 && (
-          <div className="member-picker" role="group" aria-label="Compare for">
-            <span className="label">Compare for</span>
-            {view.members.map(([id, name]) => (
-              <button
-                key={id}
-                type="button"
-                className="btn btn-small"
-                aria-pressed={id === view.member}
-                disabled={busy}
-                onClick={() => id !== view.member && intent("look", { member: id })}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        )}
+        <MemberPicker
+          label="Compare for"
+          members={view.members}
+          member={view.member}
+          disabled={busy}
+          onPick={(id) => intent("look", { member: id })}
+        />
         <p className="shop-purse">
           {view.haggle && <span className="shop-haggle">{view.haggle}</span>}
           <span>
