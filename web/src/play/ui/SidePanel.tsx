@@ -1,7 +1,22 @@
 /** The journal beside the story: the party, then Stats … Notes for the hero or a member. */
+import { useSyncExternalStore } from "react";
 import type { Panel } from "../../protocol";
 import { Bar, Rows, Sigil } from "../../ui";
 import { MEMBER_TABS, TABS, type Tab } from "../state";
+
+/** Under 1000 px the journal is a drawer (play.css): closed, it must not take focus. */
+const DRAWER = "(max-width: 1000px)";
+
+function useDrawer(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const query = window.matchMedia?.(DRAWER);
+      query?.addEventListener("change", changed);
+      return () => query?.removeEventListener("change", changed);
+    },
+    () => window.matchMedia?.(DRAWER).matches ?? false,
+  );
+}
 
 const LABEL: Record<Tab, string> = {
   stats: "Stats",
@@ -60,10 +75,11 @@ export function SidePanel({
   onTab: (tab: Tab, member: string) => void;
   onClose: () => void;
 }) {
+  const drawer = useDrawer();
   const panel = tab ? panels[tab] : undefined;
   const whose = tab !== null && MEMBER_TABS.has(tab) && members.length > 1;
   return (
-    <aside className={`side${open ? " open" : ""}`} aria-label="Journal">
+    <aside className={`side${open ? " open" : ""}`} aria-label="Journal" inert={drawer && !open}>
       <button type="button" className="btn btn-quiet btn-small side-close" onClick={onClose}>
         Close
       </button>

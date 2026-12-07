@@ -14,6 +14,7 @@ type Who = UserInfo | null | undefined | { unreachable: string }; // undefined: 
 export function App() {
   const [route, navigate] = useRoute();
   const [who, setWho] = useState<Who>(undefined);
+  const [logoutError, setLogoutError] = useState("");
 
   const ask = useCallback(() => {
     setWho(undefined);
@@ -67,11 +68,19 @@ export function App() {
       />
     );
   }
-  const logout = () => {
-    void api.logout().finally(() => {
-      setWho(null);
-      navigate({ page: "login" }, { replace: true });
-    });
+  const logout = async () => {
+    setLogoutError("");
+    try {
+      await api.logout();
+    } catch (e) {
+      // a 401 means the session was already gone; anything else: the cookie may still work
+      if (!(e instanceof ApiError && e.status === 401)) {
+        setLogoutError(`You're still logged in: ${messageOf(e)}`);
+        return;
+      }
+    }
+    setWho(null);
+    navigate({ page: "login" }, { replace: true });
   };
   if (route.page === "play") {
     return (
@@ -85,7 +94,7 @@ export function App() {
     );
   }
   return (
-    <PageFrame user={who} onLogout={logout}>
+    <PageFrame user={who} onLogout={() => void logout()} alert={logoutError}>
       {route.page === "new" ? (
         <NewGame navigate={navigate} />
       ) : route.page === "test" ? (

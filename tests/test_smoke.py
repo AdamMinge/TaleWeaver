@@ -1,7 +1,7 @@
 """The end-to-end smoke test: the real stack (Postgres and the api image) with a replayed
-GM. It checks the image serves the web client, then plays over the API the browser uses:
-log in, a new game, the opening, a turn that starts a fight, the fight to its end and the
-aftermath. Slow (it builds the image) and needs Docker."""
+GM. It checks the image serves the web client, then plays as the browser does (a session
+cookie, the web header, the socket with its Origin): log in, a new game, the opening, a
+turn that starts a fight, the fight to its end and the aftermath. Slow (it builds the image) and needs Docker."""
 
 import asyncio
 import json
@@ -187,19 +187,24 @@ async def play_through(player: Player) -> None:
     )
 
 
-async def new_game(http: httpx.AsyncClient) -> tuple[str, dict[str, str]]:
-    """Log in as the admin, start a game on the default pack; the game's id and auth."""
-    login = await http.post("/api/v1/auth/login", json={"username": ADMIN, "password": PASSWORD})
+WEB = {"X-TaleWeaver": "web"}  # what the browser's fetches send with the session cookie
+
+
+async def new_game(http: httpx.AsyncClient) -> str:
+    """Log in as the browser does (a session cookie), start a game on the default pack."""
+    login = await http.post(
+        "/api/v1/auth/session", json={"username": ADMIN, "password": PASSWORD}, headers=WEB
+    )
     assert login.status_code == 200, login.text
-    auth = {"Authorization": f"Bearer {login.json()['token']}"}
-    packs = (await http.get("/api/v1/packs", headers=auth)).json()
+    assert http.cookies, "no session cookie"
+    refused = await http.get("/api/v1/games")  # the cookie alone, without the web header
+    assert refused.status_code == 401, refused.text
+    packs = (await http.get("/api/v1/packs", headers=WEB)).json()
     pack = next((p for p in packs if p["default"]), packs[0])
-    archetypes = (
-        await http.get(f"/api/v1/packs/{pack['pack_id']}/archetypes", headers=auth)
-    ).json()
+    archetypes = (await http.get(f"/api/v1/packs/{pack['pack_id']}/archetypes", headers=WEB)).json()
     created = await http.post(
         "/api/v1/games",
-        headers=auth,
+        headers=WEB,
         json={
             "pack_id": pack["pack_id"],
             "archetype_id": archetypes[0]["id"],
@@ -208,7 +213,7 @@ async def new_game(http: httpx.AsyncClient) -> tuple[str, dict[str, str]]:
         },
     )
     assert created.status_code == 201, created.text
-    return created.json()["id"], auth
+    return str(created.json()["id"])
 
 
 async def check_the_web_client(http: httpx.AsyncClient) -> None:
@@ -230,9 +235,11 @@ async def test_the_stack_serves_the_web_client_and_plays_end_to_end(tmp_path: Pa
     async with stack.running():
         async with httpx.AsyncClient(base_url=stack.base, timeout=30) as http:
             await check_the_web_client(http)
-            game_id, auth = await new_game(http)
+            game_id = await new_game(http)
+            cookie = "; ".join(f"{name}={value}" for name, value in http.cookies.items())
         url = stack.base.replace("http", "ws", 1) + f"/api/v1/games/{game_id}/play"
-        async with connect(url, additional_headers=auth) as ws:
+        # the browser's socket: the session cookie and its own page as the Origin
+        async with connect(url, origin=stack.base, additional_headers={"Cookie": cookie}) as ws:
             player = Player(ws)
             await play_through(player)
         assert player.told("You arrive in Wendt.") and player.told(

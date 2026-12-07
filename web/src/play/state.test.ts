@@ -61,6 +61,23 @@ describe("the story feed", () => {
     expect(texts(s)).toContain("Reconnected.");
   });
 
+  test("a new block that overtakes the replay doesn't hide the replayed one", () => {
+    let s = run([opened, welcome(), block(4, 1, "Before."), status(), { t: "action", text: "I knock" }]);
+    s = run([{ t: "connection", state: { kind: "reconnecting", message: "Connection lost." } }, { t: "opened", reconnect: true }, welcome()], s);
+    // the turn still running sends 7 between the replayed 5 and 6
+    s = run([block(5, 2, "I knock", { kind: "player" }), block(7, 2, "It opens."), block(6, 2, "The door."), status()], s);
+    s = run([block(6, 2, "The door."), block(7, 2, "It opens.")], s);
+    const story = texts(s).filter((t) => ["Before.", "I knock", "The door.", "It opens."].includes(t));
+    expect(story).toEqual(["Before.", "I knock", "The door.", "It opens."]);
+  });
+
+  test("a dropped connection is told once, however long it takes to come back", () => {
+    const lost = { t: "connection", state: { kind: "reconnecting", message: "Connection lost." } } as const;
+    const s = run([opened, welcome(), status(), lost, lost, lost, lost]);
+    expect(texts(s).filter((t) => t === "Connection lost.")).toHaveLength(1);
+    expect(s.connection.kind).toBe("reconnecting");
+  });
+
   test("clear empties the feed but keeps the seq", () => {
     const s = run([opened, welcome(), block(1, 1), status(), { t: "clear" }, block(1, 1)]);
     expect(s.items).toEqual([]);

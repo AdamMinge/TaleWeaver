@@ -28,6 +28,7 @@ RULES: dict[str, list[str]] = {
     "httpx2": ["taleweaver_server.adapters.llm.anthropic"],  # the SDK's transport errors
     "pgvector": ["taleweaver_server.adapters.db"],
     "fastembed": ["taleweaver_server.adapters.embeddings.fastembed"],
+    "websockets": [],  # nor over a socket
     "jinja2": ["taleweaver_server.entrypoints"],  # the admin pages' templates
     "multipart": ["taleweaver_server.entrypoints"],  # the admin pages' form posts
 }

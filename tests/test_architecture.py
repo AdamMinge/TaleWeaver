@@ -25,6 +25,16 @@ def test_confinement_catches_a_planted_import(tmp_path: Path) -> None:
     assert any("taleweaver_server.domain.bad imports sqlalchemy" in v for v in found)
 
 
+def test_nothing_in_the_packages_talks_to_the_api_like_a_client(tmp_path: Path) -> None:
+    """The browser is the client: no package may open the API over HTTP or a socket."""
+    pkg = tmp_path / "taleweaver_server" / "adapters"
+    pkg.mkdir(parents=True)
+    (pkg / "bad.py").write_text("import httpx\nfrom websockets.asyncio.client import connect\n")
+    found = violations([tmp_path], RULES)
+    assert len(found) == 2, found
+    assert all("allowed only in no module" in v for v in found)
+
+
 def test_confinement_allows_the_owner(tmp_path: Path) -> None:
     pkg = tmp_path / "taleweaver_engine"
     pkg.mkdir()

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { FakeConnection, connectFake } from "../test/fakeConnection";
 import { MIRA } from "../test/fixtures";
 import { block, camp, panel, screen as screenOf, status, welcome } from "../test/messages";
+import { setUnauthorizedHandler } from "../api/http";
 import { voiceOf } from "../play/ui/StoryFeed";
 import { Play, REST } from "./Play";
 
@@ -201,4 +202,36 @@ test("camp's Rest closes the camp and asks the GM to rest", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Rest" }));
   expect(screen.queryByRole("dialog", { name: "Camp" })).not.toBeInTheDocument();
   expect(conn.actions()).toEqual([REST]);
+});
+
+test("in a narrow window the closed journal drawer can't be tabbed into", async () => {
+  window.matchMedia = (query: string) =>
+    ({ matches: query.includes("max-width"), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
+  try {
+    opened();
+    const journal = screen.getByRole("complementary", { hidden: true, name: "Journal" });
+    expect(journal).toHaveAttribute("inert");
+    await userEvent.click(screen.getByRole("button", { name: "Journal" }));
+    expect(journal).not.toHaveAttribute("inert");
+    await userEvent.click(within(journal).getByRole("button", { name: "Close" }));
+    expect(journal).toHaveAttribute("inert");
+  } finally {
+    delete (window as { matchMedia?: unknown }).matchMedia;
+  }
+});
+
+test("in a wide window the journal is always there", () => {
+  opened();
+  expect(screen.getByRole("complementary", { name: "Journal" })).not.toHaveAttribute("inert");
+});
+
+test("a 4003 close sends the player to the login; another final close does not", () => {
+  const gone = vi.fn();
+  setUnauthorizedHandler(gone);
+  const first = opened();
+  first.conn.state({ kind: "ended", code: 4001, message: "This game was opened somewhere else." });
+  expect(gone).not.toHaveBeenCalled();
+  const second = play();
+  second.conn.state({ kind: "ended", code: 4003, message: "You were logged out. Please log in again." });
+  expect(gone).toHaveBeenCalledTimes(1);
 });

@@ -70,6 +70,7 @@ export interface PlayState {
   earlier: FeedItem[]; // held back when the game opened, until "show earlier"
   earlierTurns: number;
   lastSeq: number;
+  shown: ReadonlySet<number>; // every stored block in the feed, by seq: a replay never repeats one
   backlog: Map<number, StoryBlock> | null; // while a game opens
   nextKey: number;
   live: string | null; // narration as it is written
@@ -104,6 +105,7 @@ export function initialState(): PlayState {
     earlier: [],
     earlierTurns: 0,
     lastSeq: 0,
+    shown: new Set(),
     backlog: null,
     nextKey: 0,
     live: null,
@@ -192,7 +194,7 @@ function flush(s: PlayState): PlayState {
   if (s.backlog === null) return s;
   const held = [...s.backlog.entries()].sort(([a], [b]) => a - b).map(([, block]) => block);
   const { shown, earlier, cut } = recent(held);
-  let next: PlayState = { ...s, backlog: null };
+  let next: PlayState = { ...s, backlog: null, shown: new Set([...s.shown, ...s.backlog.keys()]) };
   const earlierItems: FeedItem[] = [];
   for (const block of earlier) {
     const [item, nextKey] = blockItem(next, block);
@@ -210,8 +212,13 @@ function takeStored(s: PlayState, block: StoryBlock & { seq: number }): PlayStat
     if (!backlog.has(block.seq)) backlog.set(block.seq, block);
     return { ...s, backlog, lastSeq: Math.max(s.lastSeq, block.seq) };
   }
-  if (block.seq <= s.lastSeq) return s; // already shown: the server replays from our last seq
-  return addBlock({ ...s, lastSeq: block.seq }, block);
+  if (s.shown.has(block.seq)) return s; // already shown: the server replays from our last seq
+  const next = { ...s, lastSeq: Math.max(s.lastSeq, block.seq), shown: new Set(s.shown).add(block.seq) };
+  const after = s.items.findIndex((i) => i.kind === "block" && i.block.seq !== null && i.block.seq > block.seq);
+  if (after < 0) return addBlock(next, block);
+  // a replayed block a newer one overtook (the turn kept running while we reconnected): put it in its place
+  const [item, nextKey] = blockItem(next, block);
+  return { ...next, items: [...s.items.slice(0, after), item, ...s.items.slice(after)], nextKey };
 }
 
 const FORMS = new Set<ScreenKind>(["shop", "gear", "levelup"]);
@@ -335,7 +342,10 @@ function onServer(s: PlayState, m: ServerMessage): PlayState {
 
 function onConnection(s: PlayState, state: ConnState): PlayState {
   const next = { ...s, connection: state };
-  if (state.kind === "reconnecting") return addLine({ ...next, busy: false, live: null }, state.message, "warning");
+  if (state.kind === "reconnecting") {
+    const quiet = { ...next, busy: false, live: null };
+    return s.connection.kind === "reconnecting" ? quiet : addLine(quiet, state.message, "warning"); // told once
+  }
   if (state.kind !== "ended") return next;
   const ended = mapScreens(
     { ...next, ended: { code: state.code, message: state.message }, busy: false, live: null, pendingAction: null, lootWaiting: null },

@@ -16,10 +16,12 @@ export function Wordmark({ small = false }: { small?: boolean }) {
 export function PageFrame({
   user,
   onLogout,
+  alert = "",
   children,
 }: {
   user?: UserInfo;
   onLogout?: () => void;
+  alert?: string;
   children: ReactNode;
 }) {
   return (
@@ -40,7 +42,10 @@ export function PageFrame({
           </div>
         )}
       </header>
-      <main className="page-body">{children}</main>
+      <main className="page-body">
+        <Alert text={alert} />
+        {children}
+      </main>
     </div>
   );
 }

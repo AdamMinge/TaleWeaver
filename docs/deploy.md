@@ -100,6 +100,12 @@ The Compose file is the same; only the front changes.
   only, and remove the `caddy` service. Players use the `https://<host>.<tailnet>.ts.net`
   address.
 
+Whatever sits in front must pass the browser's `Host` header through unchanged (the
+Caddy setup here does; check a tunnel's settings, such as cloudflared's `httpHostHeader`,
+which must stay unset): the game's WebSocket is accepted
+only when the page's origin names the same host, so a proxy that rewrites `Host` makes
+every game page fail to connect.
+
 The production file sets `TALEWEAVER_FORWARDED_ALLOW_IPS: "*"` for the api, which is safe
 only because nothing but the proxy can reach it (no port is published). If you publish
 the api's port for a tunnel, change that line in `compose.prod.yml` to the proxy's
