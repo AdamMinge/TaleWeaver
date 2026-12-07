@@ -13,3 +13,9 @@ backups/
 
 # brainstorm mockups and plan workspaces
 .superpowers/
+
+# the web client's installs and builds
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/

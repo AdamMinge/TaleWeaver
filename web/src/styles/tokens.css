@@ -1,0 +1,39 @@
+/* "Field journal": an explorer's notebook read by lamplight. One look for every game. */
+:root {
+  --bg: #13110d;
+  --bg-deep: #0d0b08;
+  --panel: #1b1812;
+  --panel-2: #221e16;
+  --ink: #ddd3bf;
+  --ink-strong: #f2e8d2;
+  --muted: #8a7e66;
+  --faint: #5f5646;
+  --accent: #d1a24a;
+  --accent-strong: #e6b860;
+  --accent-soft: rgba(209, 162, 74, 0.13);
+  --edge: #3a3326;
+  --edge-strong: #5a4c34;
+  --hp: #a4493a;
+  --mp: #4d7391;
+  --xp: #8c7a4e;
+  --good: #8fae6b;
+  --mixed: #d1a24a;
+  --bad: #c0584a;
+  --shade: rgba(6, 5, 3, 0.72);
+
+  --mono: "Courier Prime", "Courier New", ui-monospace, monospace;
+  --serif: "Crimson Pro", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+
+  --story-size: 19px;
+  --story-measure: 68ch;
+  --radius: 2px;
+  --gap: 12px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fade: 260ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fade: 0ms;
+  }
+}
