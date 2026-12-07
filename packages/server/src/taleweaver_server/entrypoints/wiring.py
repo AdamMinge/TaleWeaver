@@ -260,8 +260,9 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     cost_report = CostReport(uow_factory, clock, live)
     check_spend = CheckSpend(uow_factory, clock, live)
     game_master = None
-    fights = FightService(uow_factory, clock)
-    if llm is not None:
+    if llm is None:
+        fights = FightService(uow_factory, clock)
+    else:
         access = model_access(llm, uow_factory, clock, live, check_spend)
         story = FightStory(uow_factory, access, clock)
         fights = FightService(

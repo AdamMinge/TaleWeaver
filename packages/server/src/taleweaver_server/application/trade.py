@@ -333,7 +333,7 @@ class TradeService:
             ],
             self._clock(),
         )
-        return _replace(world, state=state), blocks, line
+        return replace(world, state=state), blocks, line
 
     async def _pay(
         self, uow: UnitOfWork, world: GameWorld, merchant: Entity, intent: ShopIntent
@@ -361,17 +361,13 @@ class TradeService:
         blocks = await uow.story.append(
             game_id, state.turn, [NewBlock(kind="change", text=line)], self._clock()
         )
-        world = _replace(
+        world = replace(
             world,
             state=state,
             inventory=await uow.inventory.counts(game_id),
             entities=tuple(await uow.entities.list(game_id)),
         )
         return world, blocks, line
-
-
-def _replace(world: GameWorld, **changes: object) -> GameWorld:
-    return replace(world, **changes)  # type: ignore[arg-type]
 
 
 @dataclass(frozen=True)
