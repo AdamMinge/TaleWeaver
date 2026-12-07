@@ -155,6 +155,17 @@ describe("NewGame", () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ page: "play", gameId: "g9" }));
   });
 
+  test("the narration language must be 2 to 30 letters", async () => {
+    render(<NewGame navigate={vi.fn()} />);
+    await userEvent.click(await screen.findByRole("radio", { name: /Witch Hunter/ }));
+    await userEvent.type(screen.getByLabelText("Hero name"), "Ulrich");
+    await userEvent.clear(screen.getByLabelText("Narration language"));
+    await userEvent.type(screen.getByLabelText("Narration language"), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Begin the tale" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Narration language: 2 to 30 letters.");
+    expect(mocked.createGame).not.toHaveBeenCalled();
+  });
+
   test("a game left untitled is named after its hero (the server needs a title)", async () => {
     mocked.createGame.mockResolvedValue({ id: "g9" });
     render(<NewGame navigate={vi.fn()} />);

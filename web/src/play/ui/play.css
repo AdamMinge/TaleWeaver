@@ -235,10 +235,19 @@
 }
 
 .st-dialogue {
+  --voice: var(--accent);
   margin: 0 0 16px;
   padding-left: 16px;
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid var(--voice);
 }
+
+/* each speaker keeps a colour of their own, all from the lamplit journal's inks */
+.voice-0 { --voice: var(--accent); }
+.voice-1 { --voice: #9db07a; }
+.voice-2 { --voice: #c98a6a; }
+.voice-3 { --voice: #8aa6c4; }
+.voice-4 { --voice: #b392b8; }
+.voice-5 { --voice: #c9b46a; }
 
 .st-dialogue blockquote {
   margin: 0;
@@ -250,7 +259,7 @@
   font-size: 12px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--voice, var(--accent));
   margin-bottom: 2px;
 }
 

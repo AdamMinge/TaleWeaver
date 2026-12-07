@@ -23,13 +23,11 @@ RULES: dict[str, list[str]] = {
     "asyncpg": ["taleweaver_server.adapters.db"],
     "fastapi": ["taleweaver_server.entrypoints"],
     "uvicorn": ["taleweaver_server.entrypoints"],
-    "prompt_toolkit": ["taleweaver_client.term"],
     "yaml": ["taleweaver_engine.packs", "taleweaver_server.adapters.sandbox"],
-    "httpx": ["taleweaver_client.api", "taleweaver_client.server_check"],
+    "httpx": [],  # the browser is the client: nothing here calls the API over HTTP
     "httpx2": ["taleweaver_server.adapters.llm.anthropic"],  # the SDK's transport errors
     "pgvector": ["taleweaver_server.adapters.db"],
     "fastembed": ["taleweaver_server.adapters.embeddings.fastembed"],
-    "websockets": ["taleweaver_client.connection"],
     "jinja2": ["taleweaver_server.entrypoints"],  # the admin pages' templates
     "multipart": ["taleweaver_server.entrypoints"],  # the admin pages' form posts
 }
@@ -64,5 +62,7 @@ def violations(src_roots: Sequence[Path], rules: Mapping[str, Sequence[str]]) ->
             for name in sorted(set(_imported_top_levels(tree))):
                 prefixes = rules.get(name)
                 if prefixes is not None and not _allowed(module, prefixes):
-                    found.append(f"{module} imports {name} (allowed only in {', '.join(prefixes)})")
+                    found.append(
+                        f"{module} imports {name} (allowed only in {', '.join(prefixes) or 'no module'})"
+                    )
     return found

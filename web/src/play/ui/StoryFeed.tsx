@@ -50,7 +50,7 @@ export const StoryBlockView = memo(function StoryBlockView({ block }: { block: S
     }
     case "dialogue":
       return (
-        <figure className="st st-dialogue fade-in">
+        <figure className={`st st-dialogue voice-${voiceOf(block.speaker ?? "")} fade-in`}>
           {block.speaker && <figcaption className="st-speaker">{block.speaker}</figcaption>}
           <blockquote>{paragraphs(block.text)}</blockquote>
         </figure>
@@ -87,6 +87,15 @@ function ItemView({ item }: { item: FeedItem }) {
   if (item.kind === "block") return <StoryBlockView block={item.block} />;
   if (item.kind === "card") return <Card panel={item.panel} />;
   return <p className={`feed-line line-${item.tone} fade-in`}>{item.text}</p>;
+}
+
+export const VOICES = 6;
+
+/** A speaker's voice (0–5): the same name always gets the same colour. */
+export function voiceOf(speaker: string): number {
+  let h = 0;
+  for (const ch of speaker.trim().toLowerCase()) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+  return h % VOICES;
 }
 
 export function StoryFeed({

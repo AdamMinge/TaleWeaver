@@ -32,6 +32,16 @@ test("the sides, the turn order and the log are drawn", () => {
   expect(screen.getByText("Wolf A bites Mira for 3.")).toBeInTheDocument();
 });
 
+test("the one acting is marked, in the turn order and on their card", () => {
+  const view = fight({ next_up: ["Mira", "Wolf A"], turn_order: ["mira", "wolf_a"] });
+  render(<Fight screen={open({}, view)} actions={actions()} reconnecting={false} />);
+  const [first, second] = within(screen.getByRole("list", { name: "Turn order" })).getAllByRole("listitem");
+  expect(first).toHaveTextContent("▶ Mira");
+  expect(first).toHaveClass("now");
+  expect(second).not.toHaveClass("now");
+  expect(within(screen.getByRole("region", { name: "Party" })).getByLabelText("acting now")).toBeInTheDocument();
+});
+
 test("actions are grouped by tab, each action once", async () => {
   render(<Fight screen={open()} actions={actions()} reconnecting={false} />);
   const moves = screen.getByRole("group", { name: "Moves" });

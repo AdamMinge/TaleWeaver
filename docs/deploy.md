@@ -2,7 +2,7 @@
 
 One host runs everything with Docker Compose: Postgres (with pgvector), the API, the
 worker and Caddy, which gets and renews the HTTPS certificate on its own. Friends then
-install the client from your server and play.
+open your server's address in a browser and play: there is nothing to install.
 
 ## 1. The host
 
@@ -39,23 +39,17 @@ docker compose --env-file .env -f deploy/compose.prod.yml up -d --build
 ```
 
 The first start runs the database migrations, installs the built-in packs and creates the
-admin. Check it from any machine with the client: `taleweaver ping tw.example.com`.
+admin. Check it from any machine: `curl https://tw.example.com/api/v1/health`.
 
+- The game, for players: `https://tw.example.com`
 - The admin panel: `https://tw.example.com/admin`
-- The install page for players: `https://tw.example.com/client`
 
 ## 4. Players
 
-Each friend installs [uv](https://docs.astral.sh/uv/) once, then:
-
-```bash
-uv tool install taleweaver --index https://tw.example.com/client/simple/
-taleweaver
-```
-
-Invite codes come from the admin panel (Users → Invite). When the server is updated,
-players run `taleweaver update` (on Windows, the client prints the one line to run after
-closing it).
+Each friend opens `https://tw.example.com` in a browser (a recent Chrome, Firefox, Safari
+or Edge; a window 900 pixels wide or more plays best). Invite codes come from the admin
+panel (Users → Invite): on the login page, "I have an invite code" makes the account.
+When the server is updated, an open game asks its player to reload the page.
 
 ## 5. Updating the server
 
@@ -64,8 +58,8 @@ git pull
 docker compose --env-file .env -f deploy/compose.prod.yml up -d --build
 ```
 
-Migrations run on start. The client wheels are rebuilt into the image, so `/client`
-always offers the client released with this server.
+Migrations run on start. The web client is built into the image, so players always get
+the one released with this server.
 
 Upgrading past the release that made Warhammer Fantasy the default pack: if you had
 cleared the default pack before it, Warhammer Fantasy becomes the default once, at that
@@ -110,4 +104,5 @@ The production file sets `TALEWEAVER_FORWARDED_ALLOW_IPS: "*"` for the api, whic
 only because nothing but the proxy can reach it (no port is published). If you publish
 the api's port for a tunnel, change that line in `compose.prod.yml` to the proxy's
 address (for Tailscale on the host, the Docker bridge gateway, usually `172.17.0.1`) so
-the `/client` page shows the right `https://` install line.
+the server sees the `https://` its players use (the login cookie is marked secure in
+production either way).

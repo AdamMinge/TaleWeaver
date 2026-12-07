@@ -40,7 +40,6 @@ class Settings(BaseSettings):
     embedder: Literal["fastembed", "none"] = "fastembed"  # "none": memory search is full-text
     embed_cache_dir: str = ""  # where the embedding model is kept ("": the library's default)
     web_dir: str = ""  # the built web client (web/dist) served at / ("": none)
-    client_wheels_dir: str = ""  # the client wheels /client/simple/ serves ("": none)
     host: str = "0.0.0.0"  # listens on all interfaces inside its container
     # Who may say, in X-Forwarded-* headers, that the request came over HTTPS: the reverse
     # proxy. "*" only where nothing but the proxy can reach the server (the prod Compose).

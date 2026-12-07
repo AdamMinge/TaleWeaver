@@ -2,8 +2,9 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FakeConnection, connectFake } from "../test/fakeConnection";
 import { MIRA } from "../test/fixtures";
-import { block, panel, status, welcome } from "../test/messages";
-import { Play } from "./Play";
+import { block, camp, panel, screen as screenOf, status, welcome } from "../test/messages";
+import { voiceOf } from "../play/ui/StoryFeed";
+import { Play, REST } from "./Play";
 
 function play(command = "") {
   const navigate = vi.fn();
@@ -177,4 +178,27 @@ test("renders 500 blocks", () => {
   act(() => {});
   expect(screen.getByText("line 500")).toBeInTheDocument();
   expect(performance.now() - started).toBeLessThan(1500);
+});
+
+test("each speaker keeps a voice of their own", () => {
+  const { conn } = opened();
+  conn.receive(
+    block(1, 1, "Mind the plank.", { kind: "dialogue", speaker: "Ferryman" }),
+    block(2, 1, "Ale's off.", { kind: "dialogue", speaker: "Innkeeper" }),
+    block(3, 1, "And the third one.", { kind: "dialogue", speaker: "Ferryman" }),
+  );
+  const [first, , again] = screen.getAllByRole("figure");
+  expect(first!.className).toMatch(/voice-\d/);
+  expect(again!.className).toBe(first!.className);
+  const names = ["Ferryman", "Innkeeper", "Old Haske", "Captain Vell", "Mira", "Tomas", "The Witch"];
+  expect(names.every((n) => voiceOf(n) === voiceOf(n) && voiceOf(n) >= 0 && voiceOf(n) < 6)).toBe(true);
+  expect(new Set(names.map(voiceOf)).size).toBeGreaterThanOrEqual(3);
+});
+
+test("camp's Rest closes the camp and asks the GM to rest", async () => {
+  const { conn } = opened();
+  conn.receive(screenOf(camp()));
+  await userEvent.click(screen.getByRole("button", { name: "Rest" }));
+  expect(screen.queryByRole("dialog", { name: "Camp" })).not.toBeInTheDocument();
+  expect(conn.actions()).toEqual([REST]);
 });

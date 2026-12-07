@@ -6,16 +6,16 @@ ROOT = Path(__file__).resolve().parent.parent
 DEPLOY = ROOT / "deploy"
 
 
-def test_the_image_builds_and_serves_the_client_wheels() -> None:
+def test_the_image_builds_and_serves_the_web_client() -> None:
     docker = (DEPLOY / "server.Dockerfile").read_text()
-    assert "AS wheels" in docker
-    assert "uv build --wheel --package taleweaver-protocol" in docker
-    assert (
-        "uv build --wheel --package taleweaver " in docker
-        or "--package taleweaver --out-dir" in docker
-    )
-    assert "COPY --from=wheels /client-wheels /client-wheels" in docker
-    assert "TALEWEAVER_CLIENT_WHEELS_DIR=/client-wheels" in docker
+    assert "FROM node:22" in docker and "AS web" in docker
+    assert "npm ci" in docker and "npm run build" in docker
+    assert "COPY --from=web /web/dist /web" in docker
+    assert "TALEWEAVER_WEB_DIR=/web" in docker
+    assert "wheels" not in docker.lower()  # the terminal client is gone
+    ignored = (ROOT / ".dockerignore").read_text().split()
+    for path in ("web/node_modules", "web/dist", "web/test-results"):
+        assert path in ignored, path
 
 
 import re  # noqa: E402
@@ -111,7 +111,7 @@ def test_deploy_notes_cover_the_three_ways_and_backups() -> None:
         "restore.sh",
         "cron",
         "docker compose --env-file .env -f deploy/compose.prod.yml up -d --build",
-        "/client",
+        "in a browser",
     ):
         assert topic in notes, topic
 
@@ -130,7 +130,8 @@ def test_backups_are_private_and_never_committed() -> None:
     assert "backups/" in (ROOT / ".gitignore").read_text().split()
     assert "backups" in (ROOT / ".dockerignore").read_text()
     notes = (ROOT / "docs" / "deploy.md").read_text()
-    assert "/client/simple/" in notes and "run it once by hand" in notes.lower()
+    assert "run it once by hand" in notes.lower()
+    assert "/client" not in notes  # players use the browser now
 
 
 def test_the_database_gets_only_its_own_settings_and_prod_has_its_own_name() -> None:

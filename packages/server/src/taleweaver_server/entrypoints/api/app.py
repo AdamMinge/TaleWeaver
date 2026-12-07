@@ -18,7 +18,7 @@ from ..admin import routes as admin_routes
 from ..admin.session import COOKIE, LOGIN, PATH, BadCsrfError, NotAdminError, NotSignedInError
 from ..tasks import stop
 from ..web import mount_web
-from . import auth, catalog, client_index, games, health, play, sandbox
+from . import auth, catalog, games, health, play, sandbox
 from .errors import install_error_handlers
 from .limits import BodyLimit
 from .sessions import PlaySessions
@@ -50,7 +50,6 @@ def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> F
     for module in (health, auth, catalog, games, play, sandbox):
         app.include_router(module.router, prefix=API_PREFIX)
     install_error_handlers(app)
-    app.include_router(client_index.router)
     _mount_admin(app)
     mount_web(app, settings.web_dir)  # last: its pages never shadow the API or admin
     app.add_middleware(BodyLimit)  # added last: outermost, before anything reads a body

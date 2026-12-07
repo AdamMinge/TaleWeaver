@@ -7,7 +7,6 @@ dependencies = [
     "taleweaver-protocol",
     "taleweaver-engine",
     "taleweaver-server",
-    "taleweaver",
 ]
 
 [tool.uv]
@@ -20,7 +19,6 @@ members = ["packages/*"]
 taleweaver-protocol = { workspace = true }
 taleweaver-engine = { workspace = true }
 taleweaver-server = { workspace = true }
-taleweaver = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -31,6 +29,8 @@ dev = [
     "mypy>=1.13",
     "import-linter>=2.1",
     "types-pyyaml>=6.0",
+    "httpx>=0.28",  # the smoke test drives the API as the browser does
+    "websockets>=13",
 ]
 
 [tool.pytest.ini_options]
@@ -38,7 +38,7 @@ addopts = "--import-mode=importlib -m 'not live'"
 testpaths = ["tests", "packages"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-pythonpath = ["tests", "tools", "packages/engine/tests", "packages/engine/tests/combat", "packages/server/tests", "packages/client/tests"]
+pythonpath = ["tests", "tools", "packages/engine/tests", "packages/engine/tests/combat", "packages/server/tests"]
 filterwarnings = [
     "ignore:Using `httpx` with `starlette.testclient` is deprecated",
 ]
@@ -66,7 +66,6 @@ files = [
     "packages/protocol/src",
     "packages/engine/src",
     "packages/server/src",
-    "packages/client/src",
     "tools",
 ]
 plugins = ["pydantic.mypy"]
@@ -76,7 +75,6 @@ root_packages = [
     "taleweaver_protocol",
     "taleweaver_engine",
     "taleweaver_server",
-    "taleweaver_client",
 ]
 include_external_packages = true
 
@@ -91,16 +89,10 @@ layers = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "The client is thin: no engine or server"
-type = "forbidden"
-source_modules = ["taleweaver_client"]
-forbidden_modules = ["taleweaver_server", "taleweaver_engine"]
-
-[[tool.importlinter.contracts]]
 name = "The protocol depends on no other TaleWeaver package"
 type = "forbidden"
 source_modules = ["taleweaver_protocol"]
-forbidden_modules = ["taleweaver_engine", "taleweaver_server", "taleweaver_client"]
+forbidden_modules = ["taleweaver_engine", "taleweaver_server"]
 
 [[tool.importlinter.contracts]]
 name = "The engine is pure: no other TaleWeaver package, no I/O libraries"
@@ -109,7 +101,6 @@ source_modules = ["taleweaver_engine"]
 forbidden_modules = [
     "taleweaver_protocol",
     "taleweaver_server",
-    "taleweaver_client",
     "fastapi",
     "sqlalchemy",
     "httpx",

@@ -1,14 +1,16 @@
-import taleweaver_client
 import taleweaver_engine
 import taleweaver_protocol
 import taleweaver_server
 
 
 def test_packages_share_one_version() -> None:
-    versions = {
-        m.__version__
-        for m in (taleweaver_protocol, taleweaver_engine, taleweaver_server, taleweaver_client)
-    }
+    """The three packages and the web client are released together."""
+    import json
+    from pathlib import Path
+
+    web = Path(__file__).resolve().parent.parent / "web" / "package.json"
+    versions = {m.__version__ for m in (taleweaver_protocol, taleweaver_engine, taleweaver_server)}
+    versions.add(json.loads(web.read_text())["version"])
     assert versions == {"0.1.0"}
 
 

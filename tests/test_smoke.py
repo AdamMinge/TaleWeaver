@@ -1,30 +1,27 @@
 """The end-to-end smoke test: the real stack (Postgres and the api image) with a replayed
-GM, played through the real client. Slow (it builds the image) and needs Docker."""
+GM. It checks the image serves the web client, then plays over the API the browser uses:
+log in, a new game, the opening, a turn that starts a fight, the fight to its end and the
+aftermath. Slow (it builds the image) and needs Docker."""
 
 import asyncio
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 import httpx
 import pytest
 import yaml
 from brain_builders import OPENING, foe, plan, start_combat
-from client_server_helpers import PLAIN, Inline, until
-from taleweaver_client.api import ApiClient
-from taleweaver_client.config import CredentialStore
-from taleweaver_client.connection import PlayConnection
-from taleweaver_client.server_check import check_server
-from taleweaver_client.services import ClientServices
-from taleweaver_client.term.launcher import Launcher
-from taleweaver_protocol import GameSummary
-from term_helpers import ENTER, ScriptedUi, term
+from taleweaver_protocol import PROTOCOL_VERSION
+from websockets.asyncio.client import ClientConnection, connect
 
 ROOT = Path(__file__).resolve().parent.parent
 SMOKE = ROOT / "deploy" / "compose.smoke.yml"
@@ -104,10 +101,14 @@ class Stack:
         await self.wait_until_up()
 
     async def wait_until_up(self) -> None:
-        for _ in range(180):
-            if (await asyncio.to_thread(check_server, self.base)).ok:
-                return
-            await asyncio.sleep(1)
+        async with httpx.AsyncClient(base_url=self.base, timeout=5) as http:
+            for _ in range(180):
+                try:
+                    if (await http.get("/api/v1/health")).status_code == 200:
+                        return
+                except httpx.HTTPError:
+                    pass
+                await asyncio.sleep(1)
         logs = await asyncio.to_thread(self.run, "logs", "api", timeout=60)
         raise AssertionError("the api never came up:\n" + logs.stdout[-3000:])
 
@@ -130,71 +131,113 @@ class Stack:
                 raise AssertionError(down.stderr[-2000:])
 
 
-async def play_through(inline: Inline, game: GameSummary) -> None:
-    """The opening, a turn that starts a fight, the fight to its end, the loot if won, and
-    the aftermath."""
-    slow = 1500  # tries of 20 ms: the replayed GM is quick, the containers less so
-    inline.start(game)
-    await until(lambda: OPENING[1] in inline.story(), "the opening", tries=slow)
-    prompt = lambda: inline.session._prompt  # noqa: E731
-    await until(lambda: inline.prompting() and prompt()._status is not None, "status")
-    await inline.type("I walk on")
-    await until(lambda: getattr(inline.screen(), "kind", "") == "fight", "the fight", tries=slow)
-    fight = inline.screen()
+Message = dict[str, Any]
+
+
+class Player:
+    """The play socket as the browser drives it: every story line kept, messages awaited."""
+
+    def __init__(self, ws: ClientConnection) -> None:
+        self.ws = ws
+        self.story: list[str] = []
+
+    async def send(self, message: Message) -> None:
+        await self.ws.send(json.dumps(message))
+
+    async def until(self, wanted: Callable[[Message], bool], what: str) -> Message:
+        while True:
+            try:
+                raw = await asyncio.wait_for(self.ws.recv(), timeout=60)
+            except TimeoutError:
+                raise AssertionError(f"no {what}; the story so far: {self.story[-5:]}") from None
+            message: Message = json.loads(raw)
+            if message["type"] == "story":
+                self.story.append(message["text"])
+            elif message["type"] == "error":
+                raise AssertionError(f"the server refused while waiting for {what}: {message}")
+            if wanted(message):
+                return message
+
+    def told(self, text: str) -> bool:
+        return any(text in line for line in self.story)
+
+
+def fight_view(message: Message) -> bool:
+    return message["type"] == "screen" and message["screen"] == "fight"
+
+
+async def play_through(player: Player) -> None:
+    """The opening, a turn that starts a fight, the fight to its end, and the aftermath."""
+    await player.send({"type": "hello", "protocol_version": PROTOCOL_VERSION})
+    await player.until(lambda m: m["type"] == "turn_done", "end of the opening")
+    assert player.told("You arrive in Wendt.")
+    await player.send({"type": "action", "text": "I walk on"})
+    view = (await player.until(fight_view, "fight"))["view"]
     for _ in range(80):
-        if fight.over:
+        if view["outcome"]:
             break
-        await inline.press("1")
-        await until(lambda: not fight.waiting or fight.over, "the next view", tries=slow)
-    assert fight.over
-    won = fight.view.outcome == "victory"
-    await inline.press(ENTER)
-    if won:
-        await until(lambda: getattr(inline.screen(), "kind", "") == "loot", "the loot", tries=slow)
-        await inline.press(ENTER)
-    await until(lambda: "the reeds are quiet again" in inline.story(), "the aftermath", tries=slow)
-    await inline.leave()
+        choice = next(c for c in view["choices"] if c["group"] == "actions")
+        await player.send(
+            {"type": "intent", "screen": "fight", "choice": choice["index"], "step": view["step"]}
+        )
+        view = (await player.until(fight_view, "the next fight view"))["view"]
+    assert view["outcome"], "the fight never ended"
+    await player.until(
+        lambda m: m["type"] == "story" and "the reeds are quiet again" in m["text"], "aftermath"
+    )
+
+
+async def new_game(http: httpx.AsyncClient) -> tuple[str, dict[str, str]]:
+    """Log in as the admin, start a game on the default pack; the game's id and auth."""
+    login = await http.post("/api/v1/auth/login", json={"username": ADMIN, "password": PASSWORD})
+    assert login.status_code == 200, login.text
+    auth = {"Authorization": f"Bearer {login.json()['token']}"}
+    packs = (await http.get("/api/v1/packs", headers=auth)).json()
+    pack = next((p for p in packs if p["default"]), packs[0])
+    archetypes = (
+        await http.get(f"/api/v1/packs/{pack['pack_id']}/archetypes", headers=auth)
+    ).json()
+    created = await http.post(
+        "/api/v1/games",
+        headers=auth,
+        json={
+            "pack_id": pack["pack_id"],
+            "archetype_id": archetypes[0]["id"],
+            "hero_name": "Mira",
+            "title": "Smoke",
+        },
+    )
+    assert created.status_code == 201, created.text
+    return created.json()["id"], auth
+
+
+async def check_the_web_client(http: httpx.AsyncClient) -> None:
+    """/ is the built app with its headers; its script is served and cached for good."""
+    page = await http.get("/")
+    assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
+    assert '<div id="root">' in page.text
+    assert "default-src 'self'" in page.headers["content-security-policy"]
+    script = re.search(r'src="(/assets/[^"]+\.js)"', page.text)
+    assert script, page.text[:500]
+    asset = await http.get(script.group(1))
+    assert asset.status_code == 200 and "immutable" in asset.headers["cache-control"]
 
 
 @pytest.mark.docker
 @pytest.mark.slow
-async def test_the_stack_plays_end_to_end(tmp_path: Path) -> None:
+async def test_the_stack_serves_the_web_client_and_plays_end_to_end(tmp_path: Path) -> None:
     stack = Stack(tmp_path)
     async with stack.running():
-        async with httpx.AsyncClient() as http:
-            index = (await http.get(f"{stack.base}/client/simple/taleweaver/")).text
-        assert "taleweaver-" in index and ".whl#sha256=" in index
-        services = ClientServices(
-            store=CredentialStore(tmp_path / "credentials.json"),
-            api_factory=ApiClient,
-            connection_factory=PlayConnection.open,
-            check_server=check_server,
+        async with httpx.AsyncClient(base_url=stack.base, timeout=30) as http:
+            await check_the_web_client(http)
+            game_id, auth = await new_game(http)
+        url = stack.base.replace("http", "ws", 1) + f"/api/v1/games/{game_id}/play"
+        async with connect(url, additional_headers=auth) as ws:
+            player = Player(ws)
+            await play_through(player)
+        assert player.told("You arrive in Wendt.") and player.told(
+            "A wolf slinks out of the reeds."
         )
-        with term(rows=40, columns=110) as (io, pipe, _, story):
-            inline = Inline(io, pipe, story, services)
-            played: list[GameSummary] = []
-
-            async def play(game: GameSummary) -> None:
-                played.append(game)
-                await play_through(inline, game)
-
-            ui = ScriptedUi(
-                stack.base,
-                ("enter", 0),
-                ADMIN,
-                PASSWORD,  # the server, then log in
-                ("enter", 0),
-                ("enter", 0),
-                ("enter", 0),  # new game, the default pack, a class
-                "Mira",
-                "Smoke",
-                "",
-                "defaults",
-            )
-            await Launcher(services, ui, io.out, PLAIN, play).run()
-        assert [g.title for g in played] == ["Smoke"]
-        told = story.getvalue()
-        assert "You arrive in Wendt." in told and "A wolf slinks out of the reeds." in told
 
 
 def test_each_smoke_run_is_its_own_compose_project(

@@ -10,15 +10,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - run: uv sync --locked
-      # Everything: unit, Postgres (testcontainers; the runner has Docker), ruff, mypy, contracts.
+      # The web client's tools: its typecheck, unit tests, build and browser journeys run in the gate.
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      # Everything: unit, Postgres (testcontainers; the runner has Docker), ruff, mypy, contracts, web.
       - run: uv run pytest -q
-
-  windows:
-    # Friends play on Windows: the client and what it depends on must pass there.
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --locked
-      - run: uv run pytest -q packages/protocol packages/engine packages/client

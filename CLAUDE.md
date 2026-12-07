@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 TaleWeaver is a hosted tabletop RPG with an AI game master. A Python server hosts many
-games (one player each), and a thin terminal client connects over the internet. The GM
+games (one player each), and players use a browser: the server also serves the web client
+(`web/`, React and TypeScript), which talks to it over REST and one WebSocket. The GM
 runs on Anthropic or OpenAI models with the server's key. It is the rebuilt successor of
 InfinityRoll (`~/Documents/projects/InfinityRoll`), which is a source of concepts only:
 don't copy its code.
@@ -25,8 +26,11 @@ uv sync                                       # install everything, dev tools in
 uv run pytest -q                              # the whole gate: tests, Postgres, ruff, mypy, contracts
 uv run pytest -q -m "not docker and not slow" # quick loop: no containers, no mypy
 uv run ruff format && uv run ruff check --fix # tidy before committing
-docker compose -f deploy/compose.yml up -d --build   # dev stack: db + api on localhost:8000
-uv run taleweaver ping http://localhost:8000         # client check against it
+docker compose -f deploy/compose.yml up -d --build   # dev stack: db + api + web on localhost:8000
+(cd web && npm ci && npx playwright install chromium)  # the web client's tools (Node 22)
+npm --prefix web run dev                             # live-reload web client on :5173, API proxied to :8000
+npm --prefix web test                                # web unit tests alone (vitest)
+uv run python tools/gen_web_protocol.py              # regenerate web/src/protocol/generated.ts
 ```
 
 - Tests never call a real model. The opt-in smoke test against Anthropic costs a fraction of
@@ -38,6 +42,11 @@ uv run taleweaver ping http://localhost:8000         # client check against it
 - Always finish with the full `uv run pytest -q`. Running only `packages/` skips the
   workspace tests in `tests/`, which include the architecture and tooling gates.
 - Ruff excludes `docs/`, because it would otherwise reformat code blocks in the plans.
+- The gate runs the web client's typecheck, unit tests, build and Playwright journeys
+  (`tests/test_web.py`), so it needs `npm ci` and Playwright's Chromium in `web/`. The
+  journeys start `tests/web_e2e_server.py`: in-memory storage and a scripted GM.
+- The TypeScript wire types are generated from the protocol package; a test fails when
+  `generated.ts` is stale.
 
 ## Packages
 
@@ -46,9 +55,10 @@ uv run taleweaver ping http://localhost:8000         # client check against it
 | `taleweaver-protocol` | `taleweaver_protocol` | pydantic only: wire messages and view models |
 | `taleweaver-engine` | `taleweaver_engine` | pydantic only: pure rules, no I/O |
 | `taleweaver-server` | `taleweaver_server` | protocol, engine, FastAPI, SQLAlchemy, … |
-| `taleweaver` (client) | `taleweaver_client` | protocol, httpx, websockets, prompt_toolkit, rich; never engine or server |
 
-All four share one version and are released together.
+The web client (`web/`, npm `taleweaver-web`) is not a Python package: it uses only the
+generated wire types, never engine or server code. All of them share one version and are
+released together.
 
 ## Architecture rules
 
