@@ -111,6 +111,12 @@ describe("panels", () => {
     expect(s.tabs.stats?.rows).toEqual([["STR", "14"]]);
   });
 
+  test("two quiet requests in flight hide both replies", () => {
+    const s = run([opened, welcome(), { t: "quiet", name: "party" }, { t: "quiet", name: "party" }, panel("party"), panel("party")]);
+    expect(s.items).toEqual([]);
+    expect(s.quiet).toEqual([]);
+  });
+
   test("a panel the player asked for is a card; help adds the client's commands", () => {
     const s = run([opened, welcome(), { t: "command", name: "help" }, panel("help", [["/party", "your party"]])]);
     const card = s.items.at(-1);

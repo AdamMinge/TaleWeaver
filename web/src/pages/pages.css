@@ -331,3 +331,116 @@
 .scenario-opens {
   color: var(--accent);
 }
+
+/* --- the calling: a list to search beside the chosen one's details ---------------- */
+
+.calling {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .calling {
+    grid-template-columns: 1fr;
+  }
+}
+
+.calling-pick {
+  display: grid;
+  gap: 8px;
+}
+
+.calling-options {
+  max-height: 340px;
+  overflow-y: auto;
+  border: 1px solid var(--edge);
+  background: var(--bg-deep);
+  scrollbar-color: var(--edge-strong) transparent;
+}
+
+.calling-option {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding: 7px 12px;
+  border-bottom: 1px solid rgba(58, 51, 38, 0.6);
+  cursor: pointer;
+}
+
+.calling-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.calling-option:hover {
+  background: var(--panel);
+}
+
+.calling-option.chosen {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.calling-option:has(input:focus-visible) {
+  outline: 1px dashed var(--accent);
+  outline-offset: -3px;
+}
+
+.calling-name {
+  font-family: var(--serif);
+  font-size: 18px;
+  color: var(--ink-strong);
+}
+
+.calling-hint {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calling-detail {
+  display: grid;
+  gap: 12px;
+  position: sticky;
+  top: 12px;
+}
+
+.calling-detail h4 {
+  margin-bottom: -6px;
+}
+
+.calling-attributes {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.calling-attribute {
+  display: grid;
+  grid-template-columns: 110px 28px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.calling-attribute dt {
+  color: var(--muted);
+  text-transform: capitalize;
+}
+
+.calling-attribute dd {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+  text-align: right;
+}
+
+.calling-list-text {
+  margin: 0;
+  color: var(--ink);
+  text-transform: capitalize;
+}

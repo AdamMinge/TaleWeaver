@@ -85,7 +85,7 @@ export interface PlayState {
   tab: Tab | null;
   tabMember: string; // "": the hero
   tabs: Partial<Record<string, Panel>>;
-  quiet: string[];
+  quiet: string[]; // a panel name per quiet request still unanswered
   screen: Screen | null;
   queue: Screen[];
   lootWaiting: LootView | null;
@@ -280,8 +280,9 @@ function showPanel(s: PlayState, panel: Panel): PlayState {
   if (panel.panel === HELP) next = { ...next, commands: panel.rows };
   if (panel.panel === PARTY) next = { ...next, members: memberNames(panel), party: panel };
   if ((TABS as readonly string[]).includes(panel.panel)) next = { ...next, tabs: { ...next.tabs, [panel.panel]: panel } };
-  if (next.quiet.includes(panel.panel)) {
-    return { ...next, quiet: next.quiet.filter((q) => q !== panel.panel) };
+  const asked = next.quiet.indexOf(panel.panel);
+  if (asked >= 0) {
+    return { ...next, quiet: next.quiet.filter((_, i) => i !== asked) }; // one reply per request
   }
   if (panel.panel === HELP) {
     panel = { ...panel, rows: [...panel.rows, ...localHelp(next.game?.sandbox ?? false)] };
@@ -372,9 +373,11 @@ export function playReducer(s: PlayState, e: PlayEvent): PlayState {
         dropping: s.dropping.filter((d) => d !== e.name),
       };
     case "quiet":
-      return s.quiet.includes(e.name) ? s : { ...s, quiet: [...s.quiet, e.name] };
-    case "unquiet":
-      return { ...s, quiet: s.quiet.filter((q) => q !== e.name) };
+      return { ...s, quiet: [...s.quiet, e.name] }; // one entry per request in flight
+    case "unquiet": {
+      const at = s.quiet.lastIndexOf(e.name);
+      return at < 0 ? s : { ...s, quiet: s.quiet.filter((_, i) => i !== at) };
+    }
     case "waiting":
       return mapScreens(s, (x) => {
         if (x.kind !== e.kind) return x;

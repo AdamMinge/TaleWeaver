@@ -120,6 +120,18 @@ describe("NewGame", () => {
     expect(mocked.createGame).not.toHaveBeenCalled();
   });
 
+  test("a long list of callings can be searched, and the chosen one is described", async () => {
+    render(<NewGame navigate={vi.fn()} />);
+    await screen.findByRole("radio", { name: /Soldier/ });
+    await userEvent.type(screen.getByLabelText("Find a calling"), "hunt");
+    expect(screen.queryByRole("radio", { name: /Soldier/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: /Witch Hunter/ }));
+    const details = screen.getByRole("region", { name: "Witch Hunter" });
+    expect(within(details).getByText("WIL")).toBeInTheDocument();
+    expect(within(details).getByText("14")).toBeInTheDocument();
+    expect(within(details).getByText(/lore 2/)).toBeInTheDocument();
+  });
+
   test("sends the pack, class, names and options, then plays", async () => {
     const navigate = vi.fn();
     mocked.createGame.mockResolvedValue({ id: "g9" });

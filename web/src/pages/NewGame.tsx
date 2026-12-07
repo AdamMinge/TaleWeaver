@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../api/http";
 import type { ArchetypeInfo, GameOptionsInfo, PackInfo } from "../protocol";
 import type { Navigate } from "../routing";
+import { Bar } from "../ui";
 import { Alert, messageOf } from "./Frame";
 
 const NEEDS_A_NAME = "Your hero needs a name.";
@@ -113,35 +114,9 @@ export function NewGame({ navigate }: { navigate: Navigate }) {
       <fieldset className="choice-group">
         <legend className="label">The calling</legend>
         {archetypes === null && packId && <p className="muted">Reading the rolls…</p>}
-        <div className="choice-grid">
-          {archetypes?.map((a) => (
-            <label key={a.id} className={`choice box${a.id === archetypeId ? " chosen" : ""}`}>
-              <input
-                type="radio"
-                name="archetype"
-                value={a.id}
-                checked={a.id === archetypeId}
-                onChange={() => setArchetypeId(a.id)}
-              />
-              <span className="choice-name">{a.name}</span>
-              <span className="choice-stats">
-                {Object.entries(a.attributes).map(([k, v]) => (
-                  <span key={k}>
-                    {k} <b>{v}</b>
-                  </span>
-                ))}
-              </span>
-              {Object.keys(a.skills).length > 0 && (
-                <span className="choice-text">
-                  {Object.entries(a.skills)
-                    .map(([k, v]) => `${k.replaceAll("_", " ")} ${v}`)
-                    .join(" · ")}
-                </span>
-              )}
-              {a.abilities.length > 0 && <span className="choice-text">✦ {a.abilities.join(", ")}</span>}
-            </label>
-          ))}
-        </div>
+        {archetypes && (
+          <Callings archetypes={archetypes} chosen={archetypeId} onChoose={setArchetypeId} />
+        )}
       </fieldset>
 
       <div className="form-columns">
@@ -215,5 +190,95 @@ export function NewGame({ navigate }: { navigate: Navigate }) {
         </button>
       </div>
     </form>
+  );
+}
+
+const words = (id: string) => id.replaceAll("_", " ");
+
+/** Packs bring dozens of callings: a list to search beside the chosen one's details. */
+function Callings({
+  archetypes,
+  chosen,
+  onChoose,
+}: {
+  archetypes: ArchetypeInfo[];
+  chosen: string;
+  onChoose: (id: string) => void;
+}) {
+  const [find, setFind] = useState("");
+  const shown = useMemo(() => {
+    const wanted = find.trim().toLowerCase();
+    if (!wanted) return archetypes;
+    return archetypes.filter(
+      (a) =>
+        a.name.toLowerCase().includes(wanted) ||
+        Object.keys(a.skills).some((k) => words(k).includes(wanted)) ||
+        a.abilities.some((ab) => words(ab).toLowerCase().includes(wanted)),
+    );
+  }, [archetypes, find]);
+  const highest = useMemo(() => {
+    const top: Record<string, number> = {};
+    for (const a of archetypes) for (const [k, v] of Object.entries(a.attributes)) top[k] = Math.max(top[k] ?? 0, v);
+    return top;
+  }, [archetypes]);
+  const detail = archetypes.find((a) => a.id === chosen);
+  return (
+    <div className="calling">
+      <div className="calling-pick">
+        <input
+          className="input"
+          aria-label="Find a calling"
+          placeholder={`Find a calling among ${archetypes.length}…`}
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+        />
+        <div className="calling-options">
+          {shown.map((a) => (
+            <label key={a.id} className={`calling-option${a.id === chosen ? " chosen" : ""}`}>
+              <input
+                type="radio"
+                name="archetype"
+                value={a.id}
+                checked={a.id === chosen}
+                onChange={() => onChoose(a.id)}
+              />
+              <span className="calling-name">{a.name}</span>
+              <span className="calling-hint">{a.abilities.map(words).join(", ")}</span>
+            </label>
+          ))}
+          {shown.length === 0 && <p className="muted">No calling by that name.</p>}
+        </div>
+      </div>
+      {detail && (
+        <section className="calling-detail box" role="region" aria-label={detail.name}>
+          <h3 className="choice-name">{detail.name}</h3>
+          <dl className="calling-attributes">
+            {Object.entries(detail.attributes).map(([k, v]) => (
+              <div key={k} className="calling-attribute">
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+                <Bar value={v} max={highest[k] ?? v} kind="xp" label={k} />
+              </div>
+            ))}
+          </dl>
+          {Object.keys(detail.skills).length > 0 && (
+            <>
+              <h4 className="label">Skills</h4>
+              <p className="calling-list-text">
+                {Object.entries(detail.skills)
+                  .map(([k, v]) => `${words(k)} ${v}`)
+                  .join(" · ")}
+              </p>
+            </>
+          )}
+          {detail.abilities.length > 0 && (
+            <>
+              <h4 className="label">Abilities</h4>
+              <p className="calling-list-text">✦ {detail.abilities.map(words).join(", ")}</p>
+            </>
+          )}
+        </section>
+      )}
+    </div>
   );
 }
