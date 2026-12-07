@@ -128,7 +128,7 @@
   font-weight: 700;
 }
 
-.detail h3 {
+.detail h3:not(.label) {
   font-family: var(--serif);
   font-weight: 600;
   font-size: 21px;
@@ -487,4 +487,115 @@
   font-size: 18px;
   color: var(--accent);
   text-align: right;
+}
+
+/* --- shop ------------------------------------------------------------------------------ */
+
+.shop-sheet {
+  width: min(1180px, 100%);
+}
+
+.shop-who {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+.shop-merchant {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-strong);
+}
+
+.shop-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 18px;
+  margin-bottom: 14px;
+}
+
+.shop-top .member-picker {
+  align-items: center;
+}
+
+.shop-top .member-picker .label {
+  margin-right: 4px;
+}
+
+.shop-purse {
+  margin: 0 0 0 auto;
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  color: var(--accent);
+}
+
+.shop-haggle {
+  color: var(--good);
+}
+
+.coin {
+  font-size: 0.8em;
+}
+
+.list-pick {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.list-pick:focus-visible {
+  outline: 1px dashed var(--accent);
+  outline-offset: 3px;
+}
+
+.list-pick .list-name {
+  font-family: var(--serif);
+  font-size: 18px;
+}
+
+.shop-note {
+  color: var(--faint);
+}
+
+.shop-side .list {
+  max-height: 46vh;
+  overflow-y: auto;
+  scrollbar-color: var(--edge-strong) transparent;
+}
+
+.shop-basket {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+
+.shop-basket p {
+  margin: 0;
+}
+
+.shop-money {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.shop-done {
+  color: var(--good);
+}
+
+.shop-keys {
+  margin-right: auto;
 }

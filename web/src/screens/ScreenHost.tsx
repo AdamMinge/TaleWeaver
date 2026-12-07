@@ -4,6 +4,7 @@ import type { ConnState } from "../play/connection";
 import type { FormKind, Screen, ScreenKind } from "../play/state";
 import { Fight } from "./Fight";
 import { Loot } from "./Loot";
+import { Shop } from "./Shop";
 import "./screens.css";
 
 export interface ScreenActions {
@@ -30,6 +31,8 @@ export function ScreenHost({
       return <Fight screen={screen} actions={actions} reconnecting={reconnecting} />;
     case "loot":
       return <Loot view={screen.view} actions={actions} />;
+    case "shop":
+      return <Shop screen={screen} actions={actions} reconnecting={reconnecting} />;
     default:
       return null;
   }
