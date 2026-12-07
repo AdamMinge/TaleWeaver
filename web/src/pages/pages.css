@@ -1,0 +1,333 @@
+/* --- the wordmark ------------------------------------------------------------------ */
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  justify-content: center;
+}
+
+.wordmark-text {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 30px;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--accent);
+  padding-left: 0.42em; /* balances the trailing letter-spacing */
+  text-shadow: 0 0 24px rgba(209, 162, 74, 0.25);
+}
+
+.wordmark-rule {
+  flex: 1;
+  max-width: 70px;
+  height: 0;
+  border-top: 1px solid var(--edge-strong);
+  border-bottom: 1px solid var(--edge);
+  padding-top: 2px;
+}
+
+.wordmark-small {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.wordmark-small .wordmark-text {
+  font-size: 16px;
+  letter-spacing: 0.36em;
+}
+
+.wordmark-small .wordmark-rule {
+  max-width: 24px;
+}
+
+.story-serif {
+  font-family: var(--serif);
+  font-size: 19px;
+}
+
+/* --- login ------------------------------------------------------------------------- */
+
+.login {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+}
+
+.login-card {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 18px;
+  text-align: center;
+}
+
+.login-tagline {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 19px;
+  color: var(--muted);
+}
+
+.login-form {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+  padding: 22px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  box-shadow:
+    inset 0 0 0 3px var(--panel),
+    inset 0 0 0 4px rgba(90, 76, 52, 0.35);
+}
+
+.login-form .btn-primary {
+  margin-top: 4px;
+  padding: 10px;
+}
+
+.login-switch {
+  justify-self: center;
+}
+
+/* --- the frame around every page but play ---------------------------------------- */
+
+.page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--edge);
+  background: linear-gradient(var(--bg-deep), transparent);
+}
+
+.page-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.page-body {
+  flex: 1;
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: 36px 24px 60px;
+}
+
+/* --- games ------------------------------------------------------------------------- */
+
+.games-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 26px;
+}
+
+.games-title {
+  margin-top: 6px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 34px;
+  color: var(--ink-strong);
+}
+
+.games-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.games-empty {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 26px;
+}
+
+.games-empty p {
+  margin: 0;
+}
+
+.game-list,
+.scenario-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.game-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 18px;
+  transition: border-color var(--fade) var(--ease);
+}
+
+.game-card:hover {
+  border-color: var(--edge-strong);
+}
+
+.game-card-text p {
+  margin: 2px 0 0;
+}
+
+.game-card-title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 23px;
+  color: var(--ink-strong);
+}
+
+.game-card-when {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.game-card-actions {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+/* --- a new game and test mode ----------------------------------------------------- */
+
+.new-game {
+  display: grid;
+  gap: 26px;
+}
+
+.choice-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.choice-group > legend {
+  margin-bottom: 10px;
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.choice {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  cursor: pointer;
+  transition:
+    border-color var(--fade) var(--ease),
+    background var(--fade) var(--ease);
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice:hover {
+  border-color: var(--edge-strong);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 1px dashed var(--accent);
+  outline-offset: 2px;
+}
+
+.choice.chosen {
+  border-color: var(--accent);
+  background: linear-gradient(var(--accent-soft), transparent 70%), var(--panel);
+}
+
+.choice-name {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 21px;
+  color: var(--ink-strong);
+}
+
+.choice-text {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.choice-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.choice-stats b {
+  color: var(--accent);
+}
+
+.form-columns {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 28px;
+}
+
+@media (max-width: 760px) {
+  .form-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--edge);
+}
+
+.form-foot p {
+  margin: 0;
+}
+
+.form-foot .btn-primary {
+  padding: 11px 22px;
+}
+
+.scenario {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.scenario:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.scenario:disabled {
+  cursor: wait;
+}
+
+.scenario-opens {
+  color: var(--accent);
+}

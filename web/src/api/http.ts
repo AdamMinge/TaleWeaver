@@ -34,6 +34,11 @@ export function setUnauthorizedHandler(handler: () => void): void {
   onUnauthorized = handler;
 }
 
+/** The session is gone: tell whoever shows the login (also used by the play socket). */
+export function sessionGone(): void {
+  onUnauthorized();
+}
+
 function isErrorResponse(body: unknown): body is ErrorResponse {
   return typeof body === "object" && body !== null && "code" in body && "message" in body;
 }
@@ -60,7 +65,7 @@ async function call<T>(
   if (response.status === 204) return undefined as T;
   const parsed: unknown = await response.json().catch(() => undefined);
   if (response.ok) return parsed as T;
-  if (response.status === 401 && !loggingIn) onUnauthorized();
+  if (response.status === 401 && !loggingIn) sessionGone();
   if (isErrorResponse(parsed)) {
     throw new ApiError(response.status, parsed.code, parsed.message, parsed.details ?? []);
   }
