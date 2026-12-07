@@ -1,5 +1,6 @@
 """Packs: upload, publish, discard, browse, export, the default."""
 
+from contextlib import suppress
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Request, UploadFile
@@ -38,11 +39,16 @@ async def packs(request: Request, session: Session) -> HTMLResponse:
 
 @router.get("/packs/{pack_id}")
 async def pack(request: Request, session: Session, pack_id: str) -> HTMLResponse:
-    rows = await _services(request).pack_versions.execute(session.user, pack_id[:64])
+    services = _services(request)
+    rows = await services.pack_versions.execute(session.user, pack_id[:64])
     if not rows:
         return not_found(request, session, "No such pack.")
-    default = _services(request).live.snapshot.default_pack
-    return page(request, "pack.html", session, row=rows[0], default=default)
+    default = services.live.snapshot.default_pack
+    pictures = None
+    if services.pictures.on:
+        with suppress(NotFoundError):  # nothing published yet: no pictures to count
+            pictures = await services.pictures.admin.pack(session.user, pack_id[:64])
+    return page(request, "pack.html", session, row=rows[0], default=default, pictures=pictures)
 
 
 @router.post("/packs/default/clear")

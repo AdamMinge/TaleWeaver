@@ -240,6 +240,18 @@ class SqlJobs:
         )
         return (await self.conn.execute(gone)).rowcount
 
+    async def unfinished(self, kind: JobKind, key_prefix: str) -> list[str]:
+        rows = await self.conn.execute(
+            select(jobs.c.key)
+            .where(
+                jobs.c.kind == kind,
+                jobs.c.status.in_(("queued", "running")),
+                jobs.c.key.startswith(key_prefix, autoescape=True),
+            )
+            .order_by(jobs.c.key)
+        )
+        return [r[0] for r in rows]
+
     async def failed(self, kind: JobKind, key_prefix: str) -> list[Job]:
         newest = (
             select(jobs)

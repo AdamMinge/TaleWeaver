@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_ui.html" import header, empty %}
+{% from "_pictures.html" import KIND_NAMES, STATE_NAMES, tile with context %}
+{% block title %}Pictures of {{ view.pack_id }} · TaleWeaver admin{% endblock %}
+{% block content %}
+{{ header("Pictures", '<a href="/admin/packs/%s">%s</a>'|format(view.pack_id|urlencode, view.pack_id|e)|safe) }}
+{% set at = "/admin/packs/%s/pictures"|format(view.pack_id|urlencode) %}
+<div class="d-flex gap-3 flex-wrap mb-3">
+  <div class="btn-group" role="group" aria-label="Kind">
+    <a class="btn btn-sm{% if not kind %} active{% endif %}" href="{{ at }}?state={{ state }}">All</a>
+    {% for k in kinds %}<a class="btn btn-sm{% if kind == k %} active{% endif %}" href="{{ at }}?kind={{ k }}&state={{ state }}">{{ KIND_NAMES[k] }}</a>{% endfor %}
+  </div>
+  <div class="btn-group" role="group" aria-label="State">
+    <a class="btn btn-sm{% if not state %} active{% endif %}" href="{{ at }}?kind={{ kind }}">Any state</a>
+    {% for s in states %}<a class="btn btn-sm{% if state == s %} active{% endif %}" href="{{ at }}?kind={{ kind }}&state={{ s }}">{{ STATE_NAMES[s] }}</a>{% endfor %}
+  </div>
+</div>
+{% if view.items %}
+<div class="row row-cards">
+  {% for row in view.items %}{{ tile(row) }}{% endfor %}
+</div>
+{% else %}{{ empty("Nothing here.") }}{% endif %}
+{% endblock %}

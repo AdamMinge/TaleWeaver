@@ -775,6 +775,13 @@ class MemoryJobs:
             del self.d.jobs[id]
         return len(gone)
 
+    async def unfinished(self, kind: JobKind, key_prefix: str) -> list[str]:
+        return sorted(
+            j.key
+            for j in self.d.jobs.values()
+            if j.kind == kind and j.status in {"queued", "running"} and j.key.startswith(key_prefix)
+        )
+
     async def failed(self, kind: JobKind, key_prefix: str) -> list[Job]:
         newest: dict[str, Job] = {}
         for j in self.d.jobs.values():

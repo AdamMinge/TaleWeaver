@@ -70,10 +70,12 @@ async def game(request: Request, session: Session, game_id: str) -> HTMLResponse
         )
         for t in seen.turns
     ]
+    pictures = _services(request).pictures
     return page(
         request,
         "game.html",
         session,
+        pictures=await pictures.admin.game(session.user, wanted) if pictures.on else None,
         seen=seen,
         turns=turns,
         story_page=_page_number(query.get("story")),

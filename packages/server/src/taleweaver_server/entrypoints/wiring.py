@@ -76,6 +76,7 @@ from taleweaver_server.application.pack_admin import (
     SetDefaultPack,
     UploadPack,
 )
+from taleweaver_server.application.pictures.admin import PictureAdmin
 from taleweaver_server.application.pictures.making import MakePicture, PictureQueue
 from taleweaver_server.application.pictures.showing import ShowPicture
 from taleweaver_server.application.pictures.subjects import PictureSubjects
@@ -122,6 +123,7 @@ class PictureServices:
     pause: Pause
     show: ShowPicture
     queue: PictureQueue | None  # None when pictures are off
+    admin: PictureAdmin
 
     @property
     def on(self) -> bool:
@@ -281,6 +283,7 @@ def picture_services(
         pause=Pause(),
         show=ShowPicture(uow_factory, subjects, clock, enabled=images is not None),
         queue=PictureQueue(clock) if images is not None else None,
+        admin=PictureAdmin(uow_factory, subjects, clock, images),
     )
 
 

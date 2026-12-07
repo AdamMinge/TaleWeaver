@@ -23,6 +23,8 @@
   {{ stat("This month", "$%.2f"|format(view.spend_month), "", "coin", "bg-green") }}
   {{ stat("Jobs queued", view.jobs.queued, "%d running"|format(view.jobs.running), "player-play", "bg-azure") }}
   {{ stat("Jobs failed", view.jobs.failed, "oldest overdue %d s"|format(view.jobs.oldest_queued_seconds), "alert-triangle", "bg-red" if view.jobs.failed else "bg-secondary") }}
+  {% set image_state = "reachable" if images.reachable else ("not reachable" if images.configured else "not configured") %}
+  {{ stat("Image service", image_state, "%d pictures queued"|format(images.queued) if images.configured else "", "photo", "bg-green" if images.reachable else ("bg-red" if images.configured else "bg-secondary")) }}
 </div>
 <div class="card">
   <div class="card-header"><h3 class="card-title">Recent games</h3></div>

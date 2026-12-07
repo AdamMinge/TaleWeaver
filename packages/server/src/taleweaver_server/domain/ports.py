@@ -309,6 +309,10 @@ class JobRepository(Protocol):
         priority is at least `min_priority`; running ones finish. How many went."""
         ...
 
+    async def unfinished(self, kind: JobKind, key_prefix: str) -> list[str]:
+        """The keys of queued or running jobs of `kind` starting with `key_prefix`, sorted."""
+        ...
+
     async def failed(self, kind: JobKind, key_prefix: str) -> list[Job]:
         """For each key starting with `key_prefix`, its newest job of `kind` when that one
         gave up; by key."""

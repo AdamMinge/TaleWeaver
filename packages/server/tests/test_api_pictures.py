@@ -4,7 +4,7 @@ anything a player mustn't see or that can't have one."""
 from uuid import UUID
 
 import httpx
-from api_helpers import MemoryApp, client, login, memory_app
+from api_helpers import MemoryApp, client, login, make_pictures, memory_app
 from builders import T0
 from fakes import FakeImageGenerator, memory_uow_factory
 from picture_helpers import styled_pack
@@ -59,14 +59,6 @@ def jobs(app: MemoryApp) -> list[str]:
     return sorted(j.key for j in app.store.data.jobs.values())
 
 
-async def make_all(app: MemoryApp) -> None:
-    from taleweaver_server.entrypoints.wiring import build_worker
-
-    worker = build_worker(app.services, memory_uow_factory(app.store), {"picture"})
-    while await worker.execute():
-        pass
-
-
 async def get(c: httpx.AsyncClient, path: str, who: str = "mira", **headers: str) -> httpx.Response:
     return await c.get(path, headers={**await login(c, who), **headers})
 
@@ -83,7 +75,7 @@ async def test_ready_picture_is_served_with_etag_and_304() -> None:
     app, _ = await setup()
     async with client(app.app) as c:
         await get(c, "/packs/base/pictures/creature/wolf")
-        await make_all(app)
+        await make_pictures(app)
         r = await get(c, "/packs/base/pictures/creature/wolf")
         assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
         assert r.content[8:12] == b"WEBP"

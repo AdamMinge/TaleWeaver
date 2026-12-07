@@ -1479,6 +1479,26 @@ async def test_cancel_queued_removes_only_matching_queued_batch_jobs(
     assert left is not None and left.key == "pack/fen/item/a"
 
 
+async def test_unfinished_lists_queued_and_running_keys_by_prefix(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    async with uow_factory() as uow:
+        for key in ("pack/moor/item/a", "pack/moor/item/b", "pack/moor/item/c", "pack/fen/item/a"):
+            await uow.jobs.enqueue("picture", None, key, {}, at(0))
+        await uow.jobs.enqueue("embed", None, "pack/moor/item/z", {}, at(5))
+        await uow.commit()
+    async with uow_factory() as uow:
+        running = await uow.jobs.claim(at(1), at(-60), kinds={"picture"})
+        done = await uow.jobs.claim(at(1), at(-60), kinds={"picture"})
+        assert running is not None and done is not None
+        await uow.jobs.finish(done.id, at(1))
+        await uow.commit()
+    async with uow_factory() as uow:
+        keys = await uow.jobs.unfinished("picture", "pack/moor/")
+    finished = {done.key}
+    assert keys == sorted({"pack/moor/item/a", "pack/moor/item/b", "pack/moor/item/c"} - finished)
+
+
 async def test_failed_lists_given_up_jobs_by_key_prefix(uow_factory: UnitOfWorkFactory) -> None:
     async with uow_factory() as uow:
         for key in ("pack/moor/item/a", "pack/moor/item/b", "pack/fen/item/a"):

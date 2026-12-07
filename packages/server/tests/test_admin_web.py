@@ -806,6 +806,8 @@ ADMIN_ROUTES = [
     ("GET", "/admin/packs/versions/{version_id}/entries"),
     ("GET", "/admin/packs/versions/{version_id}/export"),
     ("GET", "/admin/packs/{pack_id}"),
+    ("GET", "/admin/packs/{pack_id}/pictures"),
+    ("GET", "/admin/pictures/{key:path}"),
     ("GET", "/admin/settings"),
     ("GET", "/admin/users"),
     ("GET", "/admin/users/{username}"),
@@ -820,6 +822,8 @@ ADMIN_ROUTES = [
     ("POST", "/admin/packs/versions/{version_id}/discard"),
     ("POST", "/admin/packs/versions/{version_id}/publish"),
     ("POST", "/admin/packs/{pack_id}/default"),
+    ("POST", "/admin/packs/{pack_id}/pictures/{action}"),
+    ("POST", "/admin/pictures/remake"),
     ("POST", "/admin/settings/limits"),
     ("POST", "/admin/settings/memory"),
     ("POST", "/admin/settings/models"),
@@ -842,7 +846,7 @@ def test_every_admin_post_refuses_a_missing_csrf() -> None:
     s = site()
     s.login()
     posts = [path for method, path in ADMIN_ROUTES if method == "POST" and path != "/admin/login"]
-    assert len(posts) == 19
+    assert len(posts) == 21
     for path in posts:
         url = re.sub(r"\{(username)\}", "mira", path)
         url = re.sub(r"\{\w+\}", str(uuid4()), url)

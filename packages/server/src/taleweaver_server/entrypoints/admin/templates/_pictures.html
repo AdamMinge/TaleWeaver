@@ -1,0 +1,28 @@
+{#- Pictures in the admin: kind names and one picture's tile (picture, name, state, button). -#}
+{% from "_ui.html" import badge %}
+{%- set KIND_NAMES = {"creature": "Creatures", "item": "Items", "archetype": "Callings",
+  "member": "Party", "entity": "People and places"} -%}
+{%- set STATE_NAMES = {"made": "made", "older": "older style", "missing": "missing", "failed": "failed"} -%}
+
+{% macro tile(row) -%}
+<div class="col-6 col-sm-4 col-md-3 col-xl-2">
+  <div class="card card-sm h-100">
+    {% if row.state in ("made", "older") %}
+    <img src="/admin/pictures/{{ row.key }}?v={{ row.remakes }}" loading="lazy" alt="" class="card-img-top picture-tile" title="{{ row.prompt }}">
+    {% else %}
+    <div class="card-img-top picture-tile picture-none text-secondary">{{ STATE_NAMES[row.state] }}</div>
+    {% endif %}
+    <div class="card-body">
+      <div class="fw-bold text-truncate" title="{{ row.name }}">{{ row.name }}</div>
+      <div class="d-flex gap-1 flex-wrap my-1">
+        {{ badge(STATE_NAMES[row.state]) }}{% if row.queued %} {{ badge("queued") }}{% endif %}
+      </div>
+      <form method="post" action="/admin/pictures/remake">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <input type="hidden" name="key" value="{{ row.key }}">
+        <button type="submit" class="btn btn-sm btn-outline-primary w-100"{% if row.queued %} disabled{% endif %}>{{ "Remake" if row.state in ("made", "older") else "Make" }}</button>
+      </form>
+    </div>
+  </div>
+</div>
+{%- endmacro %}

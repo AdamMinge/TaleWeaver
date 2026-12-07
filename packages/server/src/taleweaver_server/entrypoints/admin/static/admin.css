@@ -10,3 +10,5 @@ td.actions form, td.actions a { display: inline-block; margin-right: .25rem; }
 #theme-toggle .tw-dark-only, #theme-toggle .tw-light-only { display: inline-flex; }
 [data-bs-theme="dark"] #theme-toggle .tw-light-only, [data-bs-theme="light"] #theme-toggle .tw-dark-only,
 html:not([data-bs-theme]) #theme-toggle .tw-dark-only { display: none; }
+.picture-tile { aspect-ratio: 2 / 3; object-fit: cover; width: 100%; }
+.picture-none { display: grid; place-items: center; background: var(--tblr-bg-surface-secondary); font-size: .85rem; }

@@ -66,8 +66,10 @@ async def logout(request: Request, session: Session) -> RedirectResponse:
 
 @router.get("")
 async def dashboard(request: Request, session: Session) -> HTMLResponse:
-    view = await _services(request).dashboard.execute(session.user)
-    return page(request, "dashboard.html", session, view=view)
+    services = _services(request)
+    view = await services.dashboard.execute(session.user)
+    images = await services.pictures.admin.status(session.user)
+    return page(request, "dashboard.html", session, view=view, images=images)
 
 
 # --- users ------------------------------------------------------------------------------

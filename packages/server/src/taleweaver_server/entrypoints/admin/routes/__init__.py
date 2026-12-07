@@ -5,7 +5,7 @@ area's router before the route runs."""
 from fastapi import APIRouter
 
 from ..session import PATH
-from . import auth, data, games, packs, settings, users
+from . import auth, data, games, packs, pictures, settings, users
 from ._common import ADMINS_ONLY, STATIC_DIR, page
 
 router = APIRouter()
@@ -16,6 +16,7 @@ for area in (
     games.router,
     data.router,
     packs.router,
+    pictures.router,
     settings.router,
 ):
     router.include_router(area, prefix=PATH)  # every admin page lives under /admin

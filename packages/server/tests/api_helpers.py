@@ -43,6 +43,15 @@ class MemoryApp:
         )
 
 
+async def make_pictures(app: MemoryApp) -> None:
+    """Run the picture worker until nothing is left to make."""
+    from taleweaver_server.entrypoints.wiring import build_worker
+
+    worker = build_worker(app.services, memory_uow_factory(app.store), {"picture"})
+    while await worker.execute():
+        pass
+
+
 def memory_app(
     *,
     llm: LLMClient | None = None,

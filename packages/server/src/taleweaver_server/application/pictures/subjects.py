@@ -110,7 +110,7 @@ class PackCache:
 
 class PictureSubjects:
     def __init__(self, packs: PackCache | None = None) -> None:
-        self._packs = packs or PackCache()
+        self.packs = packs or PackCache()
 
     async def resolve(
         self, uow: UnitOfWork, key: PictureKey, *, game_hint: UUID | None = None
@@ -122,7 +122,7 @@ class PictureSubjects:
     async def _pack(
         self, uow: UnitOfWork, key: PictureKey, game_hint: UUID | None
     ) -> ResolvedSubject | None:
-        latest = await self._packs.latest(uow, key.owner)
+        latest = await self.packs.latest(uow, key.owner)
         if latest is None:
             return None
         entry: ContentEntry | None = None
@@ -134,7 +134,7 @@ class PictureSubjects:
             if isinstance(entry, Archetype):
                 gear = await self._game_item_names(uow, game_hint, list(entry.equipment.values()))
         else:
-            entry = latest.registry.find(_ENTRY_TYPES[key.kind], key.subject)
+            entry = latest.registry.find(ENTRY_TYPES[key.kind], key.subject)
             if isinstance(entry, Archetype):
                 gear = _names(latest.registry, list(entry.equipment.values()))
         if entry is None:
@@ -150,7 +150,7 @@ class PictureSubjects:
         game = await uow.games.get(game_id)
         if game is None:
             return None
-        latest = await self._packs.latest(uow, game_pack_id(game))
+        latest = await self.packs.latest(uow, game_pack_id(game))
         art = latest.art if latest else DEFAULT_ART
         framed = await self._game_subject(uow, game_id, key)
         if framed is None:
@@ -191,7 +191,7 @@ class PictureSubjects:
         return names
 
 
-_ENTRY_TYPES: Final[Mapping[str, type[ContentEntry]]] = {
+ENTRY_TYPES: Final[Mapping[str, type[ContentEntry]]] = {
     "creature": Creature,
     "item": Item,
     "archetype": Archetype,

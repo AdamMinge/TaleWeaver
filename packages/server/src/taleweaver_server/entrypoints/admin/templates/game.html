@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pictures.html" import tile with context %}
 {% from "_ui.html" import badge, pager, empty %}
 {% from "_icons.html" import icon %}
 {% block title %}{{ seen.game.title }} · TaleWeaver admin{% endblock %}
@@ -101,6 +102,12 @@
 </div>
 {% set story_at = "/admin/games/%s?turns=%d&story="|format(g.id, turn_page) %}
 {{ pager(story_at ~ (story_page - 1) if story_page > 1 else "", story_at ~ (story_page + 1) if seen.story_more else "", "Newer story", "Older story") }}
+{% if pictures %}
+<div class="card mt-3">
+  <div class="card-header"><h3 class="card-title">Pictures</h3></div>
+  <div class="card-body"><div class="row row-cards">{% for row in pictures %}{{ tile(row) }}{% endfor %}</div></div>
+</div>
+{% endif %}
 <div class="card mt-3">
   <div class="card-header"><h3 class="card-title">Recent usage</h3></div>
   <div class="table-responsive">

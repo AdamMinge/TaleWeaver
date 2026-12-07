@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_ui.html" import badge %}
+{% from "_pictures.html" import KIND_NAMES %}
 {% block title %}{{ row.name }} · TaleWeaver admin{% endblock %}
 {% block content %}
 <div class="page-header d-print-none mb-3">
@@ -16,4 +17,31 @@
   {% set versions = row.versions %}
   {% include "_versions.html" %}
 </div>
+{% if pictures %}
+<div class="card mt-3">
+  <div class="card-header">
+    <h3 class="card-title">Pictures</h3>
+    <div class="card-actions"><a class="btn btn-sm" href="/admin/packs/{{ row.pack_id|urlencode }}/pictures">Browse</a></div>
+  </div>
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead><tr><th>Kind</th><th>Made</th><th>Older style</th><th>Failed</th><th>Queued</th></tr></thead>
+      <tbody>
+      {% for kind, c in pictures.counts.items() %}
+        <tr><td>{{ KIND_NAMES[kind] }}</td><td>{{ c.made }} of {{ c.total }}</td><td>{{ c.older }}</td><td>{{ c.failed }}</td><td>{{ c.queued }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer d-flex gap-2 flex-wrap">
+    {% for action, label, style in [("make", "Make missing pictures", "btn-primary"), ("remake-older", "Remake older-style pictures", "btn-outline-primary"), ("retry", "Try failed again", "btn-outline-secondary"), ("stop", "Stop", "btn-outline-danger")] %}
+    <form method="post" action="/admin/packs/{{ row.pack_id|urlencode }}/pictures/{{ action }}" class="inline">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <button type="submit" class="btn btn-sm {{ style }}">{{ label }}</button>
+    </form>
+    {% endfor %}
+    <span class="text-secondary small align-self-center">Batches wait behind players' own pictures. Reload to see progress.</span>
+  </div>
+</div>
+{% endif %}
 {% endblock %}
