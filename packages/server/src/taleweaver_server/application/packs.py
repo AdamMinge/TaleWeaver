@@ -2,7 +2,6 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from uuid import uuid4
 
 from taleweaver_engine.packs import (
     PackFiles,
@@ -13,7 +12,7 @@ from taleweaver_engine.packs import (
 )
 
 from taleweaver_server.domain.errors import NotFoundError
-from taleweaver_server.domain.models import PackFilesModel, PackVersion
+from taleweaver_server.domain.models import PackVersion
 from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 
 
@@ -73,18 +72,14 @@ class PublishPackVersion:
                 manifest.id,
                 {manifest.id: files, **{i: v.files.to_pack_files() for i, v in ancestors.items()}},
             )
-            version = PackVersion(
-                id=uuid4(),
-                pack_id=manifest.id,
-                revision=await uow.packs.next_revision(manifest.id),
-                manifest_version=manifest.version,
-                name=manifest.name,
-                description=manifest.description,
+            version = PackVersion.new(
+                manifest,
+                files,
                 checksum=checksum,
-                files=PackFilesModel.from_pack_files(files),
-                builtin=builtin,
+                revision=await uow.packs.next_revision(manifest.id),
                 published=True,
-                created_at=self._clock(),
+                builtin=builtin,
+                now=self._clock(),
             )
             await uow.packs.add_version(version)
             await uow.commit()

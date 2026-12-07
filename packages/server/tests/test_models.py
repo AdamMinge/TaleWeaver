@@ -55,3 +55,24 @@ def test_models_are_frozen() -> None:
     )
     with pytest.raises(ValidationError):
         user.username = "x"  # type: ignore[misc]
+
+
+def test_pack_version_new_copies_the_manifest() -> None:
+    from datetime import UTC, datetime
+
+    from taleweaver_engine.packs import PackFiles
+    from taleweaver_engine.packs.manifest import PackManifest
+    from taleweaver_server.domain.models import PackVersion
+
+    manifest = PackManifest(
+        schema_version=1, id="moor", name="Moor", version=3, description="Fog and peat."
+    )
+    files = PackFiles(manifest="id: moor", entries={"a.yaml": "[]"}, setting="Wet.")
+    now = datetime(2026, 12, 7, tzinfo=UTC)
+    v = PackVersion.new(
+        manifest, files, checksum="abc", revision=2, published=True, builtin=False, now=now
+    )
+    assert (v.pack_id, v.revision, v.manifest_version) == ("moor", 2, 3)
+    assert (v.name, v.description, v.checksum) == ("Moor", "Fog and peat.", "abc")
+    assert (v.published, v.builtin, v.created_at) == (True, False, now)
+    assert v.files.to_pack_files() == files

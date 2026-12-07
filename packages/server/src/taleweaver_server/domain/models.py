@@ -4,11 +4,12 @@ from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 from taleweaver_engine.economy.rewards import RewardTables
 from taleweaver_engine.packs import PackFiles
+from taleweaver_engine.packs.manifest import PackManifest
 from taleweaver_protocol import StoryKind, Tone
 
 from .llm import LLMUsage
@@ -61,6 +62,32 @@ class PackVersion(_Model):
     builtin: bool
     published: bool
     created_at: datetime
+
+    @classmethod
+    def new(  # noqa: PLR0913 - a version's whole identity
+        cls,
+        manifest: PackManifest,
+        files: PackFiles,
+        *,
+        checksum: str,
+        revision: int,
+        published: bool,
+        builtin: bool,
+        now: datetime,
+    ) -> "PackVersion":
+        return cls(
+            id=uuid4(),
+            pack_id=manifest.id,
+            revision=revision,
+            manifest_version=manifest.version,
+            name=manifest.name,
+            description=manifest.description,
+            checksum=checksum,
+            files=PackFilesModel.from_pack_files(files),
+            builtin=builtin,
+            published=published,
+            created_at=now,
+        )
 
 
 class PackSummary(_Model):

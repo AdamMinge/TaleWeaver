@@ -10,7 +10,7 @@ import zlib
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from taleweaver_engine.content import ContentEntry
 from taleweaver_engine.packs import (
@@ -25,7 +25,7 @@ from taleweaver_engine.packs import (
 )
 
 from taleweaver_server.domain.errors import DomainError, NotFoundError
-from taleweaver_server.domain.models import PackFilesModel, PackVersion, User
+from taleweaver_server.domain.models import PackVersion, User
 from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 
 from .admin import audit, require_admin
@@ -207,18 +207,14 @@ class UploadPack:
             errors, counts = await _validate(uow, files)
             if errors:
                 return UploadReport(ok=False, errors=errors, checksum=checksum)
-            draft = PackVersion(
-                id=uuid4(),
-                pack_id=manifest.id,
-                revision=await uow.packs.next_revision(manifest.id),
-                manifest_version=manifest.version,
-                name=manifest.name,
-                description=manifest.description,
+            draft = PackVersion.new(
+                manifest,
+                files,
                 checksum=checksum,
-                files=PackFilesModel.from_pack_files(files),
-                builtin=False,
+                revision=await uow.packs.next_revision(manifest.id),
                 published=False,
-                created_at=self._clock(),
+                builtin=False,
+                now=self._clock(),
             )
             await uow.packs.add_version(draft)
             detail = {"revision": draft.revision}
