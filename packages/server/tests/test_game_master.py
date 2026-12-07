@@ -17,6 +17,7 @@ from taleweaver_server.application.fight import FightEnd, FightService, PendingF
 from taleweaver_server.application.games import CreateGame, NewGame
 from taleweaver_server.application.metering import CheckSpend, SpendLimitError
 from taleweaver_server.application.packs import PublishPackVersion
+from taleweaver_server.application.pictures.making import PictureQueue
 from taleweaver_server.application.settings import LiveSettings
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.llm import LLMUnavailableError, LLMUsage
@@ -81,7 +82,9 @@ class Table:
             )
 
 
-async def table(*, opened: bool = True, entries: str = BASE_ENTRIES, fights: Any = None) -> Table:
+async def table(
+    *, opened: bool = True, entries: str = BASE_ENTRIES, fights: Any = None, pictures: bool = False
+) -> Table:
     store, clock = MemoryStore(), FakeClock()
     factory = memory_uow_factory(store)
     owner = user()
@@ -106,6 +109,7 @@ async def table(*, opened: bool = True, entries: str = BASE_ENTRIES, fights: Any
         model_access(llm, factory, clock, live, CheckSpend(factory, clock, live)),
         clock,
         fights=fights(factory, clock) if fights else None,
+        pictures=PictureQueue(clock) if pictures else None,
     )
     t = Table(gm, llm, store, game_id, owner.id, live)
     if opened:
@@ -607,3 +611,28 @@ async def test_the_gm_refuses_a_test_game() -> None:
     with pytest.raises(DomainError, match=r"No game master in test mode\."):
         await t.gm.opening(t.game_id, t.owner_id, Sink())
     assert t.llm.calls == []
+
+
+def picture_jobs(t: Table) -> list[str]:
+    return sorted(j.key for j in t.store.data.jobs.values() if j.kind == "picture")
+
+
+async def test_gm_adding_a_place_queues_its_picture() -> None:
+    t = await table(pictures=True)  # the opening creates Wendt
+    assert picture_jobs(t) == [f"game/{t.game_id}/entity/wendt"]
+
+
+async def test_secret_person_is_queued_only_when_revealed() -> None:
+    t = await table(pictures=True)
+    baron = WENDT | {"id": "baron", "kind": "person", "name": "The Baron", "secret": True}
+    t.script(plan(baron), "A cloaked man watches.")
+    await t.gm.take_turn(t.game_id, t.owner_id, "I look around", Sink())
+    assert f"game/{t.game_id}/entity/baron" not in picture_jobs(t)
+    t.script(plan({"op": "reveal", "id": "baron"}), "He is the baron!")
+    await t.gm.take_turn(t.game_id, t.owner_id, "Who are you?", Sink())
+    assert f"game/{t.game_id}/entity/baron" in picture_jobs(t)
+
+
+async def test_pictures_off_queues_nothing() -> None:
+    t = await table()
+    assert picture_jobs(t) == []

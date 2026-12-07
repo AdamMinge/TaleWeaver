@@ -186,3 +186,17 @@ async def test_a_chain_broken_by_a_parent_update_is_refused() -> None:
     await publish.execute(pack_files(entries=no_sword))
     with pytest.raises(DomainError, match="pack child no longer resolves with its parents"):
         await creator(factory).execute(new_game(owner.id, pack_id="child", archetype_id="knight"))
+
+
+async def test_new_game_queues_the_hero_picture() -> None:
+    from taleweaver_server.application.pictures.making import PictureQueue
+
+    factory = memory_uow_factory(store := MemoryStore())
+    owner = await world(factory)
+    game_id = await CreateGame(
+        factory, lambda: T0, lambda: SEED, pictures=PictureQueue(lambda: T0)
+    ).execute(new_game(owner.id))
+    assert [j.key for j in store.data.jobs.values()] == [f"game/{game_id}/member/hero"]
+    plain = memory_uow_factory(other := MemoryStore())
+    await creator(plain).execute(new_game((await world(plain)).id))
+    assert other.data.jobs == {}

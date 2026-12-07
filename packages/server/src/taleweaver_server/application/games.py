@@ -3,7 +3,7 @@
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
@@ -28,6 +28,9 @@ from taleweaver_server.domain.world import Entity
 
 from .packs import resolve_latest
 from .views import game_summary
+
+if TYPE_CHECKING:
+    from .pictures.making import PictureQueue
 
 STARTING_COINS = 50  # a new party's purse (InfinityRoll's)
 START_TIME = GameClock(day=1, hour=8)
@@ -100,15 +103,23 @@ async def create_game_in(uow: UnitOfWork, new: NewGame, clock: Clock, seed: int)
 
 class CreateGame:
     def __init__(
-        self, uow_factory: UnitOfWorkFactory, clock: Clock, seed_source: SeedSource
+        self,
+        uow_factory: UnitOfWorkFactory,
+        clock: Clock,
+        seed_source: SeedSource,
+        *,
+        pictures: "PictureQueue | None" = None,
     ) -> None:
         self._uow_factory = uow_factory
         self._clock = clock
         self._seed_source = seed_source
+        self._pictures = pictures
 
     async def execute(self, new: NewGame) -> UUID:
         async with self._uow_factory() as uow:
             game_id = await create_game_in(uow, new, self._clock, self._seed_source())
+            if self._pictures is not None:
+                await self._pictures.member(uow, game_id, HERO_ID)
             await uow.commit()
         return game_id
 

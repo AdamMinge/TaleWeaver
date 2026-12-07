@@ -20,6 +20,7 @@ from taleweaver_server.domain.world import ENTITY_ID, Entity, EntityKind
 
 from ..jobs import Postpone
 from ..metering import SpendLimitError, day_start
+from ..pictures.making import PictureQueue
 from .access import ModelAccess
 from .prompts import memory_instructions
 from .roles import MEMORY
@@ -135,8 +136,11 @@ class MemoryPass:
         uow_factory: UnitOfWorkFactory,
         access: ModelAccess,
         clock: Clock,
+        *,
+        pictures: PictureQueue | None = None,
     ) -> None:
         self._uow_factory, self._access, self._clock = uow_factory, access, clock
+        self._pictures = pictures
 
     async def handle(self, job: Job) -> None:
         if job.game_id is not None:
@@ -234,6 +238,7 @@ class MemoryPass:
             if state.memory_next != batch.first:  # another pass got there first
                 return False
             entities = {e.id: e for e in await uow.entities.list(game_id)}
+            before = dict(entities)
             facts = {f.id: f for f in await uow.memory.facts(game_id)}
             writer = _Writer(uow, game_id, batch.last, entities, facts, set(batch.party))
             for item in reply.entities:
@@ -244,6 +249,9 @@ class MemoryPass:
                 await writer.fact(fact)
             for old in reply.superseded:
                 await writer.supersede(old)
+            if self._pictures is not None:
+                for id, entity in writer.entities.items():
+                    await self._pictures.shown(uow, before.get(id), entity)
             summary = reply.scene_summary.strip()[:MAX_SUMMARY]
             if summary:
                 await uow.memory.add_summary(

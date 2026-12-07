@@ -76,7 +76,7 @@ from taleweaver_server.application.pack_admin import (
     SetDefaultPack,
     UploadPack,
 )
-from taleweaver_server.application.pictures.making import MakePicture
+from taleweaver_server.application.pictures.making import MakePicture, PictureQueue
 from taleweaver_server.application.pictures.showing import ShowPicture
 from taleweaver_server.application.pictures.subjects import PictureSubjects
 from taleweaver_server.application.play import PlayCommands
@@ -121,6 +121,7 @@ class PictureServices:
     subjects: PictureSubjects
     pause: Pause
     show: ShowPicture
+    queue: PictureQueue | None  # None when pictures are off
 
     @property
     def on(self) -> bool:
@@ -279,6 +280,7 @@ def picture_services(
         subjects=subjects,
         pause=Pause(),
         show=ShowPicture(uow_factory, subjects, clock, enabled=images is not None),
+        queue=PictureQueue(clock) if images is not None else None,
     )
 
 
@@ -295,6 +297,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     images: ImageGenerator | None = None,
 ) -> Services:
     scenarios = scenarios or FileScenarios(SCENARIOS_DIR)  # test mode's, shipped with us
+    pictures = picture_services(uow_factory, clock, images)
     codec = TokenCodec(settings.token_secret.get_secret_value().encode())
     load_world = LoadGameWorld(uow_factory)
     live = LiveSettings(uow_factory, defaults_for(settings), settings.llm_provider)
@@ -309,7 +312,9 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         fights = FightService(
             uow_factory, clock, tactician_for=story.tactician, aftermath=story.aftermath
         )
-        game_master = GameMaster(uow_factory, access, clock, embedder=embedder, fights=fights)
+        game_master = GameMaster(
+            uow_factory, access, clock, embedder=embedder, fights=fights, pictures=pictures.queue
+        )
     return Services(
         login=Login(uow_factory, hasher, codec, LoginThrottle(clock), clock),
         logout=Logout(uow_factory, codec),
@@ -320,7 +325,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         list_packs=ListPacks(uow_factory),
         list_archetypes=ListArchetypes(uow_factory),
         list_games=ListGames(uow_factory),
-        create_game=CreateGame(uow_factory, clock, seed_source),
+        create_game=CreateGame(uow_factory, clock, seed_source, pictures=pictures.queue),
         list_scenarios=ListScenarios(scenarios),
         start_scenario=StartScenario(uow_factory, clock, seed_source, scenarios),
         archive_game=ArchiveGame(uow_factory),
@@ -372,7 +377,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         embedder=embedder,
         show_recap=ShowRecap(uow_factory, clock),
         clock=clock,
-        pictures=picture_services(uow_factory, clock, images),
+        pictures=pictures,
     )
 
 
@@ -386,7 +391,7 @@ def build_worker(
     llm, clock, live = services.llm, services.clock, services.live
     if llm is not None:
         access = model_access(llm, uow_factory, clock, live, services.check_spend)
-        keeper = MemoryPass(uow_factory, access, clock)
+        keeper = MemoryPass(uow_factory, access, clock, pictures=services.pictures.queue)
         handlers["memory_pass"] = keeper.handle
         recap = PrepareRecap(uow_factory, access, clock)
         handlers["recap"] = recap.handle

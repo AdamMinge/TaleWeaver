@@ -13,6 +13,7 @@ from taleweaver_server.domain.errors import ImagesUnavailableError
 from taleweaver_server.domain.memory import Job
 from taleweaver_server.domain.pictures import Picture, PictureKey
 from taleweaver_server.domain.ports import Clock, ImageGenerator, UnitOfWork, UnitOfWorkFactory
+from taleweaver_server.domain.world import Entity, EntityKind
 
 from ..jobs import Pause, Postpone
 from .prompt import build_request
@@ -42,6 +43,31 @@ async def queue_picture(  # noqa: PLR0913 - which picture, when, and how urgentl
         "game_hint": str(game_hint) if game_hint else None,
     }
     await uow.jobs.enqueue("picture", key.game_id, key.text, payload, now, priority=priority)
+
+
+PICTURED: Final = frozenset({EntityKind.PERSON, EntityKind.PLACE, EntityKind.FACTION})
+
+
+def newly_shown(before: Entity | None, after: Entity) -> bool:
+    """The player can now see a person, place or faction they couldn't before."""
+    return after.kind in PICTURED and not after.secret and (before is None or before.secret)
+
+
+class PictureQueue:
+    """Queues the pictures that will soon be wanted: a new hero, a person or place the
+    player meets. Given only when pictures are on."""
+
+    def __init__(self, clock: Clock) -> None:
+        self._clock = clock
+
+    async def member(self, uow: UnitOfWork, game_id: UUID, member_id: str) -> None:
+        key = PictureKey.of("game", str(game_id), "member", member_id)
+        await queue_picture(uow, key, now=self._clock())
+
+    async def shown(self, uow: UnitOfWork, before: Entity | None, after: Entity) -> None:
+        if newly_shown(before, after):
+            key = PictureKey.of("game", str(after.game_id), "entity", after.id)
+            await queue_picture(uow, key, now=self._clock())
 
 
 class MakePicture:

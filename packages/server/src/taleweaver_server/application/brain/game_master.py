@@ -26,6 +26,7 @@ from taleweaver_server.domain.ports import Clock, Embedder, UnitOfWork, UnitOfWo
 
 from ..fight import FightService, FightStep
 from ..games import closed_why, owned_game
+from ..pictures.making import PictureQueue
 from ..views import story_block
 from .access import ModelAccess
 from .context import RECENT_TURNS, ContextBuilder, Remembered
@@ -129,6 +130,7 @@ class GameMaster:
         builder: ContextBuilder | None = None,
         embedder: Embedder | None = None,
         fights: FightService | None = None,
+        pictures: PictureQueue | None = None,
     ) -> None:
         self._uow_factory = uow_factory
         self._access = access
@@ -136,6 +138,7 @@ class GameMaster:
         self._builder = builder or ContextBuilder()
         self._embedder = embedder
         self._fights = fights or FightService(uow_factory, clock)
+        self._pictures = pictures
 
     @staticmethod
     def _safe(sink: TurnSink) -> TurnSink:
@@ -266,7 +269,7 @@ class GameMaster:
                 created_at=now,
             )
         )
-        await self._record(uow, work, original)
+        await self._record(uow, work, original, self._pictures)
         fight = None
         if work.fight is not None:  # it starts from the party, bag and dice the turn left
             setup = work.fight.model_copy(
@@ -389,7 +392,9 @@ class GameMaster:
         return memory, search
 
     @staticmethod
-    async def _record(uow: UnitOfWork, work: TurnState, original: TurnState) -> None:
+    async def _record(
+        uow: UnitOfWork, work: TurnState, original: TurnState, pictures: PictureQueue | None
+    ) -> None:
         changes = work.changes(original)
         game_id = work.game.id
         await uow.games.save_state(changes.state)
@@ -405,6 +410,8 @@ class GameMaster:
             await uow.inventory.change(game_id, item_id, delta)
         for entity in changes.entities:
             await uow.entities.put(entity)
+            if pictures is not None:
+                await pictures.shown(uow, original.entities.get(entity.id), entity)
 
     @staticmethod
     async def _deliver(sink: TurnSink, stored: list[StoredBlock], suggestions: list[str]) -> None:

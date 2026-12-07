@@ -19,6 +19,7 @@ from taleweaver_server.application.brain.memory import (
 )
 from taleweaver_server.application.jobs import Postpone
 from taleweaver_server.application.metering import CheckSpend
+from taleweaver_server.application.pictures.making import PictureQueue
 from taleweaver_server.application.schema import strict_json_schema
 from taleweaver_server.domain.llm import LLMUnavailableError, LLMUsage
 from taleweaver_server.domain.memory import EMBED_DIM, Fact, MemoryDoc
@@ -87,13 +88,19 @@ def reply(**over: Any) -> MemoryReply:
 
 
 def keeper(
-    store: MemoryStore, llm: Any, clock: FakeClock | None = None, window: int = 8
+    store: MemoryStore,
+    llm: Any,
+    clock: FakeClock | None = None,
+    window: int = 8,
+    *,
+    pictures: bool = False,
 ) -> MemoryPass:
     clock = clock or FakeClock()
     factory = memory_uow_factory(store)
     live = fixed_live(factory, models=MODELS, window=window)
     spend = CheckSpend(factory, clock, live)
-    return MemoryPass(factory, ModelAccess(lambda u, g: llm, spend, live), clock)
+    queue = PictureQueue(clock) if pictures else None
+    return MemoryPass(factory, ModelAccess(lambda u, g: llm, spend, live), clock, pictures=queue)
 
 
 def prompt_of(llm: ScriptedLLM) -> str:
@@ -355,3 +362,11 @@ async def test_the_memory_pass_uses_the_games_cheap_model() -> None:
     llm = ScriptedLLM([reply()])
     assert await keeper(store, llm).execute(g.id) is True
     assert llm.calls[0][0].model == "claude-opus-5"
+
+
+async def test_a_new_faction_from_the_memory_pass_queues_its_picture() -> None:
+    store = MemoryStore()
+    g = await played(store)
+    await keeper(store, ScriptedLLM([reply()]), pictures=True).execute(g.id)
+    keys = [j.key for j in store.data.jobs.values() if j.kind == "picture"]
+    assert keys == [f"game/{g.id}/entity/guild"]
