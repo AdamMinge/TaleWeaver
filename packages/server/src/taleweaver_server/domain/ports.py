@@ -294,7 +294,8 @@ class JobRepository(Protocol):
         priority: int = 0,
     ) -> None:
         """Add a job unless one with the same (kind, game, key) is unfinished; with
-        `reschedule`, a queued one moves to `run_after`. Lower priorities run first."""
+        `reschedule`, a queued one moves to `run_after`. A queued one asked for again takes
+        the lower of the two priorities. Lower priorities run first."""
         ...
 
     async def claim(

@@ -129,7 +129,14 @@ class ComfyUI:
             if prompt_id in history:
                 return _first_image(history[prompt_id])
             queue = (await self._call(client, "GET", "/queue")).json()
-            if started is None and _holds(queue.get("queue_running", []), prompt_id):
+            running = _holds(queue.get("queue_running", []), prompt_id)
+            if not running and not _holds(queue.get("queue_pending", []), prompt_id):
+                # in neither queue: it finished just now, or someone cleared it from ComfyUI
+                history = (await self._call(client, "GET", f"/history/{prompt_id}")).json()
+                if prompt_id in history:
+                    return _first_image(history[prompt_id])
+                raise ImageFailedError("the prompt left ComfyUI's queue unfinished")
+            if started is None and running:
                 started = self._monotonic()
             if started is not None and self._monotonic() - started > self._run_timeout:
                 await self._cancel(client, prompt_id)

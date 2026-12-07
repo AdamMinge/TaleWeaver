@@ -1,5 +1,6 @@
 """The world the GM keeps: people, places, factions, leads and quests."""
 
+from collections.abc import Iterable
 from enum import StrEnum
 from typing import Final
 from uuid import UUID
@@ -45,3 +46,9 @@ class Entity(BaseModel):
     shop: dict[str, int] | None = None  # a merchant's wares: item id -> count left (0: sold out)
     created_turn: int
     updated_turn: int
+
+
+def names_a_secret(text: str, entities: Iterable[Entity]) -> bool:
+    """A summary that names a secret entity is kept secret, whatever the keeper was told."""
+    lowered = text.lower()
+    return any(e.secret and (e.name.lower() in lowered or e.id in lowered) for e in entities)

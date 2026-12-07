@@ -201,3 +201,6 @@ def test_deploy_notes_cover_pictures() -> None:
     notes = (ROOT / "docs" / "deploy.md").read_text()
     for topic in ("## Pictures", "--profile images", "comfyui.Dockerfile", "TALEWEAVER_IMAGES_URL"):
         assert topic in notes, topic
+    # ComfyUI has no password: published on localhost only, reached over the tailnet
+    assert "-p 127.0.0.1:8188:8188" in notes and "tailscale serve" in notes
+    assert "-p 8188:8188" not in notes

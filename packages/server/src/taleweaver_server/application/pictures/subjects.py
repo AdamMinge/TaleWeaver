@@ -22,7 +22,7 @@ from taleweaver_server.domain.errors import NotFoundError
 from taleweaver_server.domain.models import Game
 from taleweaver_server.domain.pictures import PictureKey
 from taleweaver_server.domain.ports import UnitOfWork
-from taleweaver_server.domain.world import EntityKind
+from taleweaver_server.domain.world import EntityKind, names_a_secret
 
 from ..packs import latest_chain
 from .prompt import subject_text
@@ -167,7 +167,10 @@ class PictureSubjects:
             entity = await uow.entities.get(game_id, key.subject)
             if entity is None or entity.secret or entity.kind not in _ENTITY_FRAMING:
                 return None
-            return _ENTITY_FRAMING[entity.kind], subject_text(entity.name, [entity.summary])
+            summary = entity.summary  # only as the player may read it (as the codex shows)
+            if names_a_secret(summary, await uow.entities.list(game_id)):
+                summary = ""
+            return _ENTITY_FRAMING[entity.kind], subject_text(entity.name, [summary])
         if key.kind == "member":
             sheet = next((m for m in await uow.party.members(game_id) if m.id == key.subject), None)
             if sheet is None:

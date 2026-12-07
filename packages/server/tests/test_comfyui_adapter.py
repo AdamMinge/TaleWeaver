@@ -40,6 +40,7 @@ class FakeComfy:
         self.interrupted = 0
         self.prompt_status = 200
         self.prompt_body: dict[str, Any] = {"prompt_id": "p1", "number": 1, "node_errors": {}}
+        self.vanished = False  # someone cleared ComfyUI's queue: no history, ever
 
     def handler(self, request: httpx.Request) -> httpx.Response:  # noqa: PLR0911 - per endpoint
         self.headers.append(request.headers)
@@ -48,7 +49,7 @@ class FakeComfy:
             self.posted = json.loads(request.content)
             return httpx.Response(self.prompt_status, json=self.prompt_body)
         if path == "/history/p1":
-            if self.pending > 0 or self.running > 0:
+            if self.pending > 0 or self.running > 0 or self.vanished:
                 return httpx.Response(200, json={})
             outputs = {
                 "9": {"images": [{"filename": "tw_1.png", "subfolder": "", "type": "output"}]}
@@ -138,6 +139,15 @@ async def test_running_too_long_cancels_and_fails() -> None:
         await comfy(fake, clock, run_timeout=180.0).generate(REQUEST)
     assert fake.deleted == ["p1"] and fake.interrupted == 1
     assert 180 <= clock.now < 200
+
+
+async def test_a_prompt_cleared_from_comfyuis_queue_fails_instead_of_waiting() -> None:
+    clock = Clock()
+    fake = FakeComfy(pending=3, running=0)
+    fake.vanished = True
+    with pytest.raises(ImageFailedError):
+        await comfy(fake, clock, run_timeout=180.0).generate(REQUEST)
+    assert clock.now < 60
 
 
 async def test_connection_refused_is_unavailable() -> None:

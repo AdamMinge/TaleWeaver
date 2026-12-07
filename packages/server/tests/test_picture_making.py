@@ -108,6 +108,34 @@ async def test_secret_entity_is_never_made() -> None:
     assert rig.images.made == [] and rig.store.data.pictures == {}
 
 
+async def test_a_summary_that_names_a_secret_stays_out_of_the_prompt() -> None:
+    rig = Rig()
+    _, game_id = await picture_world(rig.factory)
+
+    def person(id: str, name: str, summary: str, *, secret: bool) -> Entity:
+        return Entity(
+            game_id=game_id,
+            id=id,
+            kind=EntityKind.PERSON if id != "red-hand" else EntityKind.FACTION,
+            name=name,
+            summary=summary,
+            secret=secret,
+            created_turn=1,
+            updated_turn=1,
+        )
+
+    async with rig.factory() as uow:
+        await uow.entities.put(person("red-hand", "The Red Hand", "A cult.", secret=True))
+        await uow.entities.put(
+            person("hob", "Mayor Hob", "A front for the Red Hand cult.", secret=False)
+        )
+        await uow.commit()
+    await queue(rig, game_key(game_id, "entity", "hob"))
+    await rig.run_all()
+    ((request, _),) = rig.images.made
+    assert "Mayor Hob" in request.prompt and "Red Hand" not in request.prompt
+
+
 async def test_a_place_is_framed_as_a_place() -> None:
     rig = Rig()
     _, game_id = await picture_world(rig.factory)
@@ -193,3 +221,23 @@ async def test_an_unknown_subject_finishes_quietly() -> None:
 
 def rig_minutes(n: int) -> timedelta:
     return timedelta(minutes=n)
+
+
+async def test_a_second_first_make_keeps_the_picture_there_is() -> None:
+    """Two players ask at once: the second job finds the picture made and leaves it."""
+    rig = Rig()
+    await picture_world(rig.factory)
+    await queue(rig, WOLF)
+    await rig.run_all()
+    before = stored(rig, WOLF)
+    await queue(rig, WOLF)  # not a remake
+    await publish_new_description(rig)
+    await rig.run_all()
+    assert len(rig.images.made) == 1 and stored(rig, WOLF) == before
+
+
+async def publish_new_description(rig: Rig) -> None:
+    """New words for the wolf: a second make would draw something else."""
+    await PublishPackVersion(rig.factory, lambda: T0).execute(
+        styled_pack(entries=with_wolf_description("A white winter wolf."))
+    )

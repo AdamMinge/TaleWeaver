@@ -718,8 +718,11 @@ class MemoryJobs:
     ) -> None:
         pending = self._pending(kind, game_id, key)
         if pending is not None:
-            if reschedule and pending.status == "queued":
-                self.d.jobs[pending.id] = pending.model_copy(update={"run_after": run_after})
+            if pending.status == "queued":
+                update: dict[str, Any] = {"priority": min(pending.priority, priority)}
+                if reschedule:
+                    update["run_after"] = run_after
+                self.d.jobs[pending.id] = pending.model_copy(update=update)
             return
         now = datetime.now(UTC)
         job = Job(

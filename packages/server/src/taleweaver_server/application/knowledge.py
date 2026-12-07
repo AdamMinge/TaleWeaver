@@ -12,9 +12,8 @@ from taleweaver_engine.content import Item
 from taleweaver_protocol import Panel
 
 from taleweaver_server.domain.memory import search_words
-from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
+from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus, names_a_secret
 
-from .brain.memory import names_a_secret
 from .command_base import CommandContext, CommandError, PanelCommand, echo, member
 from .games import GameWorld
 from .pictures.making import PICTURED

@@ -66,16 +66,17 @@ async def test_postpone_does_not_use_an_attempt() -> None:
     assert (job.status, job.attempts, job.run_after) == ("queued", 0, later)
 
 
-async def test_unknown_kind_gives_up() -> None:
+async def test_a_kind_without_a_handler_is_left_for_a_worker_that_has_one() -> None:
+    """Pictures turned off on one worker: their jobs wait, they never fail there."""
     store, clock = MemoryStore(), FakeClock()
     await queued(store, kind="recap")
 
     async def never(job: Job) -> None:
         raise AssertionError("not called")
 
-    await runner(store, clock, never).execute()
+    assert await runner(store, clock, never).execute() is False
     job = await only_job(store)
-    assert (job.status, job.last_error) == ("failed", "no handler")
+    assert (job.status, job.attempts) == ("queued", 0)
 
 
 async def test_nothing_to_do_returns_false() -> None:

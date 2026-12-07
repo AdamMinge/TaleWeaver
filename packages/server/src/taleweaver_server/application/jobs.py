@@ -61,26 +61,24 @@ class RunNextJob:
         pause: Pause | None = None,
     ) -> None:
         self._uow_factory, self._handlers, self._clock = uow_factory, handlers, clock
-        self._kinds, self._pause = kinds, pause or Pause()
+        # only kinds it can run: the rest wait for a worker that can (never "no handler")
+        wanted = set(get_args(JobKind)) if kinds is None else set(kinds)
+        self._kinds: set[JobKind] = wanted & set(handlers)
+        self._pause = pause or Pause()
 
     async def execute(self) -> bool:
-        """Run one due job (only of `kinds`, if given); False when there was nothing to do
-        or the runner is paused."""
+        """Run one due job of `kinds` that it has a handler for; False when there was
+        nothing to do or the runner is paused."""
         now = self._clock()
-        kinds = self._kinds
-        if self._pause.holds(now):
-            kinds = set(kinds if kinds is not None else get_args(JobKind)) - self._pause.kinds
-            if not kinds:
-                return False
+        kinds = self._kinds - self._pause.kinds if self._pause.holds(now) else self._kinds
+        if not kinds:
+            return False
         async with self._uow_factory() as uow:
             job = await uow.jobs.claim(now, now - timedelta(minutes=STALE_MINUTES), kinds)
             await uow.commit()
         if job is None:
             return False
-        handler = self._handlers.get(job.kind)
-        if handler is None:
-            await self._settle(job, "give_up", "no handler")
-            return True
+        handler = self._handlers[job.kind]
         try:
             await handler(job)
         except Postpone as wait:

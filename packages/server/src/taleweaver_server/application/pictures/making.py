@@ -87,6 +87,9 @@ class MakePicture:
         remakes = int(job.payload.get("remakes") or 0)
         hint = job.payload.get("game_hint")
         async with self._uow_factory() as uow:
+            existing = await uow.pictures.info(key.text)
+            if existing is not None and existing.remakes >= remakes:
+                return  # made meanwhile (two asked at once): only a remake replaces it
             if hint is not None and await uow.games.get(UUID(str(hint))) is None:
                 hint = None  # the game went away: the pack's own words will do
             found = await self._subjects.resolve(

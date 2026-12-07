@@ -187,15 +187,19 @@ class SqlJobs:
         # the expression must match ux_jobs_pending's (the stubs only allow plain columns)
         target: list[Any] = [jobs.c.kind, text("coalesce(game_id::text, '')"), jobs.c.key]
         pending = jobs.c.status.in_(_PENDING)
-        statement = (
-            insert_job.on_conflict_do_update(
-                index_elements=target,
-                index_where=pending,
-                set_={"run_after": insert_job.excluded.run_after, "updated_at": now},
-                where=jobs.c.status == "queued",
-            )
-            if reschedule
-            else insert_job.on_conflict_do_nothing(index_elements=target, index_where=pending)
+        # asked again while queued: it takes the more urgent priority (a player's picture
+        # overtakes the batch that queued it), and with `reschedule` the new time
+        lifted: dict[str, Any] = {
+            "priority": func.least(jobs.c.priority, insert_job.excluded.priority),
+            "updated_at": now,
+        }
+        if reschedule:
+            lifted["run_after"] = insert_job.excluded.run_after
+        statement = insert_job.on_conflict_do_update(
+            index_elements=target,
+            index_where=pending,
+            set_=lifted,
+            where=jobs.c.status == "queued",
         )
         await self.conn.execute(statement)
 

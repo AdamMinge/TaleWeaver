@@ -203,3 +203,16 @@ async def test_picture_bytes_for_admins() -> None:
     found = await admin.picture(ROOT, WOLF.text)
     assert found is not None and found[1][8:12] == b"WEBP"
     assert await admin.picture(ROOT, SWORD.text) is None
+
+
+async def test_a_game_picture_that_gave_up_is_listed_and_can_be_made_again() -> None:
+    rig = Rig()
+    _, game_id = await picture_world(rig.factory)
+    admin = PictureAdmin(rig.factory, rig.subjects, rig.clock, rig.images)
+    hero = PictureKey.of("game", str(game_id), "member", "hero")
+    await give_up(rig, hero)
+    rows = await admin.game(ROOT, game_id)
+    assert [(r.key, r.state, r.prompt) for r in rows] == [(hero.text, "failed", "")]
+    await admin.remake(ROOT, hero.text)
+    await rig.run_all()
+    assert [r.state for r in await admin.game(ROOT, game_id)] == ["made"]

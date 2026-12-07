@@ -203,31 +203,38 @@ class PictureAdmin:
     # --- a game's pictures and the service --------------------------------------------------
 
     async def game(self, admin: User, game_id: UUID) -> list[PictureRow]:
-        """The game's own pictures (its people, places, members and the GM's creations)."""
+        """The game's own pictures (its people, places, members and the GM's creations),
+        and the ones that gave up, so they can be made again."""
         require_admin(admin)
+        prefix = f"game/{game_id}/"
         async with self._uow_factory() as uow:
-            pictures = await uow.pictures.for_game(game_id)
-            queued = set(await uow.jobs.unfinished("picture", f"game/{game_id}/"))
+            pictures = {p.key: p for p in await uow.pictures.for_game(game_id)}
+            failed = [j.key for j in await uow.jobs.failed("picture", prefix)]
+            queued = set(await uow.jobs.unfinished("picture", prefix))
+            keys = [PictureKey.parse(k) for k in sorted({*pictures, *failed})]
             names = {f"member/{s.id}": s.name for s in await uow.party.members(game_id)}
             names |= {f"entity/{e.id}": e.name for e in await uow.entities.list(game_id)}
-            for p in pictures:
-                if p.kind in ("creature", "item") and (
-                    found := await uow.content.entry(game_id, p.kind, p.subject_id)
+            for key in keys:
+                if key.kind in ("creature", "item") and (
+                    found := await uow.content.entry(game_id, key.kind, key.subject)
                 ):
-                    names[f"{p.kind}/{p.subject_id}"] = found[0].name
-        return [
-            PictureRow(
-                key=p.key,
-                kind=p.kind,
-                subject=p.subject_id,
-                name=names.get(f"{p.kind}/{p.subject_id}") or p.subject_id,
-                state="made",
-                queued=p.key in queued,
-                prompt=p.prompt,
-                remakes=p.remakes,
+                    names[f"{key.kind}/{key.subject}"] = found[0].name
+        rows = []
+        for key in keys:
+            picture = pictures.get(key.text)
+            rows.append(
+                PictureRow(
+                    key=key.text,
+                    kind=key.kind,
+                    subject=key.subject,
+                    name=names.get(f"{key.kind}/{key.subject}") or key.subject,
+                    state="made" if picture else "failed",
+                    queued=key.text in queued,
+                    prompt=picture.prompt if picture else "",
+                    remakes=picture.remakes if picture else 0,
+                )
             )
-            for p in sorted(pictures, key=lambda p: p.key)
-        ]
+        return rows
 
     async def status(self, admin: User) -> ImagesState:
         require_admin(admin)

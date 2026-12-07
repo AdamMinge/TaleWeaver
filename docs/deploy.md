@@ -123,12 +123,20 @@ through [Tailscale](https://tailscale.com):
 
    ```bash
    docker build -f deploy/comfyui.Dockerfile -t taleweaver-comfyui .
-   docker run -d --gpus all --restart unless-stopped -p 8188:8188 \
+   docker run -d --gpus all --restart unless-stopped -p 127.0.0.1:8188:8188 \
      -v comfy-models:/models --name comfyui taleweaver-comfyui
    ```
 
-2. Join both machines to your tailnet. ComfyUI has no password, so don't expose port
-   8188 any other way. Use Tailscale's ACLs to allow only the server to reach it.
+2. Join both machines to your tailnet, then pass the tailnet's connections on to it
+   (the setting survives restarts):
+
+   ```bash
+   sudo tailscale serve --bg --tcp 8188 tcp://127.0.0.1:8188
+   ```
+
+   ComfyUI has no password. Publishing it on `127.0.0.1` only keeps it off the café or
+   home Wi-Fi: Docker's published ports bypass the firewall. Use Tailscale's ACLs to let
+   only the server reach port 8188.
 3. In the server's `.env`: `TALEWEAVER_IMAGES_URL=http://<gpu-machine>:8188` (its
    Tailscale name). If you put a proxy that checks a token in front of ComfyUI, set
    `TALEWEAVER_IMAGES_TOKEN` too: it is sent as a Bearer header.

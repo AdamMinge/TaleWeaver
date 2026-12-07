@@ -1442,6 +1442,25 @@ async def test_claim_takes_lower_priority_first(uow_factory: UnitOfWorkFactory) 
     assert second is not None and second.key == "pack/m/item/a" and second.priority == 10
 
 
+async def test_asking_again_at_a_lower_priority_lifts_a_queued_job(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    async with uow_factory() as uow:
+        await uow.jobs.enqueue("picture", None, "pack/m/item/a", {}, at(0), priority=10)
+        await uow.jobs.enqueue("picture", None, "pack/m/item/b", {}, at(0), priority=10)
+        await uow.commit()
+    async with uow_factory() as uow:  # a player asks for b now
+        await uow.jobs.enqueue("picture", None, "pack/m/item/b", {}, at(1))
+        await uow.jobs.enqueue("picture", None, "pack/m/item/a", {}, at(1), priority=20)
+        await uow.commit()
+    async with uow_factory() as uow:
+        first = await uow.jobs.claim(at(2), at(-60))
+        second = await uow.jobs.claim(at(2), at(-60))
+        await uow.commit()
+    assert first is not None and (first.key, first.priority) == ("pack/m/item/b", 0)
+    assert second is not None and (second.key, second.priority) == ("pack/m/item/a", 10)
+
+
 async def test_claim_can_be_limited_to_kinds(uow_factory: UnitOfWorkFactory) -> None:
     async with uow_factory() as uow:
         await uow.jobs.enqueue("picture", None, "pack/m/item/a", {}, at(0))

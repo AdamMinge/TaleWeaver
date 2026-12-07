@@ -3,7 +3,6 @@ docs for search."""
 
 import logging
 import re
-from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
@@ -16,7 +15,7 @@ from taleweaver_server.domain.memory import Fact, Job, MemoryDoc
 from taleweaver_server.domain.models import Game
 from taleweaver_server.domain.plan import TurnRecord
 from taleweaver_server.domain.ports import Clock, Embedder, UnitOfWork, UnitOfWorkFactory
-from taleweaver_server.domain.world import ENTITY_ID, Entity, EntityKind
+from taleweaver_server.domain.world import ENTITY_ID, Entity, EntityKind, names_a_secret
 
 from ..jobs import Postpone
 from ..metering import SpendLimitError, day_start
@@ -272,12 +271,6 @@ class MemoryPass:
             await uow.jobs.enqueue("embed", None, "embed", {}, now)
             await uow.commit()
         return True
-
-
-def names_a_secret(text: str, entities: Iterable[Entity]) -> bool:
-    """A summary that names a secret entity is kept secret, whatever the keeper was told."""
-    lowered = text.lower()
-    return any(e.secret and (e.name.lower() in lowered or e.id in lowered) for e in entities)
 
 
 class _Writer:
