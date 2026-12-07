@@ -57,3 +57,16 @@ async def test_a_failing_job_run_does_not_stop_the_worker() -> None:
 
     await asyncio.wait_for(run_worker(Flaky(), stopping, poll_seconds=0.01), timeout=2)
     assert Flaky.calls == 3
+
+
+def test_worker_kinds_option_is_parsed_and_rejects_unknown_kinds() -> None:
+    import pytest
+    from taleweaver_server.entrypoints.worker import parse_kinds
+
+    assert parse_kinds([]) is None  # every kind, as before
+    assert parse_kinds(["--kinds", "memory_pass,embed, recap"]) == {"memory_pass", "embed", "recap"}
+    assert parse_kinds(["--kinds", "picture"]) == {"picture"}
+    with pytest.raises(SystemExit):
+        parse_kinds(["--kinds", "picture,dance"])
+    with pytest.raises(SystemExit):
+        parse_kinds(["--kinds", ""])

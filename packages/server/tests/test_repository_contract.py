@@ -1427,3 +1427,77 @@ async def test_picture_needs_exactly_one_owner(uow_factory: UnitOfWorkFactory) -
     async with uow_factory() as uow:
         with pytest.raises(ValueError, match="one owner"):
             await uow.pictures.put(both, b"x")
+
+
+async def test_claim_takes_lower_priority_first(uow_factory: UnitOfWorkFactory) -> None:
+    async with uow_factory() as uow:
+        await uow.jobs.enqueue("picture", None, "pack/m/item/a", {}, at(0), priority=10)
+        await uow.jobs.enqueue("picture", None, "pack/m/item/b", {}, at(5))
+        await uow.commit()
+    async with uow_factory() as uow:
+        first = await uow.jobs.claim(at(10), at(-60))
+        second = await uow.jobs.claim(at(10), at(-60))
+        await uow.commit()
+    assert first is not None and first.key == "pack/m/item/b" and first.priority == 0
+    assert second is not None and second.key == "pack/m/item/a" and second.priority == 10
+
+
+async def test_claim_can_be_limited_to_kinds(uow_factory: UnitOfWorkFactory) -> None:
+    async with uow_factory() as uow:
+        await uow.jobs.enqueue("picture", None, "pack/m/item/a", {}, at(0))
+        await uow.jobs.enqueue("embed", None, "docs", {}, at(1))
+        await uow.commit()
+    async with uow_factory() as uow:
+        got = await uow.jobs.claim(at(10), at(-60), kinds={"embed", "recap"})
+        none = await uow.jobs.claim(at(10), at(-60), kinds={"recap"})
+        await uow.commit()
+    assert got is not None and got.kind == "embed"
+    assert none is None
+
+
+async def test_cancel_queued_removes_only_matching_queued_batch_jobs(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    async with uow_factory() as uow:
+        await uow.jobs.enqueue("picture", None, "pack/moor/item/a", {}, at(0), priority=10)
+        await uow.jobs.enqueue("picture", None, "pack/moor/item/b", {}, at(1), priority=10)
+        await uow.jobs.enqueue("picture", None, "pack/moor/item/c", {}, at(0))  # a player's
+        await uow.jobs.enqueue("picture", None, "pack/fen/item/a", {}, at(2), priority=10)
+        await uow.commit()
+    async with uow_factory() as uow:
+        running = await uow.jobs.claim(at(3), at(-60), kinds={"picture"})  # moor/c (priority 0)
+        running2 = await uow.jobs.claim(at(3), at(-60), kinds={"picture"})  # moor/a
+        await uow.commit()
+    assert running is not None and running2 is not None
+    async with uow_factory() as uow:
+        removed = await uow.jobs.cancel_queued("picture", "pack/moor/", 10)
+        await uow.commit()
+    assert removed == 1  # the other moor batch job is running: it finishes
+    async with uow_factory() as uow:
+        left = await uow.jobs.claim(at(3), at(-60), kinds={"picture"})
+        await uow.commit()
+    assert left is not None and left.key == "pack/fen/item/a"
+
+
+async def test_failed_lists_given_up_jobs_by_key_prefix(uow_factory: UnitOfWorkFactory) -> None:
+    async with uow_factory() as uow:
+        for key in ("pack/moor/item/a", "pack/moor/item/b", "pack/fen/item/a"):
+            await uow.jobs.enqueue("picture", None, key, {}, at(0))
+        await uow.commit()
+    async with uow_factory() as uow:
+        for _ in range(3):
+            job = await uow.jobs.claim(at(1), at(-60))
+            assert job is not None
+            await uow.jobs.give_up(job.id, "ImageFailed", at(1))
+        await uow.commit()
+    async with uow_factory() as uow:  # moor/a is asked for again and made
+        await uow.jobs.enqueue("picture", None, "pack/moor/item/a", {}, at(2))
+        await uow.commit()
+    async with uow_factory() as uow:
+        again = await uow.jobs.claim(at(3), at(-60))
+        assert again is not None
+        await uow.jobs.finish(again.id, at(3))
+        await uow.commit()
+    async with uow_factory() as uow:
+        failed = await uow.jobs.failed("picture", "pack/moor/")
+    assert [j.key for j in failed] == ["pack/moor/item/b"]

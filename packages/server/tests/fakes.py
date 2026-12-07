@@ -687,6 +687,7 @@ class MemoryJobs:
         run_after: datetime,
         *,
         reschedule: bool = False,
+        priority: int = 0,
     ) -> None:
         pending = self._pending(kind, game_id, key)
         if pending is not None:
@@ -706,19 +707,25 @@ class MemoryJobs:
             last_error=None,
             created_at=now,
             updated_at=now,
+            priority=priority,
         )
         self.d.jobs[job.id] = job
 
-    async def claim(self, now: datetime, stale_before: datetime) -> Job | None:
+    async def claim(
+        self, now: datetime, stale_before: datetime, kinds: Collection[JobKind] | None = None
+    ) -> Job | None:
         due = [
             j
             for j in self.d.jobs.values()
-            if (j.status == "queued" and j.run_after <= now)
-            or (j.status == "running" and j.updated_at < stale_before)
+            if (kinds is None or j.kind in kinds)
+            and (
+                (j.status == "queued" and j.run_after <= now)
+                or (j.status == "running" and j.updated_at < stale_before)
+            )
         ]
         if not due:
             return None
-        job = min(due, key=lambda j: (j.run_after, j.created_at))
+        job = min(due, key=lambda j: (j.priority, j.run_after, j.created_at))
         claimed = job.model_copy(
             update={"status": "running", "attempts": job.attempts + 1, "updated_at": now}
         )
@@ -727,6 +734,27 @@ class MemoryJobs:
 
     async def get(self, id: UUID) -> Job | None:
         return self.d.jobs.get(id)
+
+    async def cancel_queued(self, kind: JobKind, key_prefix: str, min_priority: int) -> int:
+        gone = [
+            j.id
+            for j in self.d.jobs.values()
+            if j.kind == kind
+            and j.status == "queued"
+            and j.key.startswith(key_prefix)
+            and j.priority >= min_priority
+        ]
+        for id in gone:
+            del self.d.jobs[id]
+        return len(gone)
+
+    async def failed(self, kind: JobKind, key_prefix: str) -> list[Job]:
+        newest: dict[str, Job] = {}
+        for j in self.d.jobs.values():
+            mine = j.kind == kind and j.key.startswith(key_prefix)
+            if mine and (j.key not in newest or j.created_at >= newest[j.key].created_at):
+                newest[j.key] = j
+        return [j for _, j in sorted(newest.items()) if j.status == "failed"]
 
     def _set(self, id: UUID, **values: Any) -> None:
         self.d.jobs[id] = self.d.jobs[id].model_copy(update=values)

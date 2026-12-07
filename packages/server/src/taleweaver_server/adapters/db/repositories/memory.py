@@ -166,6 +166,7 @@ class SqlJobs:
         run_after: datetime,
         *,
         reschedule: bool = False,
+        priority: int = 0,
     ) -> None:
         now = func.now()
         values = {
@@ -180,6 +181,7 @@ class SqlJobs:
             "last_error": None,
             "created_at": now,
             "updated_at": now,
+            "priority": priority,
         }
         insert_job = pg_insert(jobs).values(values)
         # the expression must match ux_jobs_pending's (the stubs only allow plain columns)
@@ -197,7 +199,9 @@ class SqlJobs:
         )
         await self.conn.execute(statement)
 
-    async def claim(self, now: datetime, stale_before: datetime) -> Job | None:
+    async def claim(
+        self, now: datetime, stale_before: datetime, kinds: Collection[JobKind] | None = None
+    ) -> Job | None:
         due = (
             select(jobs.c.id)
             .where(
@@ -206,10 +210,12 @@ class SqlJobs:
                     (jobs.c.status == "running") & (jobs.c.updated_at < stale_before),
                 )
             )
-            .order_by(jobs.c.run_after, jobs.c.created_at)
+            .order_by(jobs.c.priority, jobs.c.run_after, jobs.c.created_at)
             .limit(1)
             .with_for_update(skip_locked=True)
         )
+        if kinds is not None:
+            due = due.where(jobs.c.kind.in_(list(kinds)))
         row = (await self.conn.execute(due)).first()
         if row is None:
             return None
@@ -224,6 +230,28 @@ class SqlJobs:
     async def get(self, id: UUID) -> Job | None:
         row = (await self.conn.execute(select(jobs).where(jobs.c.id == id))).first()
         return Job.model_validate(row._asdict()) if row else None
+
+    async def cancel_queued(self, kind: JobKind, key_prefix: str, min_priority: int) -> int:
+        gone = delete(jobs).where(
+            jobs.c.kind == kind,
+            jobs.c.status == "queued",
+            jobs.c.key.startswith(key_prefix, autoescape=True),
+            jobs.c.priority >= min_priority,
+        )
+        return (await self.conn.execute(gone)).rowcount
+
+    async def failed(self, kind: JobKind, key_prefix: str) -> list[Job]:
+        newest = (
+            select(jobs)
+            .where(jobs.c.kind == kind, jobs.c.key.startswith(key_prefix, autoescape=True))
+            .order_by(jobs.c.key, jobs.c.created_at.desc())
+            .distinct(jobs.c.key)
+            .subquery()
+        )
+        rows = await self.conn.execute(
+            select(newest).where(newest.c.status == "failed").order_by(newest.c.key)
+        )
+        return [Job.model_validate(r._asdict()) for r in rows]
 
     async def _set(self, id: UUID, **values: Any) -> None:
         await self.conn.execute(update(jobs).where(jobs.c.id == id).values(**values))

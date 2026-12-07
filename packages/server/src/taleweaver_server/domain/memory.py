@@ -136,7 +136,7 @@ def fuse_ranks(rankings: list[list[UUID]], limit: int) -> list[UUID]:
     return sorted(scores, key=lambda id: -scores[id])[:limit]
 
 
-JobKind = Literal["memory_pass", "embed", "recap"]
+JobKind = Literal["memory_pass", "embed", "recap", "picture"]
 JobStatus = Literal["queued", "running", "done", "failed"]
 
 

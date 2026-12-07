@@ -334,7 +334,9 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     )
 
 
-def build_worker(services: Services, uow_factory: UnitOfWorkFactory) -> RunNextJob:
+def build_worker(
+    services: Services, uow_factory: UnitOfWorkFactory, kinds: set[JobKind] | None = None
+) -> RunNextJob:
     """The worker's job runner, with a handler for every kind it can do."""
     handlers: dict[JobKind, Handler] = {}
     if services.embedder is not None:
@@ -346,4 +348,4 @@ def build_worker(services: Services, uow_factory: UnitOfWorkFactory) -> RunNextJ
         handlers["memory_pass"] = keeper.handle
         recap = PrepareRecap(uow_factory, access, clock)
         handlers["recap"] = recap.handle
-    return RunNextJob(uow_factory, handlers, services.clock)
+    return RunNextJob(uow_factory, handlers, services.clock, kinds=kinds)

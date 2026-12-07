@@ -288,14 +288,27 @@ class JobRepository(Protocol):
         run_after: datetime,
         *,
         reschedule: bool = False,
+        priority: int = 0,
     ) -> None:
         """Add a job unless one with the same (kind, game, key) is unfinished; with
-        `reschedule`, a queued one moves to `run_after`."""
+        `reschedule`, a queued one moves to `run_after`. Lower priorities run first."""
         ...
 
-    async def claim(self, now: datetime, stale_before: datetime) -> Job | None:
-        """The oldest due job (or a running one not touched since `stale_before`), marked
-        running with one more attempt."""
+    async def claim(
+        self, now: datetime, stale_before: datetime, kinds: Collection[JobKind] | None = None
+    ) -> Job | None:
+        """The due job of lowest priority, oldest first (or a running one not touched since
+        `stale_before`), marked running with one more attempt; only of `kinds` if given."""
+        ...
+
+    async def cancel_queued(self, kind: JobKind, key_prefix: str, min_priority: int) -> int:
+        """Remove queued jobs of `kind` whose key starts with `key_prefix` and whose
+        priority is at least `min_priority`; running ones finish. How many went."""
+        ...
+
+    async def failed(self, kind: JobKind, key_prefix: str) -> list[Job]:
+        """For each key starting with `key_prefix`, its newest job of `kind` when that one
+        gave up; by key."""
         ...
 
     async def get(self, id: UUID) -> Job | None: ...

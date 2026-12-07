@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from builders import FakeClock
 from fakes import MemoryStore, memory_uow_factory
-from taleweaver_server.application.jobs import Postpone, RunNextJob
+from taleweaver_server.application.jobs import Pause, Postpone, RunNextJob
 from taleweaver_server.domain.memory import Job
 
 
@@ -83,3 +83,31 @@ async def test_nothing_to_do_returns_false() -> None:
         raise AssertionError("not called")
 
     assert await runner(MemoryStore(), FakeClock(), never).execute() is False
+
+
+async def test_a_runner_limited_to_kinds_leaves_the_others() -> None:
+    store, clock = MemoryStore(), FakeClock()
+    await queued(store, "recap")
+    ran: list[str] = []
+
+    async def handle(job: Job) -> None:
+        ran.append(job.kind)
+
+    pictures = RunNextJob(memory_uow_factory(store), {"picture": handle}, clock, kinds={"picture"})
+    assert await pictures.execute() is False
+    assert ran == [] and (await only_job(store)).status == "queued"
+
+
+async def test_a_paused_runner_claims_nothing_until_the_pause_ends() -> None:
+    store, clock = MemoryStore(), FakeClock()
+    await queued(store)
+    pause = Pause()
+    run = RunNextJob(memory_uow_factory(store), {"embed": _ok}, clock, pause=pause)
+    pause.until = clock() + timedelta(minutes=10)
+    assert await run.execute() is False
+    clock.advance(minutes=10)
+    assert await run.execute() is True
+
+
+async def _ok(job: Job) -> None:
+    return None

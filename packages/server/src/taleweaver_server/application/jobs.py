@@ -6,7 +6,8 @@ gives up.
 """
 
 import logging
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Collection, Mapping
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from taleweaver_server.domain.errors import DomainError
@@ -30,6 +31,14 @@ class Postpone(Exception):  # noqa: N818 - a signal, not an error
         self.until = until
 
 
+@dataclass
+class Pause:
+    """Shared by a runner and its handlers: while `until` is ahead, claim nothing (the
+    service the jobs need is down, so trying each queued job would only waste time)."""
+
+    until: datetime | None = None
+
+
 def _error_text(error: Exception) -> str:
     """What to keep about a failure: its type, and a domain message (written for people)."""
     name = type(error).__name__
@@ -42,14 +51,21 @@ class RunNextJob:
         uow_factory: UnitOfWorkFactory,
         handlers: Mapping[JobKind, Handler],
         clock: Clock,
+        *,
+        kinds: Collection[JobKind] | None = None,
+        pause: Pause | None = None,
     ) -> None:
         self._uow_factory, self._handlers, self._clock = uow_factory, handlers, clock
+        self._kinds, self._pause = kinds, pause or Pause()
 
     async def execute(self) -> bool:
-        """Run one due job; False when there was nothing to do."""
+        """Run one due job (only of `kinds`, if given); False when there was nothing to do
+        or the runner is paused."""
         now = self._clock()
+        if self._pause.until is not None and now < self._pause.until:
+            return False
         async with self._uow_factory() as uow:
-            job = await uow.jobs.claim(now, now - timedelta(minutes=STALE_MINUTES))
+            job = await uow.jobs.claim(now, now - timedelta(minutes=STALE_MINUTES), self._kinds)
             await uow.commit()
         if job is None:
             return False
