@@ -6,6 +6,7 @@ import { Login } from "./pages/Login";
 import { NewGame } from "./pages/NewGame";
 import { Play } from "./pages/Play";
 import { TestMode } from "./pages/TestMode";
+import { PicturesContext } from "./ui/Picture";
 import type { UserInfo } from "./protocol";
 import { useRoute } from "./routing";
 
@@ -82,8 +83,8 @@ export function App() {
     setWho(null);
     navigate({ page: "login" }, { replace: true });
   };
-  if (route.page === "play") {
-    return (
+  const page =
+    route.page === "play" ? (
       <Play
         key={route.gameId}
         user={who}
@@ -91,17 +92,16 @@ export function App() {
         command={route.command ?? ""}
         navigate={navigate}
       />
+    ) : (
+      <PageFrame user={who} onLogout={() => void logout()} alert={logoutError}>
+        {route.page === "new" ? (
+          <NewGame navigate={navigate} />
+        ) : route.page === "test" ? (
+          <TestMode navigate={navigate} />
+        ) : (
+          <Games user={who} navigate={navigate} />
+        )}
+      </PageFrame>
     );
-  }
-  return (
-    <PageFrame user={who} onLogout={() => void logout()} alert={logoutError}>
-      {route.page === "new" ? (
-        <NewGame navigate={navigate} />
-      ) : route.page === "test" ? (
-        <TestMode navigate={navigate} />
-      ) : (
-        <Games user={who} navigate={navigate} />
-      )}
-    </PageFrame>
-  );
+  return <PicturesContext.Provider value={who.pictures}>{page}</PicturesContext.Provider>;
 }

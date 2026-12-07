@@ -467,8 +467,17 @@
 
 .loot-line {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 4px;
+}
+
+.loot-line .loot-name {
+  flex: 1;
+}
+
+.list-row.pictured {
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
 .loot-name {

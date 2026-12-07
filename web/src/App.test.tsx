@@ -1,12 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ApiError, api, sessionGone } from "./api/http";
+import { ApiError, api, fetchPicture, sessionGone } from "./api/http";
 import { App } from "./App";
-import { MIRA } from "./test/fixtures";
+import { MIRA, game } from "./test/fixtures";
 
 vi.mock("./api/http", async (importOriginal) => {
   const real = await importOriginal<typeof import("./api/http")>();
-  return { ...real, api: { me: vi.fn(), games: vi.fn(), logout: vi.fn() } };
+  return { ...real, fetchPicture: vi.fn(), api: { me: vi.fn(), games: vi.fn(), logout: vi.fn() } };
 });
 
 const mocked = vi.mocked(api);
@@ -72,4 +72,18 @@ test("a logout the server answers with 401 was already done", async () => {
   render(<App />);
   await userEvent.click(await screen.findByRole("button", { name: "Log out" }));
   expect(await screen.findByLabelText("Password")).toBeInTheDocument();
+});
+
+test("pictures are fetched only when the server makes them", async () => {
+  vi.mocked(fetchPicture).mockResolvedValue(new Response(null, { status: 404 }));
+  mocked.games.mockResolvedValue([game()]);
+  mocked.me.mockResolvedValue(MIRA);
+  const { unmount } = render(<App />);
+  expect(await screen.findByText("Drowned Road")).toBeInTheDocument();
+  expect(fetchPicture).not.toHaveBeenCalled();
+  unmount();
+  mocked.me.mockResolvedValue({ ...MIRA, pictures: true });
+  render(<App />);
+  expect(await screen.findByText("Drowned Road")).toBeInTheDocument();
+  expect(fetchPicture).toHaveBeenCalledWith("games/g1/pictures/member/hero", expect.anything());
 });

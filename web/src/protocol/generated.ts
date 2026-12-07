@@ -317,6 +317,7 @@ export interface Panel {
   title: string;
   rows: [string, string][];
   picture: string;
+  pictures: string[];
 }
 
 export interface ScreenIntent {

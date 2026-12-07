@@ -62,7 +62,7 @@ test("the play url follows the page's scheme", () => {
 test("it says hello with the protocol version and the last story seq", () => {
   const { socket, opened, messages, states } = connect(41);
   socket().open();
-  expect(JSON.parse(socket().sent[0]!)).toEqual({ type: "hello", protocol_version: "1.10", after_seq: 41 });
+  expect(JSON.parse(socket().sent[0]!)).toEqual({ type: "hello", protocol_version: "1.11", after_seq: 41 });
   socket().receive(WELCOME);
   expect(opened).toEqual([false]);
   expect(messages[0]!.type).toBe("welcome");

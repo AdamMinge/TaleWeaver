@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { FightChoice, FightCombatant, FightView } from "../protocol";
 import type { Screen } from "../play/state";
-import { Bar, Sheet, Sigil } from "../ui";
+import { Bar, Sheet } from "../ui";
+import { Picture } from "../ui/Picture";
 import type { ScreenActions } from "./ScreenHost";
 
 const GROUPS = ["actions", "abilities", "items"] as const;
@@ -75,7 +76,7 @@ function Fighter({
   const foe = c.side === "enemy";
   const body = (
     <>
-      <Sigil name={c.name} size={44} foe={foe} />
+      <Picture src={c.picture} name={c.name} size={44} foe={foe} />
       <div className="fighter-text">
         <div className="fighter-line">
           <span className="fighter-name">

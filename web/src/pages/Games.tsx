@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { api } from "../api/http";
 import type { GameSummary, UserInfo } from "../protocol";
 import type { Navigate } from "../routing";
-import { Sheet, Sigil } from "../ui";
+import { Sheet } from "../ui";
+import { Picture } from "../ui/Picture";
 import { Alert, messageOf } from "./Frame";
 
 const ago = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
@@ -79,7 +80,7 @@ export function Games({ user, navigate }: { user: UserInfo; navigate: Navigate }
       <ul className="game-list">
         {games?.map((g) => (
           <li key={g.id} className="game-card box">
-            <Sigil name={g.hero_name} size={52} />
+            <Picture src={g.hero_picture} name={g.hero_name} size={52} />
             <div className="game-card-text">
               <h3 className="game-card-title">{g.title}</h3>
               <p className="muted">

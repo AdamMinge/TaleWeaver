@@ -52,7 +52,8 @@ def party_panel(world: "GameWorld") -> Panel:
         rows.append(
             (f"{sheet.name} L{sheet.level}", f"HP {hp}/{stats.max_hp} · MP {mp}/{stats.max_mp}")
         )
-    return Panel(panel="party", title="Party", rows=rows)
+    pictures = [game_picture(world.game.id, "member", sheet.id) for sheet in world.party]
+    return Panel(panel="party", title="Party", rows=rows, pictures=pictures)
 
 
 def inventory_panel(world: "GameWorld") -> Panel:

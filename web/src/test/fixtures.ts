@@ -1,7 +1,7 @@
 import type { ArchetypeInfo, GameSummary, PackInfo, ScenarioInfo, UserInfo } from "../protocol";
 
-export const MIRA: UserInfo = { id: "u1", username: "mira", role: "player" };
-export const ROOT: UserInfo = { id: "u2", username: "root", role: "admin" };
+export const MIRA: UserInfo = { id: "u1", username: "mira", role: "player", pictures: false };
+export const ROOT: UserInfo = { id: "u2", username: "root", role: "admin", pictures: false };
 
 export function game(over: Partial<GameSummary> = {}): GameSummary {
   return {
@@ -13,6 +13,7 @@ export function game(over: Partial<GameSummary> = {}): GameSummary {
     last_played_at: "2026-12-01T10:00:00Z",
     status: "active",
     sandbox: false,
+    hero_picture: "games/g1/pictures/member/hero",
     ...over,
   };
 }
@@ -23,8 +24,8 @@ export const PACKS: PackInfo[] = [
 ];
 
 export const ARCHETYPES: ArchetypeInfo[] = [
-  { id: "soldier", name: "Soldier", attributes: { STR: 14, AGI: 11 }, skills: { blades: 2 }, abilities: ["Shield Bash"] },
-  { id: "witch_hunter", name: "Witch Hunter", attributes: { STR: 12, WIL: 14 }, skills: { lore: 2 }, abilities: [] },
+  { id: "soldier", name: "Soldier", attributes: { STR: 14, AGI: 11 }, skills: { blades: 2 }, abilities: ["Shield Bash"], picture: "packs/witcher/pictures/archetype/soldier" },
+  { id: "witch_hunter", name: "Witch Hunter", attributes: { STR: 12, WIL: 14 }, skills: { lore: 2 }, abilities: [], picture: "packs/witcher/pictures/archetype/witch_hunter" },
 ];
 
 export const SCENARIOS: ScenarioInfo[] = [

@@ -138,3 +138,14 @@ test("loot lists what dropped; Continue closes, Gear opens the gear screen", asy
   expect(a.close).toHaveBeenCalledWith("loot");
   expect(a.command).toHaveBeenCalledWith("gear");
 });
+
+test("each combatant has a picture", () => {
+  const { container } = render(<Fight screen={open()} actions={actions()} reconnecting={false} />);
+  const paths = [...container.querySelectorAll("[data-picture]")].map((e) => e.getAttribute("data-picture"));
+  expect(paths).toEqual(expect.arrayContaining(["games/g1/pictures/member/hero", "games/g1/pictures/creature/wolf"]));
+});
+
+test("each spoil has a picture", () => {
+  const { container } = render(<Loot view={loot()} actions={actions()} />);
+  expect(container.ownerDocument.querySelector('[data-picture="games/g1/pictures/item/pelt"]')).not.toBeNull();
+});

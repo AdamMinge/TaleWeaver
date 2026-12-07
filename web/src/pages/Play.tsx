@@ -267,6 +267,7 @@ export function Play({
         </section>
         <SidePanel
           party={state.party}
+          place={state.status?.place ? { name: state.status.place, picture: state.status.place_picture } : null}
           members={state.members}
           tab={state.tab}
           member={state.tabMember}

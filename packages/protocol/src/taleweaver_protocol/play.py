@@ -127,6 +127,9 @@ class Panel(WireModel):
     title: str
     rows: list[tuple[str, str]]
     picture: str = ""  # since 1.11: its picture, a path under the API root ("": none)
+    pictures: list[str] = Field(
+        default_factory=list
+    )  # since 1.11: one per row, for rows that are people (the party)
 
 
 class StatusLine(WireModel):

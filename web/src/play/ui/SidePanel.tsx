@@ -1,7 +1,8 @@
 /** The journal beside the story: the party, then Stats … Notes for the hero or a member. */
 import { useSyncExternalStore } from "react";
 import type { Panel } from "../../protocol";
-import { Bar, Rows, Sigil } from "../../ui";
+import { Bar, Rows } from "../../ui";
+import { Picture } from "../../ui/Picture";
 import { MEMBER_TABS, TABS, type Tab } from "../state";
 
 /** Under 1000 px the journal is a drawer (play.css): closed, it must not take focus. */
@@ -34,7 +35,7 @@ function numbers(text: string, key: string): [number, number] | null {
   return found ? [Number(found[1]), Number(found[2])] : null;
 }
 
-function PartyMember({ label, value }: { label: string; value: string }) {
+function PartyMember({ label, value, picture }: { label: string; value: string; picture: string }) {
   const at = label.lastIndexOf(" L");
   const name = at > 0 ? label.slice(0, at) : label;
   const level = at > 0 ? label.slice(at + 1) : "";
@@ -42,7 +43,7 @@ function PartyMember({ label, value }: { label: string; value: string }) {
   const mp = numbers(value, "MP");
   return (
     <li className={`member${hp && hp[0] <= 0 ? " down" : ""}`}>
-      <Sigil name={name} size={34} />
+      <Picture src={picture} name={name} size={34} />
       <div className="member-text">
         <div className="member-line">
           <span className="member-name">{name}</span>
@@ -58,6 +59,7 @@ function PartyMember({ label, value }: { label: string; value: string }) {
 
 export function SidePanel({
   party,
+  place = null,
   members,
   tab,
   member,
@@ -67,6 +69,7 @@ export function SidePanel({
   onClose,
 }: {
   party: Panel | null;
+  place?: { name: string; picture: string } | null; // where the party is, for the banner
   members: string[];
   tab: Tab | null;
   member: string;
@@ -84,11 +87,14 @@ export function SidePanel({
         Close
       </button>
       <section className="side-party" role="region" aria-label="Party">
+        {place && <Picture src={place.picture} name={place.name} size={96} shape="banner" />}
         <h2 className="label">Party</h2>
         <ul className="members">
-          {party?.rows
-            .filter(([, value]) => value !== "")
-            .map(([label, value]) => <PartyMember key={label} label={label} value={value} />)}
+          {party?.rows.map(([label, value], i) =>
+            value === "" ? null : (
+              <PartyMember key={label} label={label} value={value} picture={party.pictures[i] ?? ""} />
+            ),
+          )}
         </ul>
       </section>
       <div className="tabs" role="tablist" aria-label="Journal pages">
@@ -123,6 +129,7 @@ export function SidePanel({
           )}
           {panel ? (
             <>
+              <Picture src={panel.picture} name={panel.title} size={120} shape="card" />
               {panel.title && panel.title !== LABEL[tab] && <h3 className="tab-title">{panel.title}</h3>}
               <Rows rows={panel.rows} />
             </>

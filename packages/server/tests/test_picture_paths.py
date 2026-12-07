@@ -15,7 +15,7 @@ from taleweaver_server.application.pictures.paths import (
     pack_picture,
 )
 from taleweaver_server.application.trade import Basket, shop_view
-from taleweaver_server.application.views import game_summary, status_line
+from taleweaver_server.application.views import game_summary, party_panel, status_line
 from taleweaver_server.domain.world import Entity, EntityKind
 
 
@@ -98,3 +98,10 @@ def test_combatants_are_members_creatures_or_people() -> None:
     assert combatant_picture(g, hero, "party") == game_picture(g, "member", "hero")
     assert combatant_picture(g, wolf, "enemy") == game_picture(g, "creature", "wolf")
     assert combatant_picture(g, brute, "enemy") == game_picture(g, "entity", "brute")
+
+
+def test_party_panel_has_a_picture_per_member() -> None:
+    w = world_of()
+    panel = party_panel(w)
+    assert panel.pictures == [game_picture(w.game.id, "member", s.id) for s in w.party]
+    assert len(panel.pictures) == len(panel.rows)

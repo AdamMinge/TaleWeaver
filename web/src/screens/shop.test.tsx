@@ -145,3 +145,9 @@ test("a haggle's outcome is told once, at the top", () => {
   render(<Shop screen={open(shop({ haggle: said, done: said }))} actions={actions()} reconnecting={false} />);
   expect(screen.getAllByText(said)).toHaveLength(1);
 });
+
+test("each ware has a picture", () => {
+  render(<Shop screen={open()} actions={actions()} reconnecting={false} />);
+  const wares = screen.getByRole("region", { name: "Wares" });
+  expect(wares.querySelector('[data-picture="games/g1/pictures/item/sword"]')).not.toBeNull();
+});

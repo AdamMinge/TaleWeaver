@@ -369,6 +369,21 @@
   cursor: pointer;
 }
 
+.calling-option.pictured {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+}
+
+.calling-option.pictured > .picture {
+  grid-row: span 2;
+}
+
+.calling-option.pictured > .calling-name,
+.calling-option.pictured > .calling-hint {
+  grid-column: 2;
+}
+
 .calling-option input {
   position: absolute;
   opacity: 0;

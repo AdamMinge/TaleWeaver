@@ -2,7 +2,8 @@
  * (a screen never opens a screen). */
 import { useState, type KeyboardEvent } from "react";
 import type { CampMember, CampView } from "../protocol";
-import { Bar, Sheet, Sigil, fraction } from "../ui";
+import { Bar, Sheet, fraction } from "../ui";
+import { Picture } from "../ui/Picture";
 import type { ScreenActions } from "./ScreenHost";
 
 function Meter({ kind, text, name }: { kind: "hp" | "mp" | "xp"; text: string; name: string }) {
@@ -85,7 +86,7 @@ export function Camp({ view, actions }: { view: CampView; actions: ScreenActions
             className={`camp-member box${i === at ? " chosen" : ""}${m.down ? " down" : ""}`}
             onClick={() => setAt(i)}
           >
-            <Sigil name={m.name} size={44} />
+            <Picture src={m.picture} name={m.name} size={44} />
             <div className="camp-text">
               <div className="camp-line">
                 <span className="camp-name">{m.name}</span>

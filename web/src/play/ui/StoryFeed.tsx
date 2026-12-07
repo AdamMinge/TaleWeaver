@@ -2,6 +2,7 @@
 import { memo, useLayoutEffect, useRef } from "react";
 import type { Panel, StoryBlock } from "../../protocol";
 import { Rows } from "../../ui";
+import { Picture } from "../../ui/Picture";
 import type { FeedItem } from "../state";
 
 const LOSS = /^[-−]/;
@@ -69,6 +70,7 @@ export const StoryBlockView = memo(function StoryBlockView({ block }: { block: S
 export const Card = memo(function Card({ panel }: { panel: Panel }) {
   return (
     <section className="card fade-in" role="region" aria-label={panel.title}>
+      <Picture src={panel.picture} name={panel.title} size={120} shape="card" />
       <h3 className="card-title">{panel.title}</h3>
       {panel.rows.length > 0 ? <Rows rows={panel.rows} /> : <p className="muted">Nothing yet.</p>}
     </section>

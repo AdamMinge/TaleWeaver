@@ -5,7 +5,8 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import type { ShopIntent, ShopLine, ShopView } from "../protocol";
 import type { Screen } from "../play/state";
 import { Rows, Sheet } from "../ui";
-import { MemberPicker, nextMember } from "./parts";
+import { Picture } from "../ui/Picture";
+import { CARD, MemberPicker, THUMB, nextMember } from "./parts";
 import type { ScreenActions } from "./ScreenHost";
 
 export const LEAVE_FIRST = "Leave without paying? Esc again to leave.";
@@ -199,8 +200,9 @@ export function Shop({
                   return (
                     <li
                       key={line.item}
-                      className={`list-row${isChosen ? " chosen" : ""}${line.count === 0 ? " muted-row" : ""}`}
+                      className={`list-row pictured${isChosen ? " chosen" : ""}${line.count === 0 ? " muted-row" : ""}`}
                     >
+                      <Picture src={line.picture} name={line.name} size={THUMB} />
                       <button
                         type="button"
                         className="list-pick"
@@ -253,6 +255,7 @@ export function Shop({
           <h3 className="label">For {memberName}</h3>
           {current ? (
             <>
+              <Picture src={current.picture} name={current.name} size={CARD} shape="card" />
               <h3>{current.name}</h3>
               {current.about.length > 0 && <Rows rows={current.about} />}
               {current.compare.length > 0 && (

@@ -4,7 +4,8 @@ import { useState, type KeyboardEvent } from "react";
 import type { GearIntent, GearLine, GearView, WornLine } from "../protocol";
 import type { Screen } from "../play/state";
 import { Bar, Rows, Sheet, fraction } from "../ui";
-import { MemberPicker, nextMember } from "./parts";
+import { Picture } from "../ui/Picture";
+import { CARD, MemberPicker, THUMB, nextMember } from "./parts";
 import type { ScreenActions } from "./ScreenHost";
 
 type Chosen = { side: "worn"; slot: string } | { side: "bag"; item: string };
@@ -34,6 +35,7 @@ function Card({ line, member }: { line: WornLine | GearLine | undefined; member:
         <p className="muted">{line.label}: nothing worn.</p>
       ) : (
         <>
+          <Picture src={line.picture} name={line.name} size={CARD} shape="card" />
           <h3>{line.name}</h3>
           {line.about.length > 0 && <Rows rows={line.about} />}
           {line.compare.length > 0 && (
@@ -164,7 +166,12 @@ export function Gear({
             {view.worn.map((line) => {
               const here = chosen?.side === "worn" && chosen.slot === line.slot;
               return (
-                <li key={line.slot} className={`list-row${here ? " chosen" : ""}${line.item ? "" : " muted-row"}`}>
+                <li key={line.slot} className={`list-row pictured${here ? " chosen" : ""}${line.item ? "" : " muted-row"}`}>
+                  {line.item ? (
+                    <Picture src={line.picture} name={line.name} size={THUMB} />
+                  ) : (
+                    <span className="picture-blank" style={{ width: THUMB }} aria-hidden="true" />
+                  )}
                   <button
                     type="button"
                     className="list-pick"
@@ -200,7 +207,8 @@ export function Gear({
               {view.bag.map((line) => {
                 const here = chosen?.side === "bag" && chosen.item === line.item;
                 return (
-                  <li key={line.item} className={`list-row${here ? " chosen" : ""}`}>
+                  <li key={line.item} className={`list-row pictured${here ? " chosen" : ""}`}>
+                    <Picture src={line.picture} name={line.name} size={THUMB} />
                     <button
                       type="button"
                       className="list-pick"

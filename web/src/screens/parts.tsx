@@ -1,5 +1,9 @@
 /** Pieces the form screens share. */
 
+/** Picture sizes: a thumbnail on a list row, a card in the detail region. */
+export const THUMB = 36;
+export const CARD = 140;
+
 /** Whose view this is: one pressed button per member, when there's more than one. */
 export function MemberPicker({
   label,

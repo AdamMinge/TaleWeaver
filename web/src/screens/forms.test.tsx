@@ -206,4 +206,10 @@ describe("Camp", () => {
     fireEvent.keyDown(sheet, { key: "r" });
     expect(a.rest).toHaveBeenCalled();
   });
+
+  test("each member has a picture", () => {
+    render(<Camp view={camp()} actions={actions()} />);
+    const tomas = screen.getByRole("listitem", { name: "Tomas" });
+    expect(tomas.querySelector('[data-picture="games/g1/pictures/member/tomas"]')).not.toBeNull();
+  });
 });

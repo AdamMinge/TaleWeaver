@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../api/http";
 import type { ArchetypeInfo, GameOptionsInfo, PackInfo } from "../protocol";
+import { Picture } from "../ui/Picture";
 import type { Navigate } from "../routing";
 import { Bar } from "../ui";
 import { Alert, messageOf } from "./Frame";
@@ -240,7 +241,7 @@ function Callings({
         />
         <div className="calling-options">
           {shown.map((a) => (
-            <label key={a.id} className={`calling-option${a.id === chosen ? " chosen" : ""}`}>
+            <label key={a.id} className={`calling-option pictured${a.id === chosen ? " chosen" : ""}`}>
               <input
                 type="radio"
                 name="archetype"
@@ -248,6 +249,7 @@ function Callings({
                 checked={a.id === chosen}
                 onChange={() => onChoose(a.id)}
               />
+              <Picture src={a.picture} name={a.name} size={36} />
               <span className="calling-name">{a.name}</span>
               <span className="calling-hint">{a.abilities.map(words).join(", ")}</span>
             </label>
@@ -257,6 +259,7 @@ function Callings({
       </div>
       {detail && (
         <section className="calling-detail box" role="region" aria-label={detail.name}>
+          <Picture src={detail.picture} name={detail.name} size={140} shape="card" />
           <h3 className="choice-name">{detail.name}</h3>
           <dl className="calling-attributes">
             {Object.entries(detail.attributes).map(([k, v]) => (

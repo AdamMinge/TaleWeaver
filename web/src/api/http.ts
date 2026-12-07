@@ -76,6 +76,16 @@ async function call<T>(
   );
 }
 
+/** A picture, by the path a view carried (relative to the API root): the raw response, so the
+ * caller can tell 200 (here), 202 (being made) and 404 (none) apart. */
+export function fetchPicture(path: string, signal?: AbortSignal): Promise<Response> {
+  return fetch(`${BASE}/${path}`, {
+    headers: { "X-TaleWeaver": "web" },
+    credentials: "same-origin",
+    signal,
+  });
+}
+
 export const api = {
   login: (username: string, password: string) =>
     call<UserInfo>("POST", "/auth/session", { username, password }, { loggingIn: true }),
