@@ -65,7 +65,7 @@ export function NewGame({ navigate }: { navigate: Navigate }) {
         pack_id: packId,
         archetype_id: archetypeId,
         hero_name: hero.trim(),
-        title: title.trim(),
+        title: title.trim() || `The tale of ${hero.trim()}`,
         premise: premise.trim(),
         options: { ...options, narration_language: language },
       });
@@ -128,7 +128,13 @@ export function NewGame({ navigate }: { navigate: Navigate }) {
           </label>
           <label className="field">
             <span className="label">Title (optional)</span>
-            <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
+            <input
+              className="input"
+              value={title}
+              placeholder={hero.trim() ? `The tale of ${hero.trim()}` : ""}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={120}
+            />
           </label>
           <label className="field">
             <span className="label">Premise (optional)</span>

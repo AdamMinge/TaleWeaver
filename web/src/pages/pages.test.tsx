@@ -154,6 +154,17 @@ describe("NewGame", () => {
     });
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ page: "play", gameId: "g9" }));
   });
+
+  test("a game left untitled is named after its hero (the server needs a title)", async () => {
+    mocked.createGame.mockResolvedValue({ id: "g9" });
+    render(<NewGame navigate={vi.fn()} />);
+    await userEvent.click(await screen.findByRole("radio", { name: /Witch Hunter/ }));
+    await userEvent.type(screen.getByLabelText("Hero name"), "  Ulrich Brandt ");
+    await userEvent.click(screen.getByRole("button", { name: "Begin the tale" }));
+    expect(mocked.createGame).toHaveBeenCalledWith(
+      expect.objectContaining({ hero_name: "Ulrich Brandt", title: "The tale of Ulrich Brandt" }),
+    );
+  });
 });
 
 describe("TestMode", () => {
