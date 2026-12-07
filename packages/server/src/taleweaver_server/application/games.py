@@ -148,13 +148,18 @@ async def world_in(uow: UnitOfWork, game_id: UUID, owner_id: UUID) -> GameWorld:
     )
 
 
+def closed_why(game: Game, state: GameState, *, in_a_fight: str = IN_A_FIGHT) -> str | None:
+    """Why the game can't be changed now: it ended, or a fight is on (None: it can)."""
+    if game.status == GameStatus.ENDED:
+        return STORY_ENDED
+    if state.pending_fight is not None:
+        return in_a_fight
+    return None
+
+
 def closed_reason(world: GameWorld) -> str | None:
     """Why the party can't trade, change gear or level up now (None: they can)."""
-    if world.game.status == GameStatus.ENDED:
-        return STORY_ENDED
-    if world.state.pending_fight is not None:
-        return IN_A_FIGHT
-    return None
+    return closed_why(world.game, world.state)
 
 
 class OwnedGame:
@@ -202,15 +207,7 @@ class LoadGameWorld:
         """The whole game for its owner; anyone else (or an archived game) is 'unknown game'."""
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)  # never read a turn half-committed
-            game = await owned_game(uow, game_id, owner_id)
-            return GameWorld(
-                game=game,
-                state=await uow.games.get_state(game_id),
-                registry=await uow.content.registry(game_id),
-                party=tuple(await uow.party.members(game_id)),
-                inventory=await uow.inventory.counts(game_id),
-                entities=tuple(await uow.entities.list(game_id)),
-            )
+            return await world_in(uow, game_id, owner_id)
 
 
 @asynccontextmanager

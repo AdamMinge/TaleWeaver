@@ -20,12 +20,12 @@ from taleweaver_protocol import Notice, ServerMessage, TurnDone
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.llm import ChatMessage, LLMClient, Prompt
 from taleweaver_server.domain.memory import MemoryDoc
-from taleweaver_server.domain.models import Game, GameStatus, NewBlock, StoredBlock
+from taleweaver_server.domain.models import Game, NewBlock, StoredBlock
 from taleweaver_server.domain.plan import OpResult, TurnPlan, TurnRecord
 from taleweaver_server.domain.ports import Clock, Embedder, UnitOfWork, UnitOfWorkFactory
 
 from ..fight import FightService, FightStep
-from ..games import owned_game
+from ..games import closed_why, owned_game
 from ..views import story_block
 from .access import ModelAccess
 from .context import RECENT_TURNS, ContextBuilder, Remembered
@@ -45,9 +45,7 @@ SUMMARIES = 3  # recent scene summaries in every turn's context
 NOTHING_TO_RETELL = "There's nothing to retell yet."
 RETOLD = "Retold:"
 IN_A_FIGHT = "You're in a fight — choose what to do on the fight screen."
-NOT_IN_A_FIGHT = "Not during a fight."
 NO_RETELLING_FIGHTS = "A fight's aftermath can't be retold."
-STORY_ENDED = "This story has ended."
 BEGIN = "## Begin\nOpen the game: set the first scene for the hero."
 BEHIND_TEXT = "The game master's memory is falling behind — older events may be forgotten for now."
 LAST_ROUND = "Plan what happens next, knowing these results. This is the last planning round."
@@ -169,10 +167,9 @@ class GameMaster:
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
             game = await _gm_game(uow, game_id, owner_id)
-            if game.status == GameStatus.ENDED:
-                raise DomainError(STORY_ENDED)
-            if (await uow.games.get_state(game_id)).pending_fight is not None:
-                raise DomainError(IN_A_FIGHT)
+            state = await uow.games.get_state(game_id)
+            if reason := closed_why(game, state, in_a_fight=IN_A_FIGHT):
+                raise DomainError(reason)
             stored: list[StoredBlock] = []
             if await uow.turns.last(game_id) is None:  # the opening never ran: run it first
                 stored += (await self._play(uow, game, llm, sink, None)).stored
@@ -195,13 +192,12 @@ class GameMaster:
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
             game = await _gm_game(uow, game_id, owner_id)
-            if game.status == GameStatus.ENDED:
-                raise DomainError(STORY_ENDED)
+            state = await uow.games.get_state(game_id)
+            if reason := closed_why(game, state):
+                raise DomainError(reason)
             last = await uow.turns.last(game_id)
             if last is None:
                 raise DomainError(NOTHING_TO_RETELL)
-            if (await uow.games.get_state(game_id)).pending_fight is not None:
-                raise DomainError(NOT_IN_A_FIGHT)
             if last.kind == "fight":
                 raise DomainError(NO_RETELLING_FIGHTS)
             world = await TurnState.load(uow, game_id, last.number)
