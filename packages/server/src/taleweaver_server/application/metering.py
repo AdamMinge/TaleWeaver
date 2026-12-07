@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel
@@ -183,7 +184,7 @@ class MeteredLLM:
         call: ModelCall,
         prompt: Prompt,
         schema: type[T],
-        tools: Sequence[LookupTool] = (),
+        tools: Sequence[LookupTool[Any]] = (),
     ) -> Structured[T]:
         try:
             result = await self._inner.structured(call, prompt, schema, tools)

@@ -133,7 +133,7 @@ class AnthropicLLM:
         call: ModelCall,
         prompt: Prompt,
         schema: type[T],
-        tools: Sequence[LookupTool] = (),
+        tools: Sequence[LookupTool[Any]] = (),
     ) -> Structured[T]:
         request = self._request(call, prompt)
         request["output_config"]["format"] = {
@@ -174,7 +174,7 @@ class AnthropicLLM:
             e.billed = merge_billed(paid)
             raise
 
-    async def _run_tool(self, by_name: dict[str, LookupTool], block: Any) -> dict[str, Any]:
+    async def _run_tool(self, by_name: dict[str, LookupTool[Any]], block: Any) -> dict[str, Any]:
         outcome = await run_lookup(by_name, block.name, block.input)
         result = {"type": "tool_result", "tool_use_id": block.id, "content": outcome.text}
         return result | {"is_error": True} if outcome.is_error else result

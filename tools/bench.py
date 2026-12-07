@@ -18,6 +18,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -109,7 +110,11 @@ class Counted:
         self.inner, self.provider, self.calls = inner, inner.provider, 0
 
     async def structured[T: BaseModel](
-        self, call: ModelCall, prompt: Prompt, schema: type[T], tools: Sequence[LookupTool] = ()
+        self,
+        call: ModelCall,
+        prompt: Prompt,
+        schema: type[T],
+        tools: Sequence[LookupTool[Any]] = (),
     ) -> Structured[T]:
         self.calls += 1
         return await self.inner.structured(call, prompt, schema, tools)

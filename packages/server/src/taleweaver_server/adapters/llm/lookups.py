@@ -20,7 +20,7 @@ class LookupOutcome:
 
 
 async def run_lookup(
-    by_name: Mapping[str, LookupTool], name: str, raw: str | Mapping[str, Any]
+    by_name: Mapping[str, LookupTool[Any]], name: str, raw: str | Mapping[str, Any]
 ) -> LookupOutcome:
     """Run the named tool on the model's input (a JSON string or an object); every
     failure goes back to the model as a short error, never as an exception."""

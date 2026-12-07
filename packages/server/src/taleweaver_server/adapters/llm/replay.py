@@ -49,7 +49,7 @@ class ReplayLLM:
         call: ModelCall,
         prompt: Prompt,
         schema: type[T],
-        tools: Sequence[LookupTool] = (),
+        tools: Sequence[LookupTool[Any]] = (),
     ) -> Structured[T]:
         reply = self._next(dict)
         try:

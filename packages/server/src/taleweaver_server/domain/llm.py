@@ -6,7 +6,7 @@ a provider SDK. Errors carry a sentence that is safe to show the player.
 
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel
 
@@ -105,13 +105,14 @@ class Streamed:
 
 
 @dataclass(frozen=True)
-class LookupTool:
-    """A read-only tool the model may call while preparing a structured reply."""
+class LookupTool[A: BaseModel]:
+    """A read-only tool the model may call while preparing a structured reply; `run` gets
+    the model's input already validated as `input_model`."""
 
     name: str
     description: str
-    input_model: type[BaseModel]
-    run: Callable[[BaseModel], Awaitable[str]]
+    input_model: type[A]
+    run: Callable[[A], Awaitable[str]]
 
 
 class LLMError(Exception):
@@ -158,7 +159,7 @@ class LLMClient(Protocol):
         call: ModelCall,
         prompt: Prompt,
         schema: type[T],
-        tools: Sequence[LookupTool] = (),
+        tools: Sequence[LookupTool[Any]] = (),
     ) -> Structured[T]: ...
 
     async def stream_text(

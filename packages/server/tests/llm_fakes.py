@@ -56,7 +56,7 @@ class ScriptedLLM:
         call: ModelCall,
         prompt: Prompt,
         schema: type[T],
-        tools: Sequence[LookupTool] = (),
+        tools: Sequence[LookupTool[Any]] = (),
     ) -> Structured[T]:
         self.calls.append((call, prompt))
         reply = self._next()

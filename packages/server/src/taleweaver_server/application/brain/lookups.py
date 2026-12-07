@@ -1,7 +1,7 @@
 """Read-only lookups the planning role may call, so ids never have to be in the prompt."""
 
 from collections.abc import Awaitable, Callable
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 from taleweaver_engine.content import Ability, Archetype, Creature, Item, Skill, Status
@@ -47,9 +47,8 @@ MemorySearch = Callable[[str], Awaitable[list[MemoryDoc]]]
 
 def lookup_tools(
     state: TurnState, memory_search: MemorySearch | None = None
-) -> tuple[LookupTool, ...]:
-    async def find(arg: BaseModel) -> str:
-        assert isinstance(arg, FindContent)
+) -> tuple[LookupTool[Any], ...]:
+    async def find(arg: FindContent) -> str:
         words = arg.words.lower().split()
         kinds = list(_KINDS) if arg.kind == "any" else [arg.kind]
         lines: list[str] = []
@@ -65,8 +64,7 @@ def lookup_tools(
                     lines.append(f"{entry.id} — {entry.name} ({', '.join(details)})")
         return "\n".join(lines[:MAX_FOUND]) or "nothing matches"
 
-    async def describe(arg: BaseModel) -> str:
-        assert isinstance(arg, LookUpEntity)
+    async def describe(arg: LookUpEntity) -> str:
         e = state.entities.get(arg.id)
         if e is None:
             return f"no entity '{arg.id}'"
@@ -84,7 +82,7 @@ def lookup_tools(
             lines.append(f"sheet: level {e.sheet.level}; {attrs}; skills: {skills}")
         return "\n".join(lines)
 
-    tools = (
+    tools: tuple[LookupTool[Any], ...] = (
         LookupTool(
             name="find_content",
             description="Find items, abilities, creatures, archetypes, skills or statuses by "
@@ -104,8 +102,7 @@ def lookup_tools(
     if memory_search is None:
         return tools
 
-    async def recall(arg: BaseModel) -> str:
-        assert isinstance(arg, Recall)
+    async def recall(arg: Recall) -> str:
         found = await memory_search(arg.query)
         lines = [f"- {'[secret] ' if d.secret else ''}{d.text} (turn {d.turn_to})" for d in found]
         return "\n".join(lines) or "nothing remembered"

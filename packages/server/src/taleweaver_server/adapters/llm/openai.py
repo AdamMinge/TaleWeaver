@@ -135,7 +135,7 @@ class OpenAILLM:
         call: ModelCall,
         prompt: Prompt,
         schema: type[T],
-        tools: Sequence[LookupTool] = (),
+        tools: Sequence[LookupTool[Any]] = (),
     ) -> Structured[T]:
         request = self._request(call, prompt)
         request["text"] = {
@@ -178,7 +178,7 @@ class OpenAILLM:
             e.billed = merge_billed(paid)
             raise
 
-    async def _run_tool(self, by_name: dict[str, LookupTool], item: Any) -> dict[str, Any]:
+    async def _run_tool(self, by_name: dict[str, LookupTool[Any]], item: Any) -> dict[str, Any]:
         outcome = await run_lookup(by_name, item.name, item.arguments)  # no error flag here
         return {"type": "function_call_output", "call_id": item.call_id, "output": outcome.text}
 
