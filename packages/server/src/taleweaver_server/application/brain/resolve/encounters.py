@@ -51,6 +51,7 @@ def _start_combat(op: StartCombat, state: TurnState) -> Applied:
         can_flee=op.can_flee,
         started_turn=state.number,
         rating="",
+        opened=False,  # the party first chooses how to meet it
     )
     rating = fight_rating(fight, state.registry, state.dice.d(RATING_SEEDS, "fight_rating"))
     state.fight = fight.model_copy(update={"rating": str(rating)})

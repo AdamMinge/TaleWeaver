@@ -33,7 +33,12 @@ from .roles import AFTERMATH, TACTICIAN
 
 log = logging.getLogger(__name__)
 
-OUTCOMES = {"victory": "Victory", "defeat": "Defeat", "fled": "You got away"}
+OUTCOMES = {
+    "victory": "Victory",
+    "defeat": "Defeat",
+    "fled": "You got away",
+    "avoided": "You got past without a fight",
+}
 
 
 class TacticReply(_Strict):
@@ -131,6 +136,8 @@ async def narrate_aftermath(  # noqa: PLR0913, PLR0917 - the aftermath's whole c
     state = await uow.games.get_state(game.id)
     number = state.turn + 1
     lines = [NewBlock(kind="change", text=t) for t in result_lines(end, registry, game.currency)]
+    if end.roll is not None:  # the try that avoided it
+        lines.insert(0, NewBlock(kind="roll", text=end.log[0], tone="good", roll=end.roll))
     builder = builder or ContextBuilder()
     prompt = Prompt(
         builder.system(game, aftermath_instructions(game.options)),

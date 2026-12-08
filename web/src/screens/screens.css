@@ -861,3 +861,65 @@
     justify-content: start;
   }
 }
+
+/* --- before the first blow: the danger, and how to meet it ---------------------------- */
+
+.approach-danger {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--mixed);
+  background: var(--bg-deep);
+}
+
+.approach-danger.danger-easy {
+  border-left-color: var(--good);
+}
+
+.approach-danger.danger-hard,
+.approach-danger.danger-deadly {
+  border-left-color: var(--bad);
+}
+
+.approach-level {
+  font-family: var(--serif);
+  font-size: 22px;
+  text-transform: capitalize;
+  color: var(--ink-strong);
+}
+
+.approach-odds {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.approach-odds .bar {
+  flex: 1;
+  max-width: 160px;
+}
+
+.approach-moves .move {
+  grid-template-columns: auto auto 1fr;
+  padding: 10px 12px;
+}
+
+.approach-moves .move-label {
+  font-family: var(--serif);
+  font-size: 17px;
+}
+
+.approach-moves .move-detail {
+  justify-self: end;
+  text-align: right;
+}
+
+.approach-fight {
+  border-color: var(--edge-strong);
+}

@@ -56,6 +56,11 @@ test("a new game: the opening, a turn, a fight won and its spoils", async ({ pag
   const fight = page.getByRole("dialog", { name: "Fight" });
   await expect(fight).toBeVisible();
   await expect(fight.getByRole("region", { name: "Foes" })).toContainText("Wolf");
+  const ways = fight.getByRole("group", { name: "How to meet them" }); // before the first blow
+  await expect(ways.getByRole("button", { name: /Talk them down/ })).toBeVisible();
+  await shot(page, "04-approach");
+  await ways.getByRole("button", { name: /^1\s*Fight/ }).click();
+  await expect(fight.getByRole("group", { name: "Moves" })).toBeVisible();
   await shot(page, "04-fight");
   for (let i = 0; i < 40 && !(await fight.getByRole("button", { name: "Continue" }).count()); i++) {
     const attack = fight.getByRole("button", { name: /^1\s*Attack/ });

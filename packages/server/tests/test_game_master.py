@@ -500,12 +500,19 @@ async def test_a_fight_lost_before_anyone_chooses_is_told_after_the_turn() -> No
     async def aftermath(game_id, owner_id, end, sink):  # type: ignore[no-untyped-def]
         told.append(end)
 
-    t = await table(
-        entries=FIGHT_ENTRIES,
-        fights=lambda factory, clock: FightService(factory, clock, aftermath=aftermath),
-    )
+    services: list[FightService] = []
+
+    def fights(factory, clock):  # type: ignore[no-untyped-def]
+        services.append(FightService(factory, clock, aftermath=aftermath))
+        return services[-1]
+
+    t = await table(entries=FIGHT_ENTRIES, fights=fights)
     t.script(plan(start_combat(*[foe("alpha")] * 6, can_flee=False)), "The pack closes in.")
     await t.gm.take_turn(t.game_id, t.owner_id, "I walk on", Sink())
+    state, *_ = await t.snapshot()
+    assert state.pending_fight is not None and not state.pending_fight["opened"]  # it waits
+    assert told == []
+    await services[-1].act(t.game_id, t.owner_id, 0, -1)  # meet them head on
     state, *_ = await t.snapshot()
     assert state.pending_fight is None
     assert [e.outcome for e in told] == ["defeat"]

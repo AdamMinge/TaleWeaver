@@ -18,12 +18,64 @@ const OUTCOMES = {
   victory: "Victory",
   defeat: "Defeat",
   fled: "Fled",
+  avoided: "Avoided",
 } as const;
 const OUTCOME_LINES = {
   victory: "The fight is won.",
   defeat: "The party has fallen.",
   fled: "You got away.",
+  avoided: "You got past without a blow.",
 } as const;
+
+/** "hard (45% win)" -> ["hard", 45]; anything else -> [text, null]. */
+export function danger(rating: string): [string, number | null] {
+  const found = /^(\w+) \((\d+)% win\)$/.exec(rating);
+  return found ? [found[1]!, Number(found[2])] : [rating || "unknown", null];
+}
+
+/** How dangerous it looks, and the ways to meet it: the choices before the first blow. */
+function Approach({
+  view,
+  busy,
+  onPick,
+}: {
+  view: FightView;
+  busy: boolean;
+  onPick: (choice: FightChoice) => void;
+}) {
+  const [label, win] = danger(view.rating);
+  return (
+    <div className="approach">
+      <div className={`approach-danger danger-${label}`}>
+        <span className="label">Danger</span>
+        <span className="approach-level">{label}</span>
+        {win !== null && (
+          <span className="approach-odds">
+            <Bar value={win} max={100} kind="xp" label="Chance to win" />
+            <span>{win}% to win a fight</span>
+          </span>
+        )}
+      </div>
+      <p className="fight-aim">How do you meet them?</p>
+      <div className="moves approach-moves" role="group" aria-label="How to meet them">
+        {view.choices.map((c, i) => (
+          <button
+            key={c.index}
+            type="button"
+            className={`move approach-${c.action.replace("approach:", "")}`}
+            disabled={busy}
+            onClick={() => onPick(c)}
+            data-autofocus={i === 0 ? true : undefined}
+          >
+            <kbd>{i + 1}</kbd>
+            <span className="move-label">{c.label}</span>
+            {c.detail && <span className="move-detail">{c.detail}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 const LOG_LINES = 40;
 
 /** Choices of one action together, in the server's order; a choice without an action (an
@@ -222,7 +274,10 @@ export function Fight({
     const n = Number(event.key);
     if (!Number.isInteger(n) || n < 1) return;
     event.preventDefault();
-    if (aiming) {
+    if (view.approach) {
+      const c = view.choices[n - 1];
+      if (c) pick(c);
+    } else if (aiming) {
       const t = targets[n - 1];
       if (t) pick(t);
     } else {
@@ -257,10 +312,12 @@ export function Fight({
             <span>
               <kbd>1</kbd>–<kbd>9</kbd> choose
             </span>
-            <span>
-              <kbd>←</kbd>
-              <kbd>→</kbd> actions · abilities · items
-            </span>
+            {!view.approach && (
+              <span>
+                <kbd>←</kbd>
+                <kbd>→</kbd> actions · abilities · items
+              </span>
+            )}
             <span>
               <kbd>Esc</kbd> back
             </span>
@@ -339,6 +396,8 @@ export function Fight({
                 Continue
               </button>
             </div>
+          ) : view.approach ? (
+            <Approach view={view} busy={busy} onPick={pick} />
           ) : aiming ? (
             <>
               <p className="fight-aim">{actionName(targets)} → whom?</p>

@@ -20,6 +20,7 @@ from taleweaver_engine.combat.combatant import ActiveStatus
 from taleweaver_engine.content import Ability, Affinity, Item, Source
 from taleweaver_protocol import FightChoice, FightCombatant, FightView, ScreenState
 
+from . import fight_approach
 from .pictures.paths import combatant_picture
 
 if TYPE_CHECKING:
@@ -175,21 +176,28 @@ def _combatant(
 def fight_view(
     engine: CombatEngine, actor: Combatant | None, fight: "PendingFight", game_id: UUID
 ) -> FightView:
-    playing = actor is not None and actor.side == "party" and not engine.is_over
+    meeting = not fight.opened  # the party chooses how to meet it, before anyone moves
+    playing = not meeting and actor is not None and actor.side == "party" and not engine.is_over
     legal = engine.legal_actions(actor) if playing and actor is not None else []
     order = engine.preview(PREVIEW)
     taunts = [e.text for e in engine.state.log if e.kind == "say"]
+    choices = (
+        fight_approach.choices(fight, engine.registry)
+        if meeting
+        else [_choice(engine, actor, i, a) for i, a in enumerate(legal) if actor is not None]
+    )
     return FightView(
         actor=actor.name if playing and actor is not None else "",
         combatants=[_combatant(engine, c, fight.bosses, game_id) for c in engine.state.combatants],
         next_up=[engine.state.by_id(i).name for i in order],
-        choices=[_choice(engine, actor, i, a) for i, a in enumerate(legal) if actor is not None],
+        choices=choices,
         log=[e.text for e in engine.state.log[fight.seen :]][-LOG_LINES:],
         outcome=engine.state.outcome or "",
         rating=fight.rating,
-        step=len(fight.moves),
+        step=-1 if meeting else len(fight.moves),
         turn_order=order,
         taunt=taunts[-1] if taunts else "",
+        approach=meeting,
     )
 
 

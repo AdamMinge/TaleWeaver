@@ -149,3 +149,47 @@ test("each spoil has a picture", () => {
   const { container } = render(<Loot view={loot()} actions={actions()} />);
   expect(container.ownerDocument.querySelector('[data-picture="games/g1/pictures/item/pelt"]')).not.toBeNull();
 });
+
+const approaching = () =>
+  fight({
+    approach: true,
+    actor: "",
+    step: -1,
+    rating: "hard (40% win)",
+    choices: [
+      { index: 0, label: "Fight", group: "approach", detail: "Meet them head on", action: "approach:fight", action_label: "Fight", target: "", target_id: "" },
+      { index: 1, label: "Talk them down", group: "approach", detail: "Mira · Presence 3 vs DC 16 · 40%", action: "approach:talk", action_label: "Talk them down", target: "", target_id: "" },
+      { index: 2, label: "Slip away", group: "approach", detail: "Mira · Agility 2 vs DC 16 · 35%", action: "approach:sneak", action_label: "Slip away", target: "", target_id: "" },
+    ],
+    log: [],
+  });
+
+test("before the first blow it shows the danger and the ways to meet them", async () => {
+  const a = actions();
+  render(<Fight screen={open({}, approaching())} actions={a} reconnecting={false} />);
+  expect(screen.getByText("How do you meet them?")).toBeInTheDocument();
+  expect(screen.getByText("hard")).toBeInTheDocument();
+  expect(screen.getByText("40% to win a fight")).toBeInTheDocument();
+  const ways = screen.getByRole("group", { name: "How to meet them" });
+  expect(within(ways).getAllByRole("button").map((b) => b.querySelector(".move-label")?.textContent)).toEqual([
+    "Fight",
+    "Talk them down",
+    "Slip away",
+  ]);
+  expect(screen.getByText("Mira · Presence 3 vs DC 16 · 40%")).toBeInTheDocument();
+  await userEvent.click(within(ways).getByText("Talk them down"));
+  expect(a.send).toHaveBeenCalledWith(...intent(1, -1));
+});
+
+test("a number key picks a way to meet them", () => {
+  const a = actions();
+  render(<Fight screen={open({}, approaching())} actions={a} reconnecting={false} />);
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "3" });
+  expect(a.send).toHaveBeenCalledWith(...intent(2, -1));
+});
+
+test("an avoided fight says so", () => {
+  render(<Fight screen={open({}, fight({ outcome: "avoided", choices: [], actor: "" }))} actions={actions()} reconnecting={false} />);
+  expect(screen.getByText("Avoided")).toBeInTheDocument();
+  expect(screen.getByText("You got past without a blow.")).toBeInTheDocument();
+});

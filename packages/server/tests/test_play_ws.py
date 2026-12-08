@@ -665,9 +665,11 @@ def start_fight(ws) -> ScreenState:  # type: ignore[no-untyped-def]
     ws.send_text(Action(text="I walk on").model_dump_json())
     turn = until_done(ws)
     assert isinstance(turn[-1], TurnDone)
-    screen = receive_any(ws)  # straight after the turn, before the status line
+    screen = remember(receive_any(ws))  # straight after the turn, before the status line
     assert isinstance(receive_any(ws), StatusLine)
-    return remember(screen)
+    assert screen.view.approach and screen.view.step == -1  # first, how to meet it
+    assert [c.label for c in screen.view.choices] == ["Fight", "Talk them down", "Slip away"]
+    return remember(intent(ws, "Fight"))
 
 
 def test_a_fight_from_start_to_victory_over_the_wire() -> None:
@@ -728,6 +730,7 @@ def test_bad_intents_keep_the_connection() -> None:
         ws.send_text(Action(text="I walk on").model_dump_json())
         until_done(ws)
         remember(receive(ws))
+        remember(intent(ws, "Fight"))
         ws.send_text(ScreenIntent(screen="fight", choice=99, step=fight_step[0]).model_dump_json())
         out_of_range = receive(ws)
         ws.send_text(Command(name="party").model_dump_json())

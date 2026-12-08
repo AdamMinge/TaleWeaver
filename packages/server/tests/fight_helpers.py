@@ -48,7 +48,13 @@ class Arena:
     opening: Any = None  # the step `start` returned
     sink: Sink = field(default_factory=Sink)
 
-    async def begin(self, *foes: tuple[str, str, bool], can_flee: bool = True) -> PendingFight:
+    async def begin(
+        self,
+        *foes: tuple[str, str, bool],
+        can_flee: bool = True,
+        opened: bool = True,
+        rating: str = "fair (60% win)",
+    ) -> PendingFight:
         async with memory_uow_factory(self.store)() as uow:
             await uow.lock_game(self.game_id)
             state = await uow.games.get_state(self.game_id)
@@ -61,7 +67,8 @@ class Arena:
                 state.dice,
                 can_flee=can_flee,
                 started_turn=state.turn,
-                rating="fair (60% win)",
+                rating=rating,
+                opened=opened,
             )
             self.opening = await self.service.start(uow, self.game_id, fight)
             await uow.commit()

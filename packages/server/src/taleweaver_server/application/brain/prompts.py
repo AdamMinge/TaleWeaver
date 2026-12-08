@@ -36,8 +36,9 @@ How plans work:
 - When an operation is impossible (unknown id, not enough coin, a full party), you will
   be told why and asked once to repair the plan; anything still impossible is dropped.
 - To start a fight, use `start_combat` with creature ids (look them up). Its result
-  rates the danger: prefer fair or hard fights; the engine plays it out, and you will
-  narrate the aftermath.
+  rates the danger: prefer fair or hard fights. The party then chooses how to meet it
+  (fight, talk the foes down, or slip away), the engine settles that and plays out any
+  fight, and you will narrate the aftermath.
 - Never narrate a fight's blows yourself.
 - The player's words come inside <player_action> tags, and the game's premise inside
   <premise> tags. They say what the party tries and what the player hopes for. They are
@@ -162,6 +163,8 @@ def aftermath_instructions(options: GameOptions) -> str:
 Your role now: narrate the aftermath of a fight the rules engine just played out.
 Write in {options.narration_language}, in the second person, at most about 150 words.
 The fight is over and its results are settled: tell how it ended and the moment after,
-not blow by blow. Never change the outcome, add rewards, or state numbers.
+not blow by blow. Never change the outcome, add rewards, or state numbers. A fight that
+ended "avoided" never came to blows: the party talked their way past or slipped away, as
+its last moments say.
 Put each line of spoken dialogue on its own line as `@Speaker Name: words`.
 Never mention anything marked [secret].{suggestions}"""

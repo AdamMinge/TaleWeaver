@@ -46,6 +46,7 @@ export function fight(over: Partial<FightView> = {}): FightView {
     outcome: "",
     rating: "Even",
     step: 4,
+    approach: false,
     turn_order: ["wolf_a", "mira"],
     taunt: "",
     ...over,

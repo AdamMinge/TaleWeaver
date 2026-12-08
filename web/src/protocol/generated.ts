@@ -175,7 +175,7 @@ export interface ErrorMessage {
 export interface FightChoice {
   index: number;
   label: string;
-  group: "actions" | "abilities" | "items";
+  group: "actions" | "abilities" | "items" | "approach";
   detail: string;
   action: string;
   action_label: string;
@@ -205,11 +205,12 @@ export interface FightView {
   next_up: string[];
   choices: FightChoice[];
   log: string[];
-  outcome: "" | "victory" | "defeat" | "fled";
+  outcome: "" | "victory" | "defeat" | "fled" | "avoided";
   rating: string;
   step: number;
   turn_order: string[];
   taunt: string;
+  approach: boolean;
 }
 
 export interface GearIntent {

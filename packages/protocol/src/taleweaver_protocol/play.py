@@ -194,7 +194,7 @@ class FightCombatant(WireModel):
 class FightChoice(WireModel):
     index: int
     label: str  # "Attack Wolf A", "Fireball → all foes", "Defend", "Flee"
-    group: Literal["actions", "abilities", "items"] = "actions"
+    group: Literal["actions", "abilities", "items", "approach"] = "actions"  # approach: 1.12
     detail: str = ""  # "4 MP · cooldown 2 · Strikes every foe", "2 left"
     # Since 1.10: choices of one action share `action`, so a client can ask the action first
     # and the target second; "" from older servers (each choice is then its own action).
@@ -213,13 +213,14 @@ class FightView(WireModel):
     next_up: list[str]  # the next names on the timeline
     choices: list[FightChoice]
     log: list[str]  # what happened since the last choice (at most 30 lines)
-    outcome: Literal["", "victory", "defeat", "fled"]
+    outcome: Literal["", "victory", "defeat", "fled", "avoided"]  # avoided: since 1.12
     rating: str  # how dangerous it looked at the start
-    step: int  # moves made so far: an intent echoes it back
+    step: int  # moves made so far (-1 before it starts): an intent echoes it back
     turn_order: list[str] = Field(
         default_factory=list
     )  # combatant ids, in the same order as next_up
     taunt: str = ""  # the boss's latest shouted line, as logged
+    approach: bool = False  # since 1.12: not started yet; the choices are how to meet it
 
 
 class LootItem(WireModel):

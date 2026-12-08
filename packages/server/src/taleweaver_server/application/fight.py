@@ -15,6 +15,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, field_validator
 from taleweaver_engine.character import CharacterSheet, from_creature
+from taleweaver_engine.checks import Outcome
 from taleweaver_engine.combat import (
     AbilityAction,
     Action,
@@ -26,6 +27,7 @@ from taleweaver_engine.combat import (
     FleeAction,
     ItemAction,
     choose_action,
+    timeline,
 )
 from taleweaver_engine.content import Creature, Item
 from taleweaver_engine.dice import Dice
@@ -35,6 +37,7 @@ from taleweaver_engine.registry import Registry
 from taleweaver_protocol import (
     LootItem,
     LootView,
+    RollView,
     ScreenState,
     ServerMessage,
 )
@@ -44,6 +47,7 @@ from taleweaver_server.domain.models import Game, GameStatus
 from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
 from taleweaver_server.domain.world import EntityStatus
 
+from . import fight_approach
 from .fight_view import screen
 from .games import owned_game
 from .pictures.paths import game_picture
@@ -145,6 +149,9 @@ class PendingFight(BaseModel):
     rating: str
     started_turn: int
     seen: int = 0  # log events the player had seen before their last choice
+    opened: bool = True  # False: the party hasn't yet chosen how to meet it (fight_approach)
+    approach: tuple[str, ...] = ()  # how they met it: lines the log opens with
+    ambushed: bool = False  # a failed try: the foes strike first
 
     @field_validator("inventory")
     @classmethod
@@ -174,6 +181,7 @@ def setup_fight(  # noqa: PLR0913 - a fight's whole setup
     can_flee: bool,
     started_turn: int,
     rating: str,
+    opened: bool = True,
 ) -> PendingFight:
     """A new fight against `foes`: (creature id, name or "" for its own, boss)."""
     sheets = [
@@ -190,6 +198,7 @@ def setup_fight(  # noqa: PLR0913 - a fight's whole setup
         dice=dict(dice),
         rating=rating,
         started_turn=started_turn,
+        opened=opened,
     )
 
 
@@ -224,6 +233,12 @@ def rebuild(fight: PendingFight, registry: Registry) -> tuple[CombatEngine, Comb
         inventory=fight.inventory,
         can_flee=fight.can_flee,
     )
+    for line in fight.approach:
+        engine.state.emit("approach", line)
+    if fight.ambushed:  # the foes act before anyone in the party
+        for c in engine.state.combatants:
+            if c.side == "party":
+                timeline.push_back(c, timeline.STANDARD_DELAY, 0)
     for n, move in enumerate(fight.moves):
         actor = engine.next_turn()
         if actor is None or actor.id != move.actor:
@@ -280,7 +295,7 @@ def settle(result: CombatResult, *, hero_id: str, permadeath: bool) -> Settlemen
 
 @dataclass(frozen=True)
 class FightEnd:
-    outcome: Literal["victory", "defeat", "fled"]
+    outcome: Literal["victory", "defeat", "fled", "avoided"]
     xp: int
     loot: tuple[str, ...]  # item ids, one per item
     coins: int
@@ -289,6 +304,7 @@ class FightEnd:
     game_over: bool
     foes: tuple[str, ...] = ()  # names, as the fight showed them
     log: tuple[str, ...] = ()  # the fight's last lines
+    roll: RollView | None = None  # an avoided fight: the try that avoided it
 
 
 Aftermath = Callable[[UUID, UUID, FightEnd, StorySink], Awaitable[None]]
@@ -360,6 +376,47 @@ async def _finish(uow: UnitOfWork, game_id: UUID, engine: CombatEngine) -> Fight
     )
 
 
+APPROACH_STEP = -1  # a fight not yet started shows this step
+
+
+async def _keep(uow: UnitOfWork, game_id: UUID, fight: PendingFight) -> None:
+    state = await uow.games.get_state(game_id)
+    await uow.games.save_state(
+        state.model_copy(update={"pending_fight": fight.model_dump(mode="json")})
+    )
+
+
+async def _avoid(
+    uow: UnitOfWork,
+    game_id: UUID,
+    fight: PendingFight,
+    tried: "fight_approach.Tried",
+    registry: Registry,
+) -> FightStep:
+    """The party got past without a blow: the fight is gone, and nothing else changed."""
+    state = await uow.games.get_state(game_id)
+    await uow.games.save_state(state.model_copy(update={"pending_fight": None}))
+    engine, _ = rebuild(fight, registry)
+    foes = tuple(c.name for c in engine.state.combatants if c.side == "enemy")
+    view = screen(engine, None, fight, game_id).view
+    shown = view.model_copy(
+        update={"outcome": "avoided", "log": [tried.line], "choices": [], "approach": False}
+    )
+    end = FightEnd(
+        outcome="avoided",
+        xp=0,
+        loot=(),
+        coins=0,
+        fallen=(),
+        level_ups=(),
+        game_over=False,
+        foes=foes,
+        log=(tried.line,),
+        roll=tried.roll,
+    )
+    return FightStep(ScreenState(screen="fight", view=shown), end)
+
+
 async def _call_off(uow: UnitOfWork, game_id: UUID) -> None:
     """Drop a fight that no longer replays (a bug, or rules changed under it): nothing of it
     was kept yet, so the party, bag and dice are as they were before it began."""
@@ -396,6 +453,9 @@ class FightService:
         if game is None:
             raise FightError(NO_FIGHT)
         engine, actor = rebuild(fight, await uow.content.registry(game_id))
+        if not fight.opened:  # nothing moves until the party chooses how to meet it
+            await _keep(uow, game_id, fight)
+            return FightStep(screen(engine, actor, fight, game_id), None)
         return await self._play_on(uow, game.owner_id, game_id, engine, actor, fight)
 
     async def view(self, game_id: UUID, owner_id: UUID) -> ScreenState | None:
@@ -438,6 +498,10 @@ class FightService:
             fight = pending_of((await uow.games.get_state(game_id)).pending_fight)
             if fight is None:
                 raise FightError(NO_FIGHT)
+            if not fight.opened:
+                played = await self._approach(uow, owner_id, game_id, fight, choice, step)
+                await uow.commit()
+                return await self._show(game_id, owner_id, played, sink)
             if step != len(fight.moves):
                 raise FightError(OUT_OF_DATE)
             try:
@@ -461,6 +525,12 @@ class FightService:
             )
             played = await self._play_on(uow, owner_id, game_id, engine, engine.next_turn(), fight)
             await uow.commit()
+        return await self._show(game_id, owner_id, played, sink)
+
+    async def _show(
+        self, game_id: UUID, owner_id: UUID, played: FightStep, sink: StorySink | None
+    ) -> FightStep:
+        """Send a committed step to `sink`: the screen, the loot, and a fight that ended."""
         sink = sink or _NoSink()
         await sink.send(played.screen)
         if played.loot is not None:
@@ -468,6 +538,34 @@ class FightService:
         if played.ended is not None:
             await self.tell(game_id, owner_id, played.ended, sink)
         return played
+
+    async def _approach(  # noqa: PLR0913, PLR0917 - the fight, and the party's choice
+        self,
+        uow: UnitOfWork,
+        owner_id: UUID,
+        game_id: UUID,
+        fight: PendingFight,
+        choice: int,
+        step: int,
+    ) -> FightStep:
+        """The party meets the fight: head on, or by a try that may avoid it."""
+        if step != APPROACH_STEP:
+            raise FightError(OUT_OF_DATE)
+        registry = await uow.content.registry(game_id)
+        found = fight_approach.options(fight, registry)
+        if not 0 <= choice < len(found):
+            raise FightError(NOT_A_CHOICE)
+        kind = found[choice][0]
+        update: dict[str, object] = {"opened": True}
+        if kind != "fight":
+            tried = fight_approach.attempt(fight, kind, registry)
+            if tried.outcome in (Outcome.SUCCESS, Outcome.CRITICAL):
+                return await _avoid(uow, game_id, fight, tried, registry)
+            after = fight_approach.AFTER[tried.outcome]
+            update |= {"approach": (tried.line, after), "ambushed": tried.outcome == Outcome.FAIL}
+        fight = fight.model_copy(update=update)
+        engine, actor = rebuild(fight, registry)
+        return await self._play_on(uow, owner_id, game_id, engine, actor, fight)
 
     async def _play_on(  # noqa: PLR0913, PLR0917 - one step of a fight, and whose it is
         self,
