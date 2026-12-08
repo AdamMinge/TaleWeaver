@@ -5,6 +5,7 @@
   "admin": "bg-purple-lt", "player": "bg-azure-lt", "default": "bg-green-lt",
   "built-in": "bg-secondary-lt", "override": "bg-yellow-lt", "secret": "bg-red-lt",
   "queued": "bg-azure-lt", "running": "bg-yellow-lt", "done": "bg-green-lt", "failed": "bg-red-lt",
+  "yes": "bg-green-lt", "no": "bg-secondary-lt",
 } -%}
 {% macro badge(text) -%}
 <span class="badge {{ BADGES.get(text, 'bg-secondary-lt') }}">{{ text }}</span>

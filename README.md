@@ -75,8 +75,9 @@ entry. A converter brings over InfinityRoll packs.
 
 **🏰 Built to host**<br>
 Many players, one game each, with invite codes and daily and monthly budgets per player.
-An admin panel manages users, games, packs, settings and pictures, and `/test` mode loads
-fixed scenarios without spending a cent on a model.
+An admin panel manages users, games, packs, settings and pictures. Its read-only data
+browser searches every table, narrows it to one game, and opens turns and sheets as cards.
+`/test` mode loads fixed scenarios without spending a cent on a model.
 
 </td>
 </tr>
@@ -132,6 +133,22 @@ them all).
 <tr>
 <td align="center"><b>Admin dashboard</b>: players, spend, jobs and the image service</td>
 <td align="center"><b>Pack gallery</b>: every picture in the pack's style, filtered by kind and state, each one a click from a remake</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/admin-pack.png" alt="A pack in the admin: entry counts, the setting, the version and its art style"></td>
+<td width="50%"><img src="docs/screenshots/admin-data.png" alt="The admin's data browser: every table, grouped and counted"></td>
+</tr>
+<tr>
+<td align="center"><b>A pack</b>: what's in it, what the GM is told, and the style its pictures are drawn in</td>
+<td align="center"><b>Data</b>: every table, grouped by what it holds, with its row count</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/admin-data-table.png" alt="One game's story blocks in the data browser, searchable and ordered"></td>
+<td width="50%"><img src="docs/screenshots/admin-data-cards.png" alt="Turns in the data browser as cards, with their plans and results whole"></td>
+</tr>
+<tr>
+<td align="center"><b>A table</b>: one game's story, newest first, with each game named by its title</td>
+<td align="center"><b>Cards</b>: turns found by a word, with their plans and results in full</td>
 </tr>
 </table>
 

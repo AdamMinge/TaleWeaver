@@ -1183,10 +1183,39 @@ async def test_browse_rows_page_and_scope_by_game(uow_factory: UnitOfWorkFactory
         everyone = await uow.browse.rows(story, None, 10, 0)
         games = await uow.browse.rows(table_named("games"), b.id, 10, 0)  # type: ignore[arg-type]
     text = scoped.columns.index("text")
-    assert [r[text] for r in scoped.rows] == ["a2", "a1"] and scoped.more
-    assert [r[text] for r in rest.rows] == ["a0"] and not rest.more
+    assert [r[text].text for r in scoped.rows] == ["a2", "a1"] and scoped.more
+    assert [r[text].text for r in rest.rows] == ["a0"] and not rest.more
     assert len(everyone.rows) == 4
-    assert [r[games.columns.index("id")] for r in games.rows] == [str(b.id)]
+    assert [r[games.columns.index("id")].text for r in games.rows] == [str(b.id)]
+
+
+async def test_browse_counts_searches_and_reads_oldest_first(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    from taleweaver_server.domain.browse import table_named
+    from taleweaver_server.domain.models import NewBlock
+
+    _, a = await setup_game(uow_factory, minutes=0)
+    _, b = await setup_game(uow_factory, minutes=5)
+    async with uow_factory() as uow:
+        words = ["Rain on the FERRY", "a 100% chance_of rain", "Dry roads"]
+        await uow.story.append(a.id, 0, [NewBlock(kind="narration", text=t) for t in words], at(1))
+        await uow.story.append(b.id, 0, [NewBlock(kind="narration", text="ferry b")], at(2))
+        await uow.commit()
+    story = table_named("story_blocks")
+    assert story is not None
+    text = story.columns.index("text")
+    async with uow_factory() as uow:
+        assert await uow.browse.count(story, None) == 4
+        assert await uow.browse.count(story, a.id) == 3
+        assert await uow.browse.count(story, a.id, text="ferry") == 1
+        assert await uow.browse.count(story, None, text="  Ferry ") == 2
+        literal = await uow.browse.rows(story, None, 10, 0, text="100%")  # no wildcards
+        assert [r[text].text for r in literal.rows] == ["a 100% chance_of rain"]
+        assert await uow.browse.count(story, None, text="e_of") == 1
+        assert await uow.browse.count(story, None, text="nowhere") == 0
+        oldest = await uow.browse.rows(story, a.id, 2, 0, oldest=True)
+        assert [r[text].text for r in oldest.rows] == words[:2] and oldest.more
 
 
 async def test_browse_never_shows_secret_columns(uow_factory: UnitOfWorkFactory) -> None:
@@ -1197,16 +1226,42 @@ async def test_browse_never_shows_secret_columns(uow_factory: UnitOfWorkFactory)
         await uow.commit()
     async with uow_factory() as uow:
         page = await uow.browse.rows(table_named("users"), None, 10, 0)  # type: ignore[arg-type]
-    assert page.rows and all(not cell.startswith("plain:") for row in page.rows for cell in row)
+    assert page.rows and all(
+        not c.text.startswith("plain:") and not c.full.startswith("plain:")
+        for row in page.rows
+        for c in row
+    )
     assert "password_hash" not in page.columns
 
 
-def test_cells_are_strings_cut_at_300() -> None:
-    from taleweaver_server.domain.browse import cell
+def test_cells_know_their_kind_and_are_cut() -> None:
+    from datetime import UTC, datetime
+    from decimal import Decimal
+    from uuid import UUID
 
-    assert cell(None) == "" and cell(3) == "3" and cell({"a": [1, 2]}) == '{"a":[1,2]}'
+    from taleweaver_server.domain.browse import Cell, cell
+    from taleweaver_server.domain.world import EntityKind
+
+    some = UUID("12345678-1234-5678-1234-567812345678")
+    assert cell(None) == Cell("empty", "", "")
+    assert cell(3) == Cell("number", "3", "3") and cell(Decimal("0.25")).kind == "number"
+    assert cell(True) == Cell("bool", "yes", "yes") and cell(False).text == "no"
+    assert cell({"a": [1, 2]}) == Cell("json", '{"a":[1,2]}', '{\n  "a": [\n    1,\n    2\n  ]\n}')
+    noon = cell(datetime(2026, 12, 8, 12, 5, tzinfo=UTC))
+    assert (noon.kind, noon.text, noon.full) == (
+        "time",
+        "2026-12-08 12:05",
+        "2026-12-08T12:05:00+00:00",
+    )
+    assert cell(some) == Cell("id", str(some), str(some)) and cell(str(some)).kind == "id"
+    assert cell(EntityKind.PLACE) == Cell("text", "place", "place")
+    stored = cell("2026-11-26T12:00:00Z")  # a time kept as text reads as a time
+    assert (stored.kind, stored.text) == ("time", "2026-11-26 12:00")
+    assert cell("2026-11-26 the day").kind == "text" and cell("2026-13-45T99:99").kind == "text"
+    assert cell("") == Cell("empty", "", "") and cell("  ").kind == "empty"
     long = cell("x" * 400)
-    assert len(long) == 300 and long.endswith("…")
+    assert len(long.text) == 300 and long.text.endswith("\u2026") and long.full == "x" * 400
+    assert len(cell("y" * 30_000).full) == 20_000
 
 
 async def test_browse_pages_through_ties_without_losing_rows(
@@ -1237,7 +1292,7 @@ async def test_browse_pages_through_ties_without_losing_rows(
     async with uow_factory() as uow:
         for page in range(6):
             got = await uow.browse.rows(table, g.id, 50, page * 50)
-            seen += [r[table.columns.index("id")] for r in got.rows]
+            seen += [r[table.columns.index("id")].text for r in got.rows]
     assert len(seen) == 260 and len(set(seen)) == 260
 
 

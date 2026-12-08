@@ -1102,16 +1102,36 @@ class MemoryBrowse:
             for m in rows.values()
         ]
 
-    async def rows(
-        self, table: BrowseTable, game_id: UUID | None, limit: int, offset: int
-    ) -> BrowsePage:
+    def _kept(self, table: BrowseTable, game_id: UUID | None, text: str) -> list[dict[str, Any]]:
         found = self._dicts(table.name)
         if game_id is not None and table.scope is not None:
             found = [r for r in found if str(r.get(table.scope)) == str(game_id)]
-        found.sort(key=lambda r: tuple(_newest(r.get(c)) for c in table.order), reverse=True)
+        if wanted := text.strip().casefold():
+            found = [
+                r
+                for r in found
+                if any(wanted in cell(r.get(c)).full.casefold() for c in table.columns)
+            ]
+        return found
+
+    async def rows(
+        self,
+        table: BrowseTable,
+        game_id: UUID | None,
+        limit: int,
+        offset: int,
+        *,
+        text: str = "",
+        oldest: bool = False,
+    ) -> BrowsePage:
+        found = self._kept(table, game_id, text)
+        found.sort(key=lambda r: tuple(_newest(r.get(c)) for c in table.order), reverse=not oldest)
         window = found[offset : offset + limit + 1]
         rows = [[cell(r.get(c)) for c in table.columns] for r in window[:limit]]
         return BrowsePage(table.columns, rows, more=len(window) > limit)
+
+    async def count(self, table: BrowseTable, game_id: UUID | None, *, text: str = "") -> int:
+        return len(self._kept(table, game_id, text))
 
 
 class MemorySettings:

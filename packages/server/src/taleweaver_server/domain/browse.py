@@ -1,11 +1,21 @@
 """The data browser's allow-list: which tables an admin may read, which columns they show
-(never a hash or an embedding), how they are scoped by game, and how cells are shown."""
+(never a hash or an embedding), how they are scoped by game, how they are grouped and
+first shown, and how cells are shown."""
 
 import json
-from dataclasses import dataclass
-from typing import Any
+import re
+from dataclasses import dataclass, replace
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any, Final, Literal
+from uuid import UUID
 
-CELL_LIMIT = 300
+CELL_LIMIT = 300  # a cell in a table row
+FULL_LIMIT = 20_000  # a cell shown whole (a card)
+GROUPS: Final = ("Players", "Games", "System")
+
+CellKind = Literal["empty", "bool", "number", "time", "id", "json", "text"]
+_UUID: Final = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 
 @dataclass(frozen=True)
@@ -14,16 +24,29 @@ class BrowseTable:
     columns: tuple[str, ...]
     scope: str | None  # the column holding the game's id, or None (not per game)
     order: tuple[str, ...]  # newest first by these, ending in the key (stable pages)
+    group: str = "System"  # one of GROUPS
+    about: str = ""  # what its rows are, in a line
+    cards: bool = False  # first shown as cards (wide rows, long text or JSON)
+
+
+@dataclass(frozen=True)
+class Cell:
+    """One value as the browser shows it: its kind, a short text for a table row and the
+    whole of it for a card (JSON indented)."""
+
+    kind: CellKind
+    text: str
+    full: str
 
 
 @dataclass(frozen=True)
 class BrowsePage:
     columns: tuple[str, ...]
-    rows: list[list[str]]
+    rows: list[list[Cell]]
     more: bool
 
 
-ALLOWED: tuple[BrowseTable, ...] = (
+_TABLES: tuple[BrowseTable, ...] = (
     BrowseTable(
         "users",
         (
@@ -196,16 +219,76 @@ ALLOWED: tuple[BrowseTable, ...] = (
 )
 
 
+# (group, what its rows are, first shown as cards)
+_ABOUT: Final[dict[str, tuple[str, str, bool]]] = {
+    "users": ("Players", "Accounts: role, limits, whether disabled.", False),
+    "invites": ("Players", "Invite codes: who made them, who used them.", False),
+    "games": ("Games", "Each game: owner, title, premise, options.", True),
+    "game_state": ("Games", "Where each game stands: clock, place, coin, memory.", True),
+    "party_members": ("Games", "Each game's party, with character sheets.", True),
+    "inventory": ("Games", "The party's bag: item ids and counts.", False),
+    "entities": ("Games", "People, places, factions, leads and quests the GM keeps.", True),
+    "facts": ("Games", "What the memory keeper wrote down.", False),
+    "memory_docs": ("Games", "Searchable memory: facts and scene summaries.", False),
+    "turns": ("Games", "Each turn: what the player asked, the plans, results, narration.", True),
+    "story_blocks": ("Games", "What the player reads, block by block.", False),
+    "notes": ("Games", "The player's own notes.", False),
+    "usage": ("System", "Every model call: tokens and cost.", False),
+    "jobs": ("System", "Background work: memory, recaps, embeddings, pictures.", True),
+    "audit_log": ("System", "What admins did, and when.", False),
+}
+
+ALLOWED: tuple[BrowseTable, ...] = tuple(
+    replace(t, group=_ABOUT[t.name][0], about=_ABOUT[t.name][1], cards=_ABOUT[t.name][2])
+    for t in _TABLES
+)
+
+
 def table_named(name: str) -> BrowseTable | None:
     return next((t for t in ALLOWED if t.name == name), None)
 
 
-def cell(value: Any) -> str:
-    """A cell as text: JSON compact, None empty, cut at CELL_LIMIT characters."""
+def _cut(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1] + "\u2026"
+
+
+_TIME: Final = re.compile(
+    r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$"
+)
+
+
+def _kind_of(value: Any) -> tuple[CellKind, str, str]:  # noqa: PLR0911 - one branch a kind
     if value is None:
-        text = ""
-    elif isinstance(value, dict | list):
-        text = json.dumps(value, separators=(",", ":"), ensure_ascii=False, default=str)
-    else:
-        text = str(getattr(value, "value", value))
-    return text if len(text) <= CELL_LIMIT else text[: CELL_LIMIT - 1] + "…"
+        return "empty", "", ""
+    if isinstance(value, bool):
+        return "bool", "yes" if value else "no", "yes" if value else "no"
+    if isinstance(value, int | float | Decimal):
+        return "number", str(value), str(value)
+    if isinstance(value, datetime):
+        return "time", value.strftime("%Y-%m-%d %H:%M"), value.isoformat()
+    if isinstance(value, date):
+        return "time", value.isoformat(), value.isoformat()
+    if isinstance(value, UUID):
+        return "id", str(value), str(value)
+    if isinstance(value, dict | list | tuple):
+        short = json.dumps(value, separators=(",", ":"), ensure_ascii=False, default=str)
+        full = json.dumps(value, indent=2, ensure_ascii=False, default=str)
+        return "json", short, full
+    text = str(getattr(value, "value", value))
+    if not text.strip():
+        return "empty", "", ""
+    if _UUID.match(text):
+        return "id", text, text
+    if _TIME.match(text):
+        try:
+            return _kind_of(datetime.fromisoformat(text))
+        except ValueError:
+            pass
+    return "text", text, text
+
+
+def cell(value: Any) -> Cell:
+    """A value as the browser shows it: its kind, its row text cut at CELL_LIMIT
+    characters, and its whole text cut at FULL_LIMIT."""
+    kind, short, full = _kind_of(value)
+    return Cell(kind, _cut(short, CELL_LIMIT), _cut(full, FULL_LIMIT))

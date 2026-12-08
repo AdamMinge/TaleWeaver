@@ -477,6 +477,53 @@ def test_data_cells_are_escaped_and_cut() -> None:
     assert "y" * 300 not in page and "…" in page
 
 
+def test_the_data_index_groups_and_counts_the_tables() -> None:
+    s, _ = with_game()
+    s.login()
+    index = s.client.get("/admin/data").text
+    players, games, system = (index.index(f">{g}</h3>") for g in ("Players", "Games", "System"))
+    assert players < index.index('<code class="fw-bold">users</code>') < games
+    assert games < index.index('<code class="fw-bold">turns</code>') < system
+    assert system < index.index('<code class="fw-bold">jobs</code>')
+    users = re.search(r'users</code>\s*<span class="h3 m-0 tw-num">(\d+)</span>', index)
+    assert users and users.group(1) == "2"  # root and mira
+    assert "What the player reads, block by block." in index
+
+
+def test_a_table_is_searched_ordered_and_paged_keeping_its_filters() -> None:
+    s, game_id = with_game()
+    s.login()
+    page = s.client.get(f"/admin/data/story_blocks?game={game_id}&q=BOLD&order=oldest").text
+    assert "&lt;b&gt;bold&lt;/b&gt; words" in page
+    assert 'value="BOLD"' in page and '<option value="oldest" selected>' in page
+    assert f'<option value="{game_id}" selected>Drowned Road' in page  # the game, by title
+    assert "1\N{EN DASH}1 of 1" in page
+    none = s.client.get("/admin/data/story_blocks?q=nothing-like-this").text
+    assert "No rows match." in none
+
+
+def test_a_game_id_names_its_game_and_scopes_to_it() -> None:
+    s, game_id = with_game()
+    s.login()
+    page = s.client.get("/admin/data/story_blocks?view=table").text
+    link = f'href="/admin/data/story_blocks?view=table&amp;game={game_id}"'
+    assert link in page and ">Drowned Road</a>" in page
+    scoped = s.client.get(f"/admin/data/story_blocks?game={game_id}").text
+    assert f'href="/admin/games/{game_id}">Drowned Road</a>' in scoped
+
+
+def test_wide_tables_open_as_cards_with_their_json_whole() -> None:
+    s, game_id = with_game()
+    s.login()
+    cards = s.client.get(f"/admin/data/party_members?game={game_id}").text
+    assert 'class="tw-fields tw-data-card' in cards and '<pre class="tw-pre tw-json">' in cards
+    assert "&#34;name&#34;: &#34;Mira&#34;" in cards  # the sheet, indented
+    table = s.client.get(f"/admin/data/party_members?game={game_id}&view=table").text
+    assert "tw-data-card" not in table and 'class="tw-json-short"' in table
+    narrow = s.client.get("/admin/data/users").text
+    assert "tw-data-card" not in narrow and ">no</span>" in narrow  # disabled: a badge
+
+
 # --- packs ----------------------------------------------------------------------------
 
 
@@ -659,7 +706,8 @@ def every_admin_page() -> tuple[Site, list[str]]:
     assert data and entries
     browse = entries.group(1)
     previews = [f"{browse}?kind=item", f"{browse}?q=sword", f"{browse}/item/sword"]
-    return s, [*paths, data.group(1), browse, *previews, f"{browse}/archetype/soldier"]
+    tables = [f"/admin/data/turns?game={game_id}", "/admin/data/story_blocks?q=words&view=table"]
+    return s, [*paths, data.group(1), *tables, browse, *previews, f"{browse}/archetype/soldier"]
 
 
 def test_every_admin_page_loads_only_its_own_files() -> None:
@@ -767,7 +815,7 @@ def test_the_game_page_names_each_pager_and_old_wording_stays() -> None:
     pager = s.client.get(f"/admin/games/{game_id}?turns=2&story=2").text
     assert "Newer turns" in pager and "Newer story" in pager
     assert "Save a model's prices" in s.client.get("/admin/settings").text
-    assert "(per game)" in s.client.get("/admin/data").text
+    assert "per game" in s.client.get("/admin/data").text
     s.client.post("/admin/logout", data={"csrf": s.csrf()})
     assert 'form method="post" action="/admin/login">' in s.client.get("/admin/login").text
 

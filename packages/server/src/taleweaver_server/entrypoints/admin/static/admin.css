@@ -37,3 +37,13 @@ html:not([data-bs-theme]) #theme-toggle .tw-dark-only { display: none; }
 .tw-attributes .h3 { font-variant-numeric: tabular-nums; }
 details.card > summary { cursor: pointer; list-style: none; }
 details.card > summary::-webkit-details-marker { display: none; }
+/* The data browser: numbers line up, long values stay in their cell, cards show them whole. */
+.tw-num { font-variant-numeric: tabular-nums; }
+.tw-data td { max-width: 22rem; vertical-align: top; }
+.tw-data th { white-space: nowrap; }
+.tw-json-short { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; word-break: break-all; font-size: .75rem; }
+.tw-data-card { grid-template-columns: minmax(8rem, max-content) 1fr; }
+.tw-data-card > dt { font-family: var(--tblr-font-monospace); font-size: .8rem; font-weight: 400; padding-top: .1rem; }
+.tw-data-card > dd { padding-bottom: .35rem; border-bottom: 1px solid var(--tblr-border-color-translucent, var(--tblr-border-color)); }
+.tw-data-card > dd:last-of-type { border-bottom: 0; }
+pre.tw-json { max-height: 16rem; padding: .5rem .75rem; background: var(--tblr-bg-surface-secondary); color: inherit; border-radius: var(--tblr-border-radius); }

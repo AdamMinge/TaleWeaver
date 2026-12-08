@@ -435,10 +435,22 @@ class PictureRepository(Protocol):
 
 
 class BrowseRepository(Protocol):
-    async def rows(
-        self, table: BrowseTable, game_id: UUID | None, limit: int, offset: int
+    async def rows(  # noqa: PLR0913 - the table, its filters, the page and the order
+        self,
+        table: BrowseTable,
+        game_id: UUID | None,
+        limit: int,
+        offset: int,
+        *,
+        text: str = "",
+        oldest: bool = False,
     ) -> BrowsePage:
-        """A page of an allowed table, newest first, scoped to a game when it has one."""
+        """A page of an allowed table, newest first (or oldest), scoped to a game when it
+        has one, keeping rows where any shown column holds `text` (any case)."""
+        ...
+
+    async def count(self, table: BrowseTable, game_id: UUID | None, *, text: str = "") -> int:
+        """How many rows `rows` would page through."""
         ...
 
 

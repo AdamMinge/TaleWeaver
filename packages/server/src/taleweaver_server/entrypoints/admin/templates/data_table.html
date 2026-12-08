@@ -1,31 +1,114 @@
 {% extends "base.html" %}
-{% from "_ui.html" import pager, empty %}
-{% block title %}{{ found.table.name }} · TaleWeaver admin{% endblock %}
-{% block content %}
+{% from "_ui.html" import badge, empty, pages %}
+{% from "_icons.html" import icon %}
 {% set t = found.table %}
+{% set games = found.game_columns %}
+{% block title %}{{ t.name }} · TaleWeaver admin{% endblock %}
+
+{#- A cell in a table row: short, by kind; a game's id names the game and scopes to it. -#}
+{% macro short(c, column) -%}
+{%- if c.kind == "empty" -%}<span class="text-secondary">—</span>
+{%- elif c.kind == "bool" -%}{{ badge(c.text) }}
+{%- elif c.kind == "time" -%}<span class="text-nowrap" title="{{ c.full }}">{{ c.text }}</span>
+{%- elif c.kind == "number" -%}<span class="tw-num">{{ c.text }}</span>
+{%- elif c.kind == "id" and column in games -%}<a href="{{ url_with(request, game=c.text, page='') }}" title="Only this game: {{ c.text }}">{{ found.titles.get(c.text) or c.text[:8] }}</a>
+{%- elif c.kind == "id" -%}<code title="{{ c.text }}">{{ c.text[:8] }}</code>
+{%- elif c.kind == "json" -%}<code class="tw-json-short" title="Cards show it whole">{{ c.text }}</code>
+{%- else -%}<div class="tw-clamp" title="{{ c.text }}">{{ c.text }}</div>
+{%- endif -%}
+{%- endmacro %}
+
+{#- A cell in a card: all of it. -#}
+{% macro whole(c, column) -%}
+{%- if c.kind == "json" -%}<pre class="tw-pre tw-json">{{ c.full }}</pre>
+{%- elif c.kind == "text" -%}<div class="tw-wrap">{{ c.full }}</div>
+{%- elif c.kind == "id" and column in games -%}<a href="{{ url_with(request, game=c.text, page='') }}">{{ found.titles.get(c.text) or "game" }}</a> <code class="text-secondary">{{ c.text }}</code>
+{%- elif c.kind == "id" -%}<code>{{ c.text }}</code>
+{%- else -%}{{ short(c, column) }}
+{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
 <div class="page-header d-print-none mb-3">
-  <div class="page-pretitle"><a href="/admin/data">All tables</a></div>
-  <h2 class="page-title"><code>{{ t.name }}</code></h2>
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <div class="page-pretitle"><a href="/admin/data">{{ icon("arrow-left") }} All tables</a> · {{ t.group }}</div>
+      <h2 class="page-title gap-2"><code>{{ t.name }}</code></h2>
+      <div class="text-secondary mt-1">{{ t.about }}</div>
+    </div>
+    <div class="col-auto ms-auto">
+      <div class="btn-group" role="group" aria-label="View">
+        <a class="btn{% if not found.cards %} active{% endif %}" href="{{ url_with(request, view='table') }}">Table</a>
+        <a class="btn{% if found.cards %} active{% endif %}" href="{{ url_with(request, view='cards') }}">Cards</a>
+      </div>
+    </div>
+  </div>
 </div>
-{% if t.scope %}
-<div class="card mb-3"><div class="card-body">
-  <form method="get" action="/admin/data/{{ t.name }}" class="row g-2 align-items-end">
-    <div class="col-sm-9"><label class="form-label" for="game">Game id</label>
-      <input id="game" name="game" class="form-control" value="{{ found.game_id or '' }}"></div>
-    <div class="col-sm-3"><button type="submit" class="btn btn-primary w-100">Scope</button></div>
-  </form>
-</div></div>
-{% endif %}
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" action="/admin/data/{{ t.name }}" class="row g-2 align-items-end">
+      {% if request.query_params.get("view") %}<input type="hidden" name="view" value="{{ request.query_params.get('view') }}">{% endif %}
+      {% if t.scope %}
+      <div class="col-md-4">
+        <label class="form-label" for="game">Game</label>
+        <select id="game" name="game" class="form-select">
+          <option value="">Every game</option>
+          {% for g in found.games %}<option value="{{ g.id }}"{% if g.id == found.game_id %} selected{% endif %}>{{ g.title }} · {{ (g.id|string)[:8] }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="col-md">
+        <label class="form-label" for="q">Containing</label>
+        <input id="q" name="q" class="form-control" value="{{ found.text }}" placeholder="Words in any column">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" for="order">Order</label>
+        <select id="order" name="order" class="form-select">
+          <option value="">Newest first</option>
+          <option value="oldest"{% if found.oldest %} selected{% endif %}>Oldest first</option>
+        </select>
+      </div>
+      <div class="col-md-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Show</button>
+        {% if found.text or found.game_id or found.oldest %}<a class="btn" href="/admin/data/{{ t.name }}{% if request.query_params.get('view') %}?view={{ request.query_params.get('view') }}{% endif %}">Clear</a>{% endif %}
+      </div>
+    </form>
+    {% if found.game_id %}
+    <div class="mt-3 d-flex gap-2 align-items-center flex-wrap">
+      <span class="text-secondary">Only</span>
+      <a href="/admin/games/{{ found.game_id }}">{{ found.titles.get(found.game_id|string) or (found.games|selectattr("id", "equalto", found.game_id)|map(attribute="title")|first) or found.game_id }}</a>
+      <code class="text-secondary">{{ found.game_id }}</code>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if not found.page.rows %}
+<div class="card"><div class="card-body">{{ empty("No rows match." if found.text else "No rows.") }}</div></div>
+{% elif found.cards %}
+<div class="row row-cards">
+  {% for row in found.page.rows %}
+  <div class="col-12">
+    <div class="card card-sm">
+      <div class="card-body">
+        <dl class="tw-fields tw-data-card mb-0">
+          {% for column in found.page.columns %}<dt>{{ column }}</dt><dd>{{ whole(row[loop.index0], column) }}</dd>{% endfor %}
+        </dl>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
 <div class="card">
-  {% if found.page.rows %}
   <div class="table-responsive">
-    <table class="table card-table table-sm">
+    <table class="table card-table table-sm table-vcenter tw-data">
       <thead><tr>{% for c in found.page.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
-      <tbody>{% for row in found.page.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      <tbody>{% for row in found.page.rows %}<tr>{% for value in row %}<td>{{ short(value, found.page.columns[loop.index0]) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
     </table>
   </div>
-  {% else %}<div class="card-body">{{ empty("No rows.") }}</div>{% endif %}
 </div>
-{% set base = "/admin/data/" ~ t.name ~ "?game=" ~ (found.game_id or "") %}
-{{ pager(base ~ "&page=%d"|format(found.number - 1) if found.number > 1 else "", base ~ "&page=%d"|format(found.number + 1) if found.page.more else "") }}
+{% endif %}
+{{ pages(found.paging, request) }}
 {% endblock %}
