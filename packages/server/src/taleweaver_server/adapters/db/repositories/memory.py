@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import delete, func, insert, not_, or_, select, text, update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -261,7 +262,7 @@ class SqlJobs:
             select(jobs)
             .where(jobs.c.kind == kind, jobs.c.key.startswith(key_prefix, autoescape=True))
             .order_by(jobs.c.key, jobs.c.created_at.desc())
-            .distinct(jobs.c.key)
+            .ext(distinct_on(jobs.c.key))  # Postgres: the newest job per key
             .subquery()
         )
         rows = await self.conn.execute(
