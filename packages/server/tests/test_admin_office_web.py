@@ -107,7 +107,8 @@ def test_the_dashboard_has_a_chart_top_spenders_and_links() -> None:
     asyncio.run(add_spend(s, "mira", "0.75"))
     asyncio.run(add_spend(s, "mira", "0.25", days_ago=3))
     page = s.client.get("/admin").text
-    assert page.count('class="tw-bar"') == 30 and "$0.75" in page
+    assert page.count('class="tw-bar"') == 30 and "busiest day $0.75" in page
+    assert "$1.00 in all" in page
     assert f'href="/admin/games/{game_id}"' in page
     assert 'href="/admin/users/mira"' in page and "$1.00" in page  # the month's top spender
     assert "Players today" in page and 'href="/admin/jobs?status=failed"' in page
