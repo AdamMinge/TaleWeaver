@@ -5,16 +5,18 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, func, insert, not_, or_, select, text, update
+from sqlalchemy import delete, exists, func, insert, not_, or_, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncConnection
+from sqlalchemy.orm import aliased
 
 from taleweaver_server.domain.memory import (
     SEARCH_DEPTH,
     Fact,
     Job,
     JobKind,
+    JobStatus,
     MemoryDoc,
     fuse_ranks,
     search_words,
@@ -235,6 +237,49 @@ class SqlJobs:
     async def get(self, id: UUID) -> Job | None:
         row = (await self.conn.execute(select(jobs).where(jobs.c.id == id))).first()
         return Job.model_validate(row._asdict()) if row else None
+
+    @staticmethod
+    def _matching(query: Any, status: JobStatus | None, kind: JobKind | None) -> Any:
+        if status is not None:
+            query = query.where(jobs.c.status == status)
+        if kind is not None:
+            query = query.where(jobs.c.kind == kind)
+        return query
+
+    async def page(
+        self, status: JobStatus | None, kind: JobKind | None, limit: int, offset: int
+    ) -> list[Job]:
+        query = self._matching(select(jobs), status, kind).order_by(
+            jobs.c.created_at.desc(), jobs.c.id.desc()
+        )
+        rows = await self.conn.execute(query.limit(limit).offset(offset))
+        return [Job.model_validate(r._asdict()) for r in rows]
+
+    async def count(self, status: JobStatus | None, kind: JobKind | None) -> int:
+        query = self._matching(select(func.count()).select_from(jobs), status, kind)
+        return int((await self.conn.execute(query)).scalar_one())
+
+    async def requeue(self, id: UUID, now: datetime) -> bool:
+        """Never beside an unfinished twin (one unfinished job per kind, game and key)."""
+        twin = aliased(jobs)
+        pending = exists().where(
+            twin.c.kind == jobs.c.kind,
+            twin.c.key == jobs.c.key,
+            twin.c.game_id.is_not_distinct_from(jobs.c.game_id),
+            twin.c.status.in_(["queued", "running"]),
+        )
+        result = await self.conn.execute(
+            update(jobs)
+            .where(jobs.c.id == id, jobs.c.status == "failed", not_(pending))
+            .values(status="queued", attempts=0, run_after=now, updated_at=now)
+        )
+        return bool(result.rowcount)
+
+    async def remove(self, id: UUID) -> bool:
+        result = await self.conn.execute(
+            delete(jobs).where(jobs.c.id == id, jobs.c.status == "queued")
+        )
+        return bool(result.rowcount)
 
     async def cancel_queued(self, kind: JobKind, key_prefix: str, min_priority: int) -> int:
         gone = delete(jobs).where(

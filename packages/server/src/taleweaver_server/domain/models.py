@@ -141,6 +141,18 @@ class Game(_Model):
     last_played_at: datetime
 
 
+GameSort = Literal["recent", "oldest", "title"]  # recent: last played first
+UserSort = Literal["name", "newest", "oldest"]  # newest: joined most recently first
+
+
+class GameFacts(_Model):
+    """What a list of games shows beside the game itself, read in one query."""
+
+    owner: str
+    hero: str
+    turn: int
+
+
 class GameClock(_Model):
     day: int = Field(ge=1)
     hour: int = Field(ge=0, le=23)

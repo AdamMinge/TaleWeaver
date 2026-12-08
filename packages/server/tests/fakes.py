@@ -4,7 +4,7 @@ import asyncio
 import json
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import TracebackType
 from typing import Any, Self
@@ -20,6 +20,7 @@ from taleweaver_server.domain.memory import (
     Fact,
     Job,
     JobKind,
+    JobStatus,
     MemoryDoc,
     fuse_ranks,
     search_words,
@@ -28,7 +29,9 @@ from taleweaver_server.domain.models import (
     AuditEntry,
     AuthToken,
     Game,
+    GameFacts,
     GameOptions,
+    GameSort,
     GameState,
     GameStatus,
     Invite,
@@ -40,6 +43,8 @@ from taleweaver_server.domain.models import (
     StoredBlock,
     UsageRecord,
     User,
+    UserRole,
+    UserSort,
 )
 from taleweaver_server.domain.pictures import (
     Picture,
@@ -185,6 +190,44 @@ class MemoryUsers:
     async def get(self, id: UUID) -> User | None:
         return self.d.users.get(id)
 
+    def _found(self, text: str, role: UserRole | None) -> list[User]:
+        wanted = text.lower()
+        return [
+            u
+            for u in self.d.users.values()
+            if wanted in u.username.lower() and (role is None or u.role == role)
+        ]
+
+    async def search(
+        self, text: str, role: UserRole | None, sort: UserSort, limit: int, offset: int
+    ) -> list[User]:
+        found = self._found(text, role)
+        if sort == "name":
+            found.sort(key=lambda u: u.username.lower())
+        else:
+            found.sort(key=lambda u: (u.created_at, u.username.lower()), reverse=sort == "newest")
+        return found[offset : offset + limit]
+
+    async def count(self, text: str, role: UserRole | None) -> int:
+        return len(self._found(text, role))
+
+    async def delete(self, id: UUID) -> None:
+        d = self.d
+        if any(e.admin_id == id for e in d.audit.values()):
+            raise DomainError("someone in the audit log stays: disable them instead")
+        for game_id in [g.id for g in d.games.values() if g.owner_id == id]:
+            await MemoryGames(d).delete(game_id)
+        for token_id in [k for k, tok in d.tokens.items() if tok.user_id == id]:
+            del d.tokens[token_id]
+        for invite_id, invite in list(d.invites.items()):
+            if invite.created_by == id:
+                del d.invites[invite_id]
+            elif invite.used_by == id:
+                d.invites[invite_id] = invite.model_copy(update={"used_by": None})
+        for record_id in [k for k, r in d.usage.items() if r.user_id == id]:
+            del d.usage[record_id]
+        d.users.pop(id, None)
+
     async def list(self) -> list[User]:
         return sorted(self.d.users.values(), key=lambda u: u.username.lower())
 
@@ -196,6 +239,9 @@ class MemoryUsers:
 
     async def set_disabled(self, id: UUID, disabled: bool) -> None:
         self._patch(id, disabled=disabled)
+
+    async def set_role(self, id: UUID, role: UserRole) -> None:
+        self._patch(id, role=role)
 
     async def set_password_hash(self, id: UUID, password_hash: str) -> None:
         self._patch(id, password_hash=password_hash)
@@ -293,6 +339,16 @@ class MemoryGames:
     async def touch(self, id: UUID, at: datetime) -> None:
         self.d.games[id] = self.d.games[id].model_copy(update={"last_played_at": at})
 
+    def _found(self, status: GameStatus | None, owner_id: UUID | None, text: str) -> list[Game]:
+        wanted = text.strip().lower()
+        return [
+            g
+            for g in self.d.games.values()
+            if (status is None or g.status == status)
+            and (owner_id is None or g.owner_id == owner_id)
+            and wanted in g.title.lower()
+        ]
+
     async def search(
         self,
         status: GameStatus | None,
@@ -300,17 +356,38 @@ class MemoryGames:
         text: str,
         limit: int,
         offset: int,
+        *,
+        sort: GameSort = "recent",
     ) -> list[Game]:
-        wanted = text.strip().lower()
-        found = [
-            g
-            for g in self.d.games.values()
-            if (status is None or g.status == status)
-            and (owner_id is None or g.owner_id == owner_id)
-            and wanted in g.title.lower()
-        ]
-        found.sort(key=lambda g: (g.last_played_at, str(g.id)), reverse=True)
+        found = self._found(status, owner_id, text)
+        if sort == "title":
+            found.sort(key=lambda g: (g.title.lower(), str(g.id)))
+        elif sort == "oldest":
+            found.sort(key=lambda g: (g.last_played_at, str(g.id)))
+        else:
+            found.sort(key=lambda g: (g.last_played_at, str(g.id)), reverse=True)
         return found[offset : offset + limit]
+
+    async def count(self, status: GameStatus | None, owner_id: UUID | None, text: str) -> int:
+        return len(self._found(status, owner_id, text))
+
+    async def facts(self, ids: Sequence[UUID]) -> dict[UUID, GameFacts]:
+        found = {}
+        for id in ids:
+            g = self.d.games.get(id)
+            if g is None:
+                continue
+            owner = self.d.users.get(g.owner_id)
+            hero = next(s for _, is_hero, s in self.d.party.get(id, {}).values() if is_hero)
+            found[id] = GameFacts(
+                owner=owner.username if owner else "?",
+                hero=hero.name,
+                turn=self.d.states[id].turn,
+            )
+        return found
+
+    async def active_owners(self, since: datetime) -> int:
+        return len({g.owner_id for g in self.d.games.values() if g.last_played_at >= since})
 
     async def delete(self, id: UUID) -> None:
         d = self.d
@@ -465,6 +542,17 @@ class MemoryInvites:
             raise DomainError("invite already used")
         self.d.invites[id] = invite.model_copy(update={"used_by": user_id, "used_at": at})
 
+    async def open(self, now: datetime) -> list[Invite]:
+        found = [i for i in self.d.invites.values() if i.used_at is None and i.expires_at > now]
+        return sorted(found, key=lambda i: (i.created_at, str(i.id)), reverse=True)
+
+    async def revoke(self, id: UUID) -> bool:
+        invite = self.d.invites.get(id)
+        if invite is None or invite.used_at is not None:
+            return False
+        del self.d.invites[id]
+        return True
+
 
 class MemoryUsage:
     def __init__(self, d: MemoryData) -> None:
@@ -488,6 +576,28 @@ class MemoryUsage:
 
     async def for_game(self, game_id: UUID) -> Decimal:
         return sum((r.cost_usd for r in self.d.usage.values() if r.game_id == game_id), Decimal(0))
+
+    def _since(self, since: datetime) -> list[UsageRecord]:
+        return [r for r in self.d.usage.values() if r.created_at >= since]
+
+    async def spent_by_user(self, user_ids: Sequence[UUID], since: datetime) -> dict[UUID, Decimal]:
+        totals: dict[UUID, Decimal] = {}
+        for r in self._since(since):
+            if r.user_id in user_ids:
+                totals[r.user_id] = totals.get(r.user_id, Decimal(0)) + r.cost_usd
+        return totals
+
+    async def daily(self, since: datetime, user_id: UUID | None = None) -> dict[date, Decimal]:
+        totals: dict[date, Decimal] = {}
+        for r in self._since(since):
+            if user_id is None or r.user_id == user_id:
+                day = r.created_at.astimezone(UTC).date()
+                totals[day] = totals.get(day, Decimal(0)) + r.cost_usd
+        return dict(sorted(totals.items()))
+
+    async def top_users(self, since: datetime, limit: int) -> list[tuple[UUID, Decimal]]:
+        totals = await self.spent_by_user(list({r.user_id for r in self._since(since)}), since)
+        return sorted(totals.items(), key=lambda kv: (-kv[1], str(kv[0])))[:limit]
 
     async def records(self, game_id: UUID, since: datetime) -> list[UsageRecord]:
         found = [r for r in self.d.usage.values() if r.game_id == game_id and r.created_at >= since]
@@ -796,6 +906,38 @@ class MemoryJobs:
     def _set(self, id: UUID, **values: Any) -> None:
         self.d.jobs[id] = self.d.jobs[id].model_copy(update=values)
 
+    def _matching(self, status: JobStatus | None, kind: JobKind | None) -> list[Job]:
+        return [
+            j
+            for j in self.d.jobs.values()
+            if (status is None or j.status == status) and (kind is None or j.kind == kind)
+        ]
+
+    async def page(
+        self, status: JobStatus | None, kind: JobKind | None, limit: int, offset: int
+    ) -> list[Job]:
+        found = sorted(
+            self._matching(status, kind), key=lambda j: (j.created_at, str(j.id)), reverse=True
+        )
+        return found[offset : offset + limit]
+
+    async def count(self, status: JobStatus | None, kind: JobKind | None) -> int:
+        return len(self._matching(status, kind))
+
+    async def requeue(self, id: UUID, now: datetime) -> bool:
+        job = self.d.jobs.get(id)
+        if job is None or job.status != "failed" or self._pending(job.kind, job.game_id, job.key):
+            return False
+        self._set(id, status="queued", attempts=0, run_after=now, updated_at=now)
+        return True
+
+    async def remove(self, id: UUID) -> bool:
+        job = self.d.jobs.get(id)
+        if job is None or job.status != "queued":
+            return False
+        del self.d.jobs[id]
+        return True
+
     async def finish(self, id: UUID, now: datetime) -> None:
         self._set(id, status="done", updated_at=now)
 
@@ -881,6 +1023,9 @@ class MemoryAudit:
 
     async def add(self, entry: AuditEntry) -> None:
         self.d.audit[entry.id] = entry
+
+    async def count(self) -> int:
+        return len(self.d.audit)
 
     async def recent(self, limit: int, offset: int) -> list[AuditEntry]:
         ordered = sorted(self.d.audit.values(), key=lambda e: (-e.at.timestamp(), str(e.id)))

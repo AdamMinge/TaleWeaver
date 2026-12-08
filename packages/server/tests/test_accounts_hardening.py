@@ -2,10 +2,10 @@
 throttle counts per client address, and a token's last use is written at most once a minute."""
 
 import pytest
+from account_helpers import PASSWORD, Accounts
 from builders import FakeClock
 from taleweaver_server.application.accounts import LoginThrottle
 from taleweaver_server.domain.errors import TooManyAttemptsError, UnauthorizedError
-from test_accounts import PASSWORD, Accounts
 
 
 async def test_an_admin_token_works_only_in_the_admin_and_a_play_token_only_in_play() -> None:

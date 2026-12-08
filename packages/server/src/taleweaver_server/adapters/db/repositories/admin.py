@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, insert, select
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -34,6 +34,11 @@ class SqlAudit:
                 target=entry.target,
                 detail=entry.detail,
             )
+        )
+
+    async def count(self) -> int:
+        return int(
+            (await self.conn.execute(select(func.count()).select_from(audit_log))).scalar_one()
         )
 
     async def recent(self, limit: int, offset: int) -> list[AuditEntry]:

@@ -1,6 +1,6 @@
 """SQL repositories: Games, their state, content, party and inventory."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -18,7 +18,9 @@ from taleweaver_server.domain.models import (
     ChainLink,
     Game,
     GameClock,
+    GameFacts,
     GameOptions,
+    GameSort,
     GameState,
     GameStatus,
 )
@@ -29,7 +31,26 @@ from ..tables import (
     games,
     inventory,
     party_members,
+    users,
 )
+
+GAME_ORDER = {
+    "recent": (games.c.last_played_at.desc(), games.c.id),
+    "oldest": (games.c.last_played_at, games.c.id),
+    "title": (func.lower(games.c.title), games.c.id),
+}
+
+
+def _filtered(query: Any, status: GameStatus | None, owner_id: UUID | None, text: str) -> Any:
+    if status is not None:
+        query = query.where(games.c.status == status.value)
+    if owner_id is not None:
+        query = query.where(games.c.owner_id == owner_id)
+    if text.strip():
+        query = query.where(
+            func.lower(games.c.title).contains(text.strip().lower(), autoescape=True)
+        )
+    return query
 
 
 def _game_values(game: Game) -> dict[str, Any]:
@@ -159,27 +180,51 @@ class SqlGames:
             update(games).where(games.c.id == id).values(options=options_json(options))
         )
 
-    async def search(
+    async def search(  # noqa: PLR0913 - the filters, the page and the order
         self,
         status: GameStatus | None,
         owner_id: UUID | None,
         text: str,
         limit: int,
         offset: int,
+        *,
+        sort: GameSort = "recent",
     ) -> list[Game]:
-        query = select(games)
-        if status is not None:
-            query = query.where(games.c.status == status.value)
-        if owner_id is not None:
-            query = query.where(games.c.owner_id == owner_id)
-        if text.strip():
-            query = query.where(
-                func.lower(games.c.title).contains(text.strip().lower(), autoescape=True)
-            )
+        query = _filtered(select(games), status, owner_id, text).order_by(*GAME_ORDER[sort])
+        return [_game(r) for r in await self.conn.execute(query.limit(limit).offset(offset))]
+
+    async def count(self, status: GameStatus | None, owner_id: UUID | None, text: str) -> int:
+        query = _filtered(select(func.count()).select_from(games), status, owner_id, text)
+        return int((await self.conn.execute(query)).scalar_one())
+
+    async def facts(self, ids: Sequence[UUID]) -> dict[UUID, GameFacts]:
+        if not ids:
+            return {}
         query = (
-            query.order_by(games.c.last_played_at.desc(), games.c.id).limit(limit).offset(offset)
+            select(
+                games.c.id,
+                users.c.username,
+                party_members.c.sheet["name"].astext.label("hero"),
+                game_state.c.turn,
+            )
+            .join(users, users.c.id == games.c.owner_id)
+            .join(game_state, game_state.c.game_id == games.c.id)
+            .join(
+                party_members,
+                (party_members.c.game_id == games.c.id) & party_members.c.is_hero,
+            )
+            .where(games.c.id.in_(ids))
         )
-        return [_game(r) for r in await self.conn.execute(query)]
+        return {
+            r.id: GameFacts(owner=r.username, hero=r.hero, turn=r.turn)
+            for r in await self.conn.execute(query)
+        }
+
+    async def active_owners(self, since: datetime) -> int:
+        query = select(func.count(games.c.owner_id.distinct())).where(
+            games.c.last_played_at >= since
+        )
+        return int((await self.conn.execute(query)).scalar_one())
 
     async def delete(self, id: UUID) -> None:
         await self.conn.execute(delete(games).where(games.c.id == id))

@@ -1,7 +1,7 @@
 """Ports: what the application needs from storage and the outside world (Protocols)."""
 
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from types import TracebackType
 from typing import Any, Protocol, Self
@@ -12,12 +12,14 @@ from taleweaver_engine.content import ContentEntry
 from taleweaver_engine.registry import Registry
 
 from .browse import BrowsePage, BrowseTable
-from .memory import Fact, Job, JobKind, MemoryDoc
+from .memory import Fact, Job, JobKind, JobStatus, MemoryDoc
 from .models import (
     AuditEntry,
     AuthToken,
     Game,
+    GameFacts,
     GameOptions,
+    GameSort,
     GameState,
     GameStatus,
     Invite,
@@ -29,6 +31,8 @@ from .models import (
     StoredBlock,
     UsageRecord,
     User,
+    UserRole,
+    UserSort,
 )
 from .pictures import Picture, PictureData, PictureKind, PictureRequest
 from .plan import TurnRecord
@@ -52,12 +56,27 @@ class UserRepository(Protocol):
     async def add(self, user: User) -> None: ...
     async def get(self, id: UUID) -> User | None: ...
     async def by_username(self, username: str) -> User | None: ...
+    async def search(
+        self, text: str, role: UserRole | None, sort: UserSort, limit: int, offset: int
+    ) -> list[User]:
+        """Users whose name holds `text` (any case, as plain text), of `role` if given."""
+        ...
+
     async def list(self) -> list[User]:
         """Every user, by username."""
         ...
 
+    async def count(self, text: str, role: UserRole | None) -> int: ...
+
+    async def delete(self, id: UUID) -> None:
+        """The user and everything that is theirs: games, tokens, spend, the invites they
+        made (one they used stays, unlinked). Raises DomainError for someone in the audit
+        log or the settings' history: what an admin did keeps its name."""
+        ...
+
     # Single-field updates: concurrent admin changes to one user never undo each other.
     async def set_disabled(self, id: UUID, disabled: bool) -> None: ...
+    async def set_role(self, id: UUID, role: UserRole) -> None: ...
     async def set_password_hash(self, id: UUID, password_hash: str) -> None: ...
     async def set_limits(self, id: UUID, daily: Decimal | None, monthly: Decimal | None) -> None:
         """None: the server's default."""
@@ -99,15 +118,30 @@ class GameRepository(Protocol):
         """Every owner's games, most recently played first, archived ones left out."""
         ...
 
-    async def search(
+    async def search(  # noqa: PLR0913 - the filters, the page and the order
         self,
         status: GameStatus | None,
         owner_id: UUID | None,
         text: str,
         limit: int,
         offset: int,
+        *,
+        sort: GameSort = "recent",
     ) -> list[Game]:
-        """Games most recently played first; `text` is found in the title, any case."""
+        """Games most recently played first (or `sort`); `text` is found in the title, any
+        case."""
+        ...
+
+    async def count(self, status: GameStatus | None, owner_id: UUID | None, text: str) -> int:
+        """How many games `search` finds in all."""
+        ...
+
+    async def facts(self, ids: Sequence[UUID]) -> dict[UUID, GameFacts]:
+        """Each game's owner, hero and turn, in one go (unknown ids are left out)."""
+        ...
+
+    async def active_owners(self, since: datetime) -> int:
+        """How many players have played a game since `since`."""
         ...
 
     async def delete(self, id: UUID) -> None:
@@ -158,6 +192,14 @@ class InviteRepository(Protocol):
         """Raises DomainError("invite already used") when someone used it first."""
         ...
 
+    async def open(self, now: datetime) -> list[Invite]:
+        """Unused invites that haven't expired, newest first."""
+        ...
+
+    async def revoke(self, id: UUID) -> bool:
+        """Removes an unused invite; False for a used or unknown one."""
+        ...
+
 
 class NoteRepository(Protocol):
     async def add(self, game_id: UUID, text: str, at: datetime) -> Note:
@@ -176,6 +218,18 @@ class UsageRepository(Protocol):
         ...
 
     async def for_game(self, game_id: UUID) -> Decimal: ...
+    async def spent_by_user(self, user_ids: Sequence[UUID], since: datetime) -> dict[UUID, Decimal]:
+        """Each of these users' spend since `since`; users who spent nothing are left out."""
+        ...
+
+    async def daily(self, since: datetime, user_id: UUID | None = None) -> dict[date, Decimal]:
+        """Spend per UTC day since `since` (one user's, or everyone's); empty days left out."""
+        ...
+
+    async def top_users(self, since: datetime, limit: int) -> list[tuple[UUID, Decimal]]:
+        """The biggest spenders since `since`, biggest first."""
+        ...
+
     async def records(self, game_id: UUID, since: datetime) -> list[UsageRecord]:
         """A game's model calls since a moment, oldest first."""
         ...
@@ -320,6 +374,21 @@ class JobRepository(Protocol):
         ...
 
     async def get(self, id: UUID) -> Job | None: ...
+    async def page(
+        self, status: JobStatus | None, kind: JobKind | None, limit: int, offset: int
+    ) -> list[Job]:
+        """Jobs newest first, of `status` and `kind` if given."""
+        ...
+
+    async def count(self, status: JobStatus | None, kind: JobKind | None) -> int: ...
+    async def requeue(self, id: UUID, now: datetime) -> bool:
+        """A failed job is queued again with its attempts reset; False for any other."""
+        ...
+
+    async def remove(self, id: UUID) -> bool:
+        """Removes a queued job; False for a running, finished or unknown one."""
+        ...
+
     async def finish(self, id: UUID, now: datetime) -> None: ...
     async def retry(
         self, id: UUID, run_after: datetime, error: str, now: datetime, *, refund: bool = False
@@ -375,6 +444,7 @@ class BrowseRepository(Protocol):
 
 class AuditRepository(Protocol):
     async def add(self, entry: AuditEntry) -> None: ...
+    async def count(self) -> int: ...
     async def recent(self, limit: int, offset: int) -> list[AuditEntry]:
         """Newest first."""
         ...

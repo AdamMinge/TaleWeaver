@@ -6,9 +6,8 @@ from uuid import uuid4
 
 import pytest
 from builders import at, game, state, user, version
-from taleweaver_engine.character import CharacterSheet
+from repo_helpers import setup_game, sheet
 from taleweaver_engine.content import Item, Skill, Status
-from taleweaver_engine.stats import Attributes
 from taleweaver_server.domain.errors import DomainError, NotFoundError
 from taleweaver_server.domain.models import (
     AuthToken,
@@ -91,17 +90,6 @@ async def test_list_packs_summaries(uow_factory: UnitOfWorkFactory) -> None:
         ("lowlands", "The Lowlands", False, 2),
         ("witcher", "Witcher", True, 1),
     ]
-
-
-async def setup_game(uow_factory: UnitOfWorkFactory, minutes: int = 0):  # type: ignore[no-untyped-def]
-    owner, v = user(f"owner{minutes}"), version(checksum=f"c{minutes}", revision=minutes + 1)
-    g = game(owner.id, v, minutes=minutes)
-    async with uow_factory() as uow:
-        await uow.users.add(owner)
-        await uow.packs.add_version(v)
-        await uow.games.add(g, state(g.id))
-        await uow.commit()
-    return owner, g
 
 
 async def test_game_and_state_round_trip(uow_factory: UnitOfWorkFactory) -> None:
@@ -191,12 +179,6 @@ async def test_content_snapshot_round_trips_every_entry_and_generated_replaces(
     assert sorted(e.id for e in registry.entries()) == ["bleed", "gen:charm", "melee", "potion"]
     assert registry.get(Item, "gen:charm").name == "Lucky Charm"
     assert registry.get(Status, "bleed") == entries[1]
-
-
-def sheet(id: str, **update: object) -> CharacterSheet:
-    return CharacterSheet(id=id, name=id.title(), attributes=Attributes(might=4)).model_copy(
-        update=update
-    )
 
 
 async def test_party_order_hero_and_save(uow_factory: UnitOfWorkFactory) -> None:

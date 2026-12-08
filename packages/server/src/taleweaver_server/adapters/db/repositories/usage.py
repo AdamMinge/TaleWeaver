@@ -1,6 +1,7 @@
 """SQL repositories: What every model call cost."""
 
-from datetime import datetime
+from collections.abc import Sequence
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -50,6 +51,35 @@ class SqlUsage:
 
     async def spent_all(self, since: datetime) -> Decimal:
         return await self._sum(usage.c.created_at >= since)
+
+    async def spent_by_user(self, user_ids: Sequence[UUID], since: datetime) -> dict[UUID, Decimal]:
+        if not user_ids:
+            return {}
+        query = (
+            select(usage.c.user_id, func.sum(usage.c.cost_usd))
+            .where(usage.c.user_id.in_(user_ids), usage.c.created_at >= since)
+            .group_by(usage.c.user_id)
+        )
+        return {r[0]: Decimal(r[1]) for r in await self.conn.execute(query)}
+
+    async def daily(self, since: datetime, user_id: UUID | None = None) -> dict[date, Decimal]:
+        day = func.date(func.timezone("UTC", usage.c.created_at))
+        query = select(day, func.sum(usage.c.cost_usd)).where(usage.c.created_at >= since)
+        if user_id is not None:
+            query = query.where(usage.c.user_id == user_id)
+        rows = await self.conn.execute(query.group_by(day).order_by(day))
+        return {r[0]: Decimal(r[1]) for r in rows}
+
+    async def top_users(self, since: datetime, limit: int) -> list[tuple[UUID, Decimal]]:
+        total = func.sum(usage.c.cost_usd)
+        query = (
+            select(usage.c.user_id, total)
+            .where(usage.c.created_at >= since)
+            .group_by(usage.c.user_id)
+            .order_by(total.desc(), usage.c.user_id)
+            .limit(limit)
+        )
+        return [(r[0], Decimal(r[1])) for r in await self.conn.execute(query)]
 
     async def records(self, game_id: UUID, since: datetime) -> list[UsageRecord]:
         query = (
