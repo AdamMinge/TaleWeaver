@@ -495,6 +495,29 @@ async def test_entity_shop_round_trips(uow_factory: UnitOfWorkFactory) -> None:
     assert stored is not None and stored.shop == {"sword": 1, "potion": 3, "antidote": 0}
 
 
+async def test_quest_steps_and_a_persons_faction_round_trip(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    from taleweaver_server.domain.world import QuestStep
+
+    _, g = await setup_game(uow_factory)
+    steps = (QuestStep(text="Find the ferryman", done=True), QuestStep(text="Cross the marsh"))
+    quest = entity(g.id, "wagons", "quest").model_copy(update={"steps": steps})
+    member = entity(g.id, "oda", "person").model_copy(update={"faction_id": "guild"})
+    async with uow_factory() as uow:
+        await uow.entities.put(quest)
+        await uow.entities.put(member)
+        await uow.commit()
+    async with uow_factory() as uow:
+        assert await uow.entities.get(g.id, "wagons") == quest
+        assert await uow.entities.get(g.id, "oda") == member
+        await uow.entities.put(member.model_copy(update={"faction_id": None}))
+        await uow.commit()
+    async with uow_factory() as uow:
+        left = await uow.entities.get(g.id, "oda")
+    assert left is not None and left.faction_id is None
+
+
 async def test_entities_list_filters_by_status(uow_factory: UnitOfWorkFactory) -> None:
     from taleweaver_server.domain.world import EntityStatus
 

@@ -29,7 +29,7 @@ from taleweaver_protocol import (
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.models import NewBlock, StoredBlock
 from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
-from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
+from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus, leaning
 
 from .brain.resolve import TONE_BY_OUTCOME
 from .command_base import CommandContext, echo
@@ -108,6 +108,12 @@ def haggle_line(merchant: Entity, pct: int) -> str:
         return f"{merchant.name}'s prices unchanged today."
     sign = MINUS if pct < 0 else "+"
     return f"{merchant.name}'s prices {sign}{abs(pct)}% today."
+
+
+def _leaning(world: GameWorld, merchant: Entity) -> Attitude:
+    """The merchant's attitude, moved a step toward the party's standing with their faction."""
+    faction = next((e for e in world.entities if e.id == merchant.faction_id), None)
+    return leaning(merchant, faction)
 
 
 def _living(world: GameWorld) -> list[CharacterSheet]:
@@ -217,7 +223,7 @@ def _price(world: GameWorld, merchant: Entity, basket: Basket, done: str) -> _Pr
     view = ShopView(
         merchant=merchant.id,
         merchant_name=merchant.name,
-        attitude=(merchant.attitude or Attitude.NEUTRAL).value,
+        attitude=_leaning(world, merchant).value,
         haggle=haggle_line(merchant, pct) if pct is not None else "",
         can_haggle=can_haggle,
         member=member.id,
@@ -324,7 +330,7 @@ class TradeService:
         if skill is None or not living:
             raise TradeError(NO_HAGGLER)
         dice = Dice.restore(world.state.dice)
-        result = haggle(living, skill, merchant.attitude or Attitude.NEUTRAL, dice)
+        result = haggle(living, skill, _leaning(world, merchant), dice)
         talker = next(s for s in living if s.id == result.haggler_id)
         check = result.check
         roll = f"{talker.name} — {skill.name} {check.total} vs {check.dc}: {check.outcome}"

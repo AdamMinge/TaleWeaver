@@ -11,12 +11,13 @@ from fakes import MemoryStore, memory_uow_factory
 from pack_builders import FIGHT_ENTRIES, pack_files
 from taleweaver_engine.checks import resolve_check
 from taleweaver_engine.dice import Dice
-from taleweaver_engine.economy.haggle import HAGGLE_PCT
+from taleweaver_engine.economy.haggle import HAGGLE_PCT, Attitude
 from taleweaver_engine.economy.prices import buy_price, sell_price
 from taleweaver_protocol import ShopIntent
 from taleweaver_server.application.games import CreateGame, GameWorld, LoadGameWorld, NewGame
 from taleweaver_server.application.packs import PublishPackVersion
 from taleweaver_server.application.trade import (
+    NO_BASKET,
     Basket,
     TradeError,
     TradeService,
@@ -280,3 +281,39 @@ def test_empty_states_are_immutable() -> None:
             mapping["x"] = 1  # type: ignore[index]
     with pytest.raises(AttributeError):
         NOTHING_STAGED.learn.append("x")  # type: ignore[attr-defined]
+
+
+async def test_a_guild_merchant_leans_toward_the_partys_standing_with_the_guild() -> None:
+    m = await market()
+    assert shop_view(await m.world(), await merchant(m), NO_BASKET).attitude == "neutral"
+    async with m.uow() as uow:
+        await uow.entities.put(
+            Entity(
+                game_id=m.game_id,
+                id="guild",
+                kind=EntityKind.FACTION,
+                name="The River Guild",
+                summary="",
+                attitude=Attitude.HOSTILE,
+                created_turn=0,
+                updated_turn=0,
+            )
+        )
+        await uow.commit()
+    await m.put("oda", faction_id="guild")
+    world = await m.world()
+    assert shop_view(world, await merchant(m), NO_BASKET).attitude == "unfriendly"
+    async with m.uow() as uow:
+        before = await uow.games.get_state(m.game_id)
+    await m.act("haggle")  # harder to talk down, as the guild's foe
+    expected = resolve_check(Dice.restore(before.dice), 1, 0, 16).outcome
+    async with m.uow() as uow:
+        after = await uow.games.get_state(m.game_id)
+    assert after.haggles["oda"]["pct"] == HAGGLE_PCT[expected]
+
+
+async def merchant(m: Market) -> Entity:
+    async with m.uow() as uow:
+        oda = await uow.entities.get(m.game_id, "oda")
+    assert oda is not None
+    return oda

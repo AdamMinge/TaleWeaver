@@ -9,6 +9,7 @@ import logging
 from collections.abc import Sequence
 
 from taleweaver_engine.content import Item
+from taleweaver_engine.economy.haggle import Attitude
 from taleweaver_protocol import Panel
 
 from taleweaver_server.domain.memory import search_words
@@ -80,7 +81,9 @@ def journal_panel(world: GameWorld) -> Panel:
         active = [e for e in leads if e.kind == kind and e.status == EntityStatus.ACTIVE]
         if active:
             rows.append((heading, ""))
-            rows += [(e.name, _first_line(_told(e.summary, world))) for e in active]
+            for e in active:
+                rows.append((e.name, _first_line(_told(e.summary, world))))
+                rows += _steps(e, world)
     done = [e for e in leads if e.status in (EntityStatus.RESOLVED, EntityStatus.FAILED)]
     if done:
         rows.append(("Done", ""))
@@ -91,7 +94,20 @@ def journal_panel(world: GameWorld) -> Panel:
             )
             for e in done
         ]
+    factions = [e for e in known(world) if e.kind == EntityKind.FACTION]
+    if factions:
+        rows.append(("Standing", ""))
+        rows += [(e.name, (e.attitude or Attitude.NEUTRAL).value) for e in factions]
     return Panel(panel="journal", title="Journal", rows=rows or [NOTHING])
+
+
+def _steps(quest: Entity, world: GameWorld) -> list[tuple[str, str]]:
+    """A quest's steps as the party may read them: `· Find the ferryman`, done or to do."""
+    return [
+        (f"· {s.text}", "done" if s.done else "to do")
+        for s in quest.steps
+        if not spoils(s.text, world)
+    ]
 
 
 def codex_list(world: GameWorld) -> Panel:
@@ -106,13 +122,22 @@ def codex_list(world: GameWorld) -> Panel:
 
 async def codex_entry(ctx: CommandContext, entity: Entity) -> Panel:
     rows: list[tuple[str, str]] = [("Kind", entity.kind.value)]
+    world = ctx.world
     if entity.kind == EntityKind.PERSON and entity.attitude is not None:
         rows.append(("Attitude", entity.attitude.value))
+    if entity.kind == EntityKind.PERSON and (faction := _name_of(world, entity.faction_id)):
+        rows.append(("Faction", faction))
+    if entity.kind == EntityKind.FACTION:
+        rows.append(("Standing", (entity.attitude or Attitude.NEUTRAL).value))
+        members = [e.name for e in known(world) if e.faction_id == entity.id]
+        if members:
+            rows.append(("Members", ", ".join(members)))
     where = _name_of(ctx.world, entity.place_id)
     if where:
         rows.append(("Where", where))
     if about := _told(entity.summary, ctx.world):
         rows.append(("About", about))
+    rows += _steps(entity, world)
     async with ctx.uow_factory() as uow:
         facts = await uow.memory.facts(ctx.world.game.id, subjects={entity.id})
     rows += [("Known", f.text) for f in facts if not f.secret and not spoils(f.text, ctx.world)]

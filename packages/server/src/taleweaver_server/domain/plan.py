@@ -139,6 +139,21 @@ class ChangeAttitude(_Op):
     attitude: Attitude
 
 
+class QuestStepOp(_Op):
+    """Add a step to a quest the party has learnt of, or mark one done (or open again)."""
+
+    op: Literal["quest_step"]
+    quest: str  # a quest id
+    step: str  # the step in a few words; the same words name a step already there
+    done: bool
+
+
+class JoinFaction(_Op):
+    op: Literal["join_faction"]
+    id: str  # a person
+    faction: str  # a faction id, or "" when they leave theirs
+
+
 class Reveal(_Op):
     op: Literal["reveal"]
     id: str
@@ -220,6 +235,8 @@ Operation = Annotated[
     | CreateEntity
     | UpdateEntity
     | ChangeAttitude
+    | QuestStepOp
+    | JoinFaction
     | Reveal
     | MoveParty
     | PassTime

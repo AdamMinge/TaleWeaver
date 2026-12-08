@@ -239,6 +239,8 @@ entities = Table(
     Column("status", Text, nullable=False),
     Column("attitude", Text, nullable=True),
     Column("place_id", Text, nullable=True),
+    Column("faction_id", Text, nullable=True),
+    Column("steps", JSONB, nullable=False, server_default=text("'[]'::jsonb")),
     Column("sheet", JSONB, nullable=True),
     Column("shop", JSONB, nullable=True),
     Column("created_turn", Integer, nullable=False),

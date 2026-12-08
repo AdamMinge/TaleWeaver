@@ -27,6 +27,7 @@ class Budgets:
     place: int = 400
     people: int = 800
     threads: int = 600
+    factions: int = 300
     bag: int = 300
     summaries: int = 600
     facts: int = 800
@@ -69,6 +70,10 @@ def _sheet_line(sheet: CharacterSheet, state: TurnState) -> str:
     )
 
 
+def _member_of(entity: Entity) -> str:
+    return f", of {entity.faction_id}" if entity.faction_id else ""
+
+
 def _trades(entity: Entity, state: TurnState) -> str:
     """A merchant's wares, as the GM sees them: " · trades: Potion \u00d73"."""
     if entity.shop is None:
@@ -104,6 +109,7 @@ class ContextBuilder:
             ("Place", _cut(self._place(state), b.place)),
             ("People here", _cut(self._people(state), b.people)),
             ("Threads and quests", _cut(self._threads(state), b.threads)),
+            ("Factions", _cut(self._factions(state), b.factions)),
             ("Story so far", _cut("\n".join(memory.summaries) or "nothing yet", b.summaries)),
             ("Relevant facts", self._facts(memory, b.facts)),
             ("Recent turns", self._recent(recent, b.recent)),
@@ -138,17 +144,25 @@ class ContextBuilder:
         here = state.state.location_id
         lines = [
             f"- {_mark(e)}{e.id}: {e.name} ({e.attitude or 'no attitude'}"
-            f"{', has a sheet' if e.sheet else ''}) — {e.summary}{_trades(e, state)}"
+            f"{', has a sheet' if e.sheet else ''}{_member_of(e)}) — {e.summary}"
+            f"{_trades(e, state)}"
             for e in self._of(state, EntityKind.PERSON)
             if here is not None and e.place_id == here and e.id not in state.party
         ]
         return "\n".join(lines) or "no one"
 
     def _threads(self, state: TurnState) -> str:
+        lines = []
+        for e in state.entities.values():
+            if e.kind in (EntityKind.THREAD, EntityKind.QUEST) and e.status == EntityStatus.ACTIVE:
+                lines.append(f"{_mark(e)}{e.id}: {e.name} ({e.kind}) — {e.summary}")
+                lines += [f"  [{'x' if s.done else ' '}] {s.text}" for s in e.steps]
+        return "\n".join(lines) or "none"
+
+    def _factions(self, state: TurnState) -> str:
         lines = [
-            f"{_mark(e)}{e.id}: {e.name} ({e.kind}) — {e.summary}"
-            for e in state.entities.values()
-            if e.kind in (EntityKind.THREAD, EntityKind.QUEST) and e.status == EntityStatus.ACTIVE
+            f"- {_mark(e)}{e.id}: {e.name} (standing: {e.attitude or 'neutral'}) — {e.summary}"
+            for e in self._of(state, EntityKind.FACTION)
         ]
         return "\n".join(lines) or "none"
 

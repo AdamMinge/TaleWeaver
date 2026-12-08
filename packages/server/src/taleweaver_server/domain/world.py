@@ -28,6 +28,19 @@ class EntityStatus(StrEnum):
     GONE = "gone"
 
 
+MAX_STEPS: Final = 8  # a quest's steps, done ones included
+MAX_STEP_CHARS: Final = 160
+
+
+class QuestStep(BaseModel):
+    """One thing a quest needs done, as the party knows it."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    text: str
+    done: bool = False
+
+
 class Entity(BaseModel):
     """Someone or something the story keeps track of. A secret one appears only in the GM's
     context until it is revealed."""
@@ -41,12 +54,27 @@ class Entity(BaseModel):
     summary: str
     secret: bool = False
     status: EntityStatus = EntityStatus.ACTIVE
-    attitude: Attitude | None = None  # people: how they feel about the party
+    attitude: Attitude | None = None  # people: how they feel; factions: the party's standing
     place_id: str | None = None  # where a person or faction is
+    faction_id: str | None = None  # people: the faction they belong to
+    steps: tuple[QuestStep, ...] = ()  # quests: what's needed, in the order it was learnt
     sheet: CharacterSheet | None = None  # people who can be rolled against or recruited
     shop: dict[str, int] | None = None  # a merchant's wares: item id -> count left (0: sold out)
     created_turn: int
     updated_turn: int
+
+
+ATTITUDES: Final = tuple(Attitude)  # warmest first
+
+
+def leaning(person: Entity, faction: Entity | None) -> Attitude:
+    """How a person treats the party: their own attitude (neutral if none), moved one step
+    toward the party's standing with their faction."""
+    own = person.attitude or Attitude.NEUTRAL
+    if faction is None or faction.attitude is None:
+        return own
+    i, j = ATTITUDES.index(own), ATTITUDES.index(faction.attitude)
+    return ATTITUDES[i + (j > i) - (j < i)]
 
 
 def names_a_secret(text: str, entities: Iterable[Entity]) -> bool:

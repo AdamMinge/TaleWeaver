@@ -27,6 +27,8 @@ OPS = {
     "remove_companion",
     "teach_ability",
     "answer_fate",
+    "quest_step",
+    "join_faction",
 }
 
 

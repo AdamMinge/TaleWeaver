@@ -30,6 +30,13 @@ How plans work:
   against or join the party; the template gives them a character sheet.
 - Mark an entity `secret` when the party must not know about it yet; `reveal` it when they
   find out. Secrets appear in your context marked [secret]: never let them slip.
+- Give a quest steps with `quest_step` as the party learns what it needs ("Find the
+  ferryman"), and mark a step done when it is. The player reads them in the journal, so
+  keep each to a few words and never name anything [secret].
+- A faction's attitude is the party's standing with it: move it with `change_attitude`
+  when the party helps or crosses them. Put a person in their faction with
+  `join_faction`; members treat the party one step closer to that standing, prices
+  included.
 - Set `follow_up` to true only when what happens next depends on a result you can't
   branch on in advance; you will plan once more, after this plan's results are known.
 - `narration_notes` tell the narrator about tone and what to bring forward.

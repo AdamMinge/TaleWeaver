@@ -9,13 +9,24 @@ from taleweaver_server.domain.plan import (
     AnswerFate,
     ChangeAttitude,
     CreateEntity,
+    JoinFaction,
     MoveParty,
     PassTime,
+    QuestStepOp,
     Rest,
     Reveal,
     UpdateEntity,
 )
-from taleweaver_server.domain.world import ENTITY_ID, Entity, EntityKind, EntityStatus
+from taleweaver_server.domain.world import (
+    ENTITY_ID,
+    MAX_STEP_CHARS,
+    MAX_STEPS,
+    Entity,
+    EntityKind,
+    EntityStatus,
+    QuestStep,
+    names_a_secret,
+)
 
 from ..state import TurnState
 from ._base import (
@@ -44,9 +55,10 @@ def _create_entity(op: CreateEntity, state: TurnState) -> Applied:
     if op.id in state.entities or op.id in state.party:
         raise OpRejectedError(f"id '{op.id}' is taken")
     _place(state, op.place)
-    person = op.kind == EntityKind.PERSON
-    if not person and (op.attitude != "none" or op.template):
-        raise OpRejectedError("only people have an attitude or a template")
+    if op.template and op.kind != EntityKind.PERSON:
+        raise OpRejectedError("only people have a template")
+    if op.attitude != "none" and op.kind not in (EntityKind.PERSON, EntityKind.FACTION):
+        raise OpRejectedError("only people and factions have an attitude")
     sheet = _template_sheet(op.template, op.id, op.name, state) if op.template else None
     entity = Entity(
         game_id=state.game.id,
@@ -96,10 +108,65 @@ def _update_entity(op: UpdateEntity, state: TurnState) -> Applied:
 @resolves(ChangeAttitude)
 def _change_attitude(op: ChangeAttitude, state: TurnState) -> Applied:
     entity = _entity(state, op.id)
+    if entity.kind == EntityKind.FACTION:
+        _touch(state, entity, attitude=op.attitude)
+        heard = not entity.secret and entity.attitude != op.attitude
+        lines = (_change(f"Standing with {entity.name}: {op.attitude}"),) if heard else ()
+        return Applied(f"the party's standing with {entity.name} is now {op.attitude}", lines)
     if entity.kind != EntityKind.PERSON:
-        raise OpRejectedError(f"'{op.id}' is not a person")
+        raise OpRejectedError(f"'{op.id}' is not a person or a faction")
     _touch(state, entity, attitude=op.attitude)
     return Applied(f"{entity.name} is now {op.attitude} towards the party")
+
+
+@resolves(QuestStepOp)
+def _quest_step(op: QuestStepOp, state: TurnState) -> Applied:
+    quest = _entity(state, op.quest)
+    if quest.kind != EntityKind.QUEST:
+        raise OpRejectedError(f"'{op.quest}' is not a quest")
+    if quest.status != EntityStatus.ACTIVE:
+        raise OpRejectedError(f"the quest '{op.quest}' is over")
+    text = " ".join(op.step.split())
+    if not text or len(text) > MAX_STEP_CHARS:
+        raise OpRejectedError(f"a step is 1 to {MAX_STEP_CHARS} characters")
+    if not quest.secret and names_a_secret(text, state.entities.values()):
+        raise OpRejectedError("the party would read this step: it can't name a [secret]")
+    steps = list(quest.steps)
+    at = next((i for i, s in enumerate(steps) if s.text.casefold() == text.casefold()), None)
+    if at is None:
+        if len(steps) >= MAX_STEPS:
+            raise OpRejectedError(f"a quest has at most {MAX_STEPS} steps")
+        steps.append(QuestStep(text=text, done=op.done))
+    elif steps[at].done == op.done:
+        raise OpRejectedError(f"that step is already {'done' if op.done else 'open'}")
+    else:
+        text = steps[at].text
+        steps[at] = QuestStep(text=text, done=op.done)
+    _touch(state, quest, steps=tuple(steps))
+    if op.done:
+        summary, line = f"step done on {quest.name}: {text}", f"\u2713 {quest.name}: {text}"
+    else:
+        summary, line = f"open step on {quest.name}: {text}", f"Next for {quest.name}: {text}"
+    return Applied(summary, () if quest.secret else (_change(line),))
+
+
+@resolves(JoinFaction)
+def _join_faction(op: JoinFaction, state: TurnState) -> Applied:
+    person = _entity(state, op.id)
+    if person.kind != EntityKind.PERSON:
+        raise OpRejectedError(f"'{op.id}' is not a person")
+    if not op.faction:
+        if person.faction_id is None:
+            raise OpRejectedError(f"{person.name} belongs to no faction")
+        _touch(state, person, faction_id=None)
+        return Applied(f"{person.name} leaves their faction")
+    faction = _entity(state, op.faction)
+    if faction.kind != EntityKind.FACTION:
+        raise OpRejectedError(f"'{op.faction}' is not a faction")
+    if person.faction_id == faction.id:
+        raise OpRejectedError(f"{person.name} already belongs to {faction.name}")
+    _touch(state, person, faction_id=faction.id)
+    return Applied(f"{person.name} belongs to {faction.name}")
 
 
 @resolves(Reveal)

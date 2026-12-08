@@ -20,7 +20,7 @@ from taleweaver_server.application.commands import (
 from taleweaver_server.application.games import NewGame
 from taleweaver_server.domain.memory import Fact
 from taleweaver_server.domain.models import User, UserRole
-from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
+from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus, QuestStep
 
 
 @dataclass
@@ -559,3 +559,35 @@ async def test_luck_arms_the_next_roll_and_puts_it_away_again() -> None:
         await uow.games.save_state(state.model_copy(update={"luck": 0}))
         await uow.commit()
     assert "no luck left" in (await t.error("/luck")).message
+
+
+async def test_the_journal_shows_steps_and_standing_and_the_codex_who_belongs_where() -> None:
+    t = await world_table()
+    async with memory_uow_factory(t.m.store)() as uow:
+        wagons = await uow.entities.get(t.game_id, "wagons")
+        steps = (
+            QuestStep(text="Find the ferryman", done=True),
+            QuestStep(text="Cross the marsh"),
+            QuestStep(text="Ask the Smuggler"),  # names a secret: never shown
+        )
+        await uow.entities.put(wagons.model_copy(update={"steps": steps}))
+        guild = await uow.entities.get(t.game_id, "guild")
+        await uow.entities.put(guild.model_copy(update={"attitude": Attitude.UNFRIENDLY}))
+        for id in ("haske", "smuggler"):
+            person = await uow.entities.get(t.game_id, id)
+            await uow.entities.put(person.model_copy(update={"faction_id": "guild"}))
+        await uow.commit()
+    journal = await t.panel("/journal")
+    no_secrets(journal)
+    at = journal.rows.index(("Find the Wagons", "about Find the Wagons"))
+    assert journal.rows[at + 1 : at + 3] == [
+        ("· Find the ferryman", "done"),
+        ("· Cross the marsh", "to do"),
+    ]
+    assert journal.rows[-2:] == [("Standing", ""), ("The Guild", "unfriendly")]
+    guild_entry = await t.panel("/codex guild")
+    no_secrets(guild_entry)
+    assert ("Standing", "unfriendly") in guild_entry.rows
+    assert ("Members", "Old Haske") in guild_entry.rows  # the smuggler is still a secret
+    assert ("Faction", "The Guild") in (await t.panel("/codex haske")).rows
+    assert ("· Cross the marsh", "to do") in (await t.panel("/codex wagons")).rows
