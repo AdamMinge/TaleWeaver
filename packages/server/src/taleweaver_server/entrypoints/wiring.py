@@ -2,17 +2,21 @@
 
 import logging
 import secrets
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from uuid import UUID
 
 import anthropic
 import openai
+from pydantic import SecretStr
 
 from taleweaver_server.adapters.embeddings.fastembed import FastEmbedder
 from taleweaver_server.adapters.images.comfyui import ComfyUI
 from taleweaver_server.adapters.llm.anthropic import AnthropicLLM
+from taleweaver_server.adapters.llm.local import LocalLLM
 from taleweaver_server.adapters.llm.openai import OpenAILLM
 from taleweaver_server.adapters.llm.replay import ReplayLLM
+from taleweaver_server.adapters.llm.router import RoutedLLM
 from taleweaver_server.adapters.sandbox.files import SCENARIOS_DIR, FileScenarios
 from taleweaver_server.application.accounts import (
     Authenticate,
@@ -104,7 +108,7 @@ from taleweaver_server.application.settings_admin import (
     SettingsView,
 )
 from taleweaver_server.application.trade import TradeService
-from taleweaver_server.config import Settings
+from taleweaver_server.config import Settings, available_providers
 from taleweaver_server.domain.llm import LLMClient
 from taleweaver_server.domain.memory import JobKind
 from taleweaver_server.domain.ports import (
@@ -259,31 +263,60 @@ def defaults_for(settings: Settings) -> Defaults:
     )
 
 
-def keys_set(settings: Settings) -> dict[str, bool]:
-    """Whether each provider's API key is set: the panel shows this, never a key."""
-    keys = {"anthropic": settings.anthropic_api_key, "openai": settings.openai_api_key}
-    return {name: key is not None and bool(key.get_secret_value()) for name, key in keys.items()}
+def providers_set(settings: Settings) -> dict[str, bool]:
+    """Whether each provider is set up (a key, or the local URL): the panel shows this,
+    never a key."""
+    found = available_providers(settings)
+    return {name: name in found for name in ("anthropic", "openai", "local")}
+
+
+def _secret(key: SecretStr | None) -> str:
+    return key.get_secret_value() if key is not None else ""
+
+
+def _clients(settings: Settings) -> dict[str, LLMClient]:
+    found = available_providers(settings)
+    clients: dict[str, LLMClient] = {}
+    if "anthropic" in found:
+        key = _secret(settings.anthropic_api_key)
+        clients["anthropic"] = AnthropicLLM(anthropic.AsyncAnthropic(api_key=key))
+    if "openai" in found:
+        clients["openai"] = OpenAILLM(openai.AsyncOpenAI(api_key=_secret(settings.openai_api_key)))
+    if "local" in found:
+        client = openai.AsyncOpenAI(
+            base_url=settings.local_url.strip(),
+            api_key=_secret(settings.local_api_key) or "local",
+            timeout=settings.local_timeout,
+            max_retries=0,  # the brain retries; a busy local GPU shouldn't be asked three times
+        )
+        clients["local"] = LocalLLM(client, reasoning_effort=settings.local_reasoning_effort)
+    return clients
 
 
 def build_llm(settings: Settings) -> LLMClient | None:
-    """The configured model client, or None when there is none (the GM stays off)."""
+    """A client over every provider set up, or None when the GM stays off."""
     if settings.llm_provider == "none":
         log.info("GM disabled: TALEWEAVER_LLM_PROVIDER is none")
         return None
     if settings.llm_provider == "replay":  # tests only: config refuses it in prod
         log.info("GM replays %s", settings.replay_script)
         return ReplayLLM.from_file(settings.replay_script)
-    if settings.llm_provider == "openai":
-        key = settings.openai_api_key
-        if key is None or not key.get_secret_value():
-            log.info("GM disabled: TALEWEAVER_OPENAI_API_KEY is not set")
-            return None
-        return OpenAILLM(openai.AsyncOpenAI(api_key=key.get_secret_value()))
-    key = settings.anthropic_api_key
-    if key is None or not key.get_secret_value():
-        log.info("GM disabled: TALEWEAVER_ANTHROPIC_API_KEY is not set")
+    clients = _clients(settings)
+    if not clients:
+        log.info("GM disabled: no provider is set up (an API key or TALEWEAVER_LOCAL_URL)")
         return None
-    return AnthropicLLM(anthropic.AsyncAnthropic(api_key=key.get_secret_value()))
+    if settings.llm_provider not in clients:
+        log.info("GM disabled: the default provider %s isn't set up", settings.llm_provider)
+        return None
+    return RoutedLLM(clients, default=settings.llm_provider)
+
+
+def local_lister(llm: LLMClient | None) -> Callable[[], Awaitable[list[str]]] | None:
+    """How to ask the local server for its models, when there is one."""
+    if not isinstance(llm, RoutedLLM):
+        return None
+    local = llm.clients.get("local")
+    return local.models if isinstance(local, LocalLLM) else None
 
 
 def build_embedder(settings: Settings) -> Embedder | None:
@@ -419,7 +452,9 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         show_entry=ShowEntry(uow_factory, previews),
         set_default_pack=SetDefaultPack(uow_factory, clock, live),
         live=live,
-        settings_view=SettingsView(uow_factory, live, settings.llm_provider, keys_set(settings)),
+        settings_view=SettingsView(
+            uow_factory, live, settings.llm_provider, providers_set(settings)
+        ),
         save_models=SaveModels(uow_factory, clock, live, settings.llm_provider),
         save_prices=SavePrices(uow_factory, clock, live),
         save_default_limits=SaveDefaultLimits(uow_factory, clock, live),

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import uuid4
@@ -242,3 +243,21 @@ def test_local_models_are_free_and_unknown_ones_still_dear() -> None:
     usage = LLMUsage(1_000_000, 1_000_000)
     assert cost_of(usage, "local/qwen3:8b", PRICES) == 0
     assert cost_of(usage, "mystery-model", PRICES) > 0
+
+
+async def test_usage_is_recorded_under_the_models_provider() -> None:
+    from taleweaver_server.adapters.llm.router import RoutedLLM
+
+    store = MemoryStore()
+    local = ScriptedLLM([Answer(ok=True)], model="local/x")
+    cloud = ScriptedLLM(["Rain."], model="gpt-6-luna")
+    local.provider, cloud.provider = "local", "openai"
+    routed = RoutedLLM({"local": local, "openai": cloud}, default="openai")
+    llm = MeteredLLM(
+        routed, memory_uow_factory(store), FakeClock(NOW), LIVE, user_id=uuid4(), game_id=None
+    )
+    await llm.structured(replace(CALL, model="local/x"), PROMPT, Answer)
+    await llm.stream_text(replace(CALL, model="gpt-6-luna"), PROMPT, _ignore)
+    rows = sorted((r.provider, r.model, r.cost_usd) for r in store.data.usage.values())
+    assert rows[0] == ("local", "local/x", Decimal(0))
+    assert rows[1][:2] == ("openai", "gpt-6-luna")

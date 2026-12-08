@@ -173,7 +173,7 @@ class MeteredLLM:
                     user_id=self._user_id,
                     game_id=self._game_id,
                     role=call.role,
-                    provider=self.provider,
+                    provider=provider_named_by(entry.model) or self.provider,
                     model=entry.model,
                     usage=entry.usage,
                     cost_usd=cost_of(entry.usage, entry.model, prices),

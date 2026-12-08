@@ -3,14 +3,21 @@ from decimal import Decimal
 import pytest
 from fakes import PlainHasher, memory_uow_factory
 from taleweaver_server.adapters.llm.anthropic import AnthropicLLM
+from taleweaver_server.adapters.llm.router import RoutedLLM
 from taleweaver_server.config import load_settings
-from taleweaver_server.entrypoints.wiring import build_llm, build_services
+from taleweaver_server.entrypoints.wiring import (
+    build_llm,
+    build_services,
+    local_lister,
+    providers_set,
+)
 
 BASE = {
     "database_url": "postgresql+asyncpg://u:p@h/db",
     "token_secret": "t" * 40,
     "_env_file": None,
 }
+BOTH_OFF = load_settings(**BASE, llm_provider="none")
 
 
 def test_build_llm_without_key_is_none() -> None:
@@ -22,8 +29,44 @@ def test_build_llm_without_key_is_none() -> None:
 
 def test_build_llm_with_key_builds_anthropic() -> None:
     llm = build_llm(load_settings(**BASE, anthropic_api_key="sk-test-not-real"))
-    assert isinstance(llm, AnthropicLLM)
+    assert isinstance(llm, RoutedLLM) and llm.provider == "anthropic"
+    assert isinstance(llm.clients["anthropic"], AnthropicLLM)
     assert "sk-test-not-real" not in repr(llm)
+
+
+def test_build_llm_routes_every_available_provider() -> None:
+    from taleweaver_server.adapters.llm.local import LocalLLM
+
+    both = load_settings(
+        **BASE, llm_provider="openai", openai_api_key="test-key-not-real", local_url="http://o/v1"
+    )
+    llm = build_llm(both)
+    assert isinstance(llm, RoutedLLM) and set(llm.clients) == {"openai", "local"}
+    assert isinstance(llm.clients["local"], LocalLLM) and llm.provider == "openai"
+    assert local_lister(llm) is not None and local_lister(build_llm(BOTH_OFF)) is None
+    assert build_llm(load_settings(**BASE, llm_provider="none", local_url="http://o/v1")) is None
+    assert providers_set(both) == {"anthropic": False, "openai": True, "local": True}
+
+
+def test_a_local_only_server_runs_on_local_models() -> None:
+    settings = load_settings(
+        **BASE,
+        llm_provider="local",
+        local_url="http://o/v1",
+        main_model="local/qwen3:8b",
+        cheap_model="local/qwen3:4b",
+    )
+    llm = build_llm(settings)
+    assert isinstance(llm, RoutedLLM) and set(llm.clients) == {"local"}
+    assert local_lister(llm) is not None
+
+
+def test_the_gm_is_off_when_its_default_provider_isnt_set_up(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level("INFO"):
+        assert build_llm(load_settings(**BASE, local_url="http://o/v1")) is None
+    assert "the default provider anthropic isn't set up" in caplog.text
 
 
 def test_services_expose_models_and_check_spend() -> None:
@@ -78,11 +121,12 @@ def test_build_llm_openai_with_and_without_a_key(caplog: pytest.LogCaptureFixtur
     llm = build_llm(
         load_settings(**BASE, llm_provider="openai", openai_api_key="test-key-not-real")
     )
-    assert isinstance(llm, OpenAILLM) and llm.provider == "openai"
+    assert isinstance(llm, RoutedLLM) and llm.provider == "openai"
+    assert isinstance(llm.clients["openai"], OpenAILLM)
     with caplog.at_level("INFO"):
         missing = build_llm(load_settings(**BASE, llm_provider="openai", openai_api_key=""))
     assert missing is None
-    assert "TALEWEAVER_OPENAI_API_KEY" in caplog.text and "test-key-not-real" not in caplog.text
+    assert "no provider is set up" in caplog.text and "test-key-not-real" not in caplog.text
 
 
 @pytest.mark.parametrize("with_generator", [True, False])
