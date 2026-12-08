@@ -13,7 +13,7 @@ from taleweaver_protocol import (
 from taleweaver_server.application.views import user_info
 from taleweaver_server.domain.models import UserRole
 
-from .deps import SESSION_COOKIE, ServicesDep, TokenDep, UserDep
+from .deps import SESSION_COOKIE, ServicesDep, TokenDep, UserDep, client_address
 
 router = APIRouter()
 
@@ -36,8 +36,10 @@ def _set_session(request: Request, response: Response, token: str) -> None:
 
 
 @router.post("/auth/login")
-async def login(body: LoginRequest, services: ServicesDep) -> TokenResponse:
-    user, token = await services.login.execute(body.username, body.password)
+async def login(body: LoginRequest, request: Request, services: ServicesDep) -> TokenResponse:
+    user, token = await services.login.execute(
+        body.username, body.password, client=client_address(request)
+    )
     return TokenResponse(token=token, user=user_info(user, pictures=services.pictures.on))
 
 
@@ -58,7 +60,9 @@ async def session_login(
     body: LoginRequest, request: Request, response: Response, services: ServicesDep
 ) -> UserInfo:
     """Log in from a browser: the token goes into the session cookie, never the page."""
-    user, token = await services.login.execute(body.username, body.password)
+    user, token = await services.login.execute(
+        body.username, body.password, client=client_address(request)
+    )
     _set_session(request, response, token)
     return user_info(user, pictures=services.pictures.on)
 

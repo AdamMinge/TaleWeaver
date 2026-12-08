@@ -22,6 +22,11 @@ WEB_HEADER = ("x-taleweaver", "web")
 NOT_LOGGED_IN = "not logged in"
 
 
+def client_address(request: Request) -> str:
+    """Who is asking, for the login throttle (the proxy's view when behind one)."""
+    return request.client.host if request.client else ""
+
+
 def get_services(request: Request) -> Services:
     services: Services = request.app.state.services
     return services

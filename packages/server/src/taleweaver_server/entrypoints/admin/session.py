@@ -1,4 +1,5 @@
-"""The admin session: an auth token in a cookie, admins only, and a CSRF token per session."""
+"""The admin session: an admin-scoped token in a cookie (12 hours idle, a week at most),
+admins only, and a CSRF token per session."""
 
 import hashlib
 import hmac
@@ -49,7 +50,7 @@ async def admin_session(request: Request) -> AdminSession:
         raise NotSignedInError
     services: Services = request.app.state.services
     try:
-        user = await services.authenticate.execute(raw)
+        user = await services.authenticate.execute(raw, scope="admin")
     except UnauthorizedError:
         raise NotSignedInError from None
     if user.role != UserRole.ADMIN or user.disabled:

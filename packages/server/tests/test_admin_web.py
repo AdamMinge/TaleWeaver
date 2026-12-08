@@ -954,3 +954,19 @@ def test_a_form_parsed_by_the_csrf_check_is_closed(monkeypatch: Any) -> None:
         follow_redirects=False,
     )
     assert closed  # logout takes no form fields: the CSRF check's parse is closed too
+
+
+def test_an_admins_play_token_does_not_open_the_panel() -> None:
+    s = site()
+
+    async def token() -> str:
+        _, raw = await s.m.services.login.execute("root", PASSWORD)  # a play sign-in
+        return raw
+
+    s.client.cookies.set("tw_admin", asyncio.run(token()), path="/admin")
+    assert s.client.get("/admin", follow_redirects=False).status_code == 303
+
+
+def test_the_admin_cookie_lasts_a_week_at_most() -> None:
+    cookie = site().login().headers["set-cookie"]
+    assert "Max-Age=604800" in cookie

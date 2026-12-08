@@ -165,6 +165,7 @@ auth_tokens = Table(
     Column("token_hash", Text, nullable=False, unique=True),
     Column("created_at", TIMESTAMP, nullable=False),
     Column("last_used_at", TIMESTAMP, nullable=False),
+    Column("scope", Text, nullable=False, server_default=text("'play'")),
 )
 
 invites = Table(

@@ -5,12 +5,14 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from taleweaver_server.application.accounts import ADMIN_LIFETIME
 from taleweaver_server.domain.errors import (
     TooManyAttemptsError,
     UnauthorizedError,
 )
 from taleweaver_server.domain.models import UserRole
 
+from ...api.deps import client_address
 from ..session import COOKIE, LOGIN, PATH
 from ._common import (
     ADMINS_ONLY,
@@ -36,7 +38,9 @@ async def login(
 ) -> Response:
     services = _services(request)
     try:
-        user, raw = await services.login.execute(username, password)
+        user, raw = await services.login.execute(
+            username, password, client=client_address(request), scope="admin"
+        )
     except UnauthorizedError:
         return page(request, "login.html", None, error=WRONG)
     except TooManyAttemptsError as e:
@@ -51,6 +55,7 @@ async def login(
         httponly=True,
         samesite="strict",
         path=PATH,
+        max_age=int(ADMIN_LIFETIME.total_seconds()),
         secure=request.app.state.settings.environment == "prod",
     )
     return response

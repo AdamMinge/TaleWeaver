@@ -3,7 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -162,14 +162,19 @@ class GameState(_Model):
     recap_shown_turn: int = -1
 
 
+TokenScope = Literal["play", "admin"]
+
+
 class AuthToken(_Model):
-    """A login token, stored only as its HMAC."""
+    """A login token, stored only as its HMAC. An admin-panel sign-in has its own scope:
+    it never works in play, and a play token never opens the admin panel."""
 
     id: UUID
     user_id: UUID
     token_hash: str
     created_at: datetime
     last_used_at: datetime
+    scope: TokenScope = "play"
 
 
 class Invite(_Model):
