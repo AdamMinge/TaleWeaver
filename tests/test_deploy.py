@@ -232,3 +232,22 @@ def test_the_api_stays_one_process() -> None:
         api = yaml.safe_load((ROOT / "deploy" / name).read_text())["services"]["api"]
         assert "replicas" not in api.get("deploy", {}), name
         assert "scale" not in api, name
+
+
+class _ComposeLoader(yaml.SafeLoader):
+    """Reads Compose's `!override` tag as the value it carries."""
+
+
+_ComposeLoader.add_constructor(
+    "!override",
+    lambda loader, node: loader.construct_sequence(node),  # type: ignore[arg-type]
+)
+
+
+def test_the_home_network_file_only_opens_the_api_to_the_lan() -> None:
+    lan = yaml.load((DEPLOY / "compose.lan.yml").read_text(), Loader=_ComposeLoader)
+    assert lan["services"] == {"api": {"ports": ["0.0.0.0:8000:8000"]}}
+    assert "ports: !override" in (DEPLOY / "compose.lan.yml").read_text()  # replaced, not added
+    notes = (ROOT / "docs" / "deploy.md").read_text()
+    assert "docker compose -f deploy/compose.yml -f deploy/compose.lan.yml up -d" in notes
+    assert "bypass the host's firewall" in notes

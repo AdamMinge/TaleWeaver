@@ -165,6 +165,31 @@ them as "older style" and can remake them.
 **Another checkpoint.** Put any SDXL `.safetensors` file into the `comfy-models` volume's
 `checkpoints/` folder and name it in `TALEWEAVER_IMAGES_CHECKPOINT`.
 
+## On your home network
+
+For playing at home with no domain and no HTTPS: the dev stack, opened to the other
+devices on your Wi-Fi. `deploy/compose.lan.yml` publishes the api on every address of
+the host instead of only `127.0.0.1`:
+
+```bash
+docker compose -f deploy/compose.yml -f deploy/compose.lan.yml up -d --build
+# with pictures: add --profile images, and TALEWEAVER_IMAGES_URL=http://comfyui:8188 in .env
+ip -4 addr show   # this machine's address on the Wi-Fi, such as 192.168.1.20
+```
+
+Players open `http://<that address>:8000` (the admin panel is at `/admin`). Nothing else
+needs changing: outside production the login cookie works over plain http, and the
+game's WebSocket accepts a page opened by the host's address, as it checks only that the
+page and the server name the same host. The router may give the host another address
+later; reserve one in its settings to keep the link.
+
+- Only on a network you trust. Docker's published ports bypass the host's firewall (ufw
+  doesn't block them), so anyone on the Wi-Fi reaches the login page, and plain http
+  carries passwords unencrypted. On a café's or a hotel's Wi-Fi, or to play away from
+  home, use Tailscale (below) instead.
+- ComfyUI stays on `127.0.0.1`: it has no password, and only the picture worker, inside
+  Docker, needs it.
+
 ## Other ways to reach it
 
 The Compose file is the same; only the front changes.

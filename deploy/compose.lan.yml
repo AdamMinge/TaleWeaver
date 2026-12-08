@@ -1,0 +1,10 @@
+# The dev stack on your home network: phones and other computers on the same Wi-Fi open
+# http://<this machine's address>:8000. Use it with the dev file:
+#   docker compose -f deploy/compose.yml -f deploy/compose.lan.yml up -d --build
+# Docker's published ports bypass the host's firewall, and plain http carries passwords
+# unencrypted: only on a network you trust (see "On your home network" in docs/deploy.md).
+# ComfyUI stays on 127.0.0.1: it has no password, and only the picture worker needs it.
+services:
+  api:
+    ports: !override  # replaces the dev file's 127.0.0.1 binding (Compose 2.24 or later)
+      - "0.0.0.0:8000:8000"
