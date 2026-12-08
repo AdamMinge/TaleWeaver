@@ -1,49 +1,233 @@
-# TaleWeaver
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="TaleWeaver: a tabletop RPG with an AI game master" width="100%">
+</p>
 
-A tabletop role-playing game with an AI game master, hosted on a server and played in a
-browser. A strict rules engine decides every roll, and the model narrates.
+<p align="center">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-d1a24a?style=flat-square&labelColor=13110d">
+  <img alt="React 19 and TypeScript" src="https://img.shields.io/badge/web-React%2019%20%C2%B7%20TypeScript-d1a24a?style=flat-square&labelColor=13110d">
+  <img alt="FastAPI and Postgres" src="https://img.shields.io/badge/server-FastAPI%20%C2%B7%20Postgres%20%2B%20pgvector-d1a24a?style=flat-square&labelColor=13110d">
+  <img alt="Anthropic or OpenAI" src="https://img.shields.io/badge/GM-Anthropic%20%C2%B7%20OpenAI-d1a24a?style=flat-square&labelColor=13110d">
+  <img alt="ComfyUI pictures" src="https://img.shields.io/badge/pictures-ComfyUI%20%C2%B7%20SDXL-d1a24a?style=flat-square&labelColor=13110d">
+</p>
 
-## Quick start (development)
+<p align="center">
+  <b>A game master that never forgets, never cheats, and is ready at three in the morning.</b><br>
+  TaleWeaver hosts tabletop role-playing games in the browser. A strict rules engine settles
+  every roll, every blow and every coin, and the model plans the scene and tells it.
+</p>
+
+<p align="center">
+  <a href="#-features">Features</a> ·
+  <a href="#-a-look-around">A look around</a> ·
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-pictures">Pictures</a> ·
+  <a href="#-deploying">Deploying</a> ·
+  <a href="#-how-it-works">How it works</a> ·
+  <a href="#-development">Development</a>
+</p>
+
+---
+
+## ✦ Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**🎲 Fair play: the rules decide, the model narrates**<br>
+Every turn runs **decide → resolve → narrate → record**. The model proposes typed
+operations (checks, payments, items, quests, fights), and the rules engine validates and
+applies each one with the game's seeded dice. The narrator only describes outcomes that
+are already settled, and `/retry` retells a turn without rerolling it.
+
+**⚔️ Tactical fights**<br>
+A turn-order timeline and foe cards. You give every party member's orders, and a tactician
+model plays the bosses. After a win come a loot screen and a narrated aftermath.
+
+**🛒 Shops worth haggling in**<br>
+Wares and your bag sit side by side. Fill a basket of buys and sells, compare an item
+against what someone wears, and haggle once a day with each merchant. One payment settles
+the whole basket.
+
+**🛡️ Gear, levels and camp**<br>
+Gear has slots for the whole party. On level-up you stage points, see a preview, then
+save. In camp you see HP, XP and unspent points at a glance, and the GM judges your rest.
+
+</td>
+<td width="50%" valign="top">
+
+**🧠 A GM with a memory**<br>
+A memory keeper condenses the story as you play, searched with pgvector embeddings, and
+every session opens with a *"Previously…"* recap. Secrets stay hidden from the journal,
+codex and searches until they're revealed.
+
+**🖼️ Pictures in one house style**<br>
+Heroes, people, places, creatures and items are drawn on demand by a local ComfyUI
+(SDXL). Each pack sets its own art style. A picture stays the same once it is made, and
+an admin can make a whole pack's pictures in one batch.
+
+**📜 Content packs**<br>
+Two packs are built in: Warhammer Fantasy and The Witcher. Packs are YAML (careers,
+monsters, items, abilities, setting, art style), versioned and published from the admin
+panel. A converter brings over InfinityRoll packs.
+
+**🏰 Built to host**<br>
+Many players, one game each, with invite codes and daily and monthly budgets per player.
+An admin panel manages users, games, packs, settings and pictures, and `/test` mode loads
+fixed scenarios without spending a cent on a model.
+
+</td>
+</tr>
+</table>
+
+You can also set the narration language, turn suggested moves on or off, choose how often
+to roll, and play with permadeath. Typed commands cover the rest: `/journal`, `/codex`,
+`/places`, `/recall`, `/find`, `/note`, `/sheet`, `/party`, `/cost` and more (`/help` lists
+them all).
+
+## ✦ A look around
+
+> The pictures in these screenshots were drawn live by ComfyUI (SDXL base) in the
+> Warhammer Fantasy pack's style. Without an image service, each portrait is a sigil.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/story.png" alt="The story: narration, dialogue, a roll and suggested moves beside the journal"></td>
+<td width="50%"><img src="docs/screenshots/fight.png" alt="A fight: a party of three against four goblins, with the turn order and the actions"></td>
+</tr>
+<tr>
+<td align="center"><b>The story</b>: narration, coloured dialogue, rolls and suggested moves, with the journal beside them</td>
+<td align="center"><b>A fight</b>: the turn order, foe cards, and orders for each member of the party</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/shop.png" alt="A shop: wares, the party's bag, a basket and haggling"></td>
+<td width="50%"><img src="docs/screenshots/level-up.png" alt="Level up: a point staged on Might, previewed before saving"></td>
+</tr>
+<tr>
+<td align="center"><b>The shop</b>: wares beside the bag, a basket and one haggle a day</td>
+<td align="center"><b>Level up</b>: stage points, preview the change, then save</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/gear.png" alt="Gear: worn slots, the party bag, and a comparison card"></td>
+<td width="50%"><img src="docs/screenshots/camp.png" alt="Camp: the party's HP, XP and unspent points"></td>
+</tr>
+<tr>
+<td align="center"><b>Gear</b>: what's worn, what's in the bag, and how a swap changes things</td>
+<td align="center"><b>Camp</b>: the party at a glance, with gear and level-up a click away</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/spoils.png" alt="Spoils after a won fight"></td>
+<td width="50%"><img src="docs/screenshots/new-game.png" alt="Starting a new game: pack, class, hero name and options"></td>
+</tr>
+<tr>
+<td align="center"><b>Spoils</b>: what the fight left behind</td>
+<td align="center"><b>A new game</b>: pack, class, hero, premise and options</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/admin.png" alt="The admin dashboard"></td>
+<td width="50%"><img src="docs/screenshots/admin-pictures.png" alt="The admin's picture gallery for a pack"></td>
+</tr>
+<tr>
+<td align="center"><b>Admin dashboard</b>: players, spend, jobs and the image service</td>
+<td align="center"><b>Pack gallery</b>: every picture in the pack's style, filtered by kind and state, each one a click from a remake</td>
+</tr>
+</table>
+
+## ✦ Quick start
 
 You need [uv](https://docs.astral.sh/uv/), Node 22 and Docker.
 
 ```bash
-uv sync
-(cd web && npm ci && npx playwright install chromium)
-cp .env.example .env                                  # dev defaults; edit for real use
-docker compose -f deploy/compose.yml up -d --build    # Postgres + the API and the game on localhost:8000
+uv sync                                               # Python workspace and dev tools
+(cd web && npm ci && npx playwright install chromium) # the web client's tools
+cp .env.example .env                                  # dev defaults: add a model key to play with a GM
+docker compose -f deploy/compose.yml up -d --build    # Postgres, the API, the worker and the game
 ```
 
-Open http://localhost:8000 and log in as the admin from `.env`. To work on the web client
-with live reload, run `npm run dev` in `web/` (http://localhost:5173, the API proxied to
-:8000).
+Open **http://localhost:8000** and log in as the admin from `.env`. To play with a GM, set
+`TALEWEAVER_LLM_PROVIDER` and its API key. With no key, `/test` mode still loads every
+screen with fixed scenarios.
 
-## Playing
+> [!TIP]
+> To work on the web client with live reload, run `npm --prefix web run dev`. It serves
+> http://localhost:5173 and sends API calls to :8000.
 
-Open your server's address in a browser, log in (or use an invite code), then start or
-continue a game. There is nothing to install.
+## ✦ Pictures
 
-## Deploying
-
-`deploy/compose.prod.yml` runs Postgres, the API, the worker and Caddy (automatic
-HTTPS). See [docs/deploy.md](docs/deploy.md) for setup, backups and the alternatives
-(Cloudflare Tunnel, Tailscale).
-
-## Pictures
-
-With an NVIDIA GPU, TaleWeaver draws its people, places, creatures and items with a local
-ComfyUI (SDXL), each pack in its own art style:
-`docker compose -f deploy/compose.yml --profile images up -d --build`, with
-`TALEWEAVER_IMAGES_URL=http://comfyui:8188` in `.env`. The GPU can also be on another
-machine, reached over Tailscale. See "Pictures" in [docs/deploy.md](docs/deploy.md).
-
-## Tests
+With an NVIDIA GPU, TaleWeaver draws its world with a local
+[ComfyUI](https://github.com/comfyanonymous/ComfyUI) running SDXL:
 
 ```bash
-uv run pytest -q                                # everything (needs Docker), the web client's too
-uv run pytest -q -m "not docker and not slow"   # the quick loop
-npm --prefix web test                           # the web client's unit tests alone
+# in .env: TALEWEAVER_IMAGES_URL=http://comfyui:8188
+docker compose -f deploy/compose.yml --profile images up -d --build
 ```
 
-The design lives in `docs/superpowers/specs/`, and the build plans are in
-`docs/superpowers/plans/`.
+- **On demand.** A picture is queued the first time someone needs it, and it fades in
+  over the sigil once it's ready. Nothing is drawn up front.
+- **One style per pack.** The `art:` section of `pack.yml` sets the style, the things to
+  avoid, and the framing for each kind (person, creature, place, faction, item, class).
+- **Stable.** A picture is keyed by what it shows and seeded from that key, so the same
+  wolf looks the same in every fight, until an admin remakes it.
+- **The admin decides.** For each pack the admin can make everything that's missing,
+  remake pictures drawn in an older style, retry failures, or stop the queue.
+- **A GPU at home, a server elsewhere.** A cheap hosted server can use your own GPU over
+  Tailscale. See [Pictures in docs/deploy.md](docs/deploy.md#pictures).
+
+## ✦ Deploying
+
+`deploy/compose.prod.yml` runs Postgres, the API, the worker and Caddy, which provides
+HTTPS automatically. [docs/deploy.md](docs/deploy.md) covers:
+
+- configuring and starting the server
+- invite codes for players
+- updates
+- nightly backups and restores
+- other ways to reach the server: Cloudflare Tunnel or Tailscale
+
+To compare models on cost, speed and reliability before choosing one, see the GM bench
+in [docs/bench.md](docs/bench.md).
+
+## ✦ How it works
+
+```mermaid
+flowchart LR
+    B["🌐 Browser<br/>React · TypeScript"] -- "REST + WebSocket" --> API
+    subgraph S["taleweaver-server"]
+        API["entrypoints<br/>API · admin · worker"] --> APP["application<br/>the GM brain · fights · trade · pictures"]
+        APP --> DOM["domain<br/>models · ports"]
+        ADP["adapters<br/>db · llm · images · embeddings"] --> APP
+    end
+    APP --> ENG["taleweaver-engine<br/>pure rules · seeded dice"]
+    API --> PROTO["taleweaver-protocol<br/>wire messages"]
+    ADP --> PG[("Postgres<br/>+ pgvector")]
+    ADP --> LLM["Anthropic / OpenAI"]
+    ADP --> COMFY["ComfyUI · SDXL"]
+```
+
+| Part | What it is |
+|---|---|
+| `packages/protocol` | Wire messages and view models (pydantic only). The web client's TypeScript types are generated from it. |
+| `packages/engine` | The pure rules: dice, checks, combat, economy, levelling, packs. No I/O. |
+| `packages/server` | FastAPI, SQLAlchemy and the GM brain, in strict layers: `domain ← application ← adapters ← entrypoints`. |
+| `web/` | The browser client, which the server serves at `/`. |
+| `deploy/` | Compose files for dev, production (Caddy) and the smoke test; Dockerfiles; backup and restore scripts. |
+| `tools/` | The protocol generator, the model bench and the InfinityRoll pack converter. |
+| `docs/` | [Deployment](docs/deploy.md), [the model bench](docs/bench.md), and these screenshots. |
+
+Tests enforce the layering: import-linter contracts, and a confinement table that says
+which modules may import which library (only the dice may touch `random`).
+
+## ✦ Development
+
+```bash
+uv run pytest -q                                # the whole gate: tests, Postgres, ruff, mypy, contracts, web
+uv run pytest -q -m "not docker and not slow"   # the quick loop
+npm --prefix web test                           # the web client's unit tests alone
+uv run ruff format && uv run ruff check --fix   # tidy up
+uv run python tools/gen_web_protocol.py         # after changing the protocol package
+```
+
+The full gate needs Docker, because it starts Postgres with testcontainers. It also runs
+the Playwright journeys against a server with in-memory storage and a scripted GM. No test
+ever calls a real model. The opt-in live tests (`-m live`) are described in
+[CLAUDE.md](CLAUDE.md).

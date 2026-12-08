@@ -1,4 +1,4 @@
-"""The play screen's slash commands: one registry of small command objects (spec §12).
+"""The play screen's slash commands: one registry of small command objects.
 
 Each command has one name, a usage line and help text, and answers with protocol
 messages (usually one Panel). `/help` is built from the registry, so it never drifts.

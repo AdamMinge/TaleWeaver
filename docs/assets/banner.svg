@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#2a2318"/>
+      <stop offset="100%" stop-color="#0d0b08"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="300" fill="url(#glow)"/>
+  <rect x="14" y="14" width="1172" height="272" fill="none" stroke="#5a4c34" stroke-width="2"/>
+  <rect x="22" y="22" width="1156" height="256" fill="none" stroke="#d1a24a" stroke-width="1" opacity="0.5"/>
+  <g transform="translate(250 96)">
+    <rect width="108" height="108" rx="8" fill="#13110d"/>
+    <rect x="9" y="9" width="90" height="90" fill="none" stroke="#d1a24a" stroke-width="3"/>
+    <path d="M30 34h48M54 34v44" stroke="#d1a24a" stroke-width="10" stroke-linecap="square"/>
+  </g>
+  <text x="392" y="168" font-family="'Crimson Pro', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif" font-size="92" font-weight="600" fill="#f2e8d2" letter-spacing="2">TaleWeaver</text>
+  <text x="396" y="212" font-family="'Courier Prime', 'Courier New', monospace" font-size="21" fill="#d1a24a" letter-spacing="3">A TABLETOP RPG WITH AN AI GAME MASTER</text>
+  <path d="M100 150h110M990 150h110" stroke="#5a4c34" stroke-width="1"/>
+  <circle cx="215" cy="150" r="3" fill="#d1a24a"/><circle cx="985" cy="150" r="3" fill="#d1a24a"/>
+</svg>

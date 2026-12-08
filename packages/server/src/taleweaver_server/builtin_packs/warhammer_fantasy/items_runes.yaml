@@ -1,6 +1,5 @@
 # Dwarfen equipment bearing fixed, pre-inscribed runes.
 # Rune names identify completed items; this catalog does not implement rune combination or crafting.
-# Source context: see docs/warhammer-fantasy-pack.md.
 # All numerical rules below are original InfinityRoll adaptations.
 
 - id: axe_with_rune_of_cleaving

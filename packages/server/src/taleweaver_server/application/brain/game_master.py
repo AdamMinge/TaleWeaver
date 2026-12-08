@@ -1,4 +1,4 @@
-"""The coordinator (spec §8.1): Decide → Resolve → Narrate → Record, for the opening, each
+"""The coordinator: Decide → Resolve → Narrate → Record, for the opening, each
 turn, and `/retry`.
 
 A whole turn runs in one unit of work under the game lock: if anything fails before the

@@ -1,5 +1,5 @@
 /** Playing one game: everything the play page shows, as a pure reducer over what the server
- * sends and what the player does. Its rules are the terminal client's, carried over. */
+ * sends and what the player does. */
 import type {
   CampView,
   CommandCatalog,

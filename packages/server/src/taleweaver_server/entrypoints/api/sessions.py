@@ -1,4 +1,4 @@
-"""One live play connection per game (spec §10): a new connection takes over.
+"""One live play connection per game: a new connection takes over.
 
 Turns send through `PlaySessions.send`, which reaches whichever socket is attached to the
 game at that moment: a turn outlives the connection that asked for it.

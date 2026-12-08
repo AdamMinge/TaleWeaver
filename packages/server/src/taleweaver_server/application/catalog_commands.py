@@ -1,5 +1,5 @@
 """The command catalogue: every command the player may use, and the values that fit its
-argument now — what the inline client's suggestions are made from. Nothing secret: only
+argument now — what the web client's command suggestions are made from. Nothing secret: only
 what /help, /party, /codex and the screens already show."""
 
 from collections.abc import Sequence

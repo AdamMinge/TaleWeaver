@@ -1,6 +1,6 @@
 """What the GM decides each turn (a `TurnPlan` of typed operations) and what came of it.
 
-Reply models are strict (§8.4): every field is required and no field carries numeric
+Reply models are strict: every field is required and no field carries numeric
 limits. Resolve checks ranges, so a bad number is a repairable error, not a failed call.
 The model never names amounts: it picks a `RewardTier`.
 
