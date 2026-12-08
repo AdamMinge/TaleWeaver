@@ -38,11 +38,21 @@
 Every turn runs **decide → resolve → narrate → record**. The model proposes typed
 operations (checks, payments, items, quests, fights), and the rules engine validates and
 applies each one with the game's seeded dice. The narrator only describes outcomes that
-are already settled, and `/retry` retells a turn without rerolling it.
+are already settled, and `/retry` retells a turn without rerolling it. Every roll shows
+its dice: the face, each bonus, the total against the difficulty.
+
+**🍀 Luck and fate**<br>
+Three points of luck, and a night's rest brings one back. Spend one on the next roll to
+roll twice and keep the better, or on `/fate` to make a small detail true ("the ferryman
+owes me a favour"). The GM may refuse a fate that breaks the story, and then the point
+is kept.
 
 **⚔️ Tactical fights**<br>
-A turn-order timeline and foe cards. You give every party member's orders, and a tactician
-model plays the bosses. After a win come a loot screen and a narrated aftermath.
+A fight opens on a preview of the danger. Meet it head on, try to talk the foes down, or
+slip away; the preview shows who would try and their chance. A failed try lets the foes
+strike first. In the fight itself come a turn-order timeline and foe cards. You give
+every party member's orders, and a tactician model plays the bosses. After a win come a
+loot screen and a narrated aftermath.
 
 **🛒 Shops worth haggling in**<br>
 Wares and your bag sit side by side. Fill a basket of buys and sells, compare an item
@@ -55,6 +65,12 @@ save. In camp you see HP, XP and unspent points at a glance, and the GM judges y
 
 </td>
 <td width="50%" valign="top">
+
+**🗺️ A story you can see**<br>
+A banner shows where the party is and the time of day, and people who speak have their
+portrait beside their words. Quests list their steps as the party learns them. Factions
+keep a standing with the party, and their members treat you a step closer to it, down to
+the prices in their shops.
 
 **🧠 A GM with a memory**<br>
 A memory keeper condenses the story as you play, searched with pgvector embeddings, and
@@ -85,8 +101,8 @@ browser searches every table, narrows it to one game, and opens turns and sheets
 
 You can also set the narration language, turn suggested moves on or off, choose how often
 to roll, and play with permadeath. Typed commands cover the rest: `/journal`, `/codex`,
-`/places`, `/recall`, `/find`, `/note`, `/sheet`, `/party`, `/cost` and more (`/help` lists
-them all).
+`/places`, `/recall`, `/find`, `/note`, `/sheet`, `/party`, `/luck`, `/fate`, `/cost` and
+more (`/help` lists them all).
 
 ## ✦ A look around
 

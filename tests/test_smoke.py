@@ -167,7 +167,8 @@ def fight_view(message: Message) -> bool:
 
 
 async def play_through(player: Player) -> None:
-    """The opening, a turn that starts a fight, the fight to its end, and the aftermath."""
+    """The opening, a turn that starts a fight, meeting it head on, the fight to its end,
+    and the aftermath."""
     await player.send({"type": "hello", "protocol_version": PROTOCOL_VERSION})
     await player.until(lambda m: m["type"] == "turn_done", "end of the opening")
     assert player.told("You arrive in Wendt.")
@@ -176,7 +177,8 @@ async def play_through(player: Player) -> None:
     for _ in range(80):
         if view["outcome"]:
             break
-        choice = next(c for c in view["choices"] if c["group"] == "actions")
+        group = "approach" if view["approach"] else "actions"  # the preview first: fight
+        choice = next(c for c in view["choices"] if c["group"] == group)
         await player.send(
             {"type": "intent", "screen": "fight", "choice": choice["index"], "step": view["step"]}
         )
