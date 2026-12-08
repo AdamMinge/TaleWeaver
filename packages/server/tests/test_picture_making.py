@@ -48,7 +48,7 @@ async def test_make_picture_stores_webp_with_style_hash_and_seed() -> None:
         "wolf",
     )
     assert picture.prompt == "full-body view of Wolf, in its natural surroundings, grim oil"
-    assert picture.negative == "text, blur"
+    assert picture.negative == "text, blur, nudity, nsfw, sexual content, explicit gore"
     assert picture.seed == seed_for(WOLF.text, 0) and picture.remakes == 0
     assert picture.style_hash == style_hash(GRIM, "creature")
     assert picture.checkpoint == rig.images.checkpoint
@@ -207,7 +207,7 @@ async def test_a_batch_takes_the_latest_text() -> None:
     await queue(rig, WOLF, priority=10)
     await rig.run_all()
     picture, _ = rig.store.data.pictures[WOLF.text]
-    assert "Huge." in picture.prompt
+    assert "Wolf, Huge, in" in picture.prompt
 
 
 async def test_an_unknown_subject_finishes_quietly() -> None:
@@ -241,3 +241,27 @@ async def publish_new_description(rig: Rig) -> None:
     await PublishPackVersion(rig.factory, lambda: T0).execute(
         styled_pack(entries=with_wolf_description("A white winter wolf."))
     )
+
+
+async def test_a_game_subject_with_explicit_words_is_never_drawn() -> None:
+    rig = Rig()
+    _, game_id = await picture_world(rig.factory)
+    async with rig.factory() as uow:
+        for id, summary in [("dancer", "A NAKED dancer in the tavern."), ("smith", "A smith.")]:
+            await uow.entities.put(
+                Entity(
+                    game_id=game_id,
+                    id=id,
+                    kind=EntityKind.PERSON,
+                    name=id.title(),
+                    summary=summary,
+                    created_turn=1,
+                    updated_turn=1,
+                )
+            )
+        await uow.commit()
+    for id in ("dancer", "smith"):
+        await queue(rig, game_key(game_id, "entity", id))
+    await rig.run_all()
+    ((request, _),) = rig.images.made  # only the smith
+    assert request.prompt.startswith("head-and-shoulders portrait of Smith, A smith, ")

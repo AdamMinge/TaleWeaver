@@ -25,7 +25,7 @@ from taleweaver_server.domain.ports import UnitOfWork
 from taleweaver_server.domain.world import EntityKind, names_a_secret
 
 from ..packs import latest_chain
-from .prompt import subject_text
+from .prompt import subject_text, unsafe
 
 CACHED_PACKS: Final = 8
 
@@ -153,8 +153,8 @@ class PictureSubjects:
         latest = await self.packs.latest(uow, game_pack_id(game))
         art = latest.art if latest else DEFAULT_ART
         framed = await self._game_subject(uow, game_id, key)
-        if framed is None:
-            return None
+        if framed is None or unsafe(framed[1]):
+            return None  # nothing to draw, or words no picture here shows
         return ResolvedSubject(framed[0], framed[1], art, None, game_id)
 
     async def _game_subject(

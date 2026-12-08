@@ -4,10 +4,12 @@ subject's own words."""
 import pytest
 from taleweaver_engine.packs.art import ArtStyle
 from taleweaver_server.application.pictures.prompt import (
+    SAFETY_AVOID,
     build_request,
     seed_for,
     style_hash,
     subject_text,
+    unsafe,
 )
 from taleweaver_server.domain.pictures import PictureKey
 
@@ -18,7 +20,7 @@ HALBERD = PictureKey(scope="pack", owner="warhammer_fantasy", kind="item", subje
 def test_prompt_is_framing_then_style() -> None:
     r = build_request(ART, "item", HALBERD, "Halberd, a long polearm", remakes=0)
     assert r.prompt == "Halberd, a long polearm on cloth, grim oil"
-    assert r.negative == "text, blur"
+    assert r.negative == "text, blur, nudity, nsfw, sexual content, explicit gore"
     place = build_request(ART, "place", HALBERD, "Altdorf", remakes=0)
     assert place.prompt == "wide establishing view of Altdorf, grim oil"
 
@@ -85,3 +87,33 @@ def test_key_round_trips_and_rejects_bad_text() -> None:
     ):
         with pytest.raises(ValueError):
             PictureKey.parse(bad)
+
+
+def test_details_lose_their_trailing_punctuation() -> None:
+    assert subject_text("Drowner.", ["Rushes anyone near the water.", " ", "Grey;"]) == (
+        "Drowner, Rushes anyone near the water, Grey"
+    )
+
+
+def test_the_servers_avoid_terms_join_the_packs_once() -> None:
+    art = ArtStyle(style="x", avoid="text, Nudity")
+    assert build_request(art, "item", HALBERD, "Halberd", remakes=0).negative == (
+        "text, Nudity, nsfw, sexual content, explicit gore"
+    )
+    bare = ArtStyle(style="x")
+    assert build_request(bare, "item", HALBERD, "Halberd", remakes=0).negative == SAFETY_AVOID
+
+
+@pytest.mark.parametrize(
+    ("subject", "refused"),
+    [
+        ("A naked dancer", True),
+        ("Erotic statue", True),
+        ("A decapitated knight", True),
+        ("Breastplate of the Order", False),  # a word, not part of one
+        ("Sextant, a navigator's tool", False),
+        ("Grim butcher with a cleaver", False),
+    ],
+)
+def test_unsafe_words_are_matched_as_words(subject: str, refused: bool) -> None:
+    assert unsafe(subject) is refused

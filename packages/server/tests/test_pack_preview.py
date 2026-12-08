@@ -216,7 +216,7 @@ async def test_the_picture_prompt_is_this_versions_own() -> None:
     view = await show.execute(s.admin, restyled, "archetype", "soldier")
     assert view.picture is not None
     assert view.picture.prompt == "a sketch of Soldier, carrying Sword, ink wash"
-    assert view.picture.negative == "colour"
+    assert view.picture.negative == "colour, nudity, nsfw, sexual content, explicit gore"
 
 
 # --- the overview -----------------------------------------------------------------------
