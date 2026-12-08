@@ -1,5 +1,7 @@
 """Helpers the resolvers share: story lines, lookups in the turn's state, time."""
 
+from typing import NamedTuple
+
 from taleweaver_engine.character import (
     CharacterSheet,
     effective_attribute,
@@ -10,7 +12,7 @@ from taleweaver_engine.character import (
 from taleweaver_engine.checks import Outcome
 from taleweaver_engine.content import Archetype, Creature, Item, Skill
 from taleweaver_engine.stats import Attribute
-from taleweaver_protocol import Tone
+from taleweaver_protocol import RollView, Tone
 
 from taleweaver_server.domain.models import GameClock, NewBlock
 from taleweaver_server.domain.world import Entity, EntityKind
@@ -30,8 +32,8 @@ TONE_BY_OUTCOME: dict[Outcome, Tone] = {
 }
 
 
-def _roll(text: str, outcome: Outcome) -> NewBlock:
-    return NewBlock(kind="roll", text=text, tone=TONE_BY_OUTCOME[outcome])
+def _roll(text: str, outcome: Outcome, dice: RollView | None = None) -> NewBlock:
+    return NewBlock(kind="roll", text=text, tone=TONE_BY_OUTCOME[outcome], roll=dice)
 
 
 def _change(text: str) -> NewBlock:
@@ -74,10 +76,17 @@ def _count(count: int) -> int:
     return count
 
 
-def _bonus(
-    state: TurnState, sheet: CharacterSheet, attribute: Attribute, skill_id: str
-) -> tuple[int, int, str]:
-    """(attribute with gear, skill rank, what was tested) for a roll ("" skill: none)."""
+class Bonus(NamedTuple):
+    """What one side adds to its die: the attribute (with gear) and the skill's rank."""
+
+    value: int
+    rank: int
+    tested: str  # the skill's name, or the attribute's when there's no skill
+    rows: list[tuple[str, int]]  # ("Presence", 3), ("Persuade", 1): as the dice show them
+
+
+def _bonus(state: TurnState, sheet: CharacterSheet, attribute: Attribute, skill_id: str) -> Bonus:
+    """What a member or person adds to a roll of `attribute` ("" skill: none)."""
     skill = None
     if skill_id:
         skill = state.registry.find(Skill, skill_id)
@@ -85,7 +94,10 @@ def _bonus(
             raise OpRejectedError(f"unknown skill '{skill_id}'")
     value = effective_attribute(sheet, attribute, equipment_modifiers(sheet, state.registry))
     rank = sheet.skills.get(skill.id, 0) if skill else 0
-    return value, rank, skill.name if skill else attribute.value.title()
+    rows = [(attribute.value.title(), value)]
+    if skill is not None:
+        rows.append((skill.name, rank))
+    return Bonus(value, rank, skill.name if skill else attribute.value.title(), rows)
 
 
 def _touch(state: TurnState, entity: Entity, **update: object) -> Entity:

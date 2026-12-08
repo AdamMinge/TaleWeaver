@@ -16,7 +16,15 @@ from taleweaver_engine.dice import Dice
 from taleweaver_engine.economy.haggle import HAGGLE_SKILL, Attitude, haggle
 from taleweaver_engine.economy.prices import buy_price, price_of, sell_price
 from taleweaver_engine.equipment import WEARABLE, can_equip, preview
-from taleweaver_protocol import ScreenState, ServerMessage, ShopIntent, ShopLine, ShopView
+from taleweaver_protocol import (
+    RollSide,
+    RollView,
+    ScreenState,
+    ServerMessage,
+    ShopIntent,
+    ShopLine,
+    ShopView,
+)
 
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.models import NewBlock, StoredBlock
@@ -320,6 +328,21 @@ class TradeService:
         talker = next(s for s in living if s.id == result.haggler_id)
         check = result.check
         roll = f"{talker.name} — {skill.name} {check.total} vs {check.dc}: {check.outcome}"
+        side = RollSide(
+            name=talker.name,
+            natural=check.natural,
+            bonuses=[
+                (skill.attribute.value.title(), check.attribute),
+                (skill.name, check.skill_rank),
+            ],
+            total=check.total,
+        )
+        dice_shown = RollView(
+            sides=[side],
+            dc=check.dc,
+            outcome=str(check.outcome),
+            reason=f"haggling with {merchant.name}",
+        )
         line = haggle_line(merchant, result.pct)
         haggles = {
             **world.state.haggles,
@@ -331,7 +354,9 @@ class TradeService:
             world.game.id,
             state.turn,
             [
-                NewBlock(kind="roll", text=roll, tone=TONE_BY_OUTCOME[check.outcome]),
+                NewBlock(
+                    kind="roll", text=roll, tone=TONE_BY_OUTCOME[check.outcome], roll=dice_shown
+                ),
                 NewBlock(kind="change", text=line),
             ],
             self._clock(),

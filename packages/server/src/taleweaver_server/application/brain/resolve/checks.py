@@ -1,6 +1,7 @@
 """Checks and opposed checks."""
 
 from taleweaver_engine.checks import Outcome, resolve_check, resolve_opposed
+from taleweaver_protocol import RollSide, RollView
 
 from taleweaver_server.domain.plan import (
     DC_TIERS,
@@ -26,10 +27,14 @@ from ._shared import (
 @resolves(Check)
 def _check(op: Check, state: TurnState) -> Applied:
     sheet = _member(state, op.who)
-    value, rank, tested = _bonus(state, sheet, op.attribute, op.skill)
-    r = resolve_check(state.dice, value, rank, DC_TIERS[op.dc], label=op.label)
-    line = f"{sheet.name} — {tested} {r.total} vs {r.dc}: {r.outcome}"
-    return Applied(f"{line} ({op.reason})", (_roll(line, r.outcome),), r.outcome)
+    bonus = _bonus(state, sheet, op.attribute, op.skill)
+    r = resolve_check(state.dice, bonus.value, bonus.rank, DC_TIERS[op.dc], label=op.label)
+    line = f"{sheet.name} — {bonus.tested} {r.total} vs {r.dc}: {r.outcome}"
+    side = RollSide(
+        name=sheet.name, natural=r.natural, dropped=r.dropped, bonuses=bonus.rows, total=r.total
+    )
+    dice = RollView(sides=[side], dc=r.dc, outcome=str(r.outcome), reason=op.reason)
+    return Applied(f"{line} ({op.reason})", (_roll(line, r.outcome, dice),), r.outcome)
 
 
 @resolves(OpposedCheck)
@@ -46,4 +51,17 @@ def _opposed(op: OpposedCheck, state: TurnState) -> Applied:
     winner = sheet.name if r.attacker_wins else them.name
     line = f"{sheet.name} {r.attacker_total} vs {them.name} {r.defender_total}: {winner} wins"
     outcome = Outcome.SUCCESS if r.attacker_wins else Outcome.FAIL
-    return Applied(f"{line} ({op.reason})", (_roll(line, outcome),), outcome)
+    sides = [
+        RollSide(
+            name=sheet.name,
+            natural=r.attacker_natural,
+            dropped=r.attacker_dropped,
+            bonuses=mine.rows,
+            total=r.attacker_total,
+        ),
+        RollSide(
+            name=them.name, natural=r.defender_natural, bonuses=theirs.rows, total=r.defender_total
+        ),
+    ]
+    dice = RollView(sides=sides, outcome=f"{winner} wins", reason=op.reason)
+    return Applied(f"{line} ({op.reason})", (_roll(line, outcome, dice),), outcome)

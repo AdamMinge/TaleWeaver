@@ -261,3 +261,29 @@ test("a 4003 close sends the player to the login; another final close does not",
   second.conn.state({ kind: "ended", code: 4003, message: "You were logged out. Please log in again." });
   expect(gone).toHaveBeenCalledTimes(1);
 });
+
+test("a roll shows its dice, what was added, and what it had to beat", () => {
+  const { conn } = opened();
+  conn.receive(
+    block(1, 1, "Mira — Persuade 18 vs 12: success", {
+      kind: "roll",
+      tone: "good",
+      roll: {
+        die: 20,
+        sides: [{ name: "Mira", natural: 15, dropped: 4, bonuses: [["Presence", 2], ["Persuade", 1]], total: 18 }],
+        dc: 12,
+        outcome: "success",
+        reason: "a wary ferryman",
+      },
+    }),
+  );
+  const line = screen.getByText("Mira — Persuade 18 vs 12: success").closest(".st-dice")!;
+  expect(line).toHaveClass("tone-good");
+  expect(within(line as HTMLElement).getByText("vs DC 12")).toBeInTheDocument();
+  expect(within(line as HTMLElement).getByText("Success")).toBeInTheDocument();
+  expect(within(line as HTMLElement).getByText("= 18")).toBeInTheDocument();
+  expect(within(line as HTMLElement).getByText("✦ luck")).toBeInTheDocument();
+  expect(line.querySelector(".die-dropped")?.textContent).toBe("4");
+  expect(within(line as HTMLElement).getByText("a wary ferryman")).toBeInTheDocument();
+});
+

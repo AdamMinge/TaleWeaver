@@ -50,6 +50,22 @@ def test_check_rolls_with_seeded_dice_and_records_outcome() -> None:
     assert r.lines[0].text.startswith("Mira — Presence ")
 
 
+def test_a_rolls_line_carries_its_dice() -> None:
+    seeded = resolve_check(Dice(7), 1, 0, 12)
+    r = resolve(plan(TALK), turn_state(), 1)
+    dice = r.lines[0].roll
+    assert dice is not None
+    (side,) = dice.sides
+    assert (side.name, side.natural, side.dropped, side.total) == (
+        "Mira",
+        seeded.natural,
+        None,
+        seeded.total,
+    )
+    assert side.bonuses == [("Presence", 1)]
+    assert (dice.dc, dice.outcome, dice.reason) == (12, str(seeded.outcome), "wary ferryman")
+
+
 def test_gate_applies_skips_and_rejects() -> None:
     seeded = seeded_talk()
     other = [o for o in Outcome if o != seeded]
@@ -239,6 +255,11 @@ def test_an_opposed_check_reveals_a_secret_opponent() -> None:
     )
     assert "Old Haske" in r.lines[0].text  # named on the roll line, so no longer a secret
     assert not s.entities["haske"].secret
+    dice = r.lines[0].roll
+    assert dice is not None and dice.dc is None
+    assert [side.name for side in dice.sides] == ["Mira", "Old Haske"]
+    assert [side.bonuses[0][0] for side in dice.sides] == ["Might", "Agility"]
+    assert dice.outcome.endswith(" wins")
 
 
 def test_a_gate_on_a_skipped_check_is_skipped_not_dropped() -> None:

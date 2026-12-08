@@ -4,6 +4,7 @@ import type { Panel, StoryBlock } from "../../protocol";
 import { Rows } from "../../ui";
 import { Picture } from "../../ui/Picture";
 import type { FeedItem } from "../state";
+import { RollLine } from "./RollView";
 
 const LOSS = /^[-−]/;
 const PREVIOUSLY = "Previously: ";
@@ -28,6 +29,7 @@ export const StoryBlockView = memo(function StoryBlockView({ block }: { block: S
         </div>
       );
     case "roll":
+      if (block.roll) return <RollLine roll={block.roll} text={block.text} tone={block.tone ?? "none"} />;
       return (
         <div className={`st st-roll tone-${block.tone ?? "none"} fade-in`}>
           <span className="st-mark" aria-hidden="true">

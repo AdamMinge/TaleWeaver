@@ -817,3 +817,214 @@
     padding-bottom: 10px;
   }
 }
+
+/* --- dice: a roll as the rules settled it ---------------------------------------------- */
+
+.st-dice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 8px 12px 8px 10px;
+}
+
+.roll-sides {
+  display: grid;
+  gap: 6px;
+}
+
+.roll-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.roll-versus {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--faint);
+  width: 34px;
+  text-align: center;
+}
+
+.roll-side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.roll-dice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.die {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  animation: die-roll 0.7s var(--ease) both;
+}
+
+.die svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--panel-2);
+  stroke: var(--edge-strong);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.die svg path {
+  fill: none;
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.die-face {
+  position: relative;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink-strong);
+}
+
+.tone-good .die:not(.die-dropped) svg {
+  stroke: var(--good);
+}
+
+.tone-mixed .die:not(.die-dropped) svg {
+  stroke: var(--mixed);
+}
+
+.tone-bad .die:not(.die-dropped) svg {
+  stroke: var(--bad);
+}
+
+.die-top svg {
+  fill: rgba(209, 162, 74, 0.25);
+  filter: drop-shadow(0 0 6px rgba(230, 184, 96, 0.7));
+}
+
+.die-bottom svg {
+  fill: rgba(192, 88, 74, 0.25);
+}
+
+.die-dropped {
+  width: 24px;
+  height: 24px;
+  opacity: 0.45;
+}
+
+.die-dropped .die-face {
+  font-size: 11px;
+  text-decoration: line-through;
+}
+
+@keyframes die-roll {
+  from {
+    transform: rotate(-320deg) scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: rotate(12deg) scale(1.08);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .die {
+    animation: none;
+  }
+}
+
+.roll-math {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.roll-who {
+  font-size: 13px;
+  color: var(--ink-strong);
+}
+
+.roll-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.roll-nat {
+  color: var(--ink);
+}
+
+.roll-label {
+  color: var(--faint);
+}
+
+.roll-total {
+  color: var(--ink-strong);
+  font-weight: 700;
+}
+
+.roll-verdict {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+}
+
+.roll-dc {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.roll-outcome {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.tone-good .roll-outcome {
+  color: var(--good);
+}
+
+.tone-mixed .roll-outcome {
+  color: var(--mixed);
+}
+
+.tone-bad .roll-outcome {
+  color: var(--bad);
+}
+
+.roll-luck {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.roll-why {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--faint);
+}
