@@ -16,6 +16,7 @@ RULES: dict[str, list[str]] = {
     ],
     "openai": [
         "taleweaver_server.adapters.llm.openai",
+        "taleweaver_server.adapters.llm.local",  # local servers speak Chat Completions
         "taleweaver_server.entrypoints.wiring",  # the composition root builds the SDK client
     ],
     "sqlalchemy": ["taleweaver_server.adapters.db"],
