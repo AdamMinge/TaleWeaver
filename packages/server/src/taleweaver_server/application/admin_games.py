@@ -15,6 +15,7 @@ from taleweaver_server.domain.errors import DomainError, NotFoundError
 from taleweaver_server.domain.memory import Fact, MemoryDoc
 from taleweaver_server.domain.models import (
     Game,
+    GameSort,
     GameState,
     GameStatus,
     StoredBlock,
@@ -27,6 +28,7 @@ from taleweaver_server.domain.world import Entity
 
 from .admin import GameRow, audit, game_rows, require_admin
 from .games import GameWorld
+from .paging import Paging, page_of
 from .settings import LiveSettings
 from .settings_admin import check_model
 from .views import sheet_panel
@@ -66,15 +68,22 @@ async def _world(uow: UnitOfWork, game: Game) -> GameWorld:
 @dataclass(frozen=True)
 class GamesPage:
     rows: list[GameRow]
-    more: bool
+    paging: Paging
 
 
 class SearchGames:
     def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
         self._uow_factory = uow_factory
 
-    async def execute(
-        self, admin: User, status: str, owner: str, text: str, page: int
+    async def execute(  # noqa: PLR0913 - the filters, the page and the order
+        self,
+        admin: User,
+        status: str,
+        owner: str,
+        text: str,
+        page: int,
+        *,
+        sort: GameSort = "recent",
     ) -> GamesPage:
         require_admin(admin)
         wanted = next((s for s in GameStatus if s.value == status), None)
@@ -83,13 +92,13 @@ class SearchGames:
             if owner.strip():
                 found = await uow.users.by_username(owner.strip())
                 if found is None:
-                    return GamesPage([], more=False)
+                    return GamesPage([], page_of(1, 0, GAMES_PAGE))
                 owner_id = found.id
+            paging = page_of(page, await uow.games.count(wanted, owner_id, text), GAMES_PAGE)
             games = await uow.games.search(
-                wanted, owner_id, text, GAMES_PAGE + 1, (max(1, page) - 1) * GAMES_PAGE
+                wanted, owner_id, text, paging.size, paging.offset, sort=sort
             )
-            rows = await game_rows(uow, games[:GAMES_PAGE])
-        return GamesPage(rows, more=len(games) > GAMES_PAGE)
+            return GamesPage(await game_rows(uow, games), paging)
 
 
 # --- one game ---------------------------------------------------------------------------

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_ui.html" import badge, header, empty %}
+{% from "_icons.html" import icon %}
+{% block title %}Invites · TaleWeaver admin{% endblock %}
+{% block content %}
+{{ header("Open invites", "People", subtitle="Codes not used yet and not expired. Each code is shown once, when it's made.") }}
+<div class="card mb-3">
+  {% if rows %}
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead><tr><th>Role</th><th>Made by</th><th>Made (UTC)</th><th>Expires (UTC)</th><th></th></tr></thead>
+      <tbody>
+      {% for i in rows %}
+        <tr><td>{{ badge(i.role.value) }}</td>
+            <td><a href="/admin/users/{{ i.created_by|urlencode }}">{{ i.created_by }}</a></td>
+            <td class="text-secondary">{{ i.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+            <td class="text-secondary">{{ i.expires_at.strftime("%Y-%m-%d %H:%M") }}</td>
+            <td class="actions text-end">
+              <form method="post" action="/admin/invites/{{ i.id }}/revoke">
+                <input type="hidden" name="csrf" value="{{ session.csrf }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm">{{ icon("x") }} Revoke</button>
+              </form>
+            </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="card-body">{{ empty("No open invites.") }}</div>{% endif %}
+</div>
+<div class="card">
+  <div class="card-body">
+    <form method="post" action="/admin/invites" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <div class="col-sm-4"><label class="form-label" for="invite-role">Role</label>
+        <select id="invite-role" name="role" class="form-select"><option>player</option><option>admin</option></select></div>
+      <div class="col-auto"><button type="submit" class="btn btn-outline-primary">{{ icon("key") }} Create an invite code</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -43,6 +43,14 @@ from taleweaver_server.application.admin_games import (
     SearchGames,
     SetGameModels,
 )
+from taleweaver_server.application.admin_jobs import CancelJob, JobsPage, RetryJob
+from taleweaver_server.application.admin_users import (
+    ChangeRole,
+    DeleteUser,
+    OpenInvites,
+    RevokeInvite,
+    SignOutEverywhere,
+)
 from taleweaver_server.application.brain.access import ModelAccess
 from taleweaver_server.application.brain.fight_story import FightStory
 from taleweaver_server.application.brain.game_master import GameMaster
@@ -115,6 +123,33 @@ def random_seed() -> int:
 
 
 @dataclass(frozen=True)
+class OfficeServices:
+    """The admin's heavier controls: roles, deleting users, signing out, invites, jobs."""
+
+    change_role: ChangeRole
+    delete_user: DeleteUser
+    sign_out: SignOutEverywhere
+    open_invites: OpenInvites
+    revoke_invite: RevokeInvite
+    jobs: JobsPage
+    retry_job: RetryJob
+    cancel_job: CancelJob
+
+
+def office_services(uow_factory: UnitOfWorkFactory, clock: Clock) -> OfficeServices:
+    return OfficeServices(
+        change_role=ChangeRole(uow_factory, clock),
+        delete_user=DeleteUser(uow_factory, clock),
+        sign_out=SignOutEverywhere(uow_factory, clock),
+        open_invites=OpenInvites(uow_factory, clock),
+        revoke_invite=RevokeInvite(uow_factory, clock),
+        jobs=JobsPage(uow_factory),
+        retry_job=RetryJob(uow_factory, clock),
+        cancel_job=CancelJob(uow_factory, clock),
+    )
+
+
+@dataclass(frozen=True)
 class PictureServices:
     """Everything about pictures. `generator` is None when pictures are off."""
 
@@ -165,6 +200,7 @@ class Services:
     reset_password: ResetPassword
     set_limits: SetLimits
     audit_log: AuditLog
+    office: OfficeServices
     search_games: SearchGames
     inspect_game: InspectGame
     archive_game_admin: ArchiveGameAsAdmin
@@ -356,6 +392,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         reset_password=ResetPassword(uow_factory, hasher, clock),
         set_limits=SetLimits(uow_factory, clock, live),
         audit_log=AuditLog(uow_factory),
+        office=office_services(uow_factory, clock),
         search_games=SearchGames(uow_factory),
         inspect_game=InspectGame(uow_factory),
         archive_game_admin=ArchiveGameAsAdmin(uow_factory, clock),

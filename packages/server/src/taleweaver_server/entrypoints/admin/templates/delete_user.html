@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Delete · TaleWeaver admin{% endblock %}
+{% block content %}
+{% set u = detail.row.user %}
+{% set at = "/admin/users/" ~ (u.username|urlencode) %}
+<div class="card border-danger">
+  <div class="card-status-top bg-danger"></div>
+  <div class="card-body">
+    <h2 class="card-title">Delete {{ u.username }}?</h2>
+    <p>This deletes the account for good, with {{ detail.games|length }} game{{ "" if detail.games|length == 1 else "s" }}, their sign-ins, spend history and the invites they made.
+       Someone who appears in the audit log can't be deleted: disable them instead.</p>
+    <form method="post" action="{{ at }}/delete">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <div class="mb-3"><label class="form-label" for="confirm-name">Type their username to confirm</label>
+        <input id="confirm-name" name="confirm" class="form-control" autocomplete="off" required></div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger">{{ icon("trash") }} Delete for good</button>
+        <a href="{{ at }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

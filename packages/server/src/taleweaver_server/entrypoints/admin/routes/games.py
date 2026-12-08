@@ -9,6 +9,7 @@ from taleweaver_server.domain.errors import (
     DomainError,
     NotFoundError,
 )
+from taleweaver_server.domain.models import GameSort
 
 from ..session import PATH
 from ._common import (
@@ -27,6 +28,7 @@ from ._common import (
 router = APIRouter(dependencies=[Depends(require_csrf)])
 
 STATUSES = ("", "active", "ended", "archived")
+SORTS: dict[str, GameSort] = {"recent": "recent", "oldest": "oldest", "title": "title"}
 
 
 @router.get("/games")
@@ -35,8 +37,10 @@ async def games(request: Request, session: Session) -> HTMLResponse:
     status = query.get("status", "")
     status = status if status in STATUSES else ""
     owner, text = query.get("owner", "")[:64], query.get("q", "")[:100]
-    number = _page_number(query.get("page"))
-    found = await _services(request).search_games.execute(session.user, status, owner, text, number)
+    sort = SORTS.get(query.get("sort", ""), "recent")
+    found = await _services(request).search_games.execute(
+        session.user, status, owner, text, _page_number(query.get("page")), sort=sort
+    )
     return page(
         request,
         "games.html",
@@ -45,8 +49,9 @@ async def games(request: Request, session: Session) -> HTMLResponse:
         status=status,
         owner=owner,
         q=text,
-        number=number,
+        sort=sort,
         statuses=STATUSES,
+        sorts=SORTS,
     )
 
 

@@ -10,7 +10,7 @@ from taleweaver_server.domain.errors import NotFoundError
 from taleweaver_server.domain.pictures import PictureKey
 
 from ..session import PATH
-from ._common import Session, _services, back, not_found, page, require_csrf
+from ._common import Session, _page_number, _services, back, not_found, page, require_csrf
 
 router = APIRouter(dependencies=[Depends(require_csrf)])
 
@@ -30,9 +30,15 @@ async def pack_pictures(
         return not_found(request, session, NO_PICTURES)
     kind = kind if kind in KINDS else ""
     state = state if state in STATES else ""
+    text = request.query_params.get("q", "")[:64]
     try:
         view = await services.pictures.admin.pack(
-            session.user, pack_id[:64], kind=kind, state=state
+            session.user,
+            pack_id[:64],
+            kind=kind,
+            state=state,
+            text=text,
+            page=_page_number(request.query_params.get("page")),
         )
     except NotFoundError:
         return not_found(request, session, NO_PACK)
@@ -43,6 +49,7 @@ async def pack_pictures(
         view=view,
         kind=kind,
         state=state,
+        q=text,
         kinds=KINDS,
         states=STATES,
     )

@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% from "_ui.html" import header, pager, empty %}
+{% from "_ui.html" import header, pages, empty %}
 {% block title %}Audit · TaleWeaver admin{% endblock %}
 {% block content %}
 {{ header("Audit log", "Every admin action") }}
 <div class="card">
-  {% if entries %}
+  {% if log.entries %}
   <div class="table-responsive">
     <table class="table card-table table-vcenter">
       <thead><tr><th>When (UTC)</th><th>Admin</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
       <tbody>
-      {% for e in entries %}
-        <tr><td class="text-secondary">{{ e.at.strftime("%Y-%m-%d %H:%M:%S") }}</td><td>{{ names.get(e.admin_id, "?") }}</td>
+      {% for e in log.entries %}
+        <tr><td class="text-secondary">{{ e.at.strftime("%Y-%m-%d %H:%M:%S") }}</td><td>{{ log.names.get(e.admin_id, "?") }}</td>
             <td><code>{{ e.action }}</code></td><td>{{ e.target }}</td>
             <td class="text-secondary">{% for k, v in e.detail.items() %}{{ k }}={{ v }} {% endfor %}</td></tr>
       {% endfor %}
@@ -19,5 +19,5 @@
   </div>
   {% else %}<div class="card-body">{{ empty("Nothing yet.") }}</div>{% endif %}
 </div>
-{{ pager("/admin/audit?page=%d"|format(number - 1) if number > 1 else "", "/admin/audit?page=%d"|format(number + 1) if more else "") }}
+{{ pages(log.paging, request) }}
 {% endblock %}

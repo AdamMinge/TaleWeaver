@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import badge, header, pager, empty %}
+{% from "_ui.html" import badge, header, pages, empty %}
 {% block title %}Games · TaleWeaver admin{% endblock %}
 {% block content %}
 {{ header("Games", "Every player's games") }}
@@ -10,10 +10,14 @@
         <select id="status" name="status" class="form-select">
           {% for s in statuses %}<option value="{{ s }}"{% if s == status %} selected{% endif %}>{{ s or "any" }}</option>{% endfor %}
         </select></div>
-      <div class="col-sm-3"><label class="form-label" for="owner">Owner</label>
+      <div class="col-sm-2"><label class="form-label" for="owner">Owner</label>
         <input id="owner" name="owner" class="form-control" value="{{ owner }}"></div>
-      <div class="col-sm-4"><label class="form-label" for="q">Title</label>
+      <div class="col-sm-3"><label class="form-label" for="q">Title</label>
         <input id="q" name="q" class="form-control" value="{{ q }}"></div>
+      <div class="col-sm-2"><label class="form-label" for="sort">Order</label>
+        <select id="sort" name="sort" class="form-select">
+          {% for value, label in (("recent", "last played"), ("oldest", "least recent"), ("title", "by title")) %}<option value="{{ value }}"{% if value == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></div>
       <div class="col-sm-2"><button type="submit" class="btn btn-primary w-100">Filter</button></div>
     </form>
   </div>
@@ -25,7 +29,7 @@
       <thead><tr><th>Title</th><th>Owner</th><th>Hero</th><th>Turn</th><th>Last played</th><th>Status</th></tr></thead>
       <tbody>
       {% for g in found.rows %}
-        <tr><td><a href="/admin/games/{{ g.game_id }}">{{ g.title }}</a></td><td>{{ g.owner }}</td><td>{{ g.hero }}</td>
+        <tr><td><a href="/admin/games/{{ g.game_id }}">{{ g.title }}</a></td><td><a href="/admin/users/{{ g.owner|urlencode }}">{{ g.owner }}</a></td><td>{{ g.hero }}</td>
             <td>{{ g.turn }}</td><td class="text-secondary">{{ g.last_played_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ badge(g.status.value) }}{% if g.test %} {{ badge("test") }}{% endif %}</td></tr>
       {% endfor %}
       </tbody>
@@ -33,6 +37,5 @@
   </div>
   {% else %}<div class="card-body">{{ empty("No games match.") }}</div>{% endif %}
 </div>
-{% set query = "/admin/games?status=" ~ (status|urlencode) ~ "&owner=" ~ (owner|urlencode) ~ "&q=" ~ (q|urlencode) %}
-{{ pager(query ~ "&page=%d"|format(number - 1) if number > 1 else "", query ~ "&page=%d"|format(number + 1) if found.more else "") }}
+{{ pages(found.paging, request) }}
 {% endblock %}

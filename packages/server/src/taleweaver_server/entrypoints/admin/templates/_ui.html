@@ -4,6 +4,7 @@
   "archived": "bg-secondary-lt", "draft": "bg-yellow-lt", "disabled": "bg-red-lt",
   "admin": "bg-purple-lt", "player": "bg-azure-lt", "default": "bg-green-lt",
   "built-in": "bg-secondary-lt", "override": "bg-yellow-lt", "secret": "bg-red-lt",
+  "queued": "bg-azure-lt", "running": "bg-yellow-lt", "done": "bg-green-lt", "failed": "bg-red-lt",
 } -%}
 {% macro badge(text) -%}
 <span class="badge {{ BADGES.get(text, 'bg-secondary-lt') }}">{{ text }}</span>
@@ -33,4 +34,36 @@
 
 {% macro empty(text) -%}
 <div class="text-secondary py-3">{{ text }}</div>
+{%- endmacro %}
+
+
+{#- "1–25 of 32" and First / Previous / Page X of Y / Next / Last; every link keeps the
+    page's other query values. -#}
+{% macro pages(paging, request) -%}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+  <div class="text-secondary">{% if paging.total %}{{ paging.first_item }}–{{ paging.last_item }} of {{ paging.total }}{% endif %}</div>
+  {% if paging.pages > 1 %}
+  <ul class="pagination m-0">
+    {{ _page_link(request, 1, "First", paging.has_prev) }}
+    {{ _page_link(request, paging.number - 1, "Previous", paging.has_prev) }}
+    <li class="page-item active"><span class="page-link">Page {{ paging.number }} of {{ paging.pages }}</span></li>
+    {{ _page_link(request, paging.number + 1, "Next", paging.has_next) }}
+    {{ _page_link(request, paging.pages, "Last", paging.has_next) }}
+  </ul>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro _page_link(request, number, label, enabled) -%}
+<li class="page-item{% if not enabled %} disabled{% endif %}">{% if enabled %}<a class="page-link" href="{{ url_with(request, page=number) }}">{{ label }}</a>{% else %}<span class="page-link">{{ label }}</span>{% endif %}</li>
+{%- endmacro %}
+
+{#- Thirty days of spend as bars (SVG attributes only: the CSP allows no inline style). -#}
+{% macro spend_chart(days, label) -%}
+<svg class="tw-chart" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="{{ label }}">
+  {%- for d in days %}{% set h = [d.height * 78, 0.6]|max %}
+  <rect class="tw-bar" x="{{ loop.index0 * 10 + 1 }}" y="{{ '%.1f'|format(80 - h) }}" width="8" height="{{ '%.1f'|format(h) }}"><title>{{ d.day.strftime("%a %d %b") }}: ${{ "%.2f"|format(d.amount) }}</title></rect>
+  {%- endfor %}
+</svg>
+<div class="d-flex justify-content-between text-secondary small mt-1"><span>{{ days[0].day.strftime("%d %b") }}</span><span>today</span></div>
 {%- endmacro %}

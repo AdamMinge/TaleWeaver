@@ -79,6 +79,16 @@ async def test_gallery_filters_by_kind_and_state() -> None:
     assert {row.kind for row in items.items} == {"item"} and len(items.items) == 7
 
 
+async def test_gallery_is_searched_by_name_and_paged() -> None:
+    _, admin = await rigged()
+    wolves = await admin.pack(ROOT, "base", text="WOL")  # by name: Wolf and Alpha Wolf
+    assert {row.subject for row in wolves.items} == {"wolf", "alpha"}
+    assert wolves.paging.total == 2
+    second = await admin.pack(ROOT, "base", page=2, size=5)
+    assert second.paging.total == 13 and second.paging.pages == 3 and len(second.items) == 5
+    assert second.counts["creature"].total == 4  # the counts are the whole pack's
+
+
 async def test_make_missing_queues_batch_jobs_once() -> None:
     rig, admin = await rigged()
     await make(rig, WOLF)

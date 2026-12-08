@@ -1,19 +1,38 @@
 {% extends "base.html" %}
-{% from "_ui.html" import badge, header %}
+{% from "_ui.html" import badge, header, pages, empty %}
 {% from "_icons.html" import icon %}
 {% block title %}Users · TaleWeaver admin{% endblock %}
 {% block content %}
-{{ header("Users", "People") }}
+{{ header("Users", "People", '<a class="btn btn-outline-secondary" href="/admin/invites">Open invites</a>'|safe) }}
 <div class="card mb-3">
+  <div class="card-body">
+    <form method="get" action="/admin/users" class="row g-2 align-items-end">
+      <div class="col-sm-4"><label class="form-label" for="q">Username</label>
+        <input id="q" name="q" class="form-control" value="{{ q }}" placeholder="any part of it"></div>
+      <div class="col-sm-3"><label class="form-label" for="role">Role</label>
+        <select id="role" name="role" class="form-select">
+          {% for r in ("", "player", "admin") %}<option value="{{ r }}"{% if r == role %} selected{% endif %}>{{ r or "any" }}</option>{% endfor %}
+        </select></div>
+      <div class="col-sm-3"><label class="form-label" for="sort">Order</label>
+        <select id="sort" name="sort" class="form-select">
+          {% for value, label in (("name", "by name"), ("newest", "newest first"), ("oldest", "oldest first")) %}<option value="{{ value }}"{% if value == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></div>
+      <div class="col-sm-2"><button type="submit" class="btn btn-primary w-100">Filter</button></div>
+    </form>
+  </div>
+</div>
+<div class="card mb-3">
+  {% if found.rows %}
   <div class="table-responsive">
     <table class="table card-table table-vcenter">
-      <thead><tr><th>Username</th><th>Role</th><th>State</th><th>Today</th><th>This month</th><th>Daily limit</th><th>Monthly limit</th></tr></thead>
+      <thead><tr><th>Username</th><th>Role</th><th>State</th><th>Joined</th><th>Today</th><th>This month</th><th>Daily limit</th><th>Monthly limit</th></tr></thead>
       <tbody>
-      {% for r in rows %}
+      {% for r in found.rows %}
         <tr>
           <td><a href="/admin/users/{{ r.user.username|urlencode }}">{{ r.user.username }}</a></td>
           <td>{{ badge(r.user.role.value) }}</td>
           <td>{{ badge("disabled" if r.user.disabled else "active") }}</td>
+          <td class="text-secondary">{{ r.user.created_at.strftime("%Y-%m-%d") }}</td>
           <td>${{ "%.2f"|format(r.spent_today) }}</td>
           <td>${{ "%.2f"|format(r.spent_month) }}</td>
           <td>${{ "%.2f"|format(r.daily_limit) }}{% if r.daily_is_default %} <span class="text-secondary">(default)</span>{% endif %}</td>
@@ -23,8 +42,10 @@
       </tbody>
     </table>
   </div>
+  {% else %}<div class="card-body">{{ empty("Nobody matches.") }}</div>{% endif %}
 </div>
-<div class="row row-cards">
+{{ pages(found.paging, request) }}
+<div class="row row-cards mt-1">
   <div class="col-md-6">
     <div class="card">
       <div class="card-header"><h3 class="card-title">Create a user</h3></div>

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_ui.html" import badge, header, pages, empty %}
+{% from "_icons.html" import icon %}
+{% block title %}Jobs · TaleWeaver admin{% endblock %}
+{% block content %}
+{{ header("Jobs", "Background work", subtitle="Memory passes, embeddings, recaps and pictures, newest first.") }}
+<div class="d-flex gap-3 flex-wrap mb-3">
+  <div class="btn-group" role="group" aria-label="Status">
+    <a class="btn btn-sm{% if not status %} active{% endif %}" href="{{ url_with(request, status='', page='') }}">Any status</a>
+    {% for s in statuses %}<a class="btn btn-sm{% if status == s %} active{% endif %}" href="{{ url_with(request, status=s, page='') }}">{{ s|capitalize }} {{ view.counts[s] }}</a>{% endfor %}
+  </div>
+  <div class="btn-group" role="group" aria-label="Kind">
+    <a class="btn btn-sm{% if not kind %} active{% endif %}" href="{{ url_with(request, kind='', page='') }}">Every kind</a>
+    {% for k in kinds %}<a class="btn btn-sm{% if kind == k %} active{% endif %}" href="{{ url_with(request, kind=k, page='') }}">{{ k|replace("_", " ") }}</a>{% endfor %}
+  </div>
+</div>
+<div class="card">
+  {% if view.jobs %}
+  <div class="table-responsive">
+    <table class="table card-table table-vcenter">
+      <thead><tr><th>Kind</th><th>Key</th><th>Status</th><th>Tries</th><th>Made (UTC)</th><th>Runs after</th><th>Last error</th><th></th></tr></thead>
+      <tbody>
+      {% for j in view.jobs %}
+        <tr><td>{{ j.kind|replace("_", " ") }}</td>
+            <td><code>{{ j.key }}</code>{% if j.game_id %}<div><a class="small" href="/admin/games/{{ j.game_id }}">the game</a></div>{% endif %}</td>
+            <td>{{ badge(j.status) }}</td><td>{{ j.attempts }}</td>
+            <td class="text-secondary">{{ j.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+            <td class="text-secondary">{{ j.run_after.strftime("%Y-%m-%d %H:%M:%S") if j.status == "queued" else "" }}</td>
+            <td><div class="tw-job-error text-secondary">{{ j.last_error or "" }}</div></td>
+            <td class="actions text-end">
+              {% if j.status == "failed" %}
+              <form method="post" action="/admin/jobs/{{ j.id }}/retry">
+                <input type="hidden" name="csrf" value="{{ session.csrf }}">
+                <button type="submit" class="btn btn-outline-primary btn-sm">{{ icon("refresh") }} Retry</button>
+              </form>
+              {% elif j.status == "queued" %}
+              <form method="post" action="/admin/jobs/{{ j.id }}/cancel">
+                <input type="hidden" name="csrf" value="{{ session.csrf }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm">{{ icon("x") }} Cancel</button>
+              </form>
+              {% endif %}
+            </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="card-body">{{ empty("No jobs.") }}</div>{% endif %}
+</div>
+{{ pages(view.paging, request) }}
+{% endblock %}

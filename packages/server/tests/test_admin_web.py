@@ -637,6 +637,9 @@ def every_admin_page() -> tuple[Site, list[str]]:
         "/admin",
         "/admin/users",
         "/admin/users/mira",
+        "/admin/users/mira/delete",
+        "/admin/invites",
+        "/admin/jobs",
         "/admin/audit",
         "/admin/games",
         f"/admin/games/{game_id}",
@@ -801,6 +804,8 @@ ADMIN_ROUTES = [
     ("GET", "/admin/games/{game_id}"),
     ("GET", "/admin/games/{game_id}/delete"),
     ("GET", "/admin/games/{game_id}/export"),
+    ("GET", "/admin/invites"),
+    ("GET", "/admin/jobs"),
     ("GET", "/admin/login"),
     ("GET", "/admin/packs"),
     ("GET", "/admin/packs/versions/{version_id}/entries"),
@@ -811,10 +816,14 @@ ADMIN_ROUTES = [
     ("GET", "/admin/settings"),
     ("GET", "/admin/users"),
     ("GET", "/admin/users/{username}"),
+    ("GET", "/admin/users/{username}/delete"),
     ("POST", "/admin/games/{game_id}/archive"),
     ("POST", "/admin/games/{game_id}/delete"),
     ("POST", "/admin/games/{game_id}/models"),
     ("POST", "/admin/invites"),
+    ("POST", "/admin/invites/{invite_id}/revoke"),
+    ("POST", "/admin/jobs/{job_id}/cancel"),
+    ("POST", "/admin/jobs/{job_id}/retry"),
     ("POST", "/admin/login"),
     ("POST", "/admin/logout"),
     ("POST", "/admin/packs/default/clear"),
@@ -829,10 +838,13 @@ ADMIN_ROUTES = [
     ("POST", "/admin/settings/models"),
     ("POST", "/admin/settings/prices"),
     ("POST", "/admin/users"),
+    ("POST", "/admin/users/{username}/delete"),
     ("POST", "/admin/users/{username}/disable"),
     ("POST", "/admin/users/{username}/enable"),
     ("POST", "/admin/users/{username}/limits"),
     ("POST", "/admin/users/{username}/password"),
+    ("POST", "/admin/users/{username}/role"),
+    ("POST", "/admin/users/{username}/sign-out"),
 ]
 
 
@@ -846,7 +858,7 @@ def test_every_admin_post_refuses_a_missing_csrf() -> None:
     s = site()
     s.login()
     posts = [path for method, path in ADMIN_ROUTES if method == "POST" and path != "/admin/login"]
-    assert len(posts) == 21
+    assert len(posts) == 27
     for path in posts:
         url = re.sub(r"\{(username)\}", "mira", path)
         url = re.sub(r"\{\w+\}", str(uuid4()), url)

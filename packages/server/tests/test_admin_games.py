@@ -96,7 +96,7 @@ async def test_search_by_status_owner_and_title() -> None:
     d = await desk()
     search = SearchGames(d.factory)
     page = await search.execute(d.admin, "", "", "", 1)
-    assert [r.title for r in page.rows] == ["Drowned Road"] and not page.more
+    assert [r.title for r in page.rows] == ["Drowned Road"] and page.paging.pages == 1
     assert (await search.execute(d.admin, "ended", "", "", 1)).rows == []
     assert (await search.execute(d.admin, "", "nobody", "", 1)).rows == []
     assert len((await search.execute(d.admin, "", "mira", "drown", 1)).rows) == 1

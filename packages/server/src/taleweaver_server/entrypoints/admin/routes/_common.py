@@ -5,6 +5,7 @@ import json
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import urlencode
 from uuid import UUID
 
 from fastapi import Depends, Request
@@ -24,6 +25,22 @@ HERE = Path(__file__).parent.parent  # entrypoints/admin
 STATIC_DIR = HERE / "static"
 templates = Jinja2Templates(directory=HERE / "templates")
 Session = Annotated[AdminSession, Depends(admin_session)]
+
+
+def url_with(request: Request, **changes: Any) -> str:
+    """This page's address with some query values changed (a blank or None drops one): a
+    pager or a sort link keeps every other filter."""
+    values = dict(request.query_params)
+    for name, value in changes.items():
+        if value is None or value == "":
+            values.pop(name, None)
+        else:
+            values[name] = str(value)
+    query = urlencode(values)
+    return f"{request.url.path}?{query}" if query else request.url.path
+
+
+templates.env.globals["url_with"] = url_with
 
 
 def _services(request: Request) -> Services:

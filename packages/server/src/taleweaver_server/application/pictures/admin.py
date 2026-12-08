@@ -16,6 +16,7 @@ from taleweaver_server.domain.pictures import Picture, PictureData, PictureKey
 from taleweaver_server.domain.ports import Clock, ImageGenerator, UnitOfWork, UnitOfWorkFactory
 
 from ..admin import audit, require_admin
+from ..paging import Paging, page_of
 from .making import BATCH, queue_picture
 from .prompt import style_hash
 from .subjects import ENTRY_TYPES, PictureSubjects
@@ -27,6 +28,8 @@ _FRAMING: Final[Mapping[str, FramingKind]] = {  # a pack kind is framed as itsel
     "item": "item",
     "archetype": "archetype",
 }
+
+GALLERY_PAGE: Final = 48
 
 
 @dataclass(frozen=True)
@@ -54,8 +57,9 @@ class KindCounts:
 @dataclass(frozen=True)
 class PackPicturesView:
     pack_id: str
-    counts: dict[str, KindCounts]  # by kind, in ENTRY_TYPES order
-    items: list[PictureRow]  # filtered
+    counts: dict[str, KindCounts]  # by kind, in ENTRY_TYPES order: the whole pack's
+    items: list[PictureRow]  # this page of the ones the filters keep
+    paging: Paging
 
 
 @dataclass(frozen=True)
@@ -133,16 +137,34 @@ class PictureAdmin:
                 )
         return rows
 
-    async def pack(
-        self, admin: User, pack_id: str, *, kind: str = "", state: str = ""
+    async def pack(  # noqa: PLR0913 - the filters and the page
+        self,
+        admin: User,
+        pack_id: str,
+        *,
+        kind: str = "",
+        state: str = "",
+        text: str = "",
+        page: int = 1,
+        size: int = GALLERY_PAGE,
     ) -> PackPicturesView:
-        """The counts by kind, and the rows of `kind` in `state` (all when blank)."""
+        """The counts by kind, and a page of the rows of `kind` in `state` whose name or id
+        holds `text` (any case; blank filters keep everything)."""
         require_admin(admin)
         async with self._uow_factory() as uow:
             rows = await self._rows(uow, pack_id)
         counts = {k: _counts(r for r in rows if r.kind == k) for k in ENTRY_TYPES}
-        items = [r for r in rows if kind in ("", r.kind) and state in ("", r.state)]
-        return PackPicturesView(pack_id=pack_id, counts=counts, items=items)
+        wanted = text.strip().casefold()
+        kept = [
+            r
+            for r in rows
+            if kind in ("", r.kind)
+            and state in ("", r.state)
+            and (wanted in r.name.casefold() or wanted in r.subject.casefold())
+        ]
+        paging = page_of(page, len(kept), size)
+        items = kept[paging.offset : paging.offset + paging.size]
+        return PackPicturesView(pack_id=pack_id, counts=counts, items=items, paging=paging)
 
     async def _batch(
         self, admin: User, pack_id: str, action: str, wanted: set[State], *, remake: bool

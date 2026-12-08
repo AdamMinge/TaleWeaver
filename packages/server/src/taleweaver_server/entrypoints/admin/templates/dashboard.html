@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% from "_ui.html" import badge, header, empty %}
+{% from "_ui.html" import badge, header, empty, spend_chart %}
 {% from "_icons.html" import icon %}
 {% block content %}
 {{ header("Dashboard", "Overview") }}
-{% macro stat(label, value, sub, name, colour) -%}
-<div class="col-sm-6 col-lg-3">
+{% macro stat(label, value, sub, name, colour, href="") -%}
+<div class="col-sm-6 col-lg-4">
   <div class="card card-sm">
     <div class="card-body">
       <div class="row align-items-center">
         <div class="col-auto"><span class="{{ colour }} text-white avatar">{{ icon(name) }}</span></div>
         <div class="col">
-          <div class="h2 mb-0">{{ value }}</div>
+          <div class="h2 mb-0">{% if href %}<a href="{{ href }}">{{ value }}</a>{% else %}{{ value }}{% endif %}</div>
           <div class="text-secondary">{{ label }}{% if sub %} · {{ sub }}{% endif %}</div>
         </div>
       </div>
@@ -21,20 +21,41 @@
 <div class="row row-deck row-cards mb-3">
   {{ stat("Spend today", "$%.2f"|format(view.spend_today), "", "coin", "bg-primary") }}
   {{ stat("This month", "$%.2f"|format(view.spend_month), "", "coin", "bg-green") }}
-  {{ stat("Jobs queued", view.jobs.queued, "%d running"|format(view.jobs.running), "player-play", "bg-azure") }}
-  {{ stat("Jobs failed", view.jobs.failed, "oldest overdue %d s"|format(view.jobs.oldest_queued_seconds), "alert-triangle", "bg-red" if view.jobs.failed else "bg-secondary") }}
+  {{ stat("Players today", view.active_today, "of %d accounts"|format(view.players), "users", "bg-purple", "/admin/users") }}
+  {{ stat("Jobs queued", view.jobs.queued, "%d running"|format(view.jobs.running), "player-play", "bg-azure", "/admin/jobs?status=queued") }}
+  {{ stat("Jobs failed", view.jobs.failed, "oldest overdue %d s"|format(view.jobs.oldest_queued_seconds), "alert-triangle", "bg-red" if view.jobs.failed else "bg-secondary", "/admin/jobs?status=failed") }}
   {% set image_state = "reachable" if images.reachable else ("not reachable" if images.configured else "not configured") %}
   {{ stat("Image service", image_state, "%d pictures queued"|format(images.queued) if images.configured else "", "photo", "bg-green" if images.reachable else ("bg-red" if images.configured else "bg-secondary")) }}
 </div>
+<div class="row row-cards mb-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Spend, the last 30 days</h3></div>
+      <div class="card-body">{{ spend_chart(view.days, "Daily spend, every player") }}</div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Top spenders this month</h3></div>
+      {% if view.top %}
+      <div class="list-group list-group-flush">
+        {% for name, amount in view.top %}
+        <a class="list-group-item list-group-item-action d-flex justify-content-between" href="/admin/users/{{ name|urlencode }}"><span>{{ name }}</span><span class="text-secondary">${{ "%.2f"|format(amount) }}</span></a>
+        {% endfor %}
+      </div>
+      {% else %}<div class="card-body">{{ empty("No spend this month.") }}</div>{% endif %}
+    </div>
+  </div>
+</div>
 <div class="card">
-  <div class="card-header"><h3 class="card-title">Recent games</h3></div>
+  <div class="card-header"><h3 class="card-title">Recent games</h3><div class="card-actions"><a href="/admin/games">Every game</a></div></div>
   {% if view.games %}
   <div class="table-responsive">
     <table class="table card-table table-vcenter">
       <thead><tr><th>Title</th><th>Owner</th><th>Hero</th><th>Turn</th><th>Last played</th><th>Status</th></tr></thead>
       <tbody>
       {% for g in view.games %}
-        <tr><td>{{ g.title }}</td><td>{{ g.owner }}</td><td>{{ g.hero }}</td><td>{{ g.turn }}</td>
+        <tr><td><a href="/admin/games/{{ g.game_id }}">{{ g.title }}</a></td><td><a href="/admin/users/{{ g.owner|urlencode }}">{{ g.owner }}</a></td><td>{{ g.hero }}</td><td>{{ g.turn }}</td>
             <td class="text-secondary">{{ g.last_played_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ badge(g.status.value) }}{% if g.test %} {{ badge("test") }}{% endif %}</td></tr>
       {% endfor %}
       </tbody>

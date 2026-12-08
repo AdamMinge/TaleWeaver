@@ -2,22 +2,17 @@
 
 import asyncio
 import re
-from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
-from typing import Any
-from uuid import uuid4
 
 import pytest
-from builders import FakeClock, fixed_live, user
-from fakes import MemoryStore, PlainHasher, memory_uow_factory
+from builders import user
+from fakes import PlainHasher
+from office_helpers import LIVE, PASSWORD, office, spend
 from pack_builders import pack_files
 from taleweaver_server.application.accounts import (
     Authenticate,
     CreateInvite,
-    Login,
-    LoginThrottle,
-    TokenCodec,
 )
 from taleweaver_server.application.admin import (
     AuditLog,
@@ -32,65 +27,7 @@ from taleweaver_server.application.admin import (
 from taleweaver_server.application.games import CreateGame, NewGame
 from taleweaver_server.application.packs import PublishPackVersion
 from taleweaver_server.domain.errors import DomainError, ForbiddenError, UnauthorizedError
-from taleweaver_server.domain.llm import LLMUsage
-from taleweaver_server.domain.models import UsageRecord, User, UserRole
-
-LIVE = fixed_live()
-PASSWORD = "correct horse battery"
-
-
-@dataclass
-class Office:
-    store: MemoryStore
-    clock: FakeClock
-    admin: User
-    codec: TokenCodec
-
-    @property
-    def factory(self) -> Any:
-        return memory_uow_factory(self.store)
-
-    async def add(self, u: User) -> User:
-        async with self.factory() as uow:
-            await uow.users.add(u)
-            await uow.commit()
-        return u
-
-    async def login(self, username: str, password: str = PASSWORD) -> str:
-        login = Login(
-            self.factory, PlainHasher(), self.codec, LoginThrottle(self.clock), self.clock
-        )
-        _, token = await login.execute(username, password)
-        return token
-
-    async def audit(self) -> list[Any]:
-        return await AuditLog(self.factory).execute(self.admin, 50, 0)
-
-
-async def office() -> Office:
-    store, clock = MemoryStore(), FakeClock()
-    o = Office(
-        store,
-        clock,
-        user("root", role=UserRole.ADMIN, password_hash=f"plain:{PASSWORD}"),
-        TokenCodec(b"s" * 40),
-    )
-    await o.add(o.admin)
-    return o
-
-
-def spend(who: User, cost: str, at: Any) -> UsageRecord:
-    return UsageRecord(
-        id=uuid4(),
-        user_id=who.id,
-        game_id=None,
-        role="decide",
-        provider="x",
-        model="m",
-        usage=LLMUsage(input_tokens=1, output_tokens=1),
-        cost_usd=Decimal(cost),
-        created_at=at,
-    )
+from taleweaver_server.domain.models import UserRole
 
 
 async def test_dashboard_on_an_empty_server_is_zeros() -> None:
@@ -188,7 +125,7 @@ async def test_set_limits_overrides_and_clears() -> None:
     await SetLimits(o.factory, o.clock, LIVE).execute(o.admin, "mira", Decimal("5"), None)
     (row,) = [
         r
-        for r in await ListUsers(o.factory, o.clock, LIVE).execute(o.admin)
+        for r in (await ListUsers(o.factory, o.clock, LIVE).execute(o.admin)).rows
         if r.user.id == mira.id
     ]
     assert (row.daily_limit, row.monthly_limit) == (Decimal("5"), Decimal("20.00"))
@@ -219,7 +156,7 @@ async def test_players_are_forbidden() -> None:
         Dashboard(o.factory, o.clock).execute(mira),
         ListUsers(o.factory, o.clock, LIVE).execute(mira),
         SetDisabled(o.factory, o.clock).execute(mira, "root", True),
-        AuditLog(o.factory).execute(mira, 10, 0),
+        AuditLog(o.factory).execute(mira),
     ):
         with pytest.raises(ForbiddenError):
             await call

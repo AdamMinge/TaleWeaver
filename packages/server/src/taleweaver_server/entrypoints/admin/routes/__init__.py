@@ -5,7 +5,7 @@ area's router before the route runs."""
 from fastapi import APIRouter
 
 from ..session import PATH
-from . import auth, data, games, packs, pictures, settings, users
+from . import auth, data, games, office, packs, pictures, settings, users
 from ._common import ADMINS_ONLY, STATIC_DIR, page
 
 router = APIRouter()
@@ -13,6 +13,7 @@ for area in (
     auth.public,
     auth.router,
     users.router,
+    office.router,
     games.router,
     data.router,
     packs.router,

@@ -6,7 +6,7 @@ password hash or a token.
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -19,16 +19,20 @@ from taleweaver_server.domain.models import (
     JobCounts,
     User,
     UserRole,
+    UserSort,
 )
 from taleweaver_server.domain.ports import Clock, PasswordHasher, UnitOfWork, UnitOfWorkFactory
 
 from .accounts import check_credentials_shape
 from .metering import day_start, month_start
+from .paging import Paging, page_of
 from .settings import LiveSettings
 
 ADMINS_ONLY = "Admins only."
 NOT_YOURSELF = "You can't disable your own account."
 RECENT_GAMES = 20
+CHART_DAYS = 30
+TOP_SPENDERS = 5
 
 
 MAX_LIMIT = Decimal("100000000")  # the column is NUMERIC(10, 2)
@@ -94,33 +98,52 @@ class GameRow:
     test: bool = False  # a test-mode game (a scenario's)
 
 
+async def game_rows(uow: UnitOfWork, found: list[Game]) -> list[GameRow]:
+    """The games as table rows, their owners, heroes and turns read in one query."""
+    facts = await uow.games.facts([g.id for g in found])
+    return [
+        GameRow(
+            game_id=g.id,
+            title=g.title,
+            owner=facts[g.id].owner,
+            hero=facts[g.id].hero,
+            status=g.status,
+            turn=facts[g.id].turn,
+            last_played_at=g.last_played_at,
+            test=bool(g.options.sandbox),
+        )
+        for g in found
+        if g.id in facts
+    ]
+
+
+@dataclass(frozen=True)
+class DaySpend:
+    day: date
+    amount: Decimal
+    height: float  # against the busiest day shown: 0 to 1, for the chart
+
+
+async def spend_days(uow: UnitOfWork, now: datetime, user_id: UUID | None = None) -> list[DaySpend]:
+    """The last CHART_DAYS days' spend (one user's, or everyone's), empty days included."""
+    first = day_start(now) - timedelta(days=CHART_DAYS - 1)
+    totals = await uow.usage.daily(first, user_id)
+    days = [first.date() + timedelta(days=i) for i in range(CHART_DAYS)]
+    amounts = [totals.get(d, Decimal(0)) for d in days]
+    top = max(amounts) or Decimal(1)
+    return [DaySpend(d, a, float(a / top)) for d, a in zip(days, amounts, strict=True)]
+
+
 @dataclass(frozen=True)
 class DashboardView:
     games: list[GameRow]
     spend_today: Decimal
     spend_month: Decimal
     jobs: JobCounts
-
-
-async def game_rows(uow: UnitOfWork, found: list[Game]) -> list[GameRow]:
-    rows = []
-    for g in found:
-        owner = await uow.users.get(g.owner_id)
-        hero = await uow.party.hero(g.id)
-        state = await uow.games.get_state(g.id)
-        rows.append(
-            GameRow(
-                game_id=g.id,
-                title=g.title,
-                owner=owner.username if owner else "?",
-                hero=hero.name,
-                status=g.status,
-                turn=state.turn,
-                last_played_at=g.last_played_at,
-                test=bool(g.options.sandbox),
-            )
-        )
-    return rows
+    days: list[DaySpend]
+    top: list[tuple[str, Decimal]]  # this month's biggest spenders, by username
+    active_today: int  # players who played today
+    players: int  # every account
 
 
 class Dashboard:
@@ -131,11 +154,17 @@ class Dashboard:
         require_admin(admin)
         now = self._clock()
         async with self._uow_factory() as uow:
+            top = await uow.usage.top_users(month_start(now), TOP_SPENDERS)
+            names = {u: await uow.users.get(u) for u, _ in top}
             return DashboardView(
                 games=await game_rows(uow, await uow.games.recent(RECENT_GAMES)),
                 spend_today=await uow.usage.spent_all(day_start(now)),
                 spend_month=await uow.usage.spent_all(month_start(now)),
                 jobs=await uow.jobs.counts(now),
+                days=await spend_days(uow, now),
+                top=[(n.username if (n := names[u]) else "?", amount) for u, amount in top],
+                active_today=await uow.games.active_owners(day_start(now)),
+                players=await uow.users.count("", None),
             )
 
 
@@ -154,34 +183,60 @@ class UserRow:
 
 
 @dataclass(frozen=True)
+class UsersPage:
+    rows: list[UserRow]
+    paging: Paging
+
+
+@dataclass(frozen=True)
 class UserDetailView:
     row: UserRow
     games: list[GameRow]
+    days: list[DaySpend]  # their last 30 days
 
 
 class _Limits:
     def __init__(self, uow_factory: UnitOfWorkFactory, clock: Clock, live: LiveSettings) -> None:
         self._uow_factory, self._clock, self._live = uow_factory, clock, live
 
-    async def _row(self, uow: UnitOfWork, user: User) -> UserRow:
+    async def _rows(self, uow: UnitOfWork, found: list[User]) -> list[UserRow]:
+        """Their rows, each one's spend read for the whole page at once."""
         now, settings = self._clock(), self._live.snapshot
-        daily, monthly = user.daily_limit_usd, user.monthly_limit_usd
-        return UserRow(
-            user=user,
-            spent_today=await uow.usage.spent(user.id, day_start(now)),
-            spent_month=await uow.usage.spent(user.id, month_start(now)),
-            daily_limit=daily if daily is not None else settings.daily_limit,
-            monthly_limit=monthly if monthly is not None else settings.monthly_limit,
-            daily_is_default=daily is None,
-            monthly_is_default=monthly is None,
-        )
+        ids = [u.id for u in found]
+        today = await uow.usage.spent_by_user(ids, day_start(now))
+        month = await uow.usage.spent_by_user(ids, month_start(now))
+        rows = []
+        for user in found:
+            daily, monthly = user.daily_limit_usd, user.monthly_limit_usd
+            rows.append(
+                UserRow(
+                    user=user,
+                    spent_today=today.get(user.id, Decimal(0)),
+                    spent_month=month.get(user.id, Decimal(0)),
+                    daily_limit=daily if daily is not None else settings.daily_limit,
+                    monthly_limit=monthly if monthly is not None else settings.monthly_limit,
+                    daily_is_default=daily is None,
+                    monthly_is_default=monthly is None,
+                )
+            )
+        return rows
 
 
 class ListUsers(_Limits):
-    async def execute(self, admin: User) -> list[UserRow]:
+    async def execute(
+        self,
+        admin: User,
+        *,
+        text: str = "",
+        role: UserRole | None = None,
+        sort: UserSort = "name",
+        page: int = 1,
+    ) -> UsersPage:
         require_admin(admin)
         async with self._uow_factory() as uow:
-            return [await self._row(uow, u) for u in await uow.users.list()]
+            paging = page_of(page, await uow.users.count(text, role))
+            found = await uow.users.search(text, role, sort, paging.size, paging.offset)
+            return UsersPage(await self._rows(uow, found), paging)
 
 
 class UserDetail(_Limits):
@@ -190,7 +245,8 @@ class UserDetail(_Limits):
         async with self._uow_factory() as uow:
             user = await _user(uow, username)
             games = await game_rows(uow, await uow.games.list_for_owner(user.id))
-            return UserDetailView(await self._row(uow, user), games)
+            (row,) = await self._rows(uow, [user])
+            return UserDetailView(row, games, await spend_days(uow, self._clock(), user.id))
 
 
 class SetLimits(_Limits):
@@ -271,11 +327,28 @@ class ResetPassword:
             await uow.commit()
 
 
+AUDIT_PAGE = 50
+
+
+@dataclass(frozen=True)
+class AuditPage:
+    entries: list[AuditEntry]
+    names: dict[UUID, str]  # the usernames of the admins on this page
+    paging: Paging
+
+
 class AuditLog:
     def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
         self._uow_factory = uow_factory
 
-    async def execute(self, admin: User, limit: int, offset: int) -> list[AuditEntry]:
+    async def execute(self, admin: User, page: int = 1, size: int = AUDIT_PAGE) -> AuditPage:
+        """Newest first."""
         require_admin(admin)
         async with self._uow_factory() as uow:
-            return await uow.audit.recent(limit, offset)
+            paging = page_of(page, await uow.audit.count(), size)
+            entries = await uow.audit.recent(paging.size, paging.offset)
+            names = {}
+            for admin_id in {e.admin_id for e in entries}:
+                found = await uow.users.get(admin_id)
+                names[admin_id] = found.username if found else "?"
+            return AuditPage(entries, names, paging)

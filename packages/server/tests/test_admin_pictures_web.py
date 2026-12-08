@@ -2,6 +2,7 @@
 dashboard line and the admin's own picture route."""
 
 import asyncio
+import re
 
 from admin_web_helpers import Site, site
 from api_helpers import make_pictures
@@ -114,3 +115,13 @@ async def _make(s: Site, key: PictureKey) -> None:
         await queue_picture(uow, key, now=s.m.clock())
         await uow.commit()
     await make_pictures(s.m)
+
+
+def test_gallery_finds_by_name_and_keeps_the_filters() -> None:
+    s = pictured()
+    page = s.client.get("/admin/packs/base/pictures?kind=creature&q=wolf").text
+    assert "Alpha Wolf" in page and "1\N{EN DASH}2 of 2" in page
+    assert "creature/howler" not in page and "creature/cub" not in page
+    assert 'name="kind" value="creature"' in page and 'value="wolf"' in page
+    state_link = re.search(r'href="([^"]*state=made[^"]*)"', page)
+    assert state_link and "kind=creature" in state_link[1] and "q=wolf" in state_link[1]
