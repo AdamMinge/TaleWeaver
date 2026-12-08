@@ -41,7 +41,15 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app(settings: Settings, engine: AsyncEngine, services: Services) -> FastAPI:
-    app = FastAPI(title="TaleWeaver", version=__version__, lifespan=_lifespan)
+    dev = settings.environment != "prod"  # the generated API docs are for development
+    app = FastAPI(
+        title="TaleWeaver",
+        version=__version__,
+        lifespan=_lifespan,
+        docs_url="/docs" if dev else None,
+        redoc_url="/redoc" if dev else None,
+        openapi_url="/openapi.json" if dev else None,
+    )
     app.state.settings = settings
     app.state.engine = engine
     app.state.services = services

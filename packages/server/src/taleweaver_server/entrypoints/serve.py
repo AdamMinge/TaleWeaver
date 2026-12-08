@@ -47,6 +47,9 @@ def main() -> None:
     uvicorn.run(app, **uvicorn_options(settings))
 
 
+WS_MAX_SIZE = 64 * 1024  # a play message is small (an action is 2 000 characters)
+
+
 def uvicorn_options(settings: Settings) -> dict[str, Any]:
     """How uvicorn serves: behind the proxy, its forwarded scheme and client address count
     (so the /client page shows an https:// install line)."""
@@ -55,6 +58,7 @@ def uvicorn_options(settings: Settings) -> dict[str, Any]:
         "port": settings.port,
         "proxy_headers": True,
         "forwarded_allow_ips": settings.forwarded_allow_ips,
+        "ws_max_size": WS_MAX_SIZE,
     }
 
 

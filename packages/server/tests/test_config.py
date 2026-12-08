@@ -100,3 +100,12 @@ def test_images_are_off_by_default_and_take_an_http_address() -> None:
     assert off.images_url == "" and off.images_checkpoint == "sd_xl_base_1.0.safetensors"
     on = load_settings(**BASE, token_secret="change-me", images_url="http://comfyui:8188")
     assert on.images_url == "http://comfyui:8188"
+
+
+def test_a_play_socket_frame_is_capped_well_below_uvicorns_default() -> None:
+    from taleweaver_server.entrypoints.serve import uvicorn_options
+
+    settings = load_settings(
+        database_url="postgresql+asyncpg://u@h/d", token_secret="t" * 40, _env_file=None
+    )
+    assert uvicorn_options(settings)["ws_max_size"] == 64 * 1024
