@@ -183,3 +183,11 @@ def test_strict_schema_keeps_the_type_beside_an_enum() -> None:
     props = strict_json_schema(Tagged)["properties"]
     assert props["kind"] == {"type": "string", "enum": ["cat", "dog"], "title": "Kind"}
     assert props["single"]["type"] == "string" and props["single"]["enum"] == ["cat"]
+
+
+def test_local_names_carry_their_provider() -> None:
+    from taleweaver_server.domain.llm import local_name, provider_named_by
+
+    assert provider_named_by("local/qwen3:8b") == "local"
+    assert local_name("local/qwen3:8b") == "qwen3:8b"
+    assert local_name("qwen3:8b") == "qwen3:8b"

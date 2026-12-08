@@ -31,10 +31,17 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     admin_username: str = "admin"
     admin_password: SecretStr | None = None  # set: the admin account is created at start-up
-    llm_provider: Literal["anthropic", "openai", "replay", "none"] = "anthropic"
+    llm_provider: Literal["anthropic", "openai", "local", "replay", "none"] = "anthropic"
     replay_script: str = ""  # replay: the JSON file of scripted replies (tests only)
     main_model: str = ""  # "": the provider's default (see entrypoints.wiring.DEFAULT_MODELS)
     cheap_model: str = ""
+    # A local model server speaking the OpenAI-compatible Chat Completions API (Ollama,
+    # llama.cpp, LM Studio, vLLM): its base URL ("": none), a key if it wants one, how long
+    # one call may take, and a reasoning_effort to send ("": none sent).
+    local_url: str = ""
+    local_api_key: SecretStr | None = None
+    local_timeout: float = 600
+    local_reasoning_effort: str = ""
     default_daily_limit_usd: Decimal = Decimal("2.00")
     default_monthly_limit_usd: Decimal = Decimal("20.00")
     embedder: Literal["fastembed", "none"] = "fastembed"  # "none": memory search is full-text
@@ -79,16 +86,39 @@ def check_images(settings: Settings) -> None:
         raise SettingsError("images_url must be an http:// or https:// address (or empty)")
 
 
+def _set(secret: SecretStr | None) -> bool:
+    return secret is not None and bool(secret.get_secret_value())
+
+
+def available_providers(settings: Settings) -> frozenset[str]:
+    """The providers a call can go to: a key for a cloud one, a URL for the local one."""
+    found = {
+        "anthropic": _set(settings.anthropic_api_key),
+        "openai": _set(settings.openai_api_key),
+        "local": bool(settings.local_url.strip()),
+    }
+    return frozenset(name for name, ok in found.items() if ok)
+
+
 def check_models(settings: Settings) -> None:
-    """A model named for the other provider would fail every turn: refuse to start."""
+    """A model of a provider that isn't set up would fail every turn: refuse to start.
+    The default provider's own models pass even without its key (the GM is just off)."""
+    if settings.llm_provider == "local" and not all(
+        provider_named_by(m) == "local" for m in (settings.main_model, settings.cheap_model)
+    ):
+        raise SettingsError(
+            "llm_provider local needs main_model and cheap_model: name local models, such "
+            "as local/qwen3:8b"
+        )
+    usable = available_providers(settings) | {settings.llm_provider}
     for setting in ("main_model", "cheap_model"):
         model = getattr(settings, setting)
         provider = provider_named_by(model)
-        if provider is not None and provider != settings.llm_provider:
+        if provider is not None and provider not in usable:
             raise SettingsError(
                 f"{setting} names a {provider} model, but llm_provider is "
-                f"{settings.llm_provider}: change one, or leave {setting} empty for the "
-                "provider's default"
+                f"{settings.llm_provider} and {provider} isn't set up: change one, or leave "
+                f"{setting} empty for the provider's default"
             )
 
 

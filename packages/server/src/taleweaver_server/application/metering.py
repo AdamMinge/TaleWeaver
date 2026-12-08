@@ -22,6 +22,7 @@ from taleweaver_server.domain.llm import (
     Prompt,
     Streamed,
     Structured,
+    provider_named_by,
 )
 from taleweaver_server.domain.models import UsageRecord
 from taleweaver_server.domain.ports import Clock, UnitOfWorkFactory
@@ -61,7 +62,9 @@ def _dearest(prices: Mapping[str, Price]) -> Price:
 
 def cost_of(usage: LLMUsage, model: str, prices: Mapping[str, Price]) -> Decimal:
     """What a call cost at `prices`. A model with no price is charged at the dearest known
-    rate: limits fail safe, not free."""
+    rate: limits fail safe, not free. A local model is free."""
+    if provider_named_by(model) == "local":
+        return Decimal(0)
     price = prices.get(model) or prices.get(_SNAPSHOT.sub("", model))
     if price is None:
         if model not in _warned:

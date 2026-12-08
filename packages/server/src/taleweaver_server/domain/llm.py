@@ -167,11 +167,19 @@ class LLMClient(Protocol):
     ) -> Streamed: ...
 
 
+LOCAL_PREFIX = "local/"  # a local model: "local/qwen3:8b" is the local server's "qwen3:8b"
+
 # Model ids each provider uses: a model named for the other provider would fail every call.
 PROVIDER_PREFIXES: dict[str, tuple[str, ...]] = {
     "anthropic": ("claude-",),
     "openai": ("gpt-", "o1", "o3", "o4", "chatgpt"),
+    "local": (LOCAL_PREFIX,),
 }
+
+
+def local_name(model: str) -> str:
+    """The local server's own name for a `local/…` model."""
+    return model.removeprefix(LOCAL_PREFIX)
 
 
 def provider_named_by(model: str) -> str | None:

@@ -234,3 +234,11 @@ async def test_metered_calls_charge_the_live_price_table() -> None:
     await llm.structured(CALL, PROMPT, Answer)
     costs = sorted(r.cost_usd for r in store.data.usage.values())
     assert costs == [Decimal("0.008000"), Decimal("0.016000")]
+
+
+def test_local_models_are_free_and_unknown_ones_still_dear() -> None:
+    from taleweaver_server.application.metering import PRICES, cost_of
+
+    usage = LLMUsage(1_000_000, 1_000_000)
+    assert cost_of(usage, "local/qwen3:8b", PRICES) == 0
+    assert cost_of(usage, "mystery-model", PRICES) > 0

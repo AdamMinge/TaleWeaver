@@ -90,23 +90,36 @@ def test_local_names_carry_their_provider() -> None:
     assert provider_named_by("local/qwen3:8b") == "local"
     assert local_name("local/qwen3:8b") == "qwen3:8b"
 
+
 def test_providers_are_available_when_configured() -> None:
     s = settings(openai_api_key="k", local_url="http://ollama:11434/v1")
     assert available_providers(s) == {"openai", "local"}
     assert available_providers(settings()) == frozenset()
 
+
 def test_a_local_default_needs_local_models() -> None:
     with pytest.raises(SettingsError, match="local models"):
         settings(llm_provider="local", local_url="http://x/v1")  # no models named
-    ok = settings(llm_provider="local", local_url="http://x/v1",
-                  main_model="local/qwen3:8b", cheap_model="local/qwen3:4b")
+    ok = settings(
+        llm_provider="local",
+        local_url="http://x/v1",
+        main_model="local/qwen3:8b",
+        cheap_model="local/qwen3:4b",
+    )
     assert ok.main_model == "local/qwen3:8b"
+
 
 def test_a_default_model_must_belong_to_an_available_provider() -> None:
     with pytest.raises(SettingsError, match="local"):
         settings(llm_provider="openai", openai_api_key="k", main_model="local/qwen3:8b")
-    settings(llm_provider="openai", openai_api_key="k", local_url="http://x/v1",
-             main_model="local/qwen3:8b", cheap_model="gpt-6-luna")  # fine
+    settings(
+        llm_provider="openai",
+        openai_api_key="k",
+        local_url="http://x/v1",
+        main_model="local/qwen3:8b",
+        cheap_model="gpt-6-luna",
+    )  # fine
+
 
 def test_local_models_are_free_and_unknown_ones_still_dear() -> None:
     usage = LLMUsage(1_000_000, 1_000_000)

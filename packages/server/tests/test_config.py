@@ -109,3 +109,56 @@ def test_a_play_socket_frame_is_capped_well_below_uvicorns_default() -> None:
         database_url="postgresql+asyncpg://u@h/d", token_secret="t" * 40, _env_file=None
     )
     assert uvicorn_options(settings)["ws_max_size"] == 64 * 1024
+
+
+def local(**kw: object) -> object:
+    return load_settings(
+        database_url="postgresql+asyncpg://u:p@h/d", token_secret="t" * 40, _env_file=None, **kw
+    )
+
+
+def test_providers_are_available_when_configured() -> None:
+    from taleweaver_server.config import available_providers
+
+    both = local(openai_api_key="k", local_url="http://ollama:11434/v1")
+    assert available_providers(both) == {"openai", "local"}  # type: ignore[arg-type]
+    assert available_providers(local()) == frozenset()  # type: ignore[arg-type]
+    blank = local(openai_api_key="", local_url="")
+    assert available_providers(blank) == frozenset()  # type: ignore[arg-type]
+
+
+def test_a_local_default_needs_local_models() -> None:
+    with pytest.raises(SettingsError, match="local models"):
+        local(llm_provider="local", local_url="http://x/v1")
+    with pytest.raises(SettingsError, match="local models"):
+        local(llm_provider="local", local_url="http://x/v1", main_model="local/a", cheap_model="")
+    ok = local(
+        llm_provider="local",
+        local_url="http://x/v1",
+        main_model="local/qwen3:8b",
+        cheap_model="local/qwen3:4b",
+    )
+    assert ok.main_model == "local/qwen3:8b"  # type: ignore[attr-defined]
+
+
+def test_a_default_model_must_belong_to_an_available_provider() -> None:
+    with pytest.raises(SettingsError, match="local"):
+        local(llm_provider="openai", openai_api_key="k", main_model="local/qwen3:8b")
+    local(  # a local main model beside an OpenAI cheap one: both available
+        llm_provider="openai",
+        openai_api_key="k",
+        local_url="http://x/v1",
+        main_model="local/qwen3:8b",
+        cheap_model="gpt-6-luna",
+    )
+    local(llm_provider="openai", main_model="gpt-6-luna")  # no key yet: the GM is just off
+
+
+def test_local_settings_have_their_defaults() -> None:
+    s = local()
+    assert (s.local_url, s.local_api_key, s.local_timeout, s.local_reasoning_effort) == (  # type: ignore[attr-defined]
+        "",
+        None,
+        600,
+        "",
+    )
