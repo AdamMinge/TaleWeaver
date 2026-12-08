@@ -11,7 +11,9 @@ WORKDIR /comfyui
 RUN curl -fsSL "https://github.com/Comfy-Org/ComfyUI/archive/refs/tags/${COMFYUI_VERSION}.tar.gz" \
     | tar -xz --strip-components=1 \
     && pip install --no-cache-dir -r requirements.txt \
-    && rm -rf models && ln -s /models models
+    && rm -rf models && ln -s /models models \
+    && useradd --system --create-home --home-dir /home/comfy comfy \
+    && chown -R comfy:comfy /comfyui
 COPY deploy/comfyui-start.sh /usr/local/bin/comfyui-start
 RUN chmod 755 /usr/local/bin/comfyui-start
 

@@ -191,6 +191,17 @@ def test_the_comfyui_image_downloads_its_model_and_listens() -> None:
     )
 
 
+SDXL_SHA256 = "31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b"
+
+
+def test_comfyui_checks_its_model_and_runs_as_its_own_user() -> None:
+    docker = (DEPLOY / "comfyui.Dockerfile").read_text()
+    assert "useradd" in docker and "comfy" in docker
+    entry = (DEPLOY / "comfyui-start.sh").read_text()
+    assert SDXL_SHA256 in entry and "sha256sum -c" in entry  # a bad download never loads
+    assert "setpriv --reuid=comfy --regid=comfy --init-groups" in entry  # root only to start
+
+
 def test_env_example_lists_image_settings() -> None:
     example = (ROOT / ".env.example").read_text()
     for key in ("TALEWEAVER_IMAGES_URL", "TALEWEAVER_IMAGES_TOKEN", "TALEWEAVER_IMAGES_CHECKPOINT"):
