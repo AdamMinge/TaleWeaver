@@ -4,7 +4,9 @@ import re
 
 from taleweaver_engine.economy.haggle import Attitude
 
+from taleweaver_server.domain.models import LUCK_MAX, NewBlock
 from taleweaver_server.domain.plan import (
+    AnswerFate,
     ChangeAttitude,
     CreateEntity,
     MoveParty,
@@ -131,7 +133,32 @@ def _rest(op: Rest, state: TurnState) -> Applied:
     for id, sheet in state.party.items():
         state.party[id] = sheet.model_copy(update={"hp": None, "mp": None})
     after = _pass(state, hours)
+    lines = [_change("The party rests and recovers.")]
+    if state.state.luck < LUCK_MAX:  # a night's rest brings a little luck back
+        state.state = state.state.model_copy(update={"luck": state.state.luck + 1})
+        lines.append(_change("+1 luck"))
     return Applied(
         f"the party rests {hours} hours and recovers fully: day {after.day}, {after.hour:02d}:00",
-        (_change("The party rests and recovers."),),
+        tuple(lines),
+    )
+
+
+@resolves(AnswerFate)
+def _answer_fate(op: AnswerFate, state: TurnState) -> Applied:
+    if not state.fate:
+        raise OpRejectedError("the player spent no luck on fate this turn")
+    if state.fate_answer:
+        raise OpRejectedError("the fate is already answered")
+    if not op.accepted:
+        state.fate_answer = "refused"
+        why = op.reason.strip().rstrip(".") or "it can't be"
+        refused = NewBlock(kind="system", text=f"Fate refused: {why}. Your luck is kept.")
+        return Applied(f"the fate is refused: {why}", (refused,))
+    if state.state.luck <= 0:
+        raise OpRejectedError("the party has no luck left")
+    state.state = state.state.model_copy(update={"luck": state.state.luck - 1})
+    state.fate_answer = "accepted"
+    return Applied(
+        f"the fate is granted and true now: {state.fate}",
+        (_change("\u2726 Fate granted: -1 luck"),),
     )

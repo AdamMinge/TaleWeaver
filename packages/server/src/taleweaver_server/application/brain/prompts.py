@@ -46,10 +46,15 @@ How plans work:
   marked [secret].
 - To let the party trade, use `open_shop` on a person who is here, with item ids (look
   them up) and counts. The engine sets every price; only the party's haggle moves them.
-  An empty stock still lets the party sell."""
+  An empty stock still lets the party sell.
+- A player may spend a point of luck to make a small detail of the scene true; it comes
+  inside <fate> tags. Answer it with exactly one `answer_fate`. Accept it unless it
+  contradicts what is established or anything marked [secret], or would hand the party
+  coin, items, experience or a won fight; then plan as if it were always so. When you
+  refuse, give the reason in a few words. The player's luck is spent only when you accept."""
 
 
-_TAGS = re.compile(r"<\s*/?\s*(?:player_action|premise)\s*>", re.IGNORECASE)
+_TAGS = re.compile(r"<\s*/?\s*(?:player_action|premise|fate)\s*>", re.IGNORECASE)
 _HEADINGS = re.compile(r"^[ \t]*#+[ \t]*", re.MULTILINE)
 
 
@@ -61,6 +66,15 @@ def _neutral(text: str) -> str:
 
 def player_action(text: str) -> str:
     return f"<player_action>\n{_neutral(text)}\n</player_action>"
+
+
+def fate_asked(text: str) -> str:
+    """The section of a turn whose player spends luck on fate."""
+    return (
+        "## The player spends a point of luck to make this true\n"
+        f"<fate>\n{_neutral(text)}\n</fate>\n"
+        "Answer it with one `answer_fate`, then plan the turn around your answer."
+    )
 
 
 def turn_asked(turn: TurnRecord) -> str:

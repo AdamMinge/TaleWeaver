@@ -14,6 +14,7 @@ export function StatusBar({
   test,
   onLeave,
   onTogglePanel,
+  onLuck = () => {},
   leaveLabel,
 }: {
   title: string;
@@ -22,6 +23,7 @@ export function StatusBar({
   test: boolean;
   onLeave: () => void;
   onTogglePanel: () => void;
+  onLuck?: () => void; // arm the next roll's luck, or put it away
   leaveLabel: string;
 }) {
   return (
@@ -54,6 +56,7 @@ export function StatusBar({
             </span>
           )}
           <span className="status-coins">● {`${status.coins} ${status.currency}`}</span>
+          {status.luck_max > 0 && <Luck status={status} onLuck={onLuck} />}
         </div>
       )}
       <div className="status-side">
@@ -70,5 +73,29 @@ export function StatusBar({
         </button>
       </div>
     </header>
+  );
+}
+
+/** Luck as stars, one per point: a button that makes the next roll lucky (or not). */
+export function Luck({ status, onLuck }: { status: StatusLine; onLuck: () => void }) {
+  const stars = Array.from({ length: status.luck_max }, (_, i) => (i < status.luck ? "✦" : "✧")).join("");
+  const label = status.lucky
+    ? `Lucky: your next roll uses two dice and keeps the better. Put luck away (${status.luck} of ${status.luck_max} left)`
+    : status.luck > 0
+      ? `Luck ${status.luck} of ${status.luck_max}: make your next roll lucky`
+      : "No luck left: a night's rest brings a point back";
+  return (
+    <button
+      type="button"
+      className={`status-luck${status.lucky ? " lucky" : ""}`}
+      onClick={onLuck}
+      disabled={status.luck === 0 && !status.lucky}
+      aria-pressed={status.lucky}
+      aria-label={label}
+      title={label}
+    >
+      <span aria-hidden="true">{stars}</span>
+      {status.lucky && <span className="status-luck-armed">lucky</span>}
+    </button>
   );
 }

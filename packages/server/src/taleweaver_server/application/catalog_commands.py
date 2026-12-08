@@ -24,6 +24,11 @@ KNOWN_COMMANDS = frozenset({"codex", "look"})
 EXTRA = (  # answered by the registry or the GM, not by a command object
     CatalogEntry(name="help", usage="/help", help="this list"),
     CatalogEntry(name="retry", usage="/retry", help="tell the last turn again, in new words"),
+    CatalogEntry(
+        name="fate",
+        usage="/fate <what>",
+        help="spend a point of luck to make a small thing true",
+    ),
 )
 
 

@@ -233,6 +233,7 @@ export function Play({
         test={test}
         onLeave={leave}
         onTogglePanel={() => setPanelOpen((o) => !o)}
+        onLuck={() => runCommand("luck")}
         leaveLabel={leaveLabel}
       />
       <div className="play-main">

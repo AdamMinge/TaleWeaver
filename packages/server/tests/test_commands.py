@@ -542,3 +542,20 @@ async def test_party_lists_every_member() -> None:
     t = await table(("haske", "Old Haske"))
     shown = str((await t.panel("/party")).model_dump())
     assert "Mira" in shown and "Old Haske" in shown
+
+
+async def test_luck_arms_the_next_roll_and_puts_it_away_again() -> None:
+    from taleweaver_protocol import Notice, StatusLine
+
+    t = await table()
+    notice, status = await t.run("/luck")
+    assert isinstance(notice, Notice) and "next roll is lucky" in notice.text
+    assert isinstance(status, StatusLine) and status.lucky and status.luck == 3
+    notice, status = await t.run("/luck")
+    assert isinstance(notice, Notice) and "put away" in notice.text
+    assert isinstance(status, StatusLine) and not status.lucky
+    async with memory_uow_factory(t.m.store)() as uow:
+        state = await uow.games.get_state(t.game_id)
+        await uow.games.save_state(state.model_copy(update={"luck": 0}))
+        await uow.commit()
+    assert "no luck left" in (await t.error("/luck")).message

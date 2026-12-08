@@ -51,6 +51,8 @@ HELLO_TIMEOUT_SECONDS = 10
 OLDEST_CLIENT = (1, 6)  # released together: older clients can't show what this server sends
 GM_OFF = "The game master is off on this server."
 TURN_FAILED = "Something went wrong with that turn — nothing changed. Please try again."
+MAX_FATE = 300  # characters a fate may ask for
+FATE_HOW = "Say what luck should make true, in a few words: /fate a boat waits under the bridge"
 log = logging.getLogger(__name__)
 
 router = APIRouter()
@@ -256,13 +258,20 @@ async def _show_fight(t: _Table) -> None:
 
 
 async def _command(t: _Table, command: Command) -> None:
-    if command.name.lstrip("/").lower() == "retry":
+    name = command.name.lstrip("/").lower()
+    if name in {"retry", "fate"}:
+        fate = " ".join(command.args).strip()
         if t.test:
             await _send(t.ws, ErrorMessage(code="gm_off", message=NO_GM_IN_TEST))
         elif t.gm is None:
             await _send(t.ws, ErrorMessage(code="gm_off", message=GM_OFF))
-        else:
+        elif name == "retry":
             await _gm(t.sessions, t.game_id, t.gm.retell(t.game_id, t.owner_id, t.sink()))
+        elif not fate or len(fate) > MAX_FATE:
+            await _send(t.ws, ErrorMessage(code="bad_command", message=FATE_HOW))
+        else:
+            turn = t.gm.take_turn(t.game_id, t.owner_id, fate, t.sink(), fate=True)
+            await _gm(t.sessions, t.game_id, turn)
         return
     for reply in await t.registry.run(t.game_id, t.user, command.name, command.args):
         await _send(t.ws, reply)

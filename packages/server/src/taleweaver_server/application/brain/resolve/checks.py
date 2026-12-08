@@ -24,11 +24,23 @@ from ._shared import (
 )
 
 
+def _spend_luck(state: TurnState) -> bool:
+    """Whether this roll is lucky: the party asked for it and has a point, which it spends."""
+    held = state.state
+    if not (held.lucky and held.luck > 0):
+        return False
+    state.state = held.model_copy(update={"luck": held.luck - 1, "lucky": False})
+    return True
+
+
 @resolves(Check)
 def _check(op: Check, state: TurnState) -> Applied:
     sheet = _member(state, op.who)
     bonus = _bonus(state, sheet, op.attribute, op.skill)
-    r = resolve_check(state.dice, bonus.value, bonus.rank, DC_TIERS[op.dc], label=op.label)
+    lucky = _spend_luck(state)
+    r = resolve_check(
+        state.dice, bonus.value, bonus.rank, DC_TIERS[op.dc], label=op.label, lucky=lucky
+    )
     line = f"{sheet.name} — {bonus.tested} {r.total} vs {r.dc}: {r.outcome}"
     side = RollSide(
         name=sheet.name, natural=r.natural, dropped=r.dropped, bonuses=bonus.rows, total=r.total
@@ -47,7 +59,7 @@ def _opposed(op: OpposedCheck, state: TurnState) -> Applied:
     theirs = _bonus(state, them.sheet, op.their_attribute, op.their_skill)
     if them.secret:  # the party faces them now: their name is on the roll line
         them = _touch(state, them, secret=False)
-    r = resolve_opposed(state.dice, mine[:2], theirs[:2], label=op.label)
+    r = resolve_opposed(state.dice, mine[:2], theirs[:2], label=op.label, lucky=_spend_luck(state))
     winner = sheet.name if r.attacker_wins else them.name
     line = f"{sheet.name} {r.attacker_total} vs {them.name} {r.defender_total}: {winner} wins"
     outcome = Outcome.SUCCESS if r.attacker_wins else Outcome.FAIL

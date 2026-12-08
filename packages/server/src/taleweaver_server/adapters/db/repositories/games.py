@@ -116,6 +116,8 @@ def _state_values(state: GameState) -> dict[str, Any]:
         "recap": state.recap,
         "recap_turn": state.recap_turn,
         "recap_shown_turn": state.recap_shown_turn,
+        "luck": state.luck,
+        "lucky": state.lucky,
     }
 
 
@@ -159,6 +161,8 @@ class SqlGames:
             recap=d["recap"],
             recap_turn=d["recap_turn"],
             recap_shown_turn=d["recap_shown_turn"],
+            luck=d["luck"],
+            lucky=d["lucky"],
         )
 
     async def save_state(self, state: GameState) -> None:

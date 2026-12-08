@@ -26,6 +26,7 @@ OPS = {
     "add_companion",
     "remove_companion",
     "teach_ability",
+    "answer_fate",
 }
 
 

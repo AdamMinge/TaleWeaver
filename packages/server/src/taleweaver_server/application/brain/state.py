@@ -38,6 +38,8 @@ class TurnState:
     dice: Dice
     number: int  # this turn's number
     fight: PendingFight | None = None  # a fight this turn starts (Record stores it)
+    fate: str = ""  # what the player spent luck to make true this turn ("" for none)
+    fate_answer: str = ""  # "accepted" or "refused" once the GM answered
 
     @classmethod
     async def load(cls, uow: UnitOfWork, game_id: UUID, number: int) -> "TurnState":
@@ -68,6 +70,8 @@ class TurnState:
             dice=Dice.restore(self.dice.snapshot()),
             number=self.number,
             fight=self.fight,
+            fate=self.fate,
+            fate_answer=self.fate_answer,
         )
 
     @property

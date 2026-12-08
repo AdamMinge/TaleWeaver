@@ -172,6 +172,9 @@ class StatusLine(WireModel):
     place: str  # "" when unknown or secret
     hero_picture: str = ""  # since 1.11: pictures, paths under the API root ("": none)
     place_picture: str = ""
+    luck: int = 0  # since 1.12: luck points to spend, of luck_max
+    luck_max: int = 0
+    lucky: bool = False  # the next roll spends a point: two dice, the better kept
 
 
 class FightCombatant(WireModel):

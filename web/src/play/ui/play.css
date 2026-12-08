@@ -123,6 +123,42 @@
   display: none;
 }
 
+.status-luck {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  font: inherit;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.status-luck:hover:not(:disabled) {
+  border-color: var(--edge-strong);
+}
+
+.status-luck:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.status-luck.lucky {
+  color: var(--accent-strong);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 10px rgba(230, 184, 96, 0.25);
+}
+
+.status-luck-armed {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
 /* --- the story --------------------------------------------------------------------- */
 
 .feed {

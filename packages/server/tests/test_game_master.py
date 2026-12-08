@@ -688,3 +688,49 @@ async def test_the_players_words_are_fenced_wherever_a_model_reads_them() -> Non
     _, prompt = t.llm.calls[-1]
     setting = prompt.system[-1].text
     assert "Premise: <premise>\nA caravan vanished on the marsh road.\n</premise>" in setting
+
+
+GRANT = {"op": "answer_fate", "accepted": True, "reason": ""}
+
+
+async def test_fate_is_put_to_the_gm_and_granting_it_spends_a_point() -> None:
+    t = await table()
+    t.script(plan(GRANT), "A flat-bottomed boat bobs under the bridge.")
+    sink = Sink()
+    await t.gm.take_turn(t.game_id, t.owner_id, "a boat waits under the bridge", sink, fate=True)
+    said = [(b.kind, b.text) for b in sink.blocks()]
+    assert said[:2] == [
+        ("player", "✦ Fate: a boat waits under the bridge"),
+        ("change", "✦ Fate granted: -1 luck"),
+    ]
+    state, *_ = await t.snapshot()
+    assert state.luck == 2  # type: ignore[attr-defined]
+    asked = t.prompt_text(len(t.llm.calls) - 2)  # the decide call, before the narration
+    assert "<fate>\na boat waits under the bridge\n</fate>" in asked
+    assert "<player_action>" not in asked
+    turn = await t.last_turn()
+    assert turn.player_input == "Fate: a boat waits under the bridge"
+
+
+async def test_a_fate_the_gm_lets_pass_costs_nothing() -> None:
+    t = await table()
+    t.script(plan(), "Nothing changes.")
+    sink = Sink()
+    await t.gm.take_turn(t.game_id, t.owner_id, "the gate is open", sink, fate=True)
+    assert ("system", "The game master let that pass. Your luck is kept.") in [
+        (b.kind, b.text) for b in sink.blocks()
+    ]
+    state, *_ = await t.snapshot()
+    assert state.luck == 3  # type: ignore[attr-defined]
+
+
+async def test_no_luck_no_fate_and_no_model_is_asked() -> None:
+    t = await table()
+    async with memory_uow_factory(t.store)() as uow:
+        state = await uow.games.get_state(t.game_id)
+        await uow.games.save_state(state.model_copy(update={"luck": 0}))
+        await uow.commit()
+    asked = len(t.llm.calls)
+    with pytest.raises(DomainError, match="no luck left"):
+        await t.gm.take_turn(t.game_id, t.owner_id, "a key in my boot", Sink(), fate=True)
+    assert len(t.llm.calls) == asked

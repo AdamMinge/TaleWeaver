@@ -36,6 +36,7 @@ from .memory import BEHIND_AFTER
 from .narration import LiveFilter, name_speakers, parse_narration
 from .prompts import (
     decide_instructions,
+    fate_asked,
     narrate_instructions,
     opening_instructions,
     player_action,
@@ -116,6 +117,8 @@ def _results(results: Sequence[OpResult]) -> str:
 
 
 NO_GM_IN_TEST = "No game master in test mode."
+NO_LUCK = "You have no luck left. A night's rest brings a point back."
+FATE_UNANSWERED = "The game master let that pass. Your luck is kept."
 
 
 async def _gm_game(uow: UnitOfWork, game_id: UUID, owner_id: UUID) -> Game:
@@ -170,7 +173,10 @@ class GameMaster:
         await self._deliver(sink, played.stored, played.suggestions)
         return True
 
-    async def take_turn(self, game_id: UUID, owner_id: UUID, text: str, sink: TurnSink) -> None:
+    async def take_turn(
+        self, game_id: UUID, owner_id: UUID, text: str, sink: TurnSink, *, fate: bool = False
+    ) -> None:
+        """Play the player's action; with `fate`, `text` is what they spend luck to make true."""
         await self._access.check(owner_id)
         sink, llm = self._safe(sink), self._access.llm(owner_id, game_id)
         async with self._uow_factory() as uow:
@@ -179,10 +185,12 @@ class GameMaster:
             state = await uow.games.get_state(game_id)
             if reason := closed_why(game, state, in_a_fight=IN_A_FIGHT):
                 raise DomainError(reason)
+            if fate and state.luck <= 0:
+                raise DomainError(NO_LUCK)
             stored: list[StoredBlock] = []
             if await uow.turns.last(game_id) is None:  # the opening never ran: run it first
                 stored += (await self._play(uow, game, llm, sink, None)).stored
-            played = await self._play(uow, game, llm, sink, text)
+            played = await self._play(uow, game, llm, sink, text, fate=fate)
             await uow.commit()
         await self._deliver(sink, stored + played.stored, played.suggestions)
         if played.memory_behind:
@@ -227,14 +235,22 @@ class GameMaster:
 
     # --- one turn -------------------------------------------------------------------
 
-    async def _play(
-        self, uow: UnitOfWork, game: Game, llm: LLMClient, sink: TurnSink, text: str | None
+    async def _play(  # noqa: PLR0913 - one turn, and whether it spends luck on fate
+        self,
+        uow: UnitOfWork,
+        game: Game,
+        llm: LLMClient,
+        sink: TurnSink,
+        text: str | None,
+        *,
+        fate: bool = False,
     ) -> _Played:
         """Plan, resolve, narrate and stage one turn (the opening when `text` is None)."""
         opening = text is None
         state = await uow.games.get_state(game.id)
         number = 0 if opening else state.turn + 1
         original = await TurnState.load(uow, game.id, number)
+        original.fate = (text or "") if fate else ""
         recent = await uow.turns.recent(game.id, RECENT_TURNS)
         memory, search = await self._remember(uow, original, text or "")
         turn = (
@@ -243,7 +259,12 @@ class GameMaster:
             else _Turn(llm, game, sink, recent, DECIDE, decide_instructions(game.options))
         )
         turn = replace(turn, memory=memory, search=search)
-        ask = BEGIN if opening else f"## The player's action\n{player_action(text or '')}"
+        if opening:
+            ask = BEGIN
+        elif fate:
+            ask = fate_asked(text or "")
+        else:
+            ask = f"## The player's action\n{player_action(text or '')}"
         first = await self._round(turn, original, ask, round=1, outcomes={})
         rounds = [first]
         if first.plan.follow_up and not opening:
@@ -260,8 +281,11 @@ class GameMaster:
         narration = await self._narrate(turn, work, text, plans, results)
         blocks, suggestions = parse_narration(narration)
         blocks = name_speakers(blocks, work.party.values(), work.entities.values())
-        new = [NewBlock(kind="player", text=text)] if text is not None else []
+        said = f"\u2726 Fate: {text}" if fate else text
+        new = [NewBlock(kind="player", text=said)] if said is not None else []
         new += [line for r in rounds for line in r.resolution.lines]
+        if fate and not work.fate_answer:  # the GM let it pass: nothing was spent
+            new.append(NewBlock(kind="system", text=FATE_UNANSWERED))
         new += blocks
         now = self._clock()
         stored = await uow.story.append(game.id, number, new, now)
@@ -270,7 +294,7 @@ class GameMaster:
                 game_id=game.id,
                 number=number,
                 kind="opening" if opening else "action",
-                player_input=text or "",
+                player_input=f"Fate: {text}" if fate else text or "",
                 plans=plans,
                 results=results,
                 narration=narration,

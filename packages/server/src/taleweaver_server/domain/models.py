@@ -158,6 +158,9 @@ class GameClock(_Model):
     hour: int = Field(ge=0, le=23)
 
 
+LUCK_MAX = 3  # luck points a party holds at most (and starts with)
+
+
 class GameState(_Model):
     game_id: UUID
     dice: dict[str, Any]
@@ -172,6 +175,8 @@ class GameState(_Model):
     recap: str = ""  # "Previously: …", prepared while the game was idle
     recap_turn: int = -1  # the turn the recap was written after
     recap_shown_turn: int = -1
+    luck: int = Field(default=LUCK_MAX, ge=0, le=LUCK_MAX)  # points to spend on dice or fate
+    lucky: bool = False  # the next roll spends a point: two dice, the better kept
 
 
 TokenScope = Literal["play", "admin"]

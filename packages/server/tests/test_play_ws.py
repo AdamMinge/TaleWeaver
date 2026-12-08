@@ -444,6 +444,28 @@ def test_retry_command_retells() -> None:
     assert blocks == [("system", "Retold:"), ("narration", "Wendt again.")]
 
 
+def test_fate_goes_to_the_gm_and_needs_words() -> None:
+    from brain_builders import plan
+
+    grant = {"op": "answer_fate", "accepted": True, "reason": ""}
+    table, _ = gm_table(*OPENING, plan(grant), "A boat bobs below.")
+    with (
+        TestClient(table.m.app) as client,
+        client.websocket_connect(table.url(), headers=table.headers()) as ws,
+    ):
+        hello(ws)
+        until_done(ws)
+        ws.send_text(Command(name="fate").model_dump_json())
+        empty = receive(ws)
+        ws.send_text(Command(name="fate", args=["a", "boat", "below"]).model_dump_json())
+        told = until_done(ws)
+        status = receive_any(ws)
+    assert isinstance(empty, ErrorMessage) and "/fate a boat waits" in empty.message
+    blocks = [(m.kind, m.text) for m in told if isinstance(m, StoryBlock)]
+    assert blocks[0] == ("player", "\u2726 Fate: a boat below")
+    assert isinstance(status, StatusLine) and (status.luck, status.luck_max) == (2, 3)
+
+
 def test_retry_without_a_model_says_the_gm_is_off(table: Table) -> None:
     with (
         TestClient(table.m.app) as client,

@@ -30,6 +30,7 @@ from .games import GameWorld, LoadGameWorld
 from .gear import GearCommand
 from .knowledge import knowledge_commands
 from .levelup import levelling_commands
+from .luck import LuckCommand
 from .metering import CostReport
 from .trade import ShopCommand
 from .views import (
@@ -45,7 +46,10 @@ from .views import (
 
 COMMAND_FAILED = "That didn't work — please try again."
 log = logging.getLogger(__name__)
-GM_COMMANDS = (("/retry", "tell the last turn again, in new words"),)  # answered by the GM
+GM_COMMANDS = (  # answered by the GM
+    ("/retry", "tell the last turn again, in new words"),
+    ("/fate <what>", "spend a point of luck to make a small thing true"),
+)
 
 
 def default_commands(cost_report: CostReport) -> list[Command]:
@@ -72,6 +76,7 @@ def default_commands(cost_report: CostReport) -> list[Command]:
         PanelCommand("cost", "/cost", "what your play has cost today and this month", cost),
         *knowledge_commands(),
         ShopCommand(),
+        LuckCommand(),
         PanelCommand(
             "debug",
             "/debug",

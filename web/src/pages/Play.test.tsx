@@ -287,3 +287,15 @@ test("a roll shows its dice, what was added, and what it had to beat", () => {
   expect(within(line as HTMLElement).getByText("a wary ferryman")).toBeInTheDocument();
 });
 
+test("luck shows as stars, and a click makes the next roll lucky", async () => {
+  const { conn } = opened();
+  const luck = screen.getByRole("button", { name: /Luck 2 of 3/ });
+  expect(luck).toHaveTextContent("✦✦✧");
+  await userEvent.click(luck);
+  expect(conn.commands()).toContain("/luck");
+  conn.receive(status({ lucky: true }));
+  expect(screen.getByRole("button", { name: /Lucky: your next roll/ })).toHaveAttribute("aria-pressed", "true");
+  conn.receive(status({ luck: 0 }));
+  expect(screen.getByRole("button", { name: /No luck left/ })).toBeDisabled();
+});
+

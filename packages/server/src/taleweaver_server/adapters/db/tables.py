@@ -121,6 +121,8 @@ game_state = Table(
     Column("recap", Text, nullable=False, server_default=text("''")),
     Column("recap_turn", Integer, nullable=False, server_default=text("-1")),
     Column("recap_shown_turn", Integer, nullable=False, server_default=text("-1")),
+    Column("luck", Integer, nullable=False, server_default=text("3")),
+    Column("lucky", Boolean, nullable=False, server_default=text("false")),
     CheckConstraint("hour between 0 and 23", name="ck_game_state_hour"),
     CheckConstraint("day >= 1", name="ck_game_state_day"),
     CheckConstraint("coins >= 0", name="ck_game_state_coins"),

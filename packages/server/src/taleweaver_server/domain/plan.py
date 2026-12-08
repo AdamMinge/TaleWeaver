@@ -200,6 +200,14 @@ class OpenShop(_Op):
     reason: str
 
 
+class AnswerFate(_Op):
+    """The player spent luck to make something true: accept it, or refuse it and say why."""
+
+    op: Literal["answer_fate"]
+    accepted: bool
+    reason: str
+
+
 Operation = Annotated[
     Check
     | OpposedCheck
@@ -220,7 +228,8 @@ Operation = Annotated[
     | RemoveCompanion
     | TeachAbility
     | StartCombat
-    | OpenShop,
+    | OpenShop
+    | AnswerFate,
     Field(discriminator="op"),
 ]
 

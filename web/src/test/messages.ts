@@ -20,7 +20,7 @@ export function block(seq: number | null, turn: number | null, text = `block ${s
 }
 
 export function status(over: Partial<StatusLine> = {}): StatusLine {
-  return { type: "status", hero: "Mira", level: 2, hp: 21, max_hp: 30, mp: 8, max_mp: 12, coins: 46, currency: "crowns", day: 3, hour: 18, place: "Millbrook", hero_picture: "games/g1/pictures/member/hero", place_picture: "games/g1/pictures/entity/millbrook", ...over };
+  return { type: "status", hero: "Mira", level: 2, hp: 21, max_hp: 30, mp: 8, max_mp: 12, coins: 46, currency: "crowns", day: 3, hour: 18, place: "Millbrook", hero_picture: "games/g1/pictures/member/hero", place_picture: "games/g1/pictures/entity/millbrook", luck: 2, luck_max: 3, lucky: false, ...over };
 }
 
 export const panel = (name: string, rows: [string, string][] = [["a", "1"]], title = name): Panel => ({ type: "panel", panel: name, title, rows, picture: "", pictures: [] });

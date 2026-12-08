@@ -406,6 +406,9 @@ export interface StatusLine {
   place: string;
   hero_picture: string;
   place_picture: string;
+  luck: number;
+  luck_max: number;
+  lucky: boolean;
 }
 
 export interface StoryBlock {

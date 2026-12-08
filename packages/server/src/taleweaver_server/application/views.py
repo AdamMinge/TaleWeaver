@@ -18,7 +18,7 @@ from taleweaver_engine.registry import Registry
 from taleweaver_engine.stats import Attribute
 from taleweaver_protocol import GameSummary, Panel, StatusLine, StoryBlock, UserInfo
 
-from taleweaver_server.domain.models import Game, StoredBlock, User
+from taleweaver_server.domain.models import LUCK_MAX, Game, StoredBlock, User
 from taleweaver_server.domain.pictures import PictureKind
 
 from .pictures.paths import game_picture
@@ -193,6 +193,9 @@ def status_line(world: "GameWorld") -> StatusLine:
             if here is not None and not here.secret
             else ""
         ),
+        luck=world.state.luck,
+        luck_max=LUCK_MAX,
+        lucky=world.state.lucky,
     )
 
 
