@@ -185,6 +185,7 @@ async def test_open_invites_are_listed_with_their_maker_and_revoked() -> None:
     await CreateInvite(o.factory, o.codec, o.clock).execute(o.admin.id, UserRole.PLAYER)
     (row,) = await OpenInvites(o.factory, o.clock).execute(o.admin)
     assert (row.role, row.created_by) == (UserRole.PLAYER, "root")
+    o.clock.advance(seconds=1)  # the audit log is newest first: no tie to break
     await RevokeInvite(o.factory, o.clock).execute(o.admin, row.id)
     assert await OpenInvites(o.factory, o.clock).execute(o.admin) == []
     assert [e.action for e in await o.audit()] == ["revoke_invite", "invite"]
@@ -214,6 +215,7 @@ async def test_jobs_are_listed_retried_and_cancelled() -> None:
     assert view.counts == {"queued": 1, "running": 0, "done": 0, "failed": 1}
     await RetryJob(o.factory, o.clock).execute(o.admin, failed.id)
     queued = await JobsPage(o.factory).execute(o.admin, status="queued", kind="recap")
+    o.clock.advance(seconds=1)  # the audit log is newest first: no tie to break
     await CancelJob(o.factory, o.clock).execute(o.admin, queued.jobs[0].id)
     after = await JobsPage(o.factory).execute(o.admin)
     assert [(j.key, j.status) for j in after.jobs] == [("pack/p/item/a", "queued")]

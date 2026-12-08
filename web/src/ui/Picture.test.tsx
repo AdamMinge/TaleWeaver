@@ -3,9 +3,12 @@ import { Picture, PicturesContext } from "./Picture";
 
 const PATH = "games/g1/pictures/member/hero";
 
+/** Raw bytes, never a Blob: jsdom's Blob has no stream(), which newer Node versions' Response
+ * calls on any blob-like body ("object.stream is not a function" on CI). */
 function reply(status: number, headers: Record<string, string> = {}): Response {
-  const body = status === 200 ? new Blob([new Uint8Array([1, 2, 3])], { type: "image/webp" }) : null;
-  return new Response(body, { status, headers });
+  if (status !== 200) return new Response(null, { status, headers });
+  const body = new Uint8Array([1, 2, 3]);
+  return new Response(body, { status, headers: { "Content-Type": "image/webp", ...headers } });
 }
 
 function on(ui: React.ReactNode) {
