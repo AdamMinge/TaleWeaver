@@ -32,6 +32,20 @@ uv run python tools/bench.py --provider anthropic --yes-spend \
 OpenAI works the same way with `TALEWEAVER_OPENAI_API_KEY` and `--provider openai`.
 `--models MAIN,CHEAP` may repeat; without it the provider's default pair is used.
 
+A local model costs nothing, so it needs no flag: point `TALEWEAVER_LOCAL_URL` at the
+model server (see "A local model" in `docs/deploy.md`) and name the models, `local/`
+and the server's name:
+
+```bash
+export TALEWEAVER_LOCAL_URL=http://localhost:11434/v1
+uv run python tools/bench.py --provider local \
+    --models local/qwen3:8b,local/qwen3:4b --models local/qwen3:4b,local/qwen3:4b
+```
+
+Its cost column reads $0; compare on turns ok, failures and seconds. With a cloud key
+exported as well, `--provider openai --yes-spend --models local/qwen3:8b,gpt-6-luna`
+mixes the two.
+
 Offline, with scripted replies (this is what the test suite does):
 
 ```bash

@@ -38,3 +38,18 @@ def test_the_bench_runs_offline_with_replay(
 def test_the_bench_refuses_to_spend_without_a_flag(capsys: pytest.CaptureFixture[str]) -> None:
     assert bench.main(["--provider", "anthropic"]) == 2
     assert "--yes-spend" in capsys.readouterr().err
+
+
+def test_a_local_model_costs_nothing_so_needs_no_flag(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from taleweaver_server.adapters.llm.router import RoutedLLM
+
+    argv = ["--provider", "local", "--models", "local/a,local/b"]
+    monkeypatch.delenv("TALEWEAVER_LOCAL_URL", raising=False)
+    assert bench.main(argv) == 2  # no server to reach, but not a spending refusal
+    err = capsys.readouterr().err
+    assert "TALEWEAVER_LOCAL_URL" in err and "--yes-spend" not in err
+    monkeypatch.setenv("TALEWEAVER_LOCAL_URL", "http://localhost:11434/v1")
+    provider = bench.provider_for(bench.parse(argv))
+    assert isinstance(provider, RoutedLLM) and set(provider.clients) == {"local"}

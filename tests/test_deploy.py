@@ -251,3 +251,36 @@ def test_the_home_network_file_only_opens_the_api_to_the_lan() -> None:
     notes = (ROOT / "docs" / "deploy.md").read_text()
     assert "docker compose -f deploy/compose.yml -f deploy/compose.lan.yml up -d" in notes
     assert "bypass the host's firewall" in notes
+
+
+def test_compose_has_ollama_under_the_local_profile() -> None:
+    dev = yaml.safe_load(DEV.read_text())
+    services = dev["services"]
+    ollama = services["ollama"]
+    assert ollama["profiles"] == ["local"]
+    assert ollama["image"] == "ollama/ollama:0.40.21"
+    assert ollama["ports"] == ["127.0.0.1:11434:11434"]  # no password: keep it local
+    assert "ollama-models:/root/.ollama" in ollama["volumes"] and "ollama-models" in dev["volumes"]
+    (device,) = ollama["deploy"]["resources"]["reservations"]["devices"]
+    assert device["driver"] == "nvidia" and "gpu" in device["capabilities"]
+    for name in ("api", "worker"):
+        assert "profiles" not in services[name]
+
+
+def test_env_example_lists_local_settings() -> None:
+    example = (ROOT / ".env.example").read_text()
+    for key in (
+        "TALEWEAVER_LOCAL_URL",
+        "TALEWEAVER_LOCAL_API_KEY",
+        "TALEWEAVER_LOCAL_TIMEOUT",
+        "TALEWEAVER_LOCAL_REASONING_EFFORT",
+    ):
+        assert re.search(rf"^#?\s*{key}=", example, re.M), key
+
+
+def test_deploy_notes_cover_local_models() -> None:
+    notes = (ROOT / "docs" / "deploy.md").read_text()
+    for topic in ("## A local model", "ollama pull", "local/qwen3:8b", "/model", "--profile local"):
+        assert topic in notes, topic
+    assert "TALEWEAVER_LOCAL_URL=http://ollama:11434/v1" in notes
+    assert "-p 11434:11434" not in notes  # Ollama has no password either

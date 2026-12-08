@@ -6,9 +6,11 @@ per scenario and model: turns that played, turns that failed, model calls, token
     uv run python tools/bench.py --provider anthropic --yes-spend \\
         --models claude-opus-5-5,claude-haiku-5-5 --models claude-sonnet-5-5,claude-haiku-5-5
 
-A real provider costs money: it needs --yes-spend, and its key exported in your own shell
-(TALEWEAVER_ANTHROPIC_API_KEY or TALEWEAVER_OPENAI_API_KEY). The bench runs on the test
-suite's in-memory store: nothing is written to a database. See docs/bench.md."""
+A cloud provider costs money: it needs --yes-spend, and its key exported in your own shell
+(TALEWEAVER_ANTHROPIC_API_KEY or TALEWEAVER_OPENAI_API_KEY). A local model is free: export
+TALEWEAVER_LOCAL_URL and name the models (--provider local --models local/qwen3:8b). The
+bench runs on the test suite's in-memory store: nothing is written to a database. See
+docs/bench.md."""
 
 import argparse
 import asyncio
@@ -192,7 +194,9 @@ async def run_one(scenario: Scenario, models: tuple[str, str], provider: LLMClie
 
 def parse(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="bench", description=__doc__.split("\n\n")[0])
-    parser.add_argument("--provider", choices=("anthropic", "openai", "replay"), required=True)
+    parser.add_argument(
+        "--provider", choices=("anthropic", "openai", "local", "replay"), required=True
+    )
     parser.add_argument("--replay-script", default="", help="replay: the JSON file of replies")
     parser.add_argument(
         "--models",
@@ -202,18 +206,26 @@ def parse(argv: Sequence[str]) -> argparse.Namespace:
         help="a pair of models to bench (repeat to compare); default: the provider's",
     )
     parser.add_argument("--scenarios", default=str(SCENARIOS), help="a folder of *.yaml")
-    parser.add_argument(SPEND, action="store_true", help="a real provider costs money")
+    parser.add_argument(SPEND, action="store_true", help="a cloud provider costs money")
     return parser.parse_args(argv)
 
 
+FREE = frozenset({"replay", "local"})
+
+
 def provider_for(args: argparse.Namespace) -> LLMClient | None:
-    """The provider the server itself would build; keys only from the environment."""
+    """The provider the server itself would build; keys and the local URL only from the
+    environment."""
+    named: dict[str, str] = {}
+    if args.provider == "local":  # the server refuses a local default without its models
+        named = dict(zip(("main_model", "cheap_model"), model_pairs(args)[0], strict=True))
     settings = load_settings(
         _env_file=None,  # never the repo's .env: a real key is exported by the owner
         database_url="postgresql+asyncpg://bench@localhost/unused",
         token_secret="bench-only-not-a-secret-0123456789abcdef",
         llm_provider=args.provider,
         replay_script=args.replay_script,
+        **named,
     )
     return build_llm(settings)
 
@@ -238,7 +250,7 @@ async def bench(args: argparse.Namespace, provider: LLMClient) -> list[Row]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse(sys.argv[1:] if argv is None else argv)
-    if args.provider != "replay" and not args.yes_spend:
+    if args.provider not in FREE and not args.yes_spend:
         print(f"bench: {args.provider} costs money; add {SPEND} to run it.", file=sys.stderr)
         return 2
     try:
@@ -247,7 +259,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"bench: {e}", file=sys.stderr)
         return 2
     if provider is None:
-        print(f"bench: no {args.provider} key in the environment.", file=sys.stderr)
+        missing = "TALEWEAVER_LOCAL_URL" if args.provider == "local" else "key"
+        print(f"bench: no {args.provider} {missing} in the environment.", file=sys.stderr)
         return 2
     rows = asyncio.run(bench(args, provider))
     print(HEADER)

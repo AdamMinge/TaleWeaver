@@ -165,6 +165,65 @@ them as "older style" and can remake them.
 **Another checkpoint.** Put any SDXL `.safetensors` file into the `comfy-models` volume's
 `checkpoints/` folder and name it in `TALEWEAVER_IMAGES_CHECKPOINT`.
 
+## A local model
+
+The GM can run on a model on your own GPU, through [Ollama](https://ollama.com) (or any
+server with an OpenAI-compatible API: llama.cpp, vLLM, LM Studio). It costs nothing to
+play. A small model makes more mistakes than a cloud one: the rules engine still settles
+every roll, but its stories are plainer and it follows the rules less well. Try it in a
+game and compare.
+
+**On the machine that runs the game** (it has the GPU; the NVIDIA Container Toolkit, as
+for pictures):
+
+1. In `.env`: `TALEWEAVER_LOCAL_URL=http://ollama:11434/v1`.
+2. Start with the `local` profile, then pull a model into the `ollama-models` volume
+   (once):
+
+   ```bash
+   docker compose -f deploy/compose.yml --profile local up -d --build
+   docker compose -f deploy/compose.yml exec ollama ollama pull qwen3:8b
+   ```
+
+3. Pick it for a game. A local model is named `local/` and its Ollama name, such as
+   `local/qwen3:8b`:
+   - in the admin panel: Games → a game → "Models for this game" (the field suggests
+     every model set up, the pulled ones included);
+   - or while playing, as an admin: `/model local/qwen3:8b` (both models),
+     `/model local/qwen3:8b gpt-6-luna` (a local main model, a cloud cheap one),
+     `/model` to see what the game uses, and `/model reset` to go back to the server's.
+     The next turn uses the new models.
+
+   To make it the server's default instead: `TALEWEAVER_LLM_PROVIDER=local`, with
+   `TALEWEAVER_MAIN_MODEL` and `TALEWEAVER_CHEAP_MODEL` both named (`local/...`). Cloud
+   keys can stay set: every provider set up can be picked per game.
+
+- **The GPU is shared with ComfyUI.** An 8 GB card fits a 4B–8B model at 4-bit
+  (Ollama's default), but not beside SDXL: stop one of them, or expect slow turns while
+  pictures are made. Ollama keeps a model loaded for five minutes after its last use.
+- **Thinking models** such as Qwen3 think before they answer, which makes turns slower.
+  `TALEWEAVER_LOCAL_REASONING_EFFORT=none` asks them not to. The thinking is never shown
+  to the player.
+- **Cost.** Local models cost $0 in the cost table, so they never use up a player's
+  budget.
+- **Which model?** `tools/bench.py --provider local` plays the bench scenarios on local
+  models (no `--yes-spend` needed); see `docs/bench.md`.
+
+**A hosted server, with the GPU at home:** run Ollama on the GPU machine and reach it
+through Tailscale, as for pictures:
+
+```bash
+docker run -d --gpus all --restart unless-stopped -p 127.0.0.1:11434:11434 \
+  -v ollama-models:/root/.ollama --name ollama ollama/ollama:0.40.21
+docker exec ollama ollama pull qwen3:8b
+sudo tailscale serve --bg --tcp 11434 tcp://127.0.0.1:11434
+```
+
+Ollama has no password: keep it on `127.0.0.1` and let only the server reach port 11434
+(Tailscale's ACLs). In the server's `.env`: `TALEWEAVER_LOCAL_URL=http://<gpu-machine>:11434/v1`.
+While the GPU machine is off, a game on a local model gets "try again" on each turn;
+games on cloud models play on.
+
 ## On your home network
 
 For playing at home with no domain and no HTTPS: the dev stack, opened to the other
