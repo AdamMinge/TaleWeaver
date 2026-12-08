@@ -11,7 +11,7 @@ from taleweaver_server.domain.models import Game
 from taleweaver_server.domain.plan import TurnRecord
 from taleweaver_server.domain.world import Entity, EntityKind, EntityStatus
 
-from .prompts import RULES
+from .prompts import RULES, premise, turn_asked
 from .state import TurnState
 
 CHARS_PER_TOKEN = 4
@@ -50,8 +50,9 @@ def _mark(entity: Entity) -> str:
     return "[secret] " if entity.secret else ""
 
 
-def _told(turn: TurnRecord) -> str:
-    return f"> {turn.asked()}\n{turn.narration}"
+def told(turn: TurnRecord) -> str:
+    """What a past turn answered, then its narration: the player's words fenced."""
+    return f"{turn_asked(turn)}\n{turn.narration}"
 
 
 def _sheet_line(sheet: CharacterSheet, state: TurnState) -> str:
@@ -86,7 +87,7 @@ class ContextBuilder:
     def system(self, game: Game, instructions: str) -> tuple[SystemBlock, ...]:
         """Rules, the role, then the game's setting: the same bytes all game long."""
         setting = (
-            f"# This game: {game.title}\n\nPremise: {game.premise or '(none given)'}\n"
+            f"# This game: {game.title}\n\nPremise: {premise(game.premise)}\n"
             f"Currency: {game.currency}\n\n# Setting guide\n\n{game.setting}"
         )
         return (SystemBlock(RULES), SystemBlock(instructions), SystemBlock(setting, cache=True))
@@ -173,7 +174,7 @@ class ContextBuilder:
         most, used = tokens * CHARS_PER_TOKEN, 0
         kept: list[str] = []
         for turn in reversed(turns[-RECENT_TURNS:]):
-            text = _told(turn)
+            text = told(turn)
             if used + len(text) > most:
                 if not kept:
                     kept.append(_cut(text, tokens))

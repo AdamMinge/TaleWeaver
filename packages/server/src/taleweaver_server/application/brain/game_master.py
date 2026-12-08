@@ -23,6 +23,7 @@ from taleweaver_server.domain.memory import MemoryDoc
 from taleweaver_server.domain.models import Game, NewBlock, StoredBlock
 from taleweaver_server.domain.plan import OpResult, TurnPlan, TurnRecord
 from taleweaver_server.domain.ports import Clock, Embedder, UnitOfWork, UnitOfWorkFactory
+from taleweaver_server.domain.world import SecretNames
 
 from ..fight import FightService, FightStep
 from ..games import closed_why, owned_game
@@ -33,7 +34,12 @@ from .context import RECENT_TURNS, ContextBuilder, Remembered
 from .lookups import MemorySearch, lookup_tools
 from .memory import BEHIND_AFTER
 from .narration import LiveFilter, parse_narration
-from .prompts import decide_instructions, narrate_instructions, opening_instructions
+from .prompts import (
+    decide_instructions,
+    narrate_instructions,
+    opening_instructions,
+    player_action,
+)
 from .resolve import MAX_PARTY, Resolution, resolve
 from .roles import DECIDE, NARRATE, OPENING, Role
 from .state import TurnState
@@ -236,7 +242,7 @@ class GameMaster:
             else _Turn(llm, game, sink, recent, DECIDE, decide_instructions(game.options))
         )
         turn = replace(turn, memory=memory, search=search)
-        ask = BEGIN if opening else f"## The player's action\n{text}"
+        ask = BEGIN if opening else f"## The player's action\n{player_action(text or '')}"
         first = await self._round(turn, original, ask, round=1, outcomes={})
         rounds = [first]
         if first.plan.follow_up and not opening:
@@ -331,9 +337,10 @@ class GameMaster:
         results: Sequence[OpResult],
     ) -> str:
         decided = "\n".join(f"- {p.interpretation} (notes: {p.narration_notes})" for p in plans)
+        asked = player_action(text) if text else "(the game begins: narrate the opening scene)"
         message = (
             f"{self._builder.world(world, turn.recent, turn.memory)}\n\n"
-            f"## The player's action\n{text or '(the game begins: narrate the opening scene)'}\n\n"
+            f"## The player's action\n{asked}\n\n"
             f"## What was decided\n{decided}\n\n## What happened\n{_results(results)}\n\n"
             "Do not change these outcomes."
         )
@@ -341,7 +348,8 @@ class GameMaster:
             self._builder.system(turn.game, narrate_instructions(turn.game.options)),
             (ChatMessage("user", message),),
         )
-        live = LiveFilter()
+        secrets = SecretNames(world.entities.values())  # as they stand after this turn
+        live = LiveFilter(secrets)
 
         async def on_text(chunk: str) -> None:
             shown = live.feed(chunk)
@@ -354,7 +362,7 @@ class GameMaster:
         rest = live.flush()
         if rest:
             await turn.sink.chunk(rest)
-        return streamed.text
+        return secrets.redact(streamed.text)
 
     async def _query_vector(self, text: str) -> list[float] | None:
         if self._embedder is None or not text.strip():

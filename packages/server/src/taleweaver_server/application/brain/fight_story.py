@@ -18,6 +18,7 @@ from taleweaver_server.domain.llm import ChatMessage, LLMClient, LLMError, Promp
 from taleweaver_server.domain.models import Game, NewBlock, StoredBlock
 from taleweaver_server.domain.plan import TurnRecord, _Strict
 from taleweaver_server.domain.ports import Clock, UnitOfWork, UnitOfWorkFactory
+from taleweaver_server.domain.world import SecretNames
 
 from ..fight import FightEnd, StorySink, Tactician
 from ..fight_view import action_label
@@ -135,7 +136,8 @@ async def narrate_aftermath(  # noqa: PLR0913, PLR0917 - the aftermath's whole c
         builder.system(game, aftermath_instructions(game.options)),
         (ChatMessage("user", aftermath_message(end, registry, game.currency)),),
     )
-    live = LiveFilter()
+    secrets = SecretNames(await uow.entities.list(game.id))
+    live = LiveFilter(secrets)
 
     async def on_text(chunk: str) -> None:
         if shown := live.feed(chunk):
@@ -148,7 +150,8 @@ async def narrate_aftermath(  # noqa: PLR0913, PLR0917 - the aftermath's whole c
         try:
             if check is not None:
                 await check()
-            narration = (await llm.stream_text(AFTERMATH.call(models), prompt, on_text)).text
+            told = await llm.stream_text(AFTERMATH.call(models), prompt, on_text)
+            narration = secrets.redact(told.text)
             if rest := live.flush():
                 await sink.chunk(rest)
             blocks, suggestions = parse_narration(narration)

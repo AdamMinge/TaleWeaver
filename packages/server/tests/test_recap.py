@@ -138,3 +138,13 @@ async def test_the_recap_uses_the_games_cheap_model() -> None:
     llm = ScriptedLLM([RecapReply(text="You reached Wendt.")])
     assert await preparer(store, llm, FakeClock(IDLE_LATER)).execute(g.id) is True
     assert llm.calls[0][0].model == "claude-opus-5"
+
+
+async def test_the_recap_never_names_a_secret() -> None:
+    store = MemoryStore()
+    g = await with_memories(store)  # the smuggler is a secret
+    llm = ScriptedLLM([RecapReply(text="The smuggler still waits for you in Wendt.")])
+    assert await preparer(store, llm, FakeClock(IDLE_LATER)).execute(g.id) is True
+    async with memory_uow_factory(store)() as uow:
+        state = await uow.games.get_state(g.id)
+    assert state.recap == "Someone still waits for you in Wendt."

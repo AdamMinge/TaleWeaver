@@ -10,6 +10,7 @@ from taleweaver_server.domain.llm import ChatMessage, Prompt, SystemBlock
 from taleweaver_server.domain.memory import Job
 from taleweaver_server.domain.models import NewBlock
 from taleweaver_server.domain.ports import Clock, UnitOfWorkFactory
+from taleweaver_server.domain.world import SecretNames
 
 from ..games import owned_game
 from ..jobs import Postpone
@@ -75,6 +76,7 @@ class PrepareRecap:
                 d.text for d in await uow.memory.summaries(game_id, RECAP_SUMMARIES) if not d.secret
             ]
             last_turns = [t.narration for t in await uow.turns.recent(game_id, RECAP_TURNS)]
+            secrets = SecretNames(await uow.entities.list(game_id))
         try:
             await self._access.check(game.owner_id)
         except SpendLimitError:
@@ -93,7 +95,7 @@ class PrepareRecap:
         )
         llm = self._access.llm(game.owner_id, game_id)
         reply = await llm.structured(RECAP.call(self._access.models(game)), prompt, RecapReply)
-        text = reply.value.text.strip()[:MAX_RECAP]
+        text = secrets.redact(reply.value.text.strip()[:MAX_RECAP])
         if not text:
             return False
         async with self._uow_factory() as uow:

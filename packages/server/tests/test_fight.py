@@ -635,3 +635,21 @@ async def test_choices_carry_the_target_id() -> None:
     assert [c.target_id for c in attacks] == ["wolf#1", "wolf#2"]
     defend = next(c for c in screen.view.choices if c.action == "defend")
     assert defend.target_id == ""
+
+
+async def test_the_aftermath_never_names_a_secret() -> None:
+    from memory_helpers import entity
+
+    llm = ScriptedLLM(
+        ["The wolf lies still. The Smuggler watches from the reeds."], model=MODELS[0]
+    )
+    a = await arena(llm=llm)
+    async with memory_uow_factory(a.store)() as uow:
+        await uow.entities.put(entity(a.game_id, "smuggler", "person", secret=True))
+        await uow.commit()
+    await a.begin(("wolf", "", False))
+    await a.until_over("Attack")
+    told = "".join(a.sink.chunks)
+    blocks = [m.text for m in a.sink.sent if isinstance(m, StoryBlock)]
+    assert "Smuggler" not in told and "Smuggler" not in " ".join(blocks)
+    assert "Someone watches from the reeds." in " ".join(blocks)

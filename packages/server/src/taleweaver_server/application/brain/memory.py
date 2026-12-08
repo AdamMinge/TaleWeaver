@@ -21,7 +21,7 @@ from ..jobs import Postpone
 from ..metering import SpendLimitError, day_start
 from ..pictures.making import PictureQueue
 from .access import ModelAccess
-from .prompts import memory_instructions
+from .prompts import memory_instructions, turn_asked
 from .roles import MEMORY
 
 log = logging.getLogger(__name__)
@@ -204,7 +204,7 @@ class MemoryPass:
         )
         facts = "\n".join(f"- {f.id}: {f.text}{mark(f.secret)}" for f in batch.facts)
         turns = "\n\n".join(
-            f"### Turn {t.number}\n> {t.asked()}\n"
+            f"### Turn {t.number}\n{turn_asked(t)}\n"
             + "".join(f"- {r.summary}\n" for r in t.results)
             + t.narration
             for t in batch.turns
