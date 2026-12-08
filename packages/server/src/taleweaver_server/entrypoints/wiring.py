@@ -80,6 +80,7 @@ from taleweaver_server.application.jobs import Handler, Pause, RunNextJob
 from taleweaver_server.application.levelup import LevelUpService
 from taleweaver_server.application.metering import PRICES, CheckSpend, CostReport, MeteredLLM
 from taleweaver_server.application.model_choices import ModelChoices
+from taleweaver_server.application.model_command import ModelCommand
 from taleweaver_server.application.pack_admin import (
     DiscardDraft,
     ExportVersion,
@@ -384,6 +385,9 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     available = available_providers(settings)
     usable = available | {settings.llm_provider}  # its own models pass even without a key
     live = LiveSettings(uow_factory, defaults_for(settings), settings.llm_provider, available)
+    set_game_models = SetGameModels(uow_factory, clock, live, usable)
+    model_choices = ModelChoices(live, available, local_lister(llm))
+    model = ModelCommand(set_game_models, model_choices, live)
     cost_report = CostReport(uow_factory, clock, live)
     check_spend = CheckSpend(uow_factory, clock, live)
     game_master = None
@@ -418,7 +422,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         cost_report=cost_report,
         play_commands=PlayCommands(uow_factory, clock),
         commands=CommandRegistry(
-            default_commands(cost_report), load_world, uow_factory, clock, embedder
+            default_commands(cost_report, model), load_world, uow_factory, clock, embedder
         ),
         llm=llm,
         game_master=game_master,
@@ -445,8 +449,8 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         export_game=ExportGame(uow_factory, clock),
         owned_game=OwnedGame(uow_factory),
         browse_data=BrowseData(uow_factory),
-        set_game_models=SetGameModels(uow_factory, clock, live, usable),
-        model_choices=ModelChoices(live, available, local_lister(llm)),
+        set_game_models=set_game_models,
+        model_choices=model_choices,
         upload_pack=UploadPack(uow_factory, clock),
         publish_draft=PublishDraft(uow_factory, clock),
         discard_draft=DiscardDraft(uow_factory, clock),

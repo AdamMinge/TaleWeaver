@@ -52,7 +52,7 @@ GM_COMMANDS = (  # answered by the GM
 )
 
 
-def default_commands(cost_report: CostReport) -> list[Command]:
+def default_commands(cost_report: CostReport, model: Command | None = None) -> list[Command]:
     async def cost(ctx: CommandContext, args: Sequence[str]) -> Panel:
         return cost_panel(await cost_report.execute(ctx.user.id))
 
@@ -84,6 +84,7 @@ def default_commands(cost_report: CostReport) -> list[Command]:
             debug,
             admin_only=True,
         ),
+        *([model] if model is not None else []),
     ]
 
 

@@ -59,6 +59,12 @@ def _choices(world: GameWorld) -> dict[str, list[ArgChoice]]:
     return choices
 
 
+def _suggested(command: Command) -> list[ArgChoice]:
+    """A command that knows its own suggestions (such as /model's models) gives them."""
+    suggestions = getattr(command, "suggestions", None)
+    return list(suggestions()) if callable(suggestions) else []
+
+
 def command_catalog(world: GameWorld, user: User, registry: Listing) -> CommandCatalog:
     choices = _choices(world)
     entries = [
@@ -67,7 +73,7 @@ def command_catalog(world: GameWorld, user: User, registry: Listing) -> CommandC
             aliases=[],  # one name per command; the field stays for 1.8 readers
             usage=c.usage,
             help=c.help,
-            choices=choices.get(c.name, []),
+            choices=choices.get(c.name) or _suggested(c),
             on_who=c.name in SPEND_COMMANDS,
         )
         for c in registry.commands_for(user)
