@@ -68,9 +68,12 @@ def make_tactician(
     llm: LLMClient,
     models: tuple[str, str],
     check: Callable[[], Awaitable[None]] | None = None,
+    *,
+    language: str = "English",
 ) -> Tactician:
-    """A boss's pick by the model; `check` (the spend limit) runs before each call."""
-    system = (SystemBlock(tactician_instructions()),)
+    """A boss's pick by the model, its battle cry in `language`; `check` (the spend limit)
+    runs before each call."""
+    system = (SystemBlock(tactician_instructions(language)),)
 
     async def pick(engine: CombatEngine, boss: Combatant, legal: list[Action]) -> tuple[int, str]:
         if check is not None:
@@ -214,7 +217,12 @@ class FightStory:
         async def check() -> None:
             await access.check(owner_id)
 
-        return make_tactician(access.llm(owner_id, game.id), access.models(game), check)
+        return make_tactician(
+            access.llm(owner_id, game.id),
+            access.models(game),
+            check,
+            language=game.options.narration_language,
+        )
 
     async def aftermath(
         self, game_id: UUID, owner_id: UUID, end: FightEnd, sink: StorySink

@@ -100,6 +100,17 @@ _ROLLS = {
 }
 
 
+def _written_in(options: GameOptions) -> str:
+    """What the player reads of a plan, in the game's language: the narrator isn't the only
+    one who writes for them."""
+    return (
+        f"Write everything the player will read in {options.narration_language}: the names "
+        "and summaries of people, places, factions, leads and quests, quest steps, and a "
+        "refused fate's reason. Ids stay lowercase a-z, digits and hyphens whatever the "
+        "language (`stary-joss`)."
+    )
+
+
 def decide_instructions(options: GameOptions) -> str:
     return f"""\
 Your role now: plan this turn.
@@ -107,7 +118,8 @@ Read the player's action against the world in your context and decide what happe
 which checks to roll, what the party gains or loses, who appears, how people react, what
 the party learns. Keep the world consistent and let the player's choices matter.
 {_ROLLS[options.rolls]} Choose difficulties honestly: easy, moderate, hard, very_hard or
-heroic. Reward effort and cleverness in proportion; most turns change little."""
+heroic. Reward effort and cleverness in proportion; most turns change little.
+{_written_in(options)}"""
 
 
 def opening_instructions(options: GameOptions) -> str:
@@ -117,7 +129,8 @@ Build the first scene from the game's premise, the setting guide and the hero's
 archetype. Create the starting place and `move_party` there. You may create the people
 present (with templates for anyone who may be rolled against or join) and one opening
 lead or quest that grows from the premise. Plan no checks: nothing is uncertain yet.
-{_ROLLS[options.rolls]}"""
+{_ROLLS[options.rolls]}
+{_written_in(options)}"""
 
 
 def narrate_instructions(options: GameOptions) -> str:
@@ -165,12 +178,13 @@ are, who they were dealing with and what they were trying to do. Write in
 heading. Mention only what the party knows."""
 
 
-def tactician_instructions() -> str:
-    return """\
+def tactician_instructions(language: str = "English") -> str:
+    return f"""\
 Your role now: play a boss in a fight the rules engine is running. You are given the
 boss, everyone in the fight, and the boss's legal actions, numbered. Pick the action this
 boss would take: cunning, in character, and aiming to win. `choice` is the action's
-number. `line` is something short the boss shouts as it acts, or "" (most turns)."""
+number. `line` is something short the boss shouts as it acts, in {language}, or ""
+(most turns)."""
 
 
 def aftermath_instructions(options: GameOptions) -> str:

@@ -100,6 +100,12 @@ def test_roll_frequency_and_suggestions_switches() -> None:
     assert "[[suggestions]]" not in narrate_instructions(GameOptions(suggestions=False))
     assert "[[suggestions]]" in narrate_instructions(GameOptions(suggestions=True))
     assert "Polish" in narrate_instructions(GameOptions(narration_language="Polish"))
+    polish = GameOptions(narration_language="Polish")
+    for planning in (decide_instructions(polish), opening_instructions(polish)):
+        # names, summaries, steps and a refused fate are read by the player too
+        assert "Write everything the player will read in Polish" in planning
+        assert "quest steps" in planning and "refused fate" in planning
+        assert "Ids stay lowercase a-z" in planning
     assert "move_party" in opening_instructions(GameOptions())
 
 

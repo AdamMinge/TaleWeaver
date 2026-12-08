@@ -559,6 +559,21 @@ async def test_the_tactician_and_the_aftermath_use_the_games_models() -> None:
     assert roles["tactician"] == roles["aftermath"] == "claude-sonnet-5-5"  # both main-tier
 
 
+async def test_a_boss_shouts_in_the_games_language() -> None:
+    llm = ScriptedLLM([TacticReply(choice=0, line="Giń!")] * 20 + ["Koniec."] * 3, model=MODELS[0])
+    a = await arena(llm=llm)
+    async with memory_uow_factory(a.store)() as uow:
+        game = await uow.games.get(a.game_id)
+        assert game is not None
+        polish = game.options.model_copy(update={"narration_language": "Polish"})
+        await uow.games.set_options(a.game_id, polish)
+        await uow.commit()
+    await a.begin(("wolf", "Pack Leader", True))
+    await a.until_over("Attack")
+    asked = [prompt for call, prompt in llm.calls if call.role == "tactician"]
+    assert asked and all("in Polish" in prompt.system[0].text for prompt in asked)
+
+
 async def test_the_player_picks_for_companions_too() -> None:
     a = await arena()
     await add_companion(a, hp=40)
