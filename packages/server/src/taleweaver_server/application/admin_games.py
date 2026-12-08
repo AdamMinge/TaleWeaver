@@ -247,10 +247,14 @@ class SetGameModels:
     """An admin's models for one game ("" and "": back to the server's)."""
 
     def __init__(
-        self, uow_factory: UnitOfWorkFactory, clock: Clock, live: LiveSettings, provider: str
+        self,
+        uow_factory: UnitOfWorkFactory,
+        clock: Clock,
+        live: LiveSettings,
+        providers: frozenset[str],
     ) -> None:
         self._uow_factory, self._clock = uow_factory, clock
-        self._live, self._provider = live, provider
+        self._live, self._providers = live, providers
 
     async def execute(self, admin: User, game_id: UUID, main: str, cheap: str) -> None:
         require_admin(admin)
@@ -259,7 +263,7 @@ class SetGameModels:
             raise DomainError(BOTH_OR_NEITHER)
         for model in (main, cheap):
             if model:
-                check_model(model, self._provider)
+                check_model(model, self._providers)
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
             game = await uow.games.get(game_id)

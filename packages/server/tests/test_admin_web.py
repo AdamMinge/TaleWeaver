@@ -625,8 +625,8 @@ def test_settings_page_shows_keys_only_as_set_or_not_set() -> None:
     s.login()
     page = s.client.get("/admin/settings").text
     assert "test-key-not-real" not in page and "0123456789" not in page
-    assert re.search(r"Anthropic key</t[hd]>\s*<td>set</td>", page), page[:2000]
-    assert re.search(r"OpenAI key</t[hd]>\s*<td>not set</td>", page)
+    assert re.search(r"anthropic</t[hd]>\s*<td>key set</td>", page), page[:2000]
+    assert re.search(r"openai</t[hd]>\s*<td>not set up</td>", page)
     assert "claude-opus-5-5" in page and "$20.00" in page
     assert 'href="/admin/settings"' in page and 'href="/admin/packs"' in page
 

@@ -11,12 +11,13 @@
       <div class="card-header"><h3 class="card-title">Provider</h3></div>
       <div class="table-responsive">
         <table class="table card-table">
-          <tr><th>Provider</th><td>{{ view.provider }}</td></tr>
-          <tr><th>Anthropic key</th><td>{{ "set" if view.keys.anthropic else "not set" }}</td></tr>
-          <tr><th>OpenAI key</th><td>{{ "set" if view.keys.openai else "not set" }}</td></tr>
+          <tr><th>Default provider</th><td>{{ view.provider }}</td></tr>
+          {% for name, ready in view.keys.items() %}
+          <tr><th>{{ name }}</th><td>{% if not ready %}not set up{% elif name == "local" %}URL set{% else %}key set{% endif %}</td></tr>
+          {% endfor %}
         </table>
       </div>
-      <div class="card-footer text-secondary">The provider and its key come from the server's environment; changing them needs a restart.</div>
+      <div class="card-footer text-secondary">Providers, keys and the local model server's URL come from the server's environment; changing them needs a restart. A game can use any provider set up.</div>
     </div>
   </div>
   <div class="col-lg-7">

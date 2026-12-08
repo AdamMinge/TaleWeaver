@@ -79,6 +79,7 @@ from taleweaver_server.application.gear import GearService
 from taleweaver_server.application.jobs import Handler, Pause, RunNextJob
 from taleweaver_server.application.levelup import LevelUpService
 from taleweaver_server.application.metering import PRICES, CheckSpend, CostReport, MeteredLLM
+from taleweaver_server.application.model_choices import ModelChoices
 from taleweaver_server.application.pack_admin import (
     DiscardDraft,
     ExportVersion,
@@ -228,6 +229,7 @@ class Services:
     show_entry: ShowEntry
     set_default_pack: SetDefaultPack
     live: LiveSettings
+    model_choices: ModelChoices
     settings_view: SettingsView
     save_models: SaveModels
     save_prices: SavePrices
@@ -315,8 +317,8 @@ def local_lister(llm: LLMClient | None) -> Callable[[], Awaitable[list[str]]] | 
     """How to ask the local server for its models, when there is one."""
     if not isinstance(llm, RoutedLLM):
         return None
-    local = llm.clients.get("local")
-    return local.models if isinstance(local, LocalLLM) else None
+    lister = getattr(llm.clients.get("local"), "models", None)
+    return lister if callable(lister) else None
 
 
 def build_embedder(settings: Settings) -> Embedder | None:
@@ -379,7 +381,9 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     pictures = picture_services(uow_factory, clock, images)
     codec = TokenCodec(settings.token_secret.get_secret_value().encode())
     load_world = LoadGameWorld(uow_factory)
-    live = LiveSettings(uow_factory, defaults_for(settings), settings.llm_provider)
+    available = available_providers(settings)
+    usable = available | {settings.llm_provider}  # its own models pass even without a key
+    live = LiveSettings(uow_factory, defaults_for(settings), settings.llm_provider, available)
     cost_report = CostReport(uow_factory, clock, live)
     check_spend = CheckSpend(uow_factory, clock, live)
     game_master = None
@@ -441,7 +445,8 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         export_game=ExportGame(uow_factory, clock),
         owned_game=OwnedGame(uow_factory),
         browse_data=BrowseData(uow_factory),
-        set_game_models=SetGameModels(uow_factory, clock, live, settings.llm_provider),
+        set_game_models=SetGameModels(uow_factory, clock, live, usable),
+        model_choices=ModelChoices(live, available, local_lister(llm)),
         upload_pack=UploadPack(uow_factory, clock),
         publish_draft=PublishDraft(uow_factory, clock),
         discard_draft=DiscardDraft(uow_factory, clock),
@@ -455,7 +460,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         settings_view=SettingsView(
             uow_factory, live, settings.llm_provider, providers_set(settings)
         ),
-        save_models=SaveModels(uow_factory, clock, live, settings.llm_provider),
+        save_models=SaveModels(uow_factory, clock, live, usable),
         save_prices=SavePrices(uow_factory, clock, live),
         save_default_limits=SaveDefaultLimits(uow_factory, clock, live),
         save_memory=SaveMemory(uow_factory, clock, live),

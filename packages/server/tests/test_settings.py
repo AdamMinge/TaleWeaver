@@ -150,7 +150,7 @@ async def panel() -> Panel:
 
 async def test_save_models_validates_against_the_provider() -> None:
     p = await panel()
-    save = SaveModels(p.factory, p.clock, p.live, "anthropic")
+    save = SaveModels(p.factory, p.clock, p.live, frozenset({"anthropic"}))
     for main, cheap, sentence in [
         ("gpt-6.2-astra", "claude-haiku-5-5", "gpt-6.2-astra is an openai model"),
         ("", "claude-haiku-5-5", "Choose a main model and a cheap model."),
@@ -214,7 +214,7 @@ async def test_save_limits_and_memory_ranges() -> None:
 
 async def test_every_save_is_audited_without_keys() -> None:
     p = await panel()
-    await SaveModels(p.factory, p.clock, p.live, "anthropic").execute(
+    await SaveModels(p.factory, p.clock, p.live, frozenset({"anthropic"})).execute(
         p.admin, "claude-sonnet-5-5", "claude-haiku-5-5"
     )
     p.clock.advance(seconds=1)

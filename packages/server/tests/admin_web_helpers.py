@@ -7,6 +7,7 @@ from typing import Any
 
 from api_helpers import PASSWORD, MemoryApp, memory_app
 from starlette.testclient import TestClient
+from taleweaver_server.domain.llm import LLMClient
 from taleweaver_server.domain.models import User, UserRole
 from taleweaver_server.domain.ports import ImageGenerator
 
@@ -34,8 +35,10 @@ class Site:
         return self.client.post(path, data={"csrf": self.csrf(), **form}, follow_redirects=False)
 
 
-def site(*, images: ImageGenerator | None = None, **settings: Any) -> Site:
-    m = memory_app(images=images, **settings)
+def site(
+    *, images: ImageGenerator | None = None, llm: LLMClient | None = None, **settings: Any
+) -> Site:
+    m = memory_app(images=images, llm=llm, **settings)
     admin = asyncio.run(m.add_user("root", role=UserRole.ADMIN))
     asyncio.run(m.add_user("mira"))
     return Site(m, admin, TestClient(m.app, base_url="http://testserver"))

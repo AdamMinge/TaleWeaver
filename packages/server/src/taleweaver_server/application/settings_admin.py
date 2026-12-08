@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from taleweaver_server.domain.errors import DomainError
-from taleweaver_server.domain.llm import provider_named_by
+from taleweaver_server.domain.llm import LOCAL_PREFIX, local_name, provider_named_by
 from taleweaver_server.domain.models import User
 from taleweaver_server.domain.ports import Clock, UnitOfWorkFactory
 
@@ -27,7 +27,7 @@ from .settings import (
     snapshot_of,
 )
 
-MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,99}")
+MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}")
 WINDOW_RANGE = (2, 50)
 IDLE_RANGE = (5, 1440)
 PRICE_PLACES = Decimal("0.0001")
@@ -46,18 +46,30 @@ class PriceRow:
 @dataclass(frozen=True)
 class SettingsPage:
     provider: str
-    keys: Mapping[str, bool]  # provider -> a key is set (never the key)
+    keys: Mapping[str, bool]  # provider -> set up (a key, or the local URL; never either)
     snapshot: Snapshot  # as stored now
     defaults: Defaults
     prices: list[PriceRow]
 
 
-def check_model(model: str, provider: str) -> None:
+def check_model(model: str, providers: frozenset[str]) -> None:
+    """A model id the server can call: its provider (if its name says one) is set up."""
     if not MODEL_ID.fullmatch(model):
         raise DomainError(f"{model[:40]!r} isn't a model id.")
     named = provider_named_by(model)
-    if named is not None and named != provider:
-        raise DomainError(f"{model} is an {named} model, but this server runs on {provider}.")
+    if named == "local" and not local_name(model):
+        raise DomainError(
+            f"{LOCAL_PREFIX} names no model: write {LOCAL_PREFIX}<name>, "
+            f"such as {LOCAL_PREFIX}qwen3:8b."
+        )
+    if named is None or named in providers:
+        return
+    if named == "local":
+        raise DomainError(
+            f"{model} is a {named} model, but no {named} model server is set up "
+            "(TALEWEAVER_LOCAL_URL)."
+        )
+    raise DomainError(f"{model} is an {named} model, but this server has no {named} key.")
 
 
 def price_of(texts: tuple[str, str, str, str]) -> Price:
@@ -126,10 +138,14 @@ class SettingsView:
 
 class SaveModels(_Save):
     def __init__(
-        self, uow_factory: UnitOfWorkFactory, clock: Clock, live: LiveSettings, provider: str
+        self,
+        uow_factory: UnitOfWorkFactory,
+        clock: Clock,
+        live: LiveSettings,
+        providers: frozenset[str],
     ) -> None:
         super().__init__(uow_factory, clock, live)
-        self._provider = provider
+        self._providers = providers
 
     async def execute(self, admin: User, main: str, cheap: str) -> None:
         require_admin(admin)
@@ -137,7 +153,7 @@ class SaveModels(_Save):
         if not main or not cheap:
             raise DomainError("Choose a main model and a cheap model.")
         for model in (main, cheap):
-            check_model(model, self._provider)
+            check_model(model, self._providers)
         value = {"main": main, "cheap": cheap}
         same = (main, cheap) == self._live.defaults.models
         await self._store(admin, MODELS_KEY, None if same else value, "set_models", value)

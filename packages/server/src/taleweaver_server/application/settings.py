@@ -177,11 +177,16 @@ class LiveSettings:
     database, keeping the last good snapshot when it can't."""
 
     def __init__(
-        self, uow_factory: UnitOfWorkFactory, defaults: Defaults, provider: str = ""
+        self,
+        uow_factory: UnitOfWorkFactory,
+        defaults: Defaults,
+        provider: str = "",
+        providers: frozenset[str] = frozenset(),
     ) -> None:
         self._uow_factory = uow_factory
         self.defaults = defaults
-        self._provider = provider  # the server's: a game's models must belong to it
+        # a game's models must belong to the server's provider or another one set up
+        self._usable = (providers | {provider}) - {""}
         self._refreshing = asyncio.Lock()  # refreshes apply in the order they read
         self._snapshot = Snapshot.of(defaults)
 
@@ -195,11 +200,12 @@ class LiveSettings:
         pair = (options.main_model, options.cheap_model)
         if not all(pair):
             return self._snapshot.models
-        if self._provider and any(
-            provider_named_by(m) not in (None, self._provider) for m in pair
-        ):  # set before the server changed provider: they'd fail every call
+        if self._usable and any(
+            provider_named_by(m) not in (None, *self._usable) for m in pair
+        ):  # set before a provider went away: they'd fail every call
             log.warning(
-                "game %s: its models aren't %s models; using the server's", game.id, self._provider
+                "game %s: its models need a provider that isn't set up; using the server's",
+                game.id,
             )
             return self._snapshot.models
         return pair

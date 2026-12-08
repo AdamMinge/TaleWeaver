@@ -75,11 +75,14 @@ async def game(request: Request, session: Session, game_id: str) -> HTMLResponse
         )
         for t in seen.turns
     ]
-    pictures = _services(request).pictures
+    services = _services(request)
+    pictures = services.pictures
+    await services.model_choices.refresh()
     return page(
         request,
         "game.html",
         session,
+        choices=services.model_choices.known(),
         pictures=await pictures.admin.game(session.user, wanted) if pictures.on else None,
         seen=seen,
         turns=turns,
