@@ -59,7 +59,8 @@ save. In camp you see HP, XP and unspent points at a glance, and the GM judges y
 **🧠 A GM with a memory**<br>
 A memory keeper condenses the story as you play, searched with pgvector embeddings, and
 every session opens with a *"Previously…"* recap. Secrets stay hidden from the journal,
-codex and searches until they're revealed.
+codex and searches until they're revealed, and a secret's name never reaches the player,
+however they ask.
 
 **🖼️ Pictures in one house style**<br>
 Heroes, people, places, creatures and items are drawn on demand by a local ComfyUI
@@ -69,7 +70,8 @@ an admin can make a whole pack's pictures in one batch.
 **📜 Content packs**<br>
 Two packs are built in: Warhammer Fantasy and The Witcher. Packs are YAML (careers,
 monsters, items, abilities, setting, art style), versioned and published from the admin
-panel. A converter brings over InfinityRoll packs.
+panel, where each pack, and each draft before it's published, can be browsed entry by
+entry. A converter brings over InfinityRoll packs.
 
 **🏰 Built to host**<br>
 Many players, one game each, with invite codes and daily and monthly budgets per player.
@@ -169,7 +171,15 @@ docker compose -f deploy/compose.yml --profile images up -d --build
 - **Stable.** A picture is keyed by what it shows and seeded from that key, so the same
   wolf looks the same in every fight, until an admin remakes it.
 - **The admin decides.** For each pack the admin can make everything that's missing,
-  remake pictures drawn in an older style, retry failures, or stop the queue.
+  remake pictures drawn in an older style, retry failures, or stop the queue. The gallery
+  is under **Admin → Packs → a pack → Picture gallery**, shown once an image service is
+  configured.
+- **Preview before drawing.** Every pack entry's page in the admin shows the exact prompt
+  it would be drawn from, in that version's style, so a draft's new style can be checked
+  before it's published.
+- **Kept clean.** A game's people, places and heroes are named by its GM and its players,
+  so a subject with explicit words is never drawn, and every picture avoids the server's
+  own list as well as the pack's.
 - **A GPU at home, a server elsewhere.** A cheap hosted server can use your own GPU over
   Tailscale. See [Pictures in docs/deploy.md](docs/deploy.md#pictures).
 

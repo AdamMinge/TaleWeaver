@@ -215,3 +215,20 @@ def test_deploy_notes_cover_pictures() -> None:
     # ComfyUI has no password: published on localhost only, reached over the tailnet
     assert "-p 127.0.0.1:8188:8188" in notes and "tailscale serve" in notes
     assert "-p 8188:8188" not in notes
+
+
+def test_the_api_stays_one_process() -> None:
+    """Live connections, the login throttle and the picture allowance are in memory."""
+    from types import SimpleNamespace
+
+    from taleweaver_server.entrypoints.serve import uvicorn_options
+
+    notes = (ROOT / "docs" / "deploy.md").read_text()
+    assert "The API runs as one process, and must stay one" in notes
+    settings = SimpleNamespace(host="0.0.0.0", port=8000, forwarded_allow_ips="*")
+    options = uvicorn_options(settings)  # type: ignore[arg-type]
+    assert "workers" not in options
+    for name in ("compose.yml", "compose.prod.yml"):
+        api = yaml.safe_load((ROOT / "deploy" / name).read_text())["services"]["api"]
+        assert "replicas" not in api.get("deploy", {}), name
+        assert "scale" not in api, name

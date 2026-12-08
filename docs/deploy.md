@@ -44,6 +44,12 @@ admin. Check it from any machine: `curl https://tw.example.com/api/v1/health`.
 - The game, for players: `https://tw.example.com`
 - The admin panel: `https://tw.example.com/admin`
 
+The API runs as one process, and must stay one: live game connections, the login
+throttle and each player's hourly picture allowance live in its memory. Don't give the
+`api` service more replicas or uvicorn more workers. A restart only resets the throttle
+and the allowances. (The workers are different: their jobs are claimed in the database,
+so more of them is fine.)
+
 ## 4. Players
 
 Each friend opens `https://tw.example.com` in a browser (a recent Chrome, Firefox, Safari

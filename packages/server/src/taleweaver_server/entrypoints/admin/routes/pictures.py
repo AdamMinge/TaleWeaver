@@ -6,6 +6,7 @@ from typing import Annotated, Final
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
+from taleweaver_server.application.pictures.subjects import ENTRY_TYPES
 from taleweaver_server.domain.errors import NotFoundError
 from taleweaver_server.domain.pictures import PictureKey
 
@@ -17,7 +18,7 @@ router = APIRouter(dependencies=[Depends(require_csrf)])
 NO_PICTURES = "Pictures are off: no image service is configured."
 NO_PACK = "No published pack by that name."
 NO_PICTURE = "No such picture."
-KINDS: Final = ("creature", "item", "archetype")
+KINDS: Final = tuple(ENTRY_TYPES)  # the pack kinds that have pictures
 STATES: Final = ("made", "older", "missing", "failed")
 
 
