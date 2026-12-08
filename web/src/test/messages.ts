@@ -16,7 +16,7 @@ import { game } from "./fixtures";
 export const welcome = (sandbox = false): Welcome => ({ type: "welcome", game: game({ sandbox }), currency: "gold" });
 
 export function block(seq: number | null, turn: number | null, text = `block ${seq}`, over: Partial<StoryBlock> = {}): StoryBlock {
-  return { type: "story", seq, kind: "narration", text, speaker: null, tone: null, turn, ...over };
+  return { type: "story", seq, kind: "narration", text, speaker: null, tone: null, turn, speaker_picture: "", roll: null, ...over };
 }
 
 export function status(over: Partial<StatusLine> = {}): StatusLine {

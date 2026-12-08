@@ -35,7 +35,7 @@ def test_unions_constants_and_rest_models() -> None:
     ts = generate()
     assert "export type ServerMessage =" in ts and "export type ClientMessage =" in ts
     assert "export type ScreenView = FightView | LootView | ShopView" in ts
-    assert 'export const PROTOCOL_VERSION = "1.11";' in ts
+    assert 'export const PROTOCOL_VERSION = "1.12";' in ts
     assert "export const CLOSE_REPLACED = 4001;" in ts
     for name in ("UserInfo", "GameSummary", "NewGameRequest", "PackInfo", "ErrorResponse"):
         assert f"export interface {name} {{" in ts

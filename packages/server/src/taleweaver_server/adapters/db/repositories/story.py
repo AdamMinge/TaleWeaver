@@ -26,6 +26,13 @@ from ..tables import (
 )
 
 
+def _block_values(block: StoredBlock) -> dict[str, object]:
+    """A block as a row: its roll as JSON, the rest as it is."""
+    values = block.model_dump(exclude={"roll"})
+    values["roll"] = block.roll.model_dump(mode="json") if block.roll else None
+    return values
+
+
 class SqlStory:
     def __init__(self, conn: AsyncConnection) -> None:
         self.conn = conn
@@ -50,11 +57,13 @@ class SqlStory:
                 speaker=b.speaker,
                 created_at=at,
                 tone=b.tone,
+                speaker_ref=b.speaker_ref,
+                roll=b.roll,
             )
             for i, b in enumerate(blocks, 1)
         ]
         if stored:
-            await self.conn.execute(insert(story_blocks), [s.model_dump() for s in stored])
+            await self.conn.execute(insert(story_blocks), [_block_values(s) for s in stored])
         return stored
 
     async def after(self, game_id: UUID, after_seq: int, limit: int = 200) -> list[StoredBlock]:

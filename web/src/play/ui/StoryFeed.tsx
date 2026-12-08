@@ -49,13 +49,24 @@ export const StoryBlockView = memo(function StoryBlockView({ block }: { block: S
         </div>
       );
     }
-    case "dialogue":
+    case "dialogue": {
+      const portrait = block.speaker_picture ?? "";
       return (
-        <figure className={`st st-dialogue voice-${voiceOf(block.speaker ?? "")} fade-in`}>
-          {block.speaker && <figcaption className="st-speaker">{block.speaker}</figcaption>}
-          <blockquote>{paragraphs(block.text)}</blockquote>
+        <figure
+          className={`st st-dialogue voice-${voiceOf(block.speaker ?? "")}${portrait ? " with-portrait" : ""} fade-in`}
+        >
+          {portrait && (
+            <span className="st-portrait">
+              <Picture src={portrait} name={block.speaker ?? ""} size={48} />
+            </span>
+          )}
+          <div className="st-said">
+            {block.speaker && <figcaption className="st-speaker">{block.speaker}</figcaption>}
+            <blockquote>{paragraphs(block.text)}</blockquote>
+          </div>
         </figure>
       );
+    }
     case "system":
       return (
         <div className={`st st-system${block.text.startsWith(PREVIOUSLY) ? " st-previously" : ""} fade-in`}>

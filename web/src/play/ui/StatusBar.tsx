@@ -54,10 +54,6 @@ export function StatusBar({
             </span>
           )}
           <span className="status-coins">● {`${status.coins} ${status.currency}`}</span>
-          <span className="status-where muted">
-            {clock(status.day, status.hour)}
-            {status.place ? ` · ${status.place}` : ""}
-          </span>
         </div>
       )}
       <div className="status-side">

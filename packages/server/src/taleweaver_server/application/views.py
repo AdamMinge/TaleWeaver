@@ -1,6 +1,7 @@
 """Protocol view models built from domain objects (the server computes what clients show)."""
 
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 from taleweaver_engine.character import (
     CharacterSheet,
@@ -18,6 +19,7 @@ from taleweaver_engine.stats import Attribute
 from taleweaver_protocol import GameSummary, Panel, StatusLine, StoryBlock, UserInfo
 
 from taleweaver_server.domain.models import Game, StoredBlock, User
+from taleweaver_server.domain.pictures import PictureKind
 
 from .pictures.paths import game_picture
 
@@ -146,6 +148,15 @@ def cost_panel(report: "SpendReport") -> Panel:
     )
 
 
+SPEAKER_KINDS: dict[str, PictureKind] = {"member": "member", "entity": "entity"}
+
+
+def speaker_picture(game_id: UUID, ref: str | None) -> str:
+    """The portrait of whoever a block's `speaker_ref` names ("" for none)."""
+    kind, _, subject = (ref or "").partition("/")
+    return game_picture(game_id, SPEAKER_KINDS[kind], subject) if kind in SPEAKER_KINDS else ""
+
+
 def story_block(block: StoredBlock) -> StoryBlock:
     return StoryBlock(
         seq=block.seq,
@@ -154,6 +165,8 @@ def story_block(block: StoredBlock) -> StoryBlock:
         speaker=block.speaker,
         tone=block.tone,
         turn=block.turn,
+        speaker_picture=speaker_picture(block.game_id, block.speaker_ref),
+        roll=block.roll,
     )
 
 

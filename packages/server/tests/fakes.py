@@ -625,6 +625,8 @@ class MemoryStory:
                 speaker=b.speaker,
                 created_at=at,
                 tone=b.tone,
+                speaker_ref=b.speaker_ref,
+                roll=b.roll,
             )
             for i, b in enumerate(blocks, 1)
         ]

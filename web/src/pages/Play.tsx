@@ -16,6 +16,7 @@ import {
   type Tab,
 } from "../play/state";
 import { CommandInput, Suggestions } from "../play/ui/CommandInput";
+import { SceneBanner } from "../play/ui/SceneBanner";
 import { SidePanel } from "../play/ui/SidePanel";
 import { StatusBar, THINKING } from "../play/ui/StatusBar";
 import { StoryFeed } from "../play/ui/StoryFeed";
@@ -236,6 +237,7 @@ export function Play({
       />
       <div className="play-main">
         <section className="play-story" aria-label="Story">
+          <SceneBanner status={state.status} />
           <StoryFeed
             items={state.items}
             earlierTurns={state.earlierTurns}
@@ -267,7 +269,6 @@ export function Play({
         </section>
         <SidePanel
           party={state.party}
-          place={state.status?.place ? { name: state.status.place, picture: state.status.place_picture } : null}
           members={state.members}
           tab={state.tab}
           member={state.tabMember}

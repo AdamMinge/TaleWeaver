@@ -54,7 +54,33 @@ test("the status bar shows the hero at a glance", () => {
   expect(within(bar).getByText("Mira")).toBeInTheDocument();
   expect(within(bar).getByText("21/30")).toBeInTheDocument();
   expect(within(bar).getByText(/46 crowns/)).toBeInTheDocument();
-  expect(within(bar).getByText(/Day 3 · 18:00 · Millbrook/)).toBeInTheDocument();
+});
+
+test("the scene shows where the party is and the time of day", () => {
+  const { conn } = opened();
+  const scene = screen.getByRole("region", { name: "Where you are" });
+  expect(within(scene).getByRole("heading", { name: "Millbrook" })).toBeInTheDocument();
+  expect(within(scene).getByText(/Dusk · Day 3 · 18:00/)).toBeInTheDocument();
+  expect(scene).toHaveClass("phase-dusk");
+  conn.receive(status({ hour: 2, place: "" }));
+  expect(screen.getByRole("region", { name: "Where you are" })).toHaveClass("phase-night");
+  expect(screen.getByRole("heading", { name: "Somewhere" })).toBeInTheDocument();
+});
+
+test("a known speaker's portrait sits beside their words", () => {
+  const { conn } = opened();
+  conn.receive(
+    block(1, 1, "He went up to the mill.", {
+      kind: "dialogue",
+      speaker: "Old Haske",
+      speaker_picture: "games/g/pictures/entity/haske",
+    }),
+    block(2, 1, "Who knows?", { kind: "dialogue", speaker: "A stranger" }),
+  );
+  const said = screen.getByText("He went up to the mill.").closest("figure")!;
+  expect(said).toHaveClass("with-portrait");
+  expect(said.querySelector("[data-picture='games/g/pictures/entity/haske']")).not.toBeNull();
+  expect(screen.getByText("Who knows?").closest("figure")).not.toHaveClass("with-portrait");
 });
 
 test("an action is sent, the GM thinks, and suggestions come back as buttons", async () => {

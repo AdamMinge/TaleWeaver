@@ -59,7 +59,6 @@ function PartyMember({ label, value, picture }: { label: string; value: string; 
 
 export function SidePanel({
   party,
-  place = null,
   members,
   tab,
   member,
@@ -69,7 +68,6 @@ export function SidePanel({
   onClose,
 }: {
   party: Panel | null;
-  place?: { name: string; picture: string } | null; // where the party is, for the banner
   members: string[];
   tab: Tab | null;
   member: string;
@@ -87,7 +85,6 @@ export function SidePanel({
         Close
       </button>
       <section className="side-party" role="region" aria-label="Party">
-        {place && <Picture src={place.picture} name={place.name} size={96} shape="banner" />}
         <h2 className="label">Party</h2>
         <ul className="members">
           {party?.rows.map(([label, value], i) =>

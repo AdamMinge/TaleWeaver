@@ -380,7 +380,7 @@ def test_sandbox_models_round_trip() -> None:
     old = game.model_dump(mode="json")
     old.pop("sandbox")
     assert GameSummary.model_validate(old).sandbox is False  # a 1.8 server's summary
-    assert PROTOCOL_VERSION == "1.11"
+    assert PROTOCOL_VERSION == "1.12"
 
 
 def test_fight_choice_action_fields_default_empty() -> None:

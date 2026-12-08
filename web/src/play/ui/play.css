@@ -14,7 +14,7 @@
 
 .play-story {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   min-height: 0;
   min-width: 0;
 }
@@ -252,6 +252,25 @@
 .st-dialogue blockquote {
   margin: 0;
   font-style: italic;
+}
+
+/* a known speaker's portrait sits beside their words */
+.st-dialogue.with-portrait {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.st-portrait .picture,
+.st-portrait .sigil {
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px var(--voice), 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.st-portrait .picture-img {
+  border-radius: 50%;
 }
 
 .st-speaker {
@@ -686,5 +705,115 @@
 
   .status-meter {
     grid-template-columns: auto 60px auto;
+  }
+}
+
+/* --- the scene: where the party is, tinted by the time of day ------------------------- */
+
+.scene {
+  --tint: rgba(209, 162, 74, 0.18);
+  --sky: linear-gradient(120deg, #2a2418, #15120d);
+  position: relative;
+  height: 128px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--edge);
+  background: var(--sky);
+}
+
+.scene.phase-dawn {
+  --tint: rgba(214, 140, 120, 0.28);
+  --sky: linear-gradient(120deg, #4a3030, #2b2230 55%, #15120d);
+}
+
+.scene.phase-morning {
+  --tint: rgba(230, 210, 160, 0.12);
+  --sky: linear-gradient(120deg, #4a4330, #2a2a22 55%, #15120d);
+}
+
+.scene.phase-afternoon {
+  --tint: rgba(209, 162, 74, 0.16);
+  --sky: linear-gradient(120deg, #4d3c22, #2a2418 55%, #15120d);
+}
+
+.scene.phase-dusk {
+  --tint: rgba(190, 96, 60, 0.32);
+  --sky: linear-gradient(120deg, #5a2e1e, #33202a 55%, #15120d);
+}
+
+.scene.phase-night {
+  --tint: rgba(30, 44, 80, 0.55);
+  --sky: linear-gradient(120deg, #18203a, #10131f 55%, #0b0a08);
+}
+
+.scene-art,
+.scene-art .picture-banner {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.scene-art .picture-banner {
+  height: 100% !important;
+}
+
+/* the hour's light over the picture, then a shade under the words */
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(13, 11, 8, 0.86) 0%, rgba(13, 11, 8, 0.35) 55%, rgba(13, 11, 8, 0.15)),
+    linear-gradient(var(--tint), var(--tint));
+  pointer-events: none;
+}
+
+.scene-text {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-width: calc(var(--story-measure) + 48px);
+  margin: 0 auto;
+  padding: 0 24px 16px;
+}
+
+.scene-place {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink-strong);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+
+.scene-time {
+  margin: 4px 0 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+}
+
+.scene-mark {
+  margin-right: 8px;
+}
+
+@media (max-width: 1000px) {
+  .scene {
+    height: 84px;
+  }
+
+  .scene-place {
+    font-size: 22px;
+  }
+
+  .scene-text {
+    padding-bottom: 10px;
   }
 }

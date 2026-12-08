@@ -813,6 +813,38 @@ async def test_story_tone_survives(uow_factory: UnitOfWorkFactory) -> None:
     assert block.tone == "bad"
 
 
+async def test_story_keeps_a_speakers_portrait_and_a_rolls_dice(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    from taleweaver_protocol import RollSide, RollView
+    from taleweaver_server.domain.models import NewBlock
+
+    roll = RollView(
+        sides=[
+            RollSide(name="Mira", natural=14, dropped=3, bonuses=[("Presence", 2)], total=16),
+        ],
+        dc=12,
+        outcome="success",
+        reason="a wary ferryman",
+    )
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        await uow.story.append(
+            g.id,
+            1,
+            [
+                NewBlock(kind="roll", text="r", tone="good", roll=roll),
+                NewBlock(kind="dialogue", text="Hm.", speaker="Haske", speaker_ref="entity/haske"),
+            ],
+            at(1),
+        )
+        await uow.commit()
+    async with uow_factory() as uow:
+        rolled, said = await uow.story.after(g.id, 0)
+    assert rolled.roll == roll and rolled.speaker_ref is None
+    assert said.speaker_ref == "entity/haske" and said.roll is None
+
+
 async def test_notes_number_list_delete(uow_factory: UnitOfWorkFactory) -> None:
     _, g = await setup_game(uow_factory, 1)
     _, other = await setup_game(uow_factory, 2)

@@ -27,7 +27,7 @@ from ..metering import SpendLimitError
 from ..views import story_block
 from .access import ModelAccess
 from .context import ContextBuilder
-from .narration import LiveFilter, parse_narration
+from .narration import LiveFilter, name_speakers, parse_narration
 from .prompts import aftermath_instructions, tactician_instructions
 from .roles import AFTERMATH, TACTICIAN
 
@@ -136,7 +136,8 @@ async def narrate_aftermath(  # noqa: PLR0913, PLR0917 - the aftermath's whole c
         builder.system(game, aftermath_instructions(game.options)),
         (ChatMessage("user", aftermath_message(end, registry, game.currency)),),
     )
-    secrets = SecretNames(await uow.entities.list(game.id))
+    entities = await uow.entities.list(game.id)
+    secrets = SecretNames(entities)
     live = LiveFilter(secrets)
 
     async def on_text(chunk: str) -> None:
@@ -155,6 +156,7 @@ async def narrate_aftermath(  # noqa: PLR0913, PLR0917 - the aftermath's whole c
             if rest := live.flush():
                 await sink.chunk(rest)
             blocks, suggestions = parse_narration(narration)
+            blocks = name_speakers(blocks, await uow.party.members(game.id), entities)
         except (LLMError, SpendLimitError):
             log.warning("the aftermath could not be told; storing a plain summary")
             narration = plain_summary(end, registry, game.currency)

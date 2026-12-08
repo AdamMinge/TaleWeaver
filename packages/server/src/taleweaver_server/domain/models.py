@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from taleweaver_engine.economy.rewards import RewardTables
 from taleweaver_engine.packs import PackFiles
 from taleweaver_engine.packs.manifest import PackManifest
-from taleweaver_protocol import StoryKind, Tone
+from taleweaver_protocol import RollView, StoryKind, Tone
 
 from .llm import LLMUsage
 
@@ -223,6 +223,8 @@ class NewBlock(_Model):
     text: str
     speaker: str | None = None
     tone: Tone | None = None  # rolls: how it went
+    speaker_ref: str | None = None  # whose portrait: "member/<id>" or "entity/<id>"
+    roll: RollView | None = None  # rolls: the dice
 
 
 class Note(_Model):
@@ -243,6 +245,8 @@ class StoredBlock(_Model):
     speaker: str | None
     created_at: datetime
     tone: Tone | None = None
+    speaker_ref: str | None = None
+    roll: RollView | None = None
 
 
 class AuditEntry(_Model):

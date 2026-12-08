@@ -97,6 +97,27 @@ StoryKind = Literal["narration", "dialogue", "roll", "change", "system", "player
 Tone = Literal["good", "mixed", "bad"]  # how a roll went, for colouring it
 
 
+class RollSide(WireModel):
+    """One side of a roll: who rolled, the die, what was added, and the total."""
+
+    name: str  # who rolled
+    natural: int  # the die that counts
+    dropped: int | None = None  # the other die, when luck rolled two and kept the better
+    bonuses: list[tuple[str, int]] = Field(default_factory=list)  # ("Presence", 3)
+    total: int
+
+
+class RollView(WireModel):
+    """A roll as the rules settled it (since 1.12): one side against a difficulty, or two
+    sides against each other."""
+
+    die: int = 20  # its sides
+    sides: list[RollSide]
+    dc: int | None = None  # the difficulty one side rolled against; None when opposed
+    outcome: str  # "critical", "success", "partial", "fail", or who won
+    reason: str = ""  # why it was rolled
+
+
 class StoryBlock(WireModel):
     type: Literal["story"] = "story"
     seq: int | None  # None: not stored (yet)
@@ -105,6 +126,8 @@ class StoryBlock(WireModel):
     speaker: str | None = None
     tone: Tone | None = None
     turn: int | None = None  # the turn it belongs to (since 1.8); None: not known
+    speaker_picture: str = ""  # since 1.12: the speaker's portrait, a path under the API root
+    roll: RollView | None = None  # since 1.12: a roll's dice (kind "roll"); None: text only
 
 
 class NarrationChunk(WireModel):

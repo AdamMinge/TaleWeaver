@@ -2,9 +2,12 @@
 a `[[suggestions]]` line. Parsed into story blocks; filtered for the live stream."""
 
 import re
+from collections.abc import Iterable
+
+from taleweaver_engine.character import CharacterSheet
 
 from taleweaver_server.domain.models import NewBlock
-from taleweaver_server.domain.world import SecretNames
+from taleweaver_server.domain.world import ARTICLES, Entity, EntityKind, SecretNames
 
 SUGGESTIONS_MARK = "[[suggestions]]"
 MAX_SUGGESTIONS = 3
@@ -40,6 +43,41 @@ def parse_narration(text: str) -> tuple[list[NewBlock], list[str]]:
         if found and len(suggestions) < MAX_SUGGESTIONS:
             suggestions.append(found.group(1).strip()[:MAX_SUGGESTION_CHARS])
     return blocks, suggestions
+
+
+def _words(name: str) -> tuple[str, ...]:
+    """A name's words, folded, without a leading article ("the Ferryman" -> ("ferryman",))."""
+    words = re.findall(r"[\w'-]+", name.casefold())
+    return tuple(words[1:] if len(words) > 1 and words[0] in ARTICLES else words)
+
+
+def name_speakers(
+    blocks: Iterable[NewBlock], party: Iterable[CharacterSheet], entities: Iterable[Entity]
+) -> list[NewBlock]:
+    """Dialogue blocks with whose portrait goes beside them: a party member, or a person the
+    party knows of, by their whole name or by words of it that fit no one else."""
+    members = {s.id: _words(s.name) for s in party}
+    known = {f"member/{id}": words for id, words in members.items()}
+    for e in entities:
+        if e.kind == EntityKind.PERSON and not e.secret and e.id not in members:
+            known[f"entity/{e.id}"] = _words(e.name)
+
+    def ref(speaker: str) -> str | None:
+        said = _words(speaker)
+        if not said:
+            return None
+        exact = [r for r, words in known.items() if words == said]
+        if exact:
+            return exact[0]
+        partly = [r for r, words in known.items() if set(said) <= set(words)]
+        return partly[0] if len(partly) == 1 else None
+
+    return [
+        b.model_copy(update={"speaker_ref": ref(b.speaker)})
+        if b.kind == "dialogue" and b.speaker
+        else b
+        for b in blocks
+    ]
 
 
 class LiveFilter:

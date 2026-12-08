@@ -218,6 +218,8 @@ story_blocks = Table(
     Column("speaker", Text, nullable=True),
     Column("created_at", TIMESTAMP, nullable=False),
     Column("tone", Text, nullable=True),
+    Column("speaker_ref", Text, nullable=True),
+    Column("roll", JSONB, nullable=True),
     PrimaryKeyConstraint("game_id", "seq", name="pk_story_blocks"),
 )
 

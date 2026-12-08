@@ -33,7 +33,7 @@ from .access import ModelAccess
 from .context import RECENT_TURNS, ContextBuilder, Remembered
 from .lookups import MemorySearch, lookup_tools
 from .memory import BEHIND_AFTER
-from .narration import LiveFilter, parse_narration
+from .narration import LiveFilter, name_speakers, parse_narration
 from .prompts import (
     decide_instructions,
     narrate_instructions,
@@ -217,6 +217,7 @@ class GameMaster:
                 turn, world, last.player_input or None, last.plans, last.results
             )
             blocks, suggestions = parse_narration(narration)
+            blocks = name_speakers(blocks, world.party.values(), world.entities.values())
             stored = await uow.story.append(
                 game_id, last.number, [NewBlock(kind="system", text=RETOLD), *blocks], self._clock()
             )
@@ -258,6 +259,7 @@ class GameMaster:
         results = tuple(x for r in rounds for x in r.resolution.results)
         narration = await self._narrate(turn, work, text, plans, results)
         blocks, suggestions = parse_narration(narration)
+        blocks = name_speakers(blocks, work.party.values(), work.entities.values())
         new = [NewBlock(kind="player", text=text)] if text is not None else []
         new += [line for r in rounds for line in r.resolution.lines]
         new += blocks
