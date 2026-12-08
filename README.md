@@ -111,11 +111,17 @@ more (`/help` lists them all).
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/story.png" alt="The story: narration, dialogue, a roll and suggested moves beside the journal"></td>
+<td colspan="2"><img src="docs/screenshots/story.png" alt="The story under a banner of Wendt: a lucky roll with its two dice, a new quest and its steps, the ferryman's portrait beside his words, a twist of fate, and the journal's quests and standing"></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><b>The story</b>: the place and the hour on a banner, every roll's dice (two with luck, the better kept), portraits beside dialogue, a twist of fate, and the journal with a quest's steps and the party's standing</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/fight-approach.png" alt="Before a fight: the danger, and fight, talk them down or slip away with each one's chance"></td>
 <td width="50%"><img src="docs/screenshots/fight.png" alt="A fight: a party of three against four goblins, with the turn order and the actions"></td>
 </tr>
 <tr>
-<td align="center"><b>The story</b>: narration, coloured dialogue, rolls and suggested moves, with the journal beside them</td>
+<td align="center"><b>Meeting a fight</b>: how dangerous it looks, and the odds to fight, talk them down or slip away</td>
 <td align="center"><b>A fight</b>: the turn order, foe cards, and orders for each member of the party</td>
 </tr>
 <tr>

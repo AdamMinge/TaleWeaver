@@ -72,10 +72,10 @@ export function Rows({ rows }: { rows: [string, string][] }) {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <>
+    <div className="row">
       <dt>{label}</dt>
       <dd>{value}</dd>
-    </>
+    </div>
   );
 }
 

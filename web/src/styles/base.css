@@ -309,24 +309,38 @@ h4 {
 }
 
 .rows {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 3px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   margin: 0;
 }
 
+/* each row sizes on its own: a long value (a quest's summary) wraps beside its label and
+   never squeezes the rows below it */
+.rows .row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+
 .rows dt {
+  flex: 1 1 0;
+  min-width: 35%;
   color: var(--muted);
 }
 
 .rows dd {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 65%;
   margin: 0;
+  overflow-wrap: anywhere;
   text-align: right;
   color: var(--ink);
 }
 
 .rows .rows-heading {
-  grid-column: 1 / -1;
   font-size: 11px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
