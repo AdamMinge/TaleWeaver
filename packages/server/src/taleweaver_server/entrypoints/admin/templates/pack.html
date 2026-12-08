@@ -1,24 +1,115 @@
 {% extends "base.html" %}
 {% from "_ui.html" import badge %}
+{% from "_icons.html" import icon %}
 {% from "_pictures.html" import KIND_NAMES %}
+{% from "_packs.html" import KIND_MANY, entry_href, thumb, facts %}
+{% set o = overview %}
+{% set v = o.version %}
+{% set entries = "/admin/packs/versions/%s/entries"|format(v.id) %}
 {% block title %}{{ row.name }} · TaleWeaver admin{% endblock %}
 {% block content %}
 <div class="page-header d-print-none mb-3">
-  <div class="row align-items-center">
+  <div class="row align-items-center g-2">
     <div class="col">
       <div class="page-pretitle"><a href="/admin/packs">All packs</a></div>
       <h2 class="page-title gap-2">{{ row.name }} <span class="text-secondary">{{ row.pack_id }}</span>{% if row.pack_id == default %} {{ badge("default") }}{% endif %}</h2>
-      {% if row.pack_id == default %}<div class="text-secondary">New games suggest this pack first.</div>{% endif %}
+      {% if o.description %}<div class="text-secondary mt-1">{{ o.description }}</div>{% endif %}
     </div>
-    <div class="col-auto ms-auto">{% include "_default_form.html" %}</div>
+    <div class="col-auto ms-auto d-flex gap-2 flex-wrap">
+      <a class="btn btn-primary" href="{{ entries }}">{{ icon("eye") }} Browse entries</a>
+      {% if pictures %}<a class="btn" href="/admin/packs/{{ row.pack_id|urlencode }}/pictures">{{ icon("photo") }} Picture gallery</a>{% endif %}
+      {% include "_default_form.html" %}
+    </div>
   </div>
 </div>
-<div class="card">
-  {% set versions = row.versions %}
-  {% include "_versions.html" %}
+
+{% if not v.published %}
+<div class="alert alert-warning" role="alert">Nothing is published yet: this is draft r{{ v.revision }}, which players don't see.</div>
+{% endif %}
+{% if o.errors %}
+<div class="alert alert-danger" role="alert">
+  r{{ v.revision }} doesn't resolve against today's published packs, so only its own entries are counted:
+  <ul class="mb-0">{% for e in o.errors[:10] %}<li><code>{{ e }}</code></li>{% endfor %}{% if o.errors|length > 10 %}<li>and {{ o.errors|length - 10 }} more</li>{% endif %}</ul>
 </div>
+{% endif %}
+
+<div class="row row-cards mb-3">
+  {% for kind, n in o.counts.items() %}
+  <div class="col-6 col-sm-4 col-lg">
+    <a class="card card-sm card-link" href="{{ entries }}?kind={{ kind|urlencode }}">
+      <div class="card-body">
+        <div class="h1 mb-0">{{ n }}</div>
+        <div class="text-secondary">{{ KIND_MANY.get(kind, kind) }}</div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row row-cards">
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title">Setting</h3><div class="card-actions text-secondary small">What the GM is told about the world</div></div>
+      <div class="card-body">
+        {% if o.setting %}<pre class="tw-pre tw-setting">{{ o.setting }}</pre>{% else %}<span class="text-secondary">This pack has no setting.md.</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title">About r{{ v.revision }}</h3></div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-5">State</dt><dd class="col-7">{{ badge("published" if v.published else "draft") }}{% if v.builtin %} {{ badge("built-in") }}{% endif %}</dd>
+          <dt class="col-5">Extends</dt><dd class="col-7">{% for p in o.extends %}<a href="/admin/packs/{{ p|urlencode }}">{{ p }}</a>{% if not loop.last %}, {% endif %}{% else %}nothing{% endfor %}</dd>
+          {% if o.chain|length > 1 %}<dt class="col-5">Merged</dt><dd class="col-7">{{ o.chain|join(" → ") }}</dd>{% endif %}
+          <dt class="col-5">Currency</dt><dd class="col-7">{{ o.currency or "—" }}</dd>
+          <dt class="col-5">Uploaded</dt><dd class="col-7">{{ v.created_at.strftime("%Y-%m-%d %H:%M") }} UTC</dd>
+          <dt class="col-5">Checksum</dt><dd class="col-7"><code>{{ v.checksum[:12] }}</code></dd>
+        </dl>
+      </div>
+    </div>
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title">Art style</h3>{% if not o.art_set %}<div class="card-actions">{{ badge("default") }}</div>{% endif %}</div>
+      <div class="card-body">
+        <div class="mb-2"><div class="text-secondary small">Style</div>{{ o.art.style }}</div>
+        <div class="mb-3"><div class="text-secondary small">Avoid</div>{{ o.art.avoid or "—" }}</div>
+        <div class="text-secondary small mb-1">Framing, by kind</div>
+        <ul class="list-unstyled mb-0 small">
+          {% for f in o.framings %}<li class="mb-1"><strong>{{ f.kind }}</strong>{% if f.default %} <span class="text-secondary">(default)</span>{% endif %}: <code class="tw-wrap">{{ f.text }}</code></li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if o.callings %}
+<div class="card mb-3">
+  <div class="card-header">
+    <h3 class="card-title">Callings</h3>
+    <div class="card-actions"><a class="btn btn-sm" href="{{ entries }}?kind=archetype">All {{ o.counts.get("archetype", 0) }}</a></div>
+  </div>
+  <div class="card-body">
+    <div class="row row-cards">
+      {% for c in o.callings %}
+      <div class="col-6 col-sm-4 col-md-3 col-xl-2">
+        <a class="card card-sm card-link h-100 tw-tile" href="{{ entry_href(v.id, c.kind, c.id) }}">
+          {{ thumb(c, states, big=True) }}
+          <div class="card-body p-2">
+            <div class="fw-bold text-truncate" title="{{ c.name }}">{{ c.name }}</div>
+            <div class="text-secondary small text-truncate">{{ c.facts[-1] }}</div>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
 {% if pictures %}
-<div class="card mt-3">
+<div class="card mb-3">
   <div class="card-header">
     <h3 class="card-title">Pictures</h3>
     <div class="card-actions"><a class="btn btn-sm" href="/admin/packs/{{ row.pack_id|urlencode }}/pictures">Browse</a></div>
@@ -28,7 +119,7 @@
       <thead><tr><th>Kind</th><th>Made</th><th>Older style</th><th>Failed</th><th>Queued</th></tr></thead>
       <tbody>
       {% for kind, c in pictures.counts.items() %}
-        <tr><td>{{ KIND_NAMES[kind] }}</td><td>{{ c.made }} of {{ c.total }}</td><td>{{ c.older }}</td><td>{{ c.failed }}</td><td>{{ c.queued }}</td></tr>
+        <tr><td><a href="/admin/packs/{{ row.pack_id|urlencode }}/pictures?kind={{ kind }}">{{ KIND_NAMES[kind] }}</a></td><td>{{ c.made }} of {{ c.total }}</td><td>{{ c.older }}</td><td>{{ c.failed }}</td><td>{{ c.queued }}</td></tr>
       {% endfor %}
       </tbody>
     </table>
@@ -43,5 +134,24 @@
     <span class="text-secondary small align-self-center">Batches wait behind players' own pictures. Reload to see progress.</span>
   </div>
 </div>
+{% elif not pictures_on %}
+<div class="card mb-3">
+  <div class="card-body d-flex gap-3 align-items-start">
+    <div class="text-secondary">{{ icon("photo") }}</div>
+    <div>
+      <h3 class="card-title mb-1">Pictures are off</h3>
+      <div class="text-secondary">No image service is configured, so players see sigils and there's no gallery.
+        To draw this pack's pictures, set <code>TALEWEAVER_IMAGES_URL</code> (for the dev stack,
+        <code>http://comfyui:8188</code> with the <code>images</code> compose profile) and restart the server.
+        Each entry's page still shows the prompt its picture would be drawn from.</div>
+    </div>
+  </div>
+</div>
 {% endif %}
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Versions</h3></div>
+  {% set versions = row.versions %}
+  {% include "_versions.html" %}
+</div>
 {% endblock %}

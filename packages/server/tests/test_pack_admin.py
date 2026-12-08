@@ -3,79 +3,23 @@
 import io
 import re
 import zipfile
-from dataclasses import dataclass
 from typing import Any
-from uuid import uuid4
 
 import pytest
-from builders import FakeClock, user
-from fakes import MemoryStore, memory_uow_factory
+from pack_admin_helpers import Shelf, as_zip, shelf, zip_of
 from pack_builders import BASE_ENTRIES, pack_files
-from taleweaver_engine.packs import PackFiles
 from taleweaver_server.application.catalog import ListPacks
 from taleweaver_server.application.pack_admin import (
-    BrowseEntries,
     DiscardDraft,
     ExportVersion,
     PackUploadError,
     PublishDraft,
     SetDefaultPack,
-    UploadPack,
     read_zip,
 )
 from taleweaver_server.application.packs import PublishPackVersion
 from taleweaver_server.application.settings import LiveSettings
-from taleweaver_server.domain.errors import DomainError, NotFoundError
-from taleweaver_server.domain.models import User, UserRole
-
-
-def zip_of(files: dict[str, bytes | str], *, symlink: str = "") -> bytes:
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
-        for name, data in files.items():
-            z.writestr(name, data)
-        if symlink:
-            info = zipfile.ZipInfo(symlink)
-            info.external_attr = 0o120777 << 16
-            z.writestr(info, "pack.yml")
-    return buffer.getvalue()
-
-
-def as_zip(files: PackFiles, folder: str = "") -> bytes:
-    contents: dict[str, bytes | str] = {f"{folder}pack.yml": files.manifest}
-    contents |= {f"{folder}{name}": text for name, text in files.entries.items()}
-    if files.setting:
-        contents[f"{folder}setting.md"] = files.setting
-    return zip_of(contents)
-
-
-@dataclass
-class Shelf:
-    store: MemoryStore
-    clock: FakeClock
-    admin: User
-
-    @property
-    def factory(self) -> Any:
-        return memory_uow_factory(self.store)
-
-    def upload(self) -> UploadPack:
-        return UploadPack(self.factory, self.clock)
-
-    async def audit(self) -> list[str]:
-        async with self.factory() as uow:
-            return [e.action for e in await uow.audit.recent(50, 0)]
-
-
-async def shelf(published: bool = True) -> Shelf:
-    store, clock = MemoryStore(), FakeClock()
-    admin = user("root", role=UserRole.ADMIN)
-    async with memory_uow_factory(store)() as uow:
-        await uow.users.add(admin)
-        await uow.commit()
-    if published:
-        await PublishPackVersion(memory_uow_factory(store), clock).execute(pack_files())
-    return Shelf(store, clock, admin)
+from taleweaver_server.domain.errors import DomainError
 
 
 def test_read_zip_accepts_root_and_one_folder() -> None:
@@ -197,34 +141,6 @@ async def test_export_round_trips_through_read_zip() -> None:
     assert again.setting == original.setting
 
 
-async def test_browse_entries_by_kind() -> None:
-    s = await shelf()
-    async with s.factory() as uow:
-        live = await uow.packs.latest_published("base")
-    assert live is not None
-    page = await BrowseEntries(s.factory).execute(s.admin, live.id, "")
-    assert page.kinds == {"status": 2, "source": 2, "skill": 1, "item": 2, "archetype": 2}
-    assert page.kind == "" and page.entries == []  # no kind asked: none listed
-    items = await BrowseEntries(s.factory).execute(s.admin, live.id, "item")
-    assert [e.id for e in items.entries] == ["potion", "sword"]
-    sword = items.entries[1]
-    assert sword.name and '"slot": "main_hand"' in sword.dump
-    long = "x" * 5000
-    huge = pack_files(
-        entries=BASE_ENTRIES
-        + f"\n- {{kind: ability, id: tome, description: {long}, target: self,"
-        + " effects: [{heal: {power: 1}}]}\n",
-        version=2,
-    )
-    draft = await s.upload().execute(s.admin, as_zip(huge))
-    assert draft.version is not None, draft.errors
-    tome = await BrowseEntries(s.factory).execute(s.admin, draft.version.id, "ability")
-    (dump,) = (e.dump for e in tome.entries if e.id == "tome")
-    assert len(dump) == 2000 and dump.endswith("\u2026")
-    with pytest.raises(NotFoundError):
-        await BrowseEntries(s.factory).execute(s.admin, uuid4(), "item")
-
-
 async def test_default_pack_must_be_published_and_is_marked_in_the_catalog() -> None:
     s = await shelf()
     live = live_settings(s)
@@ -251,20 +167,6 @@ def live_settings(s: Shelf) -> LiveSettings:
     from settings_helpers import DEFAULTS
 
     return LiveSettings(s.factory, DEFAULTS)
-
-
-async def test_browsing_shows_what_a_new_game_would_get() -> None:
-    s = await shelf()
-    child = pack_files(
-        "child",
-        extends="base",
-        entries="- {kind: archetype, id: duelist, attributes: {agility: 4}, equipment: {main_hand: sword}}\n",
-    )
-    draft = await s.upload().execute(s.admin, as_zip(child))
-    assert draft.version is not None
-    page = await BrowseEntries(s.factory).execute(s.admin, draft.version.id, "archetype")
-    assert page.kinds["item"] == 2 and page.errors == []  # the base pack's items too
-    assert [e.id for e in page.entries] == ["duelist", "scout", "soldier"]
 
 
 # --- review fixes: odd archives, self-extending and built-in packs, the event loop --------
@@ -367,7 +269,7 @@ async def test_a_built_in_pack_id_is_refused() -> None:
 async def test_validation_runs_off_the_event_loop(monkeypatch: pytest.MonkeyPatch) -> None:
     import threading
 
-    from taleweaver_server.application import pack_admin
+    from taleweaver_server.application import pack_admin, pack_preview
 
     threads: list[str] = []
     real = pack_admin.load_pack
@@ -377,8 +279,10 @@ async def test_validation_runs_off_the_event_loop(monkeypatch: pytest.MonkeyPatc
         return real(*args, **kwargs)
 
     monkeypatch.setattr(pack_admin, "load_pack", watched)
+    monkeypatch.setattr(pack_preview, "load_pack", watched)
     s = await shelf()
     report = await s.upload().execute(s.admin, as_zip(pack_files(version=2)))
     assert report.version is not None
-    await BrowseEntries(s.factory).execute(s.admin, report.version.id, "item")
+    browse = pack_preview.BrowseEntries(s.factory, pack_preview.ResolvedVersions())
+    await browse.execute(s.admin, report.version.id, kind="item")
     assert len(threads) == 2 and threading.main_thread().name not in threads

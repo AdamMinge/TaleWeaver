@@ -557,7 +557,9 @@ def test_browse_entries_and_make_default() -> None:
     kinds = s.client.get(browse.group(1)).text
     assert "archetype" in kinds and "item" in kinds
     items = s.client.get(browse.group(1) + "?kind=item").text
-    assert "sword" in items and "&#34;slot&#34;: &#34;main_hand&#34;" in items
+    assert "sword" in items and "main hand" in items
+    sword = s.client.get(browse.group(1) + "/item/sword").text
+    assert "&#34;slot&#34;: &#34;main_hand&#34;" in sword  # the whole entry, as JSON
     assert DEFAULT_BADGE not in s.client.get("/admin/packs").text
     done = post(s, "/admin/packs/base/default")
     assert done.status_code == 303
@@ -655,7 +657,9 @@ def every_admin_page() -> tuple[Site, list[str]]:
         s.client.get("/admin/packs/base").text,
     )
     assert data and entries
-    return s, [*paths, data.group(1), entries.group(1), entries.group(1) + "?kind=item"]
+    browse = entries.group(1)
+    previews = [f"{browse}?kind=item", f"{browse}?q=sword", f"{browse}/item/sword"]
+    return s, [*paths, data.group(1), browse, *previews, f"{browse}/archetype/soldier"]
 
 
 def test_every_admin_page_loads_only_its_own_files() -> None:
@@ -809,6 +813,7 @@ ADMIN_ROUTES = [
     ("GET", "/admin/login"),
     ("GET", "/admin/packs"),
     ("GET", "/admin/packs/versions/{version_id}/entries"),
+    ("GET", "/admin/packs/versions/{version_id}/entries/{kind}/{entry_id}"),
     ("GET", "/admin/packs/versions/{version_id}/export"),
     ("GET", "/admin/packs/{pack_id}"),
     ("GET", "/admin/packs/{pack_id}/pictures"),

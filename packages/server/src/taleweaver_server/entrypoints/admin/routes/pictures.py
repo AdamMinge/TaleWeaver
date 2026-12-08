@@ -86,9 +86,18 @@ def _home(key: PictureKey) -> str:
     return f"{PATH}/games/{key.owner}"
 
 
+def _next(path: str) -> str | None:
+    """A page to go back to after a remake: only an admin pack page, never elsewhere."""
+    ok = path.startswith(f"{PATH}/packs/") and "//" not in path and "\\" not in path
+    return path if ok and path.isprintable() and "?" not in path else None
+
+
 @router.post("/pictures/remake")
 async def remake_picture(
-    request: Request, session: Session, key: Annotated[str, Form()] = ""
+    request: Request,
+    session: Session,
+    key: Annotated[str, Form()] = "",
+    next: Annotated[str, Form()] = "",
 ) -> Response:
     if not _services(request).pictures.on:
         return not_found(request, session, NO_PICTURES)
@@ -96,7 +105,8 @@ async def remake_picture(
         await _services(request).pictures.admin.remake(session.user, key[:300])
     except NotFoundError:
         return not_found(request, session, NO_PICTURE)
-    return back(_home(PictureKey.parse(key)), done="Queued; reload in a little while.")
+    home = _next(next[:300]) or _home(PictureKey.parse(key))
+    return back(home, done="Queued; reload in a little while.")
 
 
 @router.get("/pictures/{key:path}")

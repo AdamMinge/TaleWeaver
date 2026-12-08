@@ -6,14 +6,16 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 
+from taleweaver_server.application.pictures.admin import PictureRow
 from taleweaver_server.domain.errors import (
     DomainError,
     NotFoundError,
 )
 
-from ..session import PATH
+from ..session import PATH, AdminSession
 from ._common import (
     Session,
+    _page_number,
     _services,
     _uuid,
     back,
@@ -27,6 +29,7 @@ router = APIRouter(dependencies=[Depends(require_csrf)])
 UPLOAD_CAP = 5 * 1024 * 1024
 NO_VERSION = "No such pack version."
 NO_FILE = "Choose a zip file to upload."
+NO_ENTRY = "No such entry in this version."
 
 
 @router.get("/packs")
@@ -43,12 +46,25 @@ async def pack(request: Request, session: Session, pack_id: str) -> HTMLResponse
     rows = await services.pack_versions.execute(session.user, pack_id[:64])
     if not rows:
         return not_found(request, session, "No such pack.")
+    row = rows[0]
+    overview = await services.pack_overview.execute(session.user, row.versions)
     default = services.live.snapshot.default_pack
-    pictures = None
+    pictures, states = None, {}
     if services.pictures.on:
         with suppress(NotFoundError):  # nothing published yet: no pictures to count
-            pictures = await services.pictures.admin.pack(session.user, pack_id[:64])
-    return page(request, "pack.html", session, row=rows[0], default=default, pictures=pictures)
+            pictures = await services.pictures.admin.pack(session.user, row.pack_id)
+        states = await services.pictures.admin.states(session.user, row.pack_id)
+    return page(
+        request,
+        "pack.html",
+        session,
+        row=row,
+        default=default,
+        overview=overview,
+        pictures=pictures,
+        pictures_on=services.pictures.on,
+        states=states,
+    )
 
 
 @router.post("/packs/default/clear")
@@ -68,16 +84,62 @@ async def make_default_pack(request: Request, session: Session, pack_id: str) ->
 
 @router.get("/packs/versions/{version_id}/entries")
 async def pack_entries(
-    request: Request, session: Session, version_id: str, kind: str = ""
+    request: Request, session: Session, version_id: str, kind: str = "", q: str = ""
 ) -> HTMLResponse:
+    services = _services(request)
     wanted = _uuid(version_id)
     if wanted is None:
         return not_found(request, session, NO_VERSION)
     try:
-        entries = await _services(request).browse_entries.execute(session.user, wanted, kind[:32])
+        entries = await services.browse_entries.execute(
+            session.user,
+            wanted,
+            kind=kind[:32],
+            text=q[:64],
+            page=_page_number(request.query_params.get("page")),
+        )
     except NotFoundError:
         return not_found(request, session, NO_VERSION)
-    return page(request, "pack_entries.html", session, page=entries)
+    states = await _states(request, session, entries.version.pack_id)
+    return page(
+        request,
+        "pack_entries.html",
+        session,
+        page=entries,
+        pictures_on=services.pictures.on,
+        states=states,
+    )
+
+
+@router.get("/packs/versions/{version_id}/entries/{kind}/{entry_id}")
+async def pack_entry(
+    request: Request, session: Session, version_id: str, kind: str, entry_id: str
+) -> HTMLResponse:
+    services = _services(request)
+    wanted = _uuid(version_id)
+    if wanted is None:
+        return not_found(request, session, NO_VERSION)
+    try:
+        view = await services.show_entry.execute(session.user, wanted, kind[:32], entry_id[:64])
+    except NotFoundError:
+        return not_found(request, session, NO_ENTRY)
+    states = await _states(request, session, view.version.pack_id)
+    return page(
+        request,
+        "pack_entry.html",
+        session,
+        view=view,
+        pictures_on=services.pictures.on,
+        state=states.get(view.card.picture),
+    )
+
+
+async def _states(request: Request, session: AdminSession, pack_id: str) -> dict[str, PictureRow]:
+    """The pack's pictures by key, when the server makes pictures."""
+    services = _services(request)
+    if not services.pictures.on:
+        return {}
+    return await services.pictures.admin.states(session.user, pack_id)
 
 
 @router.post("/packs/upload")

@@ -1,37 +1,71 @@
 {% extends "base.html" %}
-{% from "_ui.html" import badge, empty %}
+{% from "_ui.html" import badge, empty, pages %}
+{% from "_icons.html" import icon %}
+{% from "_packs.html" import KIND_ONE, KIND_MANY, entry_href, thumb, facts, picture_badge %}
 {% set v = page.version %}
+{% set total = page.kinds.values()|sum %}
+{% set picture_column = pictures_on and page.kind in ("", "creature", "item", "archetype") %}
 {% block title %}{{ v.pack_id }} r{{ v.revision }} entries · TaleWeaver admin{% endblock %}
 {% block content %}
 <div class="page-header d-print-none mb-3">
-  <div class="page-pretitle"><a href="/admin/packs/{{ v.pack_id|urlencode }}">Back to the pack</a></div>
-  <h2 class="page-title gap-2">{{ v.name }} <span class="text-secondary">{{ v.pack_id }} r{{ v.revision }}</span>{% if not v.published %} {{ badge("draft") }}{% endif %}</h2>
+  <div class="row align-items-center g-2">
+    <div class="col">
+      <div class="page-pretitle"><a href="/admin/packs/{{ v.pack_id|urlencode }}">{{ icon("arrow-left") }} {{ v.name }}</a></div>
+      <h2 class="page-title gap-2">Entries <span class="text-secondary">{{ v.pack_id }} r{{ v.revision }}</span>{% if not v.published %} {{ badge("draft") }}{% endif %}</h2>
+      {% if not page.errors %}<div class="text-secondary mt-1">What a new game would get from this version, with the packs it extends.</div>{% endif %}
+    </div>
+    {% if pictures_on and v.published %}
+    <div class="col-auto ms-auto"><a class="btn" href="/admin/packs/{{ v.pack_id|urlencode }}/pictures">{{ icon("photo") }} Picture gallery</a></div>
+    {% endif %}
+  </div>
 </div>
 {% if page.errors %}
 <div class="alert alert-danger" role="alert">
   This version doesn't resolve against today's published packs, so only its own entries are shown:
   <ul class="mb-0">{% for e in page.errors %}<li><code>{{ e }}</code></li>{% endfor %}</ul>
 </div>
-{% else %}
-<p class="text-secondary">What a new game would get from this version, with the packs it extends.</p>
 {% endif %}
-<div class="mb-3 d-flex flex-wrap gap-2">
-{% for kind, n in page.kinds.items() %}
-  {% if kind == page.kind %}<span class="btn btn-sm btn-primary">{{ kind }} ({{ n }})</span>{% else %}<a class="btn btn-sm btn-outline-secondary" href="?kind={{ kind|urlencode }}">{{ kind }} ({{ n }})</a>{% endif %}
-{% else %}<span class="text-secondary">No entries.</span>{% endfor %}
-</div>
-{% if page.kind %}
+
 <div class="card">
+  <div class="card-header flex-wrap gap-2">
+    <ul class="nav nav-pills card-header-pills flex-wrap" aria-label="Kind">
+      <li class="nav-item"><a class="nav-link{% if not page.kind %} active{% endif %}" href="{{ url_with(request, kind='', page='') }}">All <span class="badge ms-1">{{ total }}</span></a></li>
+      {% for kind, n in page.kinds.items() %}
+      <li class="nav-item"><a class="nav-link{% if kind == page.kind %} active{% endif %}" href="{{ url_with(request, kind=kind, page='') }}">{{ KIND_MANY.get(kind, kind) }} <span class="badge ms-1">{{ n }}</span></a></li>
+      {% endfor %}
+    </ul>
+    <form method="get" class="ms-auto d-flex gap-2 m-0" role="search">
+      {% if page.kind %}<input type="hidden" name="kind" value="{{ page.kind }}">{% endif %}
+      <input name="q" class="form-control form-control-sm" value="{{ page.text }}" placeholder="Name, id or description" aria-label="Find entries">
+      <button type="submit" class="btn btn-sm btn-primary">Find</button>
+      {% if page.text %}<a class="btn btn-sm" href="{{ url_with(request, q='', page='') }}">Clear</a>{% endif %}
+    </form>
+  </div>
+  {% if page.entries %}
   <div class="table-responsive">
-    <table class="table card-table">
-      <thead><tr><th>Id</th><th>Name</th><th>Entry</th></tr></thead>
+    <table class="table card-table table-vcenter tw-entries">
+      <thead><tr><th class="w-1"></th><th>Entry</th>{% if not page.kind %}<th>Kind</th>{% endif %}<th>Facts</th><th>From</th>{% if picture_column %}<th>Picture</th>{% endif %}</tr></thead>
       <tbody>
-      {% for e in page.entries %}
-        <tr><td><code>{{ e.id }}</code></td><td>{{ e.name }}</td><td><pre class="dump">{{ e.dump }}</pre></td></tr>
+      {% for c in page.entries %}
+        <tr>
+          <td>{{ thumb(c, states) }}</td>
+          <td class="tw-entry-cell">
+            <a class="fw-bold" href="{{ entry_href(v.id, c.kind, c.id) }}">{{ c.name }}</a>
+            <div class="text-secondary small"><code>{{ c.id }}</code></div>
+            {% if c.description %}<div class="text-secondary small tw-clamp" title="{{ c.description }}">{{ c.description }}</div>{% endif %}
+          </td>
+          {% if not page.kind %}<td>{{ badge(KIND_ONE.get(c.kind, c.kind)) }}</td>{% endif %}
+          <td class="small">{{ facts(c) }}</td>
+          <td class="text-secondary small">{{ c.origin }}</td>
+          {% if picture_column %}<td>{{ picture_badge(c, states) }}</td>{% endif %}
+        </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
+  {% else %}
+  <div class="card-body">{{ empty("No entries match." if page.text else "No entries.") }}</div>
+  {% endif %}
 </div>
-{% endif %}
+{{ pages(page.paging, request) }}
 {% endblock %}

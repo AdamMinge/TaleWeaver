@@ -16,8 +16,9 @@
       </table>
     </div>
     <p>Extends: {{ report.extends|join(", ") or "nothing" }} · checksum <code>{{ report.checksum[:12] }}</code></p>
-    {% if not v.published %}
     <div class="d-flex gap-2">
+      <a class="btn btn-primary" href="/admin/packs/versions/{{ v.id }}/entries">{{ icon("eye") }} Preview its entries</a>
+    {% if not v.published %}
       <form method="post" action="/admin/packs/versions/{{ v.id }}/publish" class="inline">
         <input type="hidden" name="csrf" value="{{ session.csrf }}">
         <button type="submit" class="btn btn-success">Publish</button>
@@ -26,8 +27,8 @@
         <input type="hidden" name="csrf" value="{{ session.csrf }}">
         <button type="submit" class="btn btn-outline-danger">{{ icon("trash") }} Discard</button>
       </form>
-    </div>
     {% endif %}
+    </div>
   {% else %}
     <div class="alert alert-danger" role="alert">The pack can't be used: {{ report.errors|length }} problem{{ "" if report.errors|length == 1 else "s" }}. Nothing was published.</div>
     <ul>{% for e in report.errors %}<li><code>{{ e }}</code></li>{% endfor %}</ul>

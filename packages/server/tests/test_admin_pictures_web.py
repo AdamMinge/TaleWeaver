@@ -125,3 +125,71 @@ def test_gallery_finds_by_name_and_keeps_the_filters() -> None:
     assert 'name="kind" value="creature"' in page and 'value="wolf"' in page
     state_link = re.search(r'href="([^"]*state=made[^"]*)"', page)
     assert state_link and "kind=creature" in state_link[1] and "q=wolf" in state_link[1]
+
+
+# --- pack previews: the overview, entries and one entry, with pictures on and off -------
+
+
+def _browse(s: Site) -> str:
+    found = re.search(
+        r'href="(/admin/packs/versions/[0-9a-f-]{36}/entries)"',
+        s.client.get("/admin/packs/base").text,
+    )
+    assert found
+    return found.group(1)
+
+
+def test_the_overview_shows_the_pack_at_a_glance() -> None:
+    s = pictured()
+    page = s.client.get("/admin/packs/base").text
+    browse = _browse(s)
+    assert f'href="{browse}?kind=creature"' in page and "Creatures" in page  # a tile per kind
+    assert f'href="{browse}/archetype/soldier"' in page  # the callings, each a link
+    assert "grim oil" in page and "{subject} on cloth" in page  # the art style
+    assert "# A world" in page  # the setting
+    assert 'href="/admin/packs/base/pictures"' in page and "Pictures are off" not in page
+
+
+def test_the_overview_says_how_to_turn_pictures_on() -> None:
+    s = site()
+    asyncio.run(PublishPackVersion(memory_uow_factory(s.m.store), s.m.clock).execute(styled_pack()))
+    s.login()
+    page = s.client.get("/admin/packs/base").text
+    assert "Pictures are off" in page and "TALEWEAVER_IMAGES_URL" in page
+    assert "Picture gallery" not in page
+    entry = s.client.get(_browse(s) + "/creature/wolf").text
+    assert "Pictures are off" in entry and "full-body view of Wolf" in entry  # the prompt anyway
+    assert "/admin/pictures/remake" not in entry
+
+
+def test_entries_show_their_pictures_and_states() -> None:
+    s = pictured()
+    asyncio.run(_make(s, WOLF))
+    page = s.client.get(_browse(s) + "?kind=creature").text
+    assert f'src="/admin/pictures/{WOLF.text}?v=0"' in page and "picture made" in page
+    assert "no picture yet" in page  # the other creatures
+    found = s.client.get(_browse(s) + "?q=alpha").text
+    assert "Alpha Wolf" in found and "Howler" not in found and 'value="alpha"' in found
+
+
+def test_an_entry_page_remakes_its_picture_and_comes_back() -> None:
+    s = pictured()
+    asyncio.run(_make(s, WOLF))
+    at = _browse(s) + "/creature/wolf"
+    page = s.client.get(at).text
+    assert f'src="/admin/pictures/{WOLF.text}?v=0"' in page and "Remake this picture" in page
+    assert f'name="next" value="{at}"' in page
+    done = s.post("/admin/pictures/remake", key=WOLF.text, next=at)
+    assert done.status_code == 303 and done.headers["location"] == at
+    assert queued(s) == [(WOLF.text, 0)]
+    for elsewhere in ("https://example.com/", "//example.com/admin/packs/", "/admin/users", ""):
+        sent = s.post("/admin/pictures/remake", key=WOLF.text, next=elsewhere)
+        assert sent.headers["location"] == "/admin/packs/base/pictures", elsewhere
+
+
+def test_unknown_entries_and_versions_are_not_found() -> None:
+    s = pictured()
+    missing = s.client.get(_browse(s) + "/creature/dragon")
+    assert missing.status_code == 404 and "No such entry in this version." in missing.text
+    odd = s.client.get("/admin/packs/versions/nope/entries/creature/wolf")
+    assert odd.status_code == 404 and "No such pack version." in odd.text

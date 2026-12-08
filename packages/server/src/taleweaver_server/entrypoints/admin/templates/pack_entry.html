@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_ui.html" import badge %}
+{% from "_icons.html" import icon %}
+{% from "_packs.html" import KIND_ONE, KIND_MANY, PICTURE_STATES, entry_href, thumb, facts, value %}
+{% set v = view.version %}
+{% set c = view.card %}
+{% set p = view.picture %}
+{% set entries = "/admin/packs/versions/%s/entries"|format(v.id) %}
+{% set states = {c.picture: state} if state else {} %}
+{% block title %}{{ c.name }} · {{ v.pack_id }} r{{ v.revision }} · TaleWeaver admin{% endblock %}
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <div class="page-pretitle">
+    <a href="/admin/packs/{{ v.pack_id|urlencode }}">{{ v.name }}</a> ·
+    <a href="{{ entries }}">r{{ v.revision }} entries</a> ·
+    <a href="{{ entries }}?kind={{ c.kind|urlencode }}">{{ KIND_MANY.get(c.kind, c.kind) }}</a>
+  </div>
+  <h2 class="page-title gap-2">{{ c.name }} {{ badge(KIND_ONE.get(c.kind, c.kind)) }}{% if not v.published %} {{ badge("draft") }}{% endif %}</h2>
+  <div class="text-secondary mt-1"><code>{{ c.id }}</code>{% if c.origin %} · from {{ c.origin }}{% endif %}</div>
+</div>
+
+<div class="row row-cards">
+  {% if p %}
+  <div class="col-md-5 col-xl-4">
+    <div class="card mb-3">
+      {{ thumb(c, states, big=True) }}
+      <div class="card-body">
+        <div class="d-flex gap-1 flex-wrap mb-2">
+          {% if state %}{{ badge(PICTURE_STATES[state.state]) }}{% if state.queued %} {{ badge("queued") }}{% endif %}
+          {% elif pictures_on %}<span class="text-secondary small">{% if v.published %}No picture: this entry isn't in the latest published version.{% else %}Pictures are made once a version is published.{% endif %}</span>
+          {% else %}<span class="text-secondary small">Pictures are off: this is the prompt one would be drawn from.</span>{% endif %}
+        </div>
+        {% if state %}
+        <form method="post" action="/admin/pictures/remake">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <input type="hidden" name="key" value="{{ state.key }}">
+          <input type="hidden" name="next" value="{{ request.url.path }}">
+          <button type="submit" class="btn btn-outline-primary w-100"{% if state.queued %} disabled{% endif %}>{{ icon("refresh") }} {{ "Remake" if state.state in ("made", "older") else "Make" }} this picture</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title">Picture prompt</h3><div class="card-actions text-secondary small">{{ p.framing }}, {{ p.width }}×{{ p.height }}</div></div>
+      <div class="card-body small">
+        <div class="text-secondary">This version would ask for</div>
+        <p class="tw-wrap">{{ p.prompt }}</p>
+        <div class="text-secondary">Avoiding</div>
+        <p class="tw-wrap mb-0">{{ p.negative or "—" }}</p>
+        {% if state and state.prompt and state.prompt != p.prompt %}
+        <hr class="my-2">
+        <div class="text-secondary">The stored picture was made from</div>
+        <p class="tw-wrap mb-0">{{ state.prompt }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="{{ 'col-md-7 col-xl-8' if p else 'col-12' }}">
+    <div class="card mb-3">
+      <div class="card-body">
+        {% if c.description %}<p class="mb-2">{{ c.description }}</p>{% endif %}
+        <div>{{ facts(c) }}</div>
+        {% if view.fields.attributes is mapping %}
+        <div class="row g-2 mt-2 tw-attributes">
+          {% for name, n in view.fields.attributes.items() %}
+          <div class="col"><div class="border rounded p-2 text-center"><div class="h3 mb-0">{{ n }}</div><div class="text-secondary small">{{ name }}</div></div></div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if view.refers_to %}
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title">Names</h3></div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          {% for label, links in view.refers_to %}
+          <dt class="col-sm-4">{{ label }}</dt>
+          <dd class="col-sm-8">{% for l in links %}{% if l.found %}<a href="{{ entry_href(v.id, l.kind, l.id) }}">{{ l.name }}</a>{% else %}<span class="text-danger" title="No {{ l.kind }} by that id in this version">{{ l.id }} (missing)</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+          {% endfor %}
+        </dl>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title">Named by</h3></div>
+      <div class="card-body">
+        {% if view.used_by %}
+        <dl class="row mb-0">
+          {% for kind, links in view.used_by %}
+          <dt class="col-sm-4">{{ KIND_MANY.get(kind, kind) }}</dt>
+          <dd class="col-sm-8">{% for l in links %}<a href="{{ entry_href(v.id, l.kind, l.id) }}">{{ l.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+          {% endfor %}
+        </dl>
+        {% else %}<span class="text-secondary">No other entry names this one.</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title">Fields</h3></div>
+      <div class="card-body">
+        <dl class="tw-fields tw-fields-top mb-0">
+          {% for k, inner in view.fields.items() if k != "attributes" %}<dt>{{ k|replace("_", " ") }}</dt><dd>{{ value(inner) }}</dd>{% endfor %}
+        </dl>
+      </div>
+    </div>
+
+    <details class="card">
+      <summary class="card-header"><h3 class="card-title">As JSON</h3></summary>
+      <div class="card-body"><pre class="tw-pre">{{ view.dump }}</pre></div>
+    </details>
+  </div>
+</div>
+{% endblock %}

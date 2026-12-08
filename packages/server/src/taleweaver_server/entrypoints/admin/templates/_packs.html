@@ -1,0 +1,49 @@
+{#- Previewing packs: kind names, an entry's link and picture, and an entry's fields. -#}
+{% from "_ui.html" import badge %}
+{%- set KIND_ONE = {"archetype": "Calling", "creature": "Creature", "item": "Item",
+  "ability": "Ability", "status": "Status", "skill": "Skill", "source": "Damage source"} -%}
+{%- set KIND_MANY = {"archetype": "Callings", "creature": "Creatures", "item": "Items",
+  "ability": "Abilities", "status": "Statuses", "skill": "Skills", "source": "Damage sources"} -%}
+{%- set PICTURE_STATES = {"made": "picture made", "older": "older style", "missing": "no picture yet",
+  "failed": "picture failed"} -%}
+
+{% macro entry_href(version_id, kind, id) -%}
+/admin/packs/versions/{{ version_id }}/entries/{{ kind|urlencode }}/{{ id|urlencode }}
+{%- endmacro %}
+
+{#- The entry's picture when it's made, else its initials; `big` for the entry's own page. -#}
+{% macro thumb(card, states, big=False) -%}
+{%- set state = states.get(card.picture) if card.picture else None -%}
+{%- if state and state.state in ("made", "older") -%}
+<img src="/admin/pictures/{{ state.key }}?v={{ state.remakes }}" loading="lazy" alt=""
+  class="{{ 'tw-entry-picture' if big else 'tw-thumb' }}">
+{%- else -%}
+<span class="{{ 'tw-entry-picture tw-entry-none' if big else 'tw-thumb tw-thumb-none' }}" aria-hidden="true">{{ (card.name or card.id)[:2]|upper }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro picture_badge(card, states) -%}
+{%- set state = states.get(card.picture) if card.picture else None -%}
+{%- if state %}{{ badge(PICTURE_STATES[state.state]) }}{% if state.queued %} {{ badge("queued") }}{% endif %}{% endif -%}
+{%- endmacro %}
+
+{% macro facts(card) -%}
+<span class="tw-facts">{% for f in card.facts %}<span>{{ f }}</span>{% endfor %}</span>
+{%- endmacro %}
+
+{#- A stored field's value: mappings as small tables, lists of plain values joined, the rest
+    one per line. Recursive, so effects and triggers read as they are written. -#}
+{% macro value(v) -%}
+{%- if v is mapping -%}
+<dl class="tw-fields">{% for k, inner in v.items() %}<dt>{{ k|replace("_", " ") }}</dt><dd>{{ value(inner) }}</dd>{% endfor %}</dl>
+{%- elif v is string -%}{{ v }}
+{%- elif v is sequence -%}
+  {%- if v and v|reject("string")|reject("number")|list -%}
+<ul class="tw-field-list">{% for inner in v %}<li>{{ value(inner) }}</li>{% endfor %}</ul>
+  {%- elif v -%}{{ v|join(", ") }}{%- else -%}<span class="text-secondary">none</span>{%- endif -%}
+{%- elif v is sameas true -%}yes
+{%- elif v is sameas false -%}no
+{%- elif v is none -%}<span class="text-secondary">—</span>
+{%- else -%}{{ v }}
+{%- endif -%}
+{%- endmacro %}

@@ -3,7 +3,6 @@ with its validation report; publishing re-validates; any version exports as a zi
 
 import asyncio
 import io
-import json
 import stat
 import zipfile
 import zlib
@@ -12,7 +11,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from taleweaver_engine.content import ContentEntry
 from taleweaver_engine.packs import (
     MANIFEST_FILE,
     SETTING_FILE,
@@ -21,7 +19,6 @@ from taleweaver_engine.packs import (
     load_pack,
     pack_fingerprint,
     parse_manifest,
-    parse_pack_partial,
 )
 
 from taleweaver_server.domain.errors import DomainError, NotFoundError
@@ -39,7 +36,6 @@ MAX_FILES = 400
 ENTRY_SUFFIXES = (".yaml", ".yml")
 SAME_AS_LATEST = "These files are already the latest published version."
 ONLY_DRAFTS = "Only a draft can be published or discarded."
-DUMP_CAP = 2000
 
 
 class PackUploadError(DomainError):
@@ -163,7 +159,7 @@ class UploadReport:
     checksum: str = ""
 
 
-def _with(files: PackFiles, ancestors: Mapping[str, PackVersion]) -> dict[str, PackFiles]:
+def files_with(files: PackFiles, ancestors: Mapping[str, PackVersion]) -> dict[str, PackFiles]:
     """The files to resolve: the ancestors', then these under their own id (last, so a pack
     that names itself among its ancestors is checked as uploaded, not as published)."""
     resolving = {i: v.files.to_pack_files() for i, v in ancestors.items()}
@@ -176,7 +172,7 @@ async def _validate(uow: UnitOfWork, files: PackFiles) -> tuple[list[str], dict[
     manifest = parse_manifest(files.manifest)
     ancestors = await published_chain(uow, manifest.extends)
     try:
-        resolved = await asyncio.to_thread(load_pack, manifest.id, _with(files, ancestors))
+        resolved = await asyncio.to_thread(load_pack, manifest.id, files_with(files, ancestors))
     except PackError as e:
         return e.errors, {}
     return [], dict(Counter(e.kind for e in resolved.registry.entries()))
@@ -322,65 +318,7 @@ class ListPackVersions:
         ]
 
 
-# --- browsing a version's entries, and the default pack ---------------------------------
-
-
-@dataclass(frozen=True)
-class EntryRow:
-    id: str
-    name: str
-    dump: str  # the entry as JSON, cut at DUMP_CAP characters
-
-
-@dataclass(frozen=True)
-class EntriesPage:
-    version: PackVersion
-    kinds: Mapping[str, int]
-    kind: str  # "": none chosen
-    entries: list[EntryRow]
-    errors: list[str]  # why it doesn't resolve today (its own entries are shown instead)
-
-
-def _dump(entry: ContentEntry) -> str:
-    text = json.dumps(entry.model_dump(mode="json"), indent=1, sort_keys=True, ensure_ascii=False)
-    return text if len(text) <= DUMP_CAP else text[: DUMP_CAP - 1] + "\u2026"
-
-
-async def _resolved_entries(
-    uow: UnitOfWork, version: PackVersion
-) -> tuple[list[ContentEntry], list[str]]:
-    """The entries a new game would get from this version (its published ancestors'
-    included), or, when it doesn't resolve today, its own entries and the reasons."""
-    files = version.files.to_pack_files()
-    try:
-        manifest = parse_manifest(files.manifest)
-        ancestors = await published_chain(uow, manifest.extends)
-        resolved = await asyncio.to_thread(load_pack, manifest.id, _with(files, ancestors))
-    except PackError as e:
-        parsed, _ = await asyncio.to_thread(parse_pack_partial, files)
-        return ([e for e, _ in parsed.entries] if parsed is not None else []), e.errors
-    return list(resolved.registry.entries()), []
-
-
-class BrowseEntries:
-    """One version's entries by kind, as a new game would get them (drafts too)."""
-
-    def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
-        self._uow_factory = uow_factory
-
-    async def execute(self, admin: User, version_id: UUID, kind: str) -> EntriesPage:
-        require_admin(admin)
-        async with self._uow_factory() as uow:
-            version = await uow.packs.get_version(version_id)
-            if version is None:
-                raise NotFoundError("pack version", version_id)
-            entries, errors = await _resolved_entries(uow, version)
-        kinds = dict(Counter[str](e.kind for e in entries))
-        rows = sorted(
-            (EntryRow(e.id, e.name or e.id, _dump(e)) for e in entries if e.kind == kind),
-            key=lambda r: r.id,
-        )
-        return EntriesPage(version, kinds, kind if kind in kinds else "", rows, errors)
+# --- the default pack -------------------------------------------------------------------
 
 
 class SetDefaultPack:

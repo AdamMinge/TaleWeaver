@@ -76,13 +76,18 @@ from taleweaver_server.application.jobs import Handler, Pause, RunNextJob
 from taleweaver_server.application.levelup import LevelUpService
 from taleweaver_server.application.metering import PRICES, CheckSpend, CostReport, MeteredLLM
 from taleweaver_server.application.pack_admin import (
-    BrowseEntries,
     DiscardDraft,
     ExportVersion,
     ListPackVersions,
     PublishDraft,
     SetDefaultPack,
     UploadPack,
+)
+from taleweaver_server.application.pack_preview import (
+    BrowseEntries,
+    ResolvedVersions,
+    ShowEntry,
+    ShowPackOverview,
 )
 from taleweaver_server.application.pictures.admin import PictureAdmin
 from taleweaver_server.application.pictures.making import MakePicture, PictureQueue
@@ -215,6 +220,8 @@ class Services:
     export_version: ExportVersion
     pack_versions: ListPackVersions
     browse_entries: BrowseEntries
+    pack_overview: ShowPackOverview
+    show_entry: ShowEntry
     set_default_pack: SetDefaultPack
     live: LiveSettings
     settings_view: SettingsView
@@ -354,6 +361,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         game_master = GameMaster(
             uow_factory, access, clock, embedder=embedder, fights=fights, pictures=pictures.queue
         )
+    previews = ResolvedVersions()  # shared: one cache of resolved pack versions
     return Services(
         login=Login(uow_factory, hasher, codec, LoginThrottle(clock), clock),
         logout=Logout(uow_factory, codec),
@@ -406,7 +414,9 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         discard_draft=DiscardDraft(uow_factory, clock),
         export_version=ExportVersion(uow_factory),
         pack_versions=ListPackVersions(uow_factory),
-        browse_entries=BrowseEntries(uow_factory),
+        browse_entries=BrowseEntries(uow_factory, previews),
+        pack_overview=ShowPackOverview(uow_factory, previews),
+        show_entry=ShowEntry(uow_factory, previews),
         set_default_pack=SetDefaultPack(uow_factory, clock, live),
         live=live,
         settings_view=SettingsView(uow_factory, live, settings.llm_provider, keys_set(settings)),

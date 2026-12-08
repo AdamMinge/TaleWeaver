@@ -166,6 +166,16 @@ class PictureAdmin:
         items = kept[paging.offset : paging.offset + paging.size]
         return PackPicturesView(pack_id=pack_id, counts=counts, items=items, paging=paging)
 
+    async def states(self, admin: User, pack_id: str) -> dict[str, PictureRow]:
+        """Each pack picture's row by key ({} while the pack has nothing published)."""
+        require_admin(admin)
+        async with self._uow_factory() as uow:
+            try:
+                rows = await self._rows(uow, pack_id)
+            except NotFoundError:
+                return {}
+        return {r.key: r for r in rows}
+
     async def _batch(
         self, admin: User, pack_id: str, action: str, wanted: set[State], *, remake: bool
     ) -> int:
