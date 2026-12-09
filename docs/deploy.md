@@ -27,7 +27,8 @@ Edit `.env`. For production you must set:
 - `TALEWEAVER_ADMIN_USERNAME` and `TALEWEAVER_ADMIN_PASSWORD` (12+ characters): the first
   admin, created at start-up.
 - `TALEWEAVER_ANTHROPIC_API_KEY` (or `TALEWEAVER_LLM_PROVIDER=openai` and
-  `TALEWEAVER_OPENAI_API_KEY`): the game master's key.
+  `TALEWEAVER_OPENAI_API_KEY`): the game master's key. Or a model on your own GPU,
+  free: see "A local model" below.
 
 The server refuses to start in production with a weak secret or admin password. Keep
 `.env` private: it is never committed.
@@ -176,27 +177,34 @@ game and compare.
 **On the machine that runs the game** (it has the GPU; the NVIDIA Container Toolkit, as
 for pictures):
 
-1. In `.env`: `TALEWEAVER_LOCAL_URL=http://ollama:11434/v1`.
-2. Start with the `local` profile, then pull a model into the `ollama-models` volume
-   (once):
+1. In `.env`: `TALEWEAVER_LOCAL_URL=http://ollama:11434/v1`, and for faster turns
+   `TALEWEAVER_LOCAL_REASONING_EFFORT=none` (below).
+2. Start with the `local` profile:
 
    ```bash
    docker compose -f deploy/compose.yml --profile local up -d --build
-   docker compose -f deploy/compose.yml exec ollama ollama pull qwen3:8b
    ```
 
-3. Pick it for a game. A local model is named `local/` and its Ollama name, such as
-   `local/qwen3:8b`:
-   - in the admin panel: Games → a game → "Models for this game" (the field suggests
-     every model set up, the pulled ones included);
-   - or while playing, as an admin: `/model local/qwen3:8b` (both models),
-     `/model local/qwen3:8b gpt-6-luna` (a local main model, a cloud cheap one),
-     `/model` to see what the game uses, and `/model reset` to go back to the server's.
-     The next turn uses the new models.
+   The `ollama` service pulls `qwen3:4b` into the `ollama-models` volume on its first
+   start (about 2.5 GB; later starts only check it). To pull others as well, name them
+   when starting, `OLLAMA_PULL="qwen3:4b qwen3:8b" docker compose ...`, or pull one into
+   the running service: `docker compose -f deploy/compose.yml exec ollama ollama pull qwen3:8b`.
+3. Pick it. A local model is named `local/` and its Ollama name, such as
+   `local/qwen3:4b` or `local/qwen3:8b`:
+   - in the admin panel: Settings → Models for the whole server, or Games → a game →
+     "Models for this game" for one game. Both are lists of the models the server
+     offers, grouped by provider: the local ones pulled into Ollama, and the cloud
+     models of each provider set up that have a price (Settings → Prices: give a new
+     cloud model a price to offer it);
+   - or while playing, as an admin: `/model local/qwen3:4b` (both models),
+     `/model local/qwen3:4b gpt-6-luna` (a local main model, a cloud cheap one),
+     `/model` to see what the game uses and what's offered, and `/model reset` to go
+     back to the server's. The next turn uses the new models.
 
-   To make it the server's default instead: `TALEWEAVER_LLM_PROVIDER=local`, with
-   `TALEWEAVER_MAIN_MODEL` and `TALEWEAVER_CHEAP_MODEL` both named (`local/...`). Cloud
-   keys can stay set: every provider set up can be picked per game.
+   To start the server on a local model with no cloud key at all:
+   `TALEWEAVER_LLM_PROVIDER=local`, with `TALEWEAVER_MAIN_MODEL` and
+   `TALEWEAVER_CHEAP_MODEL` both named (`local/...`). Cloud keys can stay set: every
+   provider set up can be picked per game.
 
 - **The GPU is shared with ComfyUI.** An 8 GB card fits a 4B–8B model at 4-bit
   (Ollama's default), but not beside SDXL: stop one of them, or expect slow turns while
@@ -205,9 +213,12 @@ for pictures):
   Ollama's default window (4,096) would silently cut them, so the compose file sets
   `OLLAMA_CONTEXT_LENGTH=16384` (with an 8-bit cache to save memory). Another server
   needs a window as large.
-- **Thinking models** such as Qwen3 think before they answer, which makes turns slower.
-  `TALEWEAVER_LOCAL_REASONING_EFFORT=none` asks them not to. The thinking is never shown
-  to the player.
+- **Thinking models** such as Qwen3 think before they answer, which makes turns about ten
+  times slower. `TALEWEAVER_LOCAL_REASONING_EFFORT=none` asks them not to. The thinking
+  is never shown to the player.
+- **How fast?** On a laptop RTX 4060 (8 GB) with ComfyUI loaded beside it, `qwen3:4b`
+  played every bench turn, at about two minutes a turn: part of it ran on the CPU.
+  Without ComfyUI it all fits on the GPU and runs much faster.
 - **Cost.** Local models cost $0 in the cost table, so they never use up a player's
   budget.
 - **Which model?** `tools/bench.py --provider local` plays the bench scenarios on local
@@ -238,6 +249,7 @@ the host instead of only `127.0.0.1`:
 ```bash
 docker compose -f deploy/compose.yml -f deploy/compose.lan.yml up -d --build
 # with pictures: add --profile images, and TALEWEAVER_IMAGES_URL=http://comfyui:8188 in .env
+# with a local model: add --profile local, and TALEWEAVER_LOCAL_URL=http://ollama:11434/v1 in .env
 ip -4 addr show   # this machine's address on the Wi-Fi, such as 192.168.1.20
 ```
 

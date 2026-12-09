@@ -38,7 +38,8 @@ uv run pytest -q -m "not docker and not slow" # quick loop: no containers, no my
 uv run ruff format && uv run ruff check --fix # tidy before committing
 docker compose -f deploy/compose.yml up -d --build   # dev stack: db + api + worker + web on localhost:8000
 docker compose -f deploy/compose.yml --profile images up -d --build  # + ComfyUI and the picture worker (NVIDIA GPU)
-docker compose -f deploy/compose.yml --profile local up -d ollama    # a local model server (then `exec ollama ollama pull qwen3:4b`)
+docker compose -f deploy/compose.yml --profile local up -d --build   # + Ollama, a local model for the GM (pulls qwen3:4b on its first start)
+docker compose -f deploy/compose.yml --profile images --profile local down  # stop everything (volumes stay)
 (cd web && npm ci && npx playwright install chromium)  # the web client's tools (Node 22)
 npm --prefix web run dev                             # live-reload web client on :5173, API proxied to :8000
 npm --prefix web test                                # web unit tests alone (vitest)
@@ -134,6 +135,21 @@ released together.
 - **Migrations:** Alembic, in `taleweaver_server/adapters/db/migrations`. `migrate(url)`
   is synchronous, so wrap it in `asyncio.to_thread` from async code. Downgrades never
   drop data casually.
+
+## Models in brief
+
+- **Names say the provider:** `claude-…`, `gpt-…`, or `local/<name>` for a model on the
+  local server (`domain.llm.provider_named_by`). `adapters/llm/router.py` sends each call
+  to its model's provider, among those set up: a key, or `TALEWEAVER_LOCAL_URL`.
+  `TALEWEAVER_LLM_PROVIDER` is only the default.
+- **Offered models:** `application/model_choices.py` lists the server's own two, the
+  priced models of the providers set up, and the models pulled into the local server.
+  The admin picks from that list (Settings, a game's page, `/model`), and nothing else
+  is saved: a new cloud model is offered once an admin gives it a price.
+- **Local models** go through `adapters/llm/local.py` (Chat Completions), cost $0, and
+  need a context of at least 16K: Ollama's default (4096) silently cuts the GM's prompts,
+  so the compose file sets `OLLAMA_CONTEXT_LENGTH`. See "A local model" in
+  `docs/deploy.md`.
 
 ## Pictures in brief
 

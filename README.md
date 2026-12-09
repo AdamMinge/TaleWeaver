@@ -21,6 +21,7 @@
   <a href="#-a-look-around">A look around</a> ·
   <a href="#-quick-start">Quick start</a> ·
   <a href="#-pictures">Pictures</a> ·
+  <a href="#-a-local-model">A local model</a> ·
   <a href="#-deploying">Deploying</a> ·
   <a href="#-how-it-works">How it works</a> ·
   <a href="#-development">Development</a>
@@ -91,11 +92,11 @@ entry. A converter brings over InfinityRoll packs.
 
 **🏰 Built to host**<br>
 Many players, one game each, with invite codes and daily and monthly budgets per player.
-An admin panel manages users, games, packs, settings and pictures. Its read-only data
+An admin panel manages users, games, packs, settings, models and pictures. Its read-only data
 browser searches every table, narrows it to one game, and opens turns and sheets as cards.
 `/test` mode loads fixed scenarios without spending a cent on a model. The GM runs on
-Anthropic, OpenAI or a free model on your own GPU (Ollama), chosen per game: an admin can
-switch a game's models mid-play with `/model`.
+Anthropic, OpenAI or a free model on your own GPU (Ollama), picked from a list per server
+or per game, and an admin can switch a game's models mid-play with `/model`.
 
 </td>
 </tr>
@@ -178,23 +179,44 @@ more (`/help` lists them all).
 
 ## ✦ Quick start
 
-You need [uv](https://docs.astral.sh/uv/), Node 22 and Docker.
+All it needs is Docker. Pictures and a local model also need an NVIDIA GPU with the
+[NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/).
 
 ```bash
-uv sync                                               # Python workspace and dev tools
-(cd web && npm ci && npx playwright install chromium) # the web client's tools
-cp .env.example .env                                  # dev defaults: add a model key to play with a GM
-docker compose -f deploy/compose.yml up -d --build    # Postgres, the API, the worker and the game
+cp .env.example .env   # then set the admin's password, and the GM (below)
 ```
 
-Open **http://localhost:8000** and log in as the admin from `.env`. To play with a GM, set
-`TALEWEAVER_LLM_PROVIDER` and its API key, or run a local model for free ("A local model"
-in [docs/deploy.md](docs/deploy.md)). With neither, `/test` mode still loads every screen
-with fixed scenarios.
+Then start it, with what you want:
 
-> [!TIP]
-> To work on the web client with live reload, run `npm --prefix web run dev`. It serves
-> http://localhost:5173 and sends API calls to :8000.
+```bash
+# The game. The GM runs on a cloud key in .env:
+#   TALEWEAVER_LLM_PROVIDER=openai and TALEWEAVER_OPENAI_API_KEY (or the Anthropic ones)
+docker compose -f deploy/compose.yml up -d --build
+
+# + pictures, drawn by ComfyUI on your GPU.     In .env: TALEWEAVER_IMAGES_URL=http://comfyui:8188
+docker compose -f deploy/compose.yml --profile images up -d --build
+
+# + a local model (Ollama), free to play.       In .env: TALEWEAVER_LOCAL_URL=http://ollama:11434/v1
+docker compose -f deploy/compose.yml --profile local up -d --build
+
+# both
+docker compose -f deploy/compose.yml --profile images --profile local up -d --build
+
+# stop everything (games, packs and models stay in Docker volumes)
+docker compose -f deploy/compose.yml --profile images --profile local down
+```
+
+Open **http://localhost:8000** and log in as the admin from `.env`; the admin panel is at
+`/admin`. With no GM at all, `/test` mode still loads every screen with fixed scenarios.
+
+- **Phones and laptops on your Wi-Fi:** add `-f deploy/compose.lan.yml` after
+  `-f deploy/compose.yml` and open `http://<this machine's address>:8000`
+  ([on your home network](docs/deploy.md#on-your-home-network)).
+- **After `git pull`:** run the same `up` command again; it rebuilds what changed.
+- **Logs:** `docker compose -f deploy/compose.yml logs -f api` (or `worker`, `ollama`,
+  `comfyui`).
+- **A public server** with HTTPS uses `deploy/compose.prod.yml`: see
+  [Deploying](#-deploying).
 
 ## ✦ Pictures
 
@@ -224,6 +246,26 @@ docker compose -f deploy/compose.yml --profile images up -d --build
   own list as well as the pack's.
 - **A GPU at home, a server elsewhere.** A cheap hosted server can use your own GPU over
   Tailscale. See [Pictures in docs/deploy.md](docs/deploy.md#pictures).
+
+## ✦ A local model
+
+The GM can run on a model on your own GPU, through [Ollama](https://ollama.com): free to
+play, and nothing leaves the machine. The `local` profile starts Ollama and pulls
+`qwen3:4b` on its first start (see the commands above).
+
+- **Pick per game, or for the server.** In the admin panel, Settings → Models and each
+  game's "Models for this game" are lists of the models the server offers, grouped by
+  provider: the local ones pulled into Ollama, and the cloud models of each provider set
+  up. An admin can also switch a game while playing: `/model local/qwen3:4b`,
+  `/model local/qwen3:4b gpt-6-luna` (local main, cloud cheap), `/model reset`.
+- **Smaller, so plainer.** The rules engine still settles every roll, but a 4B–8B model
+  tells a plainer story and follows the GM's rules less well than a cloud one. Try both
+  in a game and compare, or run the [bench](docs/bench.md) (`--provider local`).
+- **Speed.** Set `TALEWEAVER_LOCAL_REASONING_EFFORT=none`: Qwen3's thinking makes turns
+  about ten times slower. The GPU is shared with ComfyUI; on an 8 GB card, stop one of
+  them for faster turns.
+- **A GPU at home, a server elsewhere** works over Tailscale, as for pictures. See
+  [A local model in docs/deploy.md](docs/deploy.md#a-local-model).
 
 ## ✦ Deploying
 
@@ -272,7 +314,12 @@ which modules may import which library (only the dice may touch `random`).
 
 ## ✦ Development
 
+You need [uv](https://docs.astral.sh/uv/), Node 22 and Docker.
+
 ```bash
+uv sync                                         # the Python workspace and dev tools
+(cd web && npm ci && npx playwright install chromium)  # the web client's tools
+npm --prefix web run dev                        # live-reload web client on :5173, API proxied to :8000
 uv run pytest -q                                # the whole gate: tests, Postgres, ruff, mypy, contracts, web
 uv run pytest -q -m "not docker and not slow"   # the quick loop
 npm --prefix web test                           # the web client's unit tests alone
