@@ -26,7 +26,7 @@ RUN uv sync --frozen --no-dev --package taleweaver-server
 COPY --from=web /web/dist /web
 ENV TALEWEAVER_WEB_DIR=/web
 
-RUN useradd --system --uid 10001 taleweaver
+RUN useradd --system --uid 10001 --create-home taleweaver  # a home: Hugging Face downloads keep state there
 # The embedding model's cache: a named volume mounted here inherits this ownership.
 RUN mkdir -p /models && chown taleweaver /models
 USER taleweaver

@@ -306,3 +306,11 @@ def test_ollama_pulls_its_models_when_it_starts() -> None:
     assert "trap" in script and "TERM" in script and "wait" in script
     plain = script.replace("$$", "$")  # compose's escape for a literal $
     assert subprocess.run(["sh", "-n", "-c", plain], check=False).returncode == 0
+
+
+def test_the_server_user_has_a_home_for_model_downloads() -> None:
+    """The embedding model comes from Hugging Face, whose downloader keeps its state under
+    the user's home: without one, the model file never arrived and every memory search
+    fell back to words after ~40 s of retries."""
+    docker = (DEPLOY / "server.Dockerfile").read_text()
+    assert re.search(r"useradd [^\n]*--create-home[^\n]* taleweaver", docker)
