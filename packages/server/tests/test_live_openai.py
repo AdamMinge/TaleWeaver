@@ -13,6 +13,9 @@ from taleweaver_server.adapters.llm.openai import OpenAILLM
 from taleweaver_server.domain.llm import ChatMessage, LookupTool, ModelCall, Prompt, SystemBlock
 from taleweaver_server.domain.plan import TurnPlan
 
+# read while collecting: the suite's isolated_env fixture removes TALEWEAVER_* before a test
+KEY = os.environ.get("TALEWEAVER_OPENAI_API_KEY", "")
+
 pytestmark = [
     pytest.mark.live,
     pytest.mark.skipif(
@@ -33,7 +36,7 @@ class Find(BaseModel):
 
 
 def llm() -> OpenAILLM:
-    return OpenAILLM(openai.AsyncOpenAI(api_key=os.environ["TALEWEAVER_OPENAI_API_KEY"]))
+    return OpenAILLM(openai.AsyncOpenAI(api_key=KEY))
 
 
 def prompt(text: str) -> Prompt:

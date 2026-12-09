@@ -11,6 +11,9 @@ from pydantic import BaseModel
 from taleweaver_server.adapters.llm.anthropic import AnthropicLLM
 from taleweaver_server.domain.llm import ChatMessage, ModelCall, Prompt, SystemBlock
 
+# read while collecting: the suite's isolated_env fixture removes TALEWEAVER_* before a test
+KEY = os.environ.get("TALEWEAVER_ANTHROPIC_API_KEY", "")
+
 pytestmark = [
     pytest.mark.live,
     pytest.mark.skipif(
@@ -27,7 +30,7 @@ class Weather(BaseModel):
 
 
 async def test_live_structured_and_stream() -> None:
-    llm = AnthropicLLM(anthropic.AsyncAnthropic(api_key=os.environ["TALEWEAVER_ANTHROPIC_API_KEY"]))
+    llm = AnthropicLLM(anthropic.AsyncAnthropic(api_key=KEY))
     prompt = Prompt(
         system=(SystemBlock("Answer briefly.", cache=True),),
         messages=(ChatMessage("user", "It is raining in Wendt."),),
@@ -46,7 +49,7 @@ async def test_live_structured_and_stream() -> None:
 async def test_live_turn_plan_schema_is_accepted() -> None:
     from taleweaver_server.domain.plan import TurnPlan
 
-    llm = AnthropicLLM(anthropic.AsyncAnthropic(api_key=os.environ["TALEWEAVER_ANTHROPIC_API_KEY"]))
+    llm = AnthropicLLM(anthropic.AsyncAnthropic(api_key=KEY))
     call = ModelCall(role="smoke", model="claude-haiku-5-5", effort="low", max_tokens=2000)
     prompt = Prompt(
         system=(SystemBlock("You plan game turns.", cache=True),),
