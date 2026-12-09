@@ -267,6 +267,14 @@ def test_compose_has_ollama_under_the_local_profile() -> None:
         assert "profiles" not in services[name]
 
 
+def test_ollama_fits_the_gms_prompts() -> None:
+    """Ollama's OpenAI API takes no context size, and its default (4096) silently cuts a
+    GM prompt in half: the server's own default must hold one, with room to grow."""
+    env = yaml.safe_load(DEV.read_text())["services"]["ollama"]["environment"]
+    assert int(env["OLLAMA_CONTEXT_LENGTH"]) >= 16384
+    assert env["OLLAMA_FLASH_ATTENTION"] == "1" and env["OLLAMA_KV_CACHE_TYPE"] == "q8_0"
+
+
 def test_env_example_lists_local_settings() -> None:
     example = (ROOT / ".env.example").read_text()
     for key in (

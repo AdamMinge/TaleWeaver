@@ -23,9 +23,14 @@ pytestmark = [
 ]
 
 
+# read while collecting: the suite's isolated_env fixture removes TALEWEAVER_* before a test
+URL = os.environ.get("TALEWEAVER_LOCAL_URL", "")
+MODEL = os.environ.get("TALEWEAVER_LOCAL_MODEL", "local/qwen3:4b")
+REASONING = os.environ.get("TALEWEAVER_LOCAL_REASONING", "")
+
+
 def call() -> ModelCall:
-    model = os.environ.get("TALEWEAVER_LOCAL_MODEL", "local/qwen3:4b")
-    return ModelCall(role="smoke", model=model, effort="low", max_tokens=3000)
+    return ModelCall(role="smoke", model=MODEL, effort="low", max_tokens=3000)
 
 
 class Weather(BaseModel):
@@ -38,10 +43,8 @@ class Find(BaseModel):
 
 
 def llm() -> LocalLLM:
-    client = openai.AsyncOpenAI(
-        api_key="local", base_url=os.environ["TALEWEAVER_LOCAL_URL"], timeout=600
-    )
-    return LocalLLM(client, reasoning_effort=os.environ.get("TALEWEAVER_LOCAL_REASONING", ""))
+    client = openai.AsyncOpenAI(api_key="local", base_url=URL, timeout=600)
+    return LocalLLM(client, reasoning_effort=REASONING)
 
 
 def prompt(text: str) -> Prompt:

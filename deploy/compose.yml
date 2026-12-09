@@ -88,6 +88,13 @@ services:
     profiles: [local]
     image: ollama/ollama:0.40.21
     restart: unless-stopped
+    environment:
+      # Its OpenAI API takes no context size, and the default (4096) silently cuts a GM
+      # prompt (4k+ tokens, growing with the story) in half. The cache in 8 bits halves
+      # the memory a long context needs.
+      OLLAMA_CONTEXT_LENGTH: "16384"
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: q8_0
     volumes:
       - ollama-models:/root/.ollama  # the pulled models: `ollama pull qwen3:8b`, once
     ports:

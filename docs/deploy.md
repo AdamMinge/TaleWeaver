@@ -201,6 +201,10 @@ for pictures):
 - **The GPU is shared with ComfyUI.** An 8 GB card fits a 4B–8B model at 4-bit
   (Ollama's default), but not beside SDXL: stop one of them, or expect slow turns while
   pictures are made. Ollama keeps a model loaded for five minutes after its last use.
+- **The context.** The GM's prompts start around 4,000 tokens and grow with the story.
+  Ollama's default window (4,096) would silently cut them, so the compose file sets
+  `OLLAMA_CONTEXT_LENGTH=16384` (with an 8-bit cache to save memory). Another server
+  needs a window as large.
 - **Thinking models** such as Qwen3 think before they answer, which makes turns slower.
   `TALEWEAVER_LOCAL_REASONING_EFFORT=none` asks them not to. The thinking is never shown
   to the player.
@@ -214,6 +218,7 @@ through Tailscale, as for pictures:
 
 ```bash
 docker run -d --gpus all --restart unless-stopped -p 127.0.0.1:11434:11434 \
+  -e OLLAMA_CONTEXT_LENGTH=16384 -e OLLAMA_FLASH_ATTENTION=1 -e OLLAMA_KV_CACHE_TYPE=q8_0 \
   -v ollama-models:/root/.ollama --name ollama ollama/ollama:0.40.21
 docker exec ollama ollama pull qwen3:8b
 sudo tailscale serve --bg --tcp 11434 tcp://127.0.0.1:11434

@@ -6,7 +6,7 @@
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-d1a24a?style=flat-square&labelColor=13110d">
   <img alt="React 19 and TypeScript" src="https://img.shields.io/badge/web-React%2019%20%C2%B7%20TypeScript-d1a24a?style=flat-square&labelColor=13110d">
   <img alt="FastAPI and Postgres" src="https://img.shields.io/badge/server-FastAPI%20%C2%B7%20Postgres%20%2B%20pgvector-d1a24a?style=flat-square&labelColor=13110d">
-  <img alt="Anthropic or OpenAI" src="https://img.shields.io/badge/GM-Anthropic%20%C2%B7%20OpenAI-d1a24a?style=flat-square&labelColor=13110d">
+  <img alt="Anthropic, OpenAI or a local model" src="https://img.shields.io/badge/GM-Anthropic%20%C2%B7%20OpenAI%20%C2%B7%20local-d1a24a?style=flat-square&labelColor=13110d">
   <img alt="ComfyUI pictures" src="https://img.shields.io/badge/pictures-ComfyUI%20%C2%B7%20SDXL-d1a24a?style=flat-square&labelColor=13110d">
 </p>
 
@@ -93,7 +93,9 @@ entry. A converter brings over InfinityRoll packs.
 Many players, one game each, with invite codes and daily and monthly budgets per player.
 An admin panel manages users, games, packs, settings and pictures. Its read-only data
 browser searches every table, narrows it to one game, and opens turns and sheets as cards.
-`/test` mode loads fixed scenarios without spending a cent on a model.
+`/test` mode loads fixed scenarios without spending a cent on a model. The GM runs on
+Anthropic, OpenAI or a free model on your own GPU (Ollama), chosen per game: an admin can
+switch a game's models mid-play with `/model`.
 
 </td>
 </tr>
@@ -186,8 +188,9 @@ docker compose -f deploy/compose.yml up -d --build    # Postgres, the API, the w
 ```
 
 Open **http://localhost:8000** and log in as the admin from `.env`. To play with a GM, set
-`TALEWEAVER_LLM_PROVIDER` and its API key. With no key, `/test` mode still loads every
-screen with fixed scenarios.
+`TALEWEAVER_LLM_PROVIDER` and its API key, or run a local model for free ("A local model"
+in [docs/deploy.md](docs/deploy.md)). With neither, `/test` mode still loads every screen
+with fixed scenarios.
 
 > [!TIP]
 > To work on the web client with live reload, run `npm --prefix web run dev`. It serves
@@ -232,6 +235,7 @@ HTTPS automatically. [docs/deploy.md](docs/deploy.md) covers:
 - updates
 - nightly backups and restores
 - other ways to reach the server: Cloudflare Tunnel or Tailscale
+- a local model on your own GPU (Ollama), free to play
 
 To compare models on cost, speed and reliability before choosing one, see the GM bench
 in [docs/bench.md](docs/bench.md).
@@ -249,7 +253,7 @@ flowchart LR
     APP --> ENG["taleweaver-engine<br/>pure rules · seeded dice"]
     API --> PROTO["taleweaver-protocol<br/>wire messages"]
     ADP --> PG[("Postgres<br/>+ pgvector")]
-    ADP --> LLM["Anthropic / OpenAI"]
+    ADP --> LLM["Anthropic / OpenAI / local"]
     ADP --> COMFY["ComfyUI · SDXL"]
 ```
 

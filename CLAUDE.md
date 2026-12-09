@@ -5,8 +5,10 @@ TaleWeaver is a hosted tabletop RPG with an AI game master.
 - **Server:** Python. It hosts many games, one player each.
 - **Client:** players use a browser. The server also serves the web client (`web/`, React
   and TypeScript), which talks to it over REST and one WebSocket.
-- **GM:** runs on Anthropic or OpenAI models with the server's key. A strict rules engine
-  settles every roll, and the model only plans and narrates.
+- **GM:** runs on Anthropic or OpenAI models with the server's key, or on a local model
+  (Ollama or any OpenAI-compatible server, named `local/<name>`). Every provider set up
+  can be picked per game (the admin's game page, or `/model` in play). A strict rules
+  engine settles every roll, and the model only plans and narrates.
 - **Pictures:** an optional local ComfyUI (SDXL) draws them, each pack in its own style.
 
 ## Secrets
@@ -21,6 +23,7 @@ TaleWeaver is a hosted tabletop RPG with an AI game master.
 |---|---|
 | Running a server, updates, backups, the GPU over Tailscale | `docs/deploy.md` (`tests/test_deploy.py` reads it) |
 | Comparing models on cost, speed and reliability | `docs/bench.md` (`tools/bench.py`) |
+| Running a local model (Ollama), its context size and GPU sharing | "A local model" in `docs/deploy.md` |
 | README screenshots and the banner | `docs/screenshots/`, `docs/assets/` |
 
 The tests are the record of how the game behaves. When a rule and a test disagree, read
@@ -35,6 +38,7 @@ uv run pytest -q -m "not docker and not slow" # quick loop: no containers, no my
 uv run ruff format && uv run ruff check --fix # tidy before committing
 docker compose -f deploy/compose.yml up -d --build   # dev stack: db + api + worker + web on localhost:8000
 docker compose -f deploy/compose.yml --profile images up -d --build  # + ComfyUI and the picture worker (NVIDIA GPU)
+docker compose -f deploy/compose.yml --profile local up -d ollama    # a local model server (then `exec ollama ollama pull qwen3:4b`)
 (cd web && npm ci && npx playwright install chromium)  # the web client's tools (Node 22)
 npm --prefix web run dev                             # live-reload web client on :5173, API proxied to :8000
 npm --prefix web test                                # web unit tests alone (vitest)
@@ -52,6 +56,10 @@ uv run python tools/gen_web_protocol.py              # regenerate web/src/protoc
     `TALEWEAVER_LIVE_ANTHROPIC=1 uv run pytest -m live`.
   - **OpenAI** works the same way, with `TALEWEAVER_OPENAI_API_KEY` and
     `TALEWEAVER_LIVE_OPENAI=1`.
+  - **A local model** costs nothing:
+    `TALEWEAVER_LIVE_LOCAL=1 TALEWEAVER_LOCAL_URL=http://localhost:11434/v1 TALEWEAVER_LOCAL_MODEL=local/qwen3:4b uv run pytest -m live`.
+    Live tests read their variables while collecting: the suite's `isolated_env` fixture
+    removes every `TALEWEAVER_*` variable before a test runs.
   - **ComfyUI** costs nothing:
     `TALEWEAVER_LIVE_COMFYUI=1 TALEWEAVER_IMAGES_URL=http://localhost:8188 uv run pytest -m live`.
 - **Docker must be running.** `docker` tests start `pgvector/pgvector:pg17` through
