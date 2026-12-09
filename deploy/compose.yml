@@ -1,7 +1,8 @@
 # Dev stack. Run from the repo root: docker compose -f deploy/compose.yml up -d --build
 # Pictures too (an NVIDIA GPU, and TALEWEAVER_IMAGES_URL=http://comfyui:8188 in .env):
 #   docker compose -f deploy/compose.yml --profile images up -d --build
-# A local model (TALEWEAVER_LOCAL_URL=http://ollama:11434/v1 in .env; see docs/deploy.md):
+# A local model (TALEWEAVER_LOCAL_URL=http://ollama:11434/v1 in .env; it pulls qwen3:4b
+# on its first start; see docs/deploy.md):
 #   docker compose -f deploy/compose.yml --profile local up -d --build
 name: taleweaver
 
@@ -88,7 +89,21 @@ services:
     profiles: [local]
     image: ollama/ollama:0.40.21
     restart: unless-stopped
+    # Serve, then pull OLLAMA_PULL (once: a model already pulled is only checked), so one
+    # command starts a usable model. Offline, the pull fails and what's pulled still serves.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        ollama serve & server=$$!
+        trap 'kill $$server' TERM INT
+        until ollama list >/dev/null 2>&1; do sleep 1; done
+        for model in $$OLLAMA_PULL; do
+          ollama pull "$$model" || echo "ollama: could not pull $$model"
+        done
+        wait $$server
     environment:
+      OLLAMA_PULL: ${OLLAMA_PULL:-qwen3:4b}  # space-separated; OLLAMA_PULL="qwen3:8b" docker compose ...
       # Its OpenAI API takes no context size, and the default (4096) silently cuts a GM
       # prompt (4k+ tokens, growing with the story) in half. The cache in 8 bits halves
       # the memory a long context needs.
@@ -96,7 +111,7 @@ services:
       OLLAMA_FLASH_ATTENTION: "1"
       OLLAMA_KV_CACHE_TYPE: q8_0
     volumes:
-      - ollama-models:/root/.ollama  # the pulled models: `ollama pull qwen3:8b`, once
+      - ollama-models:/root/.ollama  # the pulled models, kept between starts
     ports:
       - "127.0.0.1:11434:11434"  # no password: keep it local (or reach it over Tailscale)
     deploy:

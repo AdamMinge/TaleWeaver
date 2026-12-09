@@ -292,3 +292,17 @@ def test_deploy_notes_cover_local_models() -> None:
         assert topic in notes, topic
     assert "TALEWEAVER_LOCAL_URL=http://ollama:11434/v1" in notes
     assert "-p 11434:11434" not in notes  # Ollama has no password either
+
+
+def test_ollama_pulls_its_models_when_it_starts() -> None:
+    """One command starts a local model: the service pulls OLLAMA_PULL (qwen3:4b unless
+    the shell says otherwise) once its server is up, and a failed pull (offline) doesn't
+    stop it. It stops promptly: the shell passes docker's TERM on to the server."""
+    ollama = yaml.safe_load(DEV.read_text())["services"]["ollama"]
+    assert ollama["environment"]["OLLAMA_PULL"] == "${OLLAMA_PULL:-qwen3:4b}"
+    shell, flag, script = ollama["entrypoint"]
+    assert (shell, flag) == ("/bin/sh", "-c")
+    assert "ollama serve &" in script and 'ollama pull "$$model" ||' in script
+    assert "trap" in script and "TERM" in script and "wait" in script
+    plain = script.replace("$$", "$")  # compose's escape for a literal $
+    assert subprocess.run(["sh", "-n", "-c", plain], check=False).returncode == 0
