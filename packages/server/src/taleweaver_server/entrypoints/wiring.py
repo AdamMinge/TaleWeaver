@@ -266,11 +266,15 @@ def defaults_for(settings: Settings) -> Defaults:
     )
 
 
+PROVIDER_ORDER = ("anthropic", "openai", "local")
+PROVIDERS = frozenset(PROVIDER_ORDER)
+
+
 def providers_set(settings: Settings) -> dict[str, bool]:
     """Whether each provider is set up (a key, or the local URL): the panel shows this,
     never a key."""
     found = available_providers(settings)
-    return {name: name in found for name in ("anthropic", "openai", "local")}
+    return {name: name in found for name in PROVIDER_ORDER}
 
 
 def _secret(key: SecretStr | None) -> str:
@@ -383,10 +387,11 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
     codec = TokenCodec(settings.token_secret.get_secret_value().encode())
     load_world = LoadGameWorld(uow_factory)
     available = available_providers(settings)
-    usable = available | {settings.llm_provider}  # its own models pass even without a key
+    # the default provider's own models pass even without its key (the GM is just off)
+    usable = available | ({settings.llm_provider} & PROVIDERS)
     live = LiveSettings(uow_factory, defaults_for(settings), settings.llm_provider, available)
-    set_game_models = SetGameModels(uow_factory, clock, live, usable)
-    model_choices = ModelChoices(live, available, local_lister(llm))
+    model_choices = ModelChoices(live, usable, local_lister(llm))
+    set_game_models = SetGameModels(uow_factory, clock, live, model_choices)
     model = ModelCommand(set_game_models, model_choices, live)
     cost_report = CostReport(uow_factory, clock, live)
     check_spend = CheckSpend(uow_factory, clock, live)
@@ -464,7 +469,7 @@ def build_services(  # noqa: PLR0913 - the composition root takes the whole conf
         settings_view=SettingsView(
             uow_factory, live, settings.llm_provider, providers_set(settings)
         ),
-        save_models=SaveModels(uow_factory, clock, live, usable),
+        save_models=SaveModels(uow_factory, clock, live, model_choices),
         save_prices=SavePrices(uow_factory, clock, live),
         save_default_limits=SaveDefaultLimits(uow_factory, clock, live),
         save_memory=SaveMemory(uow_factory, clock, live),

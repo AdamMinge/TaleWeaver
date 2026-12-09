@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import badge, header %}
+{% from "_ui.html" import badge, header, model_select %}
 {% from "_icons.html" import icon %}
 {% block title %}Settings · TaleWeaver admin{% endblock %}
 {% block content %}
@@ -27,10 +27,10 @@
         <form method="post" action="/admin/settings/models">
           <input type="hidden" name="csrf" value="{{ session.csrf }}">
           <div class="mb-3"><label class="form-label" for="main">Main model</label>
-            <input id="main" name="main" class="form-control" value="{{ s.models[0] }}" required></div>
+            {{ model_select("main", "main", s.models[0], choices) }}</div>
           <div class="mb-3"><label class="form-label" for="cheap">Cheap model</label>
-            <input id="cheap" name="cheap" class="form-control" value="{{ s.models[1] }}" required>
-            <small class="form-hint">Defaults: {{ d.models[0] }} and {{ d.models[1] }}.</small></div>
+            {{ model_select("cheap", "cheap", s.models[1], choices) }}
+            <small class="form-hint">Defaults: {{ d.models[0] }} and {{ d.models[1] }}. To offer another cloud model, give it a price below; a local one, pull it into Ollama.</small></div>
           <button type="submit" class="btn btn-primary">Save models</button>
         </form>
       </div>

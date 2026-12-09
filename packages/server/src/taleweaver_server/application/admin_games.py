@@ -28,9 +28,9 @@ from taleweaver_server.domain.world import Entity
 
 from .admin import GameRow, audit, game_rows, require_admin
 from .games import GameWorld
+from .model_choices import ModelChoices
 from .paging import Paging, page_of
 from .settings import LiveSettings
-from .settings_admin import check_model
 from .views import sheet_panel
 
 GAMES_PAGE = 50
@@ -251,19 +251,24 @@ class SetGameModels:
         uow_factory: UnitOfWorkFactory,
         clock: Clock,
         live: LiveSettings,
-        providers: frozenset[str],
+        choices: ModelChoices,
     ) -> None:
         self._uow_factory, self._clock = uow_factory, clock
-        self._live, self._providers = live, providers
+        self._live, self._choices = live, choices
 
     async def execute(self, admin: User, game_id: UUID, main: str, cheap: str) -> None:
         require_admin(admin)
         main, cheap = main.strip(), cheap.strip()
         if bool(main) != bool(cheap):
             raise DomainError(BOTH_OR_NEITHER)
+        async with self._uow_factory() as uow:
+            before = await uow.games.get(game_id)
+        if before is None:
+            raise NotFoundError("game", game_id)
+        saved = (before.options.main_model, before.options.cheap_model)
         for model in (main, cheap):
-            if model:
-                check_model(model, self._providers)
+            if model:  # what the game has now stays allowed, even if no longer offered
+                await self._choices.check(model, keep=saved)
         async with self._uow_factory() as uow:
             await uow.lock_game(game_id)
             game = await uow.games.get(game_id)

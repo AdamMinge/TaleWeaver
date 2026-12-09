@@ -4,6 +4,7 @@ offered, what the checks refuse, and what the settings page says about each prov
 import asyncio
 import re
 from typing import Any
+from uuid import UUID
 
 import pytest
 from admin_web_helpers import site
@@ -15,9 +16,8 @@ from settings_helpers import DEFAULTS
 from taleweaver_server.adapters.llm.router import RoutedLLM
 from taleweaver_server.application import model_choices
 from taleweaver_server.application.games import NewGame
-from taleweaver_server.application.model_choices import ModelChoices
+from taleweaver_server.application.model_choices import ModelChoices, check_model
 from taleweaver_server.application.settings import LiveSettings
-from taleweaver_server.application.settings_admin import check_model
 from taleweaver_server.domain.errors import DomainError
 from taleweaver_server.domain.models import GameOptions
 
@@ -80,9 +80,10 @@ class FakeLocal:
         return [QWEN]
 
 
-def test_the_game_page_offers_every_available_model() -> None:
+def game_site(**settings: Any) -> tuple[Any, str]:
+    """The admin site on a server with Anthropic and a local server holding QWEN."""
     llm = RoutedLLM({"anthropic": ScriptedLLM([]), "local": FakeLocal()}, default="anthropic")  # type: ignore[dict-item]
-    s = site(llm=llm, anthropic_api_key="test-key-not-real", local_url="http://o/v1")
+    s = site(llm=llm, anthropic_api_key="test-key-not-real", local_url="http://o/v1", **settings)
 
     async def make() -> str:
         await s.m.publish_base_pack()
@@ -99,12 +100,89 @@ def test_the_game_page_offers_every_available_model() -> None:
 
     game_id = asyncio.run(make())
     s.login()
+    return s, game_id
+
+
+def select(page: str, name: str) -> str:
+    found = re.search(rf'<select[^>]*name="{name}"[^>]*>(.*?)</select>', page, re.S)
+    assert found, f"no <select name={name}>"
+    return found.group(1)
+
+
+def flash(s: Any, response: Any) -> str:
+    assert response.status_code == 303, response.text[:300]
+    return str(s.client.get(response.headers["location"]).text)
+
+
+async def test_choices_are_grouped_by_provider() -> None:
+    async def lister() -> list[str]:
+        return [QWEN]
+
+    choices = ModelChoices(fixed_live(), frozenset({"openai", "local"}), lister)
+    await choices.refresh()
+    groups = {g.label: g.models for g in choices.groups()}
+    assert list(groups) == ["Anthropic", "OpenAI", "Local"]
+    assert groups["Anthropic"] == ("claude-opus-5-5", "claude-haiku-5-5")  # the server's own
+    assert "gpt-6-luna" in groups["OpenAI"] and groups["Local"] == (QWEN,)
+
+
+async def test_only_offered_models_pass() -> None:
+    asked: list[int] = []
+
+    async def lister() -> list[str]:
+        asked.append(1)
+        return [QWEN]
+
+    choices = ModelChoices(fixed_live(), frozenset({"openai", "local"}), lister)
+    await choices.check(QWEN)  # not listed yet: the local server is asked again
+    assert asked == [1]
+    await choices.check("gpt-6-luna")
+    with pytest.raises(DomainError, match="has no price on this server"):
+        await choices.check("gpt-7-unpriced")
+    with pytest.raises(DomainError, match="ollama pull llama9"):
+        await choices.check("local/llama9")
+    with pytest.raises(DomainError, match="no anthropic key"):
+        await choices.check("claude-sonnet-5-5")  # priced, but no key for it
+    await choices.check("gpt-7-unpriced", keep=("gpt-7-unpriced",))  # what's saved now stays
+
+
+def test_the_game_page_offers_every_available_model_in_a_select() -> None:
+    s, game_id = game_site()
     page = s.client.get(f"/admin/games/{game_id}").text
-    found = re.search(r'<datalist id="model-choices">(.*?)</datalist>', page, re.S)
-    assert found and f'<option value="{QWEN}">' in found.group(1)
-    assert page.count('list="model-choices"') == 2
+    main = select(page, "main")
+    assert '<option value="" selected>' in main  # the server's models
+    assert '<optgroup label="Local">' in main and f'<option value="{QWEN}">' in main
+    assert "claude-haiku-5-5" in select(page, "cheap") and "datalist" not in page
     saved = s.post(f"/admin/games/{game_id}/models", main=QWEN, cheap="claude-haiku-5-5")
-    assert "Models saved" in s.client.get(saved.headers["location"]).text
+    assert "Models saved" in flash(s, saved)
+    again = s.client.get(f"/admin/games/{game_id}").text
+    assert f'<option value="{QWEN}" selected>' in select(again, "main")
+    refused = s.post(f"/admin/games/{game_id}/models", main="claude-9-new", cheap=QWEN)
+    assert "claude-9-new has no price on this server" in flash(s, refused)
+
+
+def test_a_saved_model_no_longer_offered_is_shown_and_kept() -> None:
+    from game_models_helpers import give_models
+
+    s, game_id = game_site()
+    asyncio.run(give_models(s.m.store, UUID(game_id), ("claude-old-1", "claude-haiku-5-5")))
+    main = select(s.client.get(f"/admin/games/{game_id}").text, "main")
+    assert '<option value="claude-old-1" selected>claude-old-1 (not offered now)' in main
+    kept = s.post(f"/admin/games/{game_id}/models", main="claude-old-1", cheap=QWEN)
+    assert "Models saved" in flash(s, kept)
+
+
+def test_the_settings_page_picks_the_servers_models_from_a_select() -> None:
+    s, _ = game_site()
+    page = s.client.get("/admin/settings").text
+    main = select(page, "main")
+    assert '<option value="claude-opus-5-5" selected>' in main and QWEN in main
+    assert '<option value="" ' not in main  # the server always has models
+    assert "claude-haiku-5-5" in select(page, "cheap")
+    assert "Models saved." in flash(s, s.post("/admin/settings/models", main=QWEN, cheap=QWEN))
+    assert s.m.services.live.snapshot.models == (QWEN, QWEN)
+    refused = s.post("/admin/settings/models", main="claude-9-new", cheap=QWEN)
+    assert "claude-9-new has no price on this server" in flash(s, refused)
 
 
 def test_settings_page_says_which_providers_are_set_up() -> None:

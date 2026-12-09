@@ -13,6 +13,7 @@ from builders import T0, FakeClock, user
 from fakes import MemoryStore, memory_uow_factory
 from settings_helpers import DEFAULTS, HAIKU
 from taleweaver_server.application.metering import Price
+from taleweaver_server.application.model_choices import ModelChoices
 from taleweaver_server.application.settings import Defaults, LiveSettings, Snapshot
 from taleweaver_server.application.settings_admin import (
     SaveDefaultLimits,
@@ -150,14 +151,21 @@ async def panel() -> Panel:
 
 async def test_save_models_validates_against_the_provider() -> None:
     p = await panel()
-    save = SaveModels(p.factory, p.clock, p.live, frozenset({"anthropic"}))
+    save = SaveModels(
+        p.factory, p.clock, p.live, ModelChoices(p.live, frozenset({"anthropic"}), None)
+    )
     for main, cheap, sentence in [
         ("gpt-6.2-astra", "claude-haiku-5-5", "gpt-6.2-astra is an openai model"),
         ("", "claude-haiku-5-5", "Choose a main model and a cheap model."),
         ("claude opus", "claude-haiku-5-5", "isn't a model id"),
+        ("claude-sonnet-5-5", "claude-haiku-5-5", "claude-sonnet-5-5 has no price on this server"),
     ]:
         with pytest.raises(DomainError, match=re.escape(sentence)):
             await save.execute(p.admin, main, cheap)
+    await SavePrices(p.factory, p.clock, p.live).execute(
+        p.admin, "claude-sonnet-5-5", ("2", "10", "0.1", "2.5")
+    )  # a price makes it offered
+    p.clock.advance(seconds=1)
     await save.execute(p.admin, " claude-sonnet-5-5 ", "claude-haiku-5-5")
     assert p.live.snapshot.models == ("claude-sonnet-5-5", "claude-haiku-5-5")  # refreshed
     p.clock.advance(seconds=1)
@@ -214,9 +222,9 @@ async def test_save_limits_and_memory_ranges() -> None:
 
 async def test_every_save_is_audited_without_keys() -> None:
     p = await panel()
-    await SaveModels(p.factory, p.clock, p.live, frozenset({"anthropic"})).execute(
-        p.admin, "claude-sonnet-5-5", "claude-haiku-5-5"
-    )
+    await SaveModels(
+        p.factory, p.clock, p.live, ModelChoices(p.live, frozenset({"anthropic"}), None)
+    ).execute(p.admin, "claude-haiku-5-5", "claude-opus-5-5")  # offered: priced, the default
     p.clock.advance(seconds=1)
     await SavePrices(p.factory, p.clock, p.live).execute(
         p.admin, "claude-sonnet-5-5", ("2", "10", "0.1", "2.5")
@@ -229,7 +237,7 @@ async def test_every_save_is_audited_without_keys() -> None:
     await SaveMemory(p.factory, p.clock, p.live).execute(p.admin, 10, 30)
     log = await p.audit()
     assert [a for a, _ in log] == ["set_memory", "set_limits_default", "set_prices", "set_models"]
-    assert log[3][1] == {"main": "claude-sonnet-5-5", "cheap": "claude-haiku-5-5"}
+    assert log[3][1] == {"main": "claude-haiku-5-5", "cheap": "claude-opus-5-5"}
     assert log[2][1]["model"] == "claude-sonnet-5-5" and log[2][1]["price"]["output"] == "10"
     assert log[1][1] == {"daily": "3", "monthly": "30"}
     assert log[0][1] == {"window": 10, "idle_minutes": 30}

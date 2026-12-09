@@ -82,7 +82,7 @@ async def game(request: Request, session: Session, game_id: str) -> HTMLResponse
         request,
         "game.html",
         session,
-        choices=services.model_choices.known(),
+        choices=services.model_choices.groups(),
         pictures=await pictures.admin.game(session.user, wanted) if pictures.on else None,
         seen=seen,
         turns=turns,

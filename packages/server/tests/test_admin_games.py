@@ -18,6 +18,7 @@ from taleweaver_server.application.admin_games import (
     SearchGames,
 )
 from taleweaver_server.application.games import NewGame
+from taleweaver_server.application.model_choices import ModelChoices
 from taleweaver_server.domain.errors import DomainError, NotFoundError
 from taleweaver_server.domain.memory import Fact
 from taleweaver_server.domain.models import GameStatus, User, UserRole
@@ -204,9 +205,9 @@ async def test_set_game_models_validates_audits_and_clears() -> None:
     from taleweaver_server.application.admin_games import SetGameModels
 
     d = await desk()
-    set_models = SetGameModels(
-        d.factory, d.m.clock, fixed_live(d.factory), frozenset({"anthropic"})
-    )
+    live = fixed_live(d.factory)
+    choices = ModelChoices(live, frozenset({"anthropic"}), None)
+    set_models = SetGameModels(d.factory, d.m.clock, live, choices)
     for main, cheap, sentence in [
         ("gpt-6.2-astra", "claude-opus-5", "gpt-6.2-astra is an openai model"),
         ("", "claude-opus-5", "Set both models, or neither."),

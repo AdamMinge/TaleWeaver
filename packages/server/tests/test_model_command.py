@@ -5,7 +5,9 @@ from typing import Any
 
 from api_helpers import MemoryApp, memory_app
 from fakes import memory_uow_factory
+from llm_fakes import ScriptedLLM
 from taleweaver_protocol import ErrorMessage, Panel, ServerMessage
+from taleweaver_server.adapters.llm.router import RoutedLLM
 from taleweaver_server.application.games import NewGame
 from taleweaver_server.domain.models import User, UserRole
 
@@ -35,9 +37,17 @@ class Table:
         return game.options.main_model, game.options.cheap_model
 
 
+class FakeLocal:
+    provider = "local"
+
+    async def models(self) -> list[str]:
+        return [QWEN]
+
+
 async def table() -> Table:
+    llm = RoutedLLM({"openai": ScriptedLLM([]), "local": FakeLocal()}, default="openai")  # type: ignore[dict-item]
     m = memory_app(
-        llm_provider="openai", openai_api_key="test-key-not-real", local_url="http://o/v1"
+        llm=llm, llm_provider="openai", openai_api_key="test-key-not-real", local_url="http://o/v1"
     )
     owner = await m.add_user()
     await m.publish_base_pack()
@@ -84,6 +94,8 @@ async def test_model_refuses_what_cant_run() -> None:
     for line, words in [
         ("/model local/", "names no model"),
         ("/model claude-haiku-5-5", "no anthropic key"),
+        ("/model gpt-7-unpriced", "has no price on this server"),
+        ("/model local/llama9", "ollama pull llama9"),
         (f"/model {QWEN} gpt-6-luna extra", "/model [main] [cheap] | reset"),
     ]:
         reply = await t.run(line)

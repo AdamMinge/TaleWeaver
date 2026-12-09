@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_pictures.html" import tile with context %}
-{% from "_ui.html" import badge, pager, empty %}
+{% from "_ui.html" import badge, pager, empty, model_select %}
 {% from "_icons.html" import icon %}
 {% block title %}{{ seen.game.title }} · TaleWeaver admin{% endblock %}
 {% block content %}
@@ -41,13 +41,12 @@
     <form method="post" action="/admin/games/{{ g.id }}/models" class="row g-2 align-items-end">
       <input type="hidden" name="csrf" value="{{ session.csrf }}">
       <div class="col-md-5"><label class="form-label" for="game-main">Main model</label>
-        <input id="game-main" name="main" class="form-control" list="model-choices" value="{{ g.options.main_model }}"></div>
+        {{ model_select("game-main", "main", g.options.main_model, choices, blank="The server's main model") }}</div>
       <div class="col-md-5"><label class="form-label" for="game-cheap">Cheap model</label>
-        <input id="game-cheap" name="cheap" class="form-control" list="model-choices" value="{{ g.options.cheap_model }}"></div>
+        {{ model_select("game-cheap", "cheap", g.options.cheap_model, choices, blank="The server's cheap model") }}</div>
       <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Save</button></div>
     </form>
-    <datalist id="model-choices">{% for m in choices %}<option value="{{ m }}">{% endfor %}</datalist>
-    <div class="form-hint mt-2">Both blank: the server's models (Settings). Pick from any provider set up, or a local model as <code>local/&lt;name&gt;</code>. Players never see these.</div>
+    <div class="form-hint mt-2">Both on "the server's": the models in Settings. The lists hold every model this server offers: cloud models with a price (Settings → Prices) and the local models pulled into Ollama. Admins can also switch in play with <code>/model</code>. Players never see these.</div>
   </div>
 </div>
 <h3 class="mb-2">Party</h3>

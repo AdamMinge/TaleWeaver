@@ -69,3 +69,16 @@
 {% set peak = days|map(attribute="amount")|max %}
 <div class="d-flex justify-content-between text-secondary small mt-1"><span>{{ days[0].day.strftime("%d %b") }}</span><span>busiest day ${{ "%.2f"|format(peak) }} · {{ "$%.2f"|format(days|sum(attribute="amount")) }} in all</span><span>today</span></div>
 {%- endmacro %}
+
+{# A model picker: the offered models by provider. A saved model no longer offered stays
+   selected, marked, so saving the form never changes it by accident. #}
+{% macro model_select(id, name, current, groups, blank="") -%}
+<select id="{{ id }}" name="{{ name }}" class="form-select">
+  {%- set ns = namespace(found=not current) %}
+  {%- if blank %}<option value=""{% if not current %} selected{% endif %}>{{ blank }}</option>{% endif %}
+  {%- for g in groups %}<optgroup label="{{ g.label }}">
+    {%- for m in g.models %}<option value="{{ m }}"{% if m == current %}{% set ns.found = true %} selected{% endif %}>{{ m }}</option>{% endfor -%}
+  </optgroup>{% endfor %}
+  {%- if not ns.found %}<option value="{{ current }}" selected>{{ current }} (not offered now)</option>{% endif -%}
+</select>
+{%- endmacro %}

@@ -34,8 +34,11 @@ def _whole(text: str) -> int:
 
 @router.get("/settings")
 async def settings_page(request: Request, session: Session) -> HTMLResponse:
-    view = await _services(request).settings_view.execute(session.user)
-    return page(request, "settings.html", session, view=view)
+    services = _services(request)
+    view = await services.settings_view.execute(session.user)
+    await services.model_choices.refresh()
+    choices = services.model_choices.groups()
+    return page(request, "settings.html", session, view=view, choices=choices)
 
 
 @router.post("/settings/models")
