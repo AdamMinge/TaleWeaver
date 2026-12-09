@@ -154,6 +154,10 @@ class SqlMemory:
 
 MAX_ERROR = 200
 _PENDING = ("queued", "running")
+# ux_jobs_pending's own condition, as literal SQL: Postgres proves the conflict target
+# matches the partial index while planning, and a prepared statement planned generically
+# (after five runs on one connection) can't see bound values, so the proof failed.
+_PENDING_SQL = text("status in (" + ", ".join(f"'{s}'" for s in _PENDING) + ")")
 
 
 class SqlJobs:
@@ -189,7 +193,6 @@ class SqlJobs:
         insert_job = pg_insert(jobs).values(values)
         # the expression must match ux_jobs_pending's (the stubs only allow plain columns)
         target: list[Any] = [jobs.c.kind, text("coalesce(game_id::text, '')"), jobs.c.key]
-        pending = jobs.c.status.in_(_PENDING)
         # asked again while queued: it takes the more urgent priority (a player's picture
         # overtakes the batch that queued it), and with `reschedule` the new time
         lifted: dict[str, Any] = {
@@ -200,7 +203,7 @@ class SqlJobs:
             lifted["run_after"] = insert_job.excluded.run_after
         statement = insert_job.on_conflict_do_update(
             index_elements=target,
-            index_where=pending,
+            index_where=_PENDING_SQL,
             set_=lifted,
             where=jobs.c.status == "queued",
         )

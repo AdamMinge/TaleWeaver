@@ -779,6 +779,28 @@ async def test_jobs_enqueue_dedupes_claims_and_reschedules(uow_factory: UnitOfWo
     assert recap is not None and recap.kind == "recap"
 
 
+async def test_a_job_enqueued_turn_after_turn_keeps_its_one_row(
+    uow_factory: UnitOfWorkFactory,
+) -> None:
+    """Every turn queues the same memory pass and moves the same recap on one pooled
+    connection. Postgres plans a prepared statement generically after five runs; the
+    conflict target's partial-index condition must still match then (it once came out
+    as bound parameters and failed the sixth turn)."""
+    _, g = await setup_game(uow_factory)
+    async with uow_factory() as uow:
+        for minute in range(10):
+            await uow.jobs.enqueue("memory_pass", g.id, "pass", {}, at(minute))
+            await uow.jobs.enqueue("recap", g.id, "recap", {}, at(minute + 20), reschedule=True)
+        await uow.commit()
+    async with uow_factory() as uow:
+        first = await uow.jobs.claim(at(100), at(0))
+        second = await uow.jobs.claim(at(100), at(0))
+        assert await uow.jobs.claim(at(100), at(0)) is None  # one row each
+        await uow.commit()
+    assert first is not None and second is not None
+    assert {first.kind, second.kind} == {"memory_pass", "recap"}
+
+
 async def test_jobs_retry_refund_and_give_up(uow_factory: UnitOfWorkFactory) -> None:
     from datetime import timedelta
 
